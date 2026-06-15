@@ -1,0 +1,1521 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="-1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>同济医院建院125周年暨迁汉70周年系列活动</title>
+  <style>
+    body,
+    div,
+    dl,
+    dt,
+    dd,
+    ul,
+    ol,
+    li,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    pre,
+    code,
+    form,
+    fieldset,
+    legend,
+    input,
+    button,
+    textarea,
+    p,
+    blockquote,
+    th,
+    td {
+      margin: 0;
+      padding: 0;
+      text-decoration: none;
+    }
+    
+    .slider-container {
+      position: relative;
+      max-width: 100%;
+      min-width: 1200px;
+      height: 100vh;
+      display: block;
+      margin: 0px auto;
+      overflow: hidden;
+    }
+    
+    .slider {
+      display: flex;
+      width: 100%;
+      height: 100vh;
+      transition: transform 1.5s ease-in-out;
+    }
+    
+    .slider .zxb1 {
+      background: #c69c6e;
+    }
+    
+    .slider .zxb2 {}
+    
+    .slider .zxb3 {}
+    
+    .slider .zxb4 {}
+    
+    .slider .zxb {
+      width: 100%;
+      height: 100vh;
+      display: none;
+      /* 默认隐藏所有图片 */
+    }
+    
+    .slider .active {
+      display: block;
+      /* 只显示 .active 的图片 */
+    }
+    
+    .prev,
+    .next {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background-color: rgba(0, 0, 0, 0.5);
+      color: white;
+      padding: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 24px;
+      z-index: 10;
+    }
+    
+    .prev {
+      left: 10px;
+      opacity: 0.7;
+    }
+    
+    .next {
+      right: 10px;
+      opacity: 0.7;
+    }
+    
+    .prev>i,
+    .next>i {
+      font-style: normal;
+      font-family: Arial;
+    }
+    
+    .indicators {
+      position: fixed;
+      bottom: 20px;
+      
+      width: 1260px;
+      left: 50%;
+      margin: 0 0 0 -630px;
+      text-align: center;
+      margin-top: 10px;
+      background: #c69c6e;
+      padding: 5px;
+      border-radius: 8px;
+      z-index: 15;
+    }
+    
+    .indicator {
+      display: inline-block;
+      width: 190px;
+      height: 40px;
+      line-height: 40px;
+      font-size: 16px;
+      margin: 0 2px;
+      cursor: pointer;
+      color: #fec;
+    }
+    
+    .indicator.active {
+      color: #fe3;
+    }
+    
+    .indicators a {
+      color: #fec;
+      display: inline-block;
+      width: 120px;
+      height: 40px;
+      line-height: 40px;
+      font-size: 16px;
+      margin: 0 5px;
+      text-decoration: none;
+    }
+    
+    .indicators a:hover {
+      text-decoration: underline;
+    }
+    
+    .lanmu .leftzxb {
+      width: 20%;
+      background: rgb(154, 17, 17);
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 3;
+      height: 100%;
+      
+    }
+    
+    .lanmu .rightzxb {
+      width: 80%;
+      background: #eee;
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100%;
+      overflow-y: scroll;
+    }
+    
+    .banner {
+      width: 100%;
+      margin-bottom: 20px;
+    }
+    
+    .banner img {
+      width: 100%;
+    }
+    
+    
+    
+    .flip-container {
+      width: 720px;
+      float: left;
+      margin-left: 2px;
+      margin-right: 3px;
+      
+    }
+    
+    .flip-container::after {
+      clear: both;
+    }
+    
+    .zxblanmu {
+      width: 1450px
+    }
+    
+    .zxblanmu .lanm1 {
+      width: 720px !important;
+      margin-right: 10px;
+      position: relative;
+      float: left;
+      margin-left: 2px;
+      margin-right: 3px;
+    }
+    
+    .lanm2 {
+      width: 100%;
+    }
+    
+    .front1 img {
+      width: 100%;
+      height: auto;
+    }
+    
+    .back1 {
+      position: fixed;
+      z-index: 3;
+      display: none;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    
+    .back1 .bg {
+      z-index: 3;
+      position: absolute;
+      width: 100%;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background: #ccc;
+      opacity: 0.6;
+      --webkitopacity: 0.6
+    }
+    
+    .back1 img {
+      width: 720px;
+      height: auto;
+      position: fixed;
+      left: 50%;
+      margin-left: -360px;
+      top: 180px;
+      z-index: 6;
+    }
+    
+    .flipper {
+      width: 100%;
+      height: 516px;
+      transition: transform 0.8s;
+      transform-style: preserve-3d;
+    }
+    
+    .zxbhbao {
+      width: 720px !important;
+      margin-right: 10px;
+      position: relative;
+      float: left;
+      margin-left: 2px;
+      margin-right: 3px;
+      margin-bottom: 10px;
+    }
+    
+    .zxbhbao1 {
+      width: 660px !important;
+      margin-right: 10px;
+      position: relative;
+      float: left;
+      margin-left: 42px;
+      margin-right: 23px;
+      margin-top: 30px;
+      background: #fff;
+      margin-bottom: 5px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    
+    .zxbhbao1 a {
+      text-decoration: none;
+    }
+    
+    .zxbhbao1 a>p {
+      line-height: 30px;
+      font-size: 18px;
+      text-decoration: none;
+      color: #000;
+      padding-bottom: 15px;
+      text-align: center;
+    }
+    
+    .zxbhbao img {
+      width: 100%;
+      height: 1270px;
+    }
+    
+    .zxbhbao1 img.newbb {
+      width: 100%;
+      height: auto !important;
+    }
+    
+    .zxb6 h3{ width: 92%; text-align: left; font-size: 40px;line-height: 70px;margin:20px auto; color: rgb(154, 17, 17);}
+    .zxbhbao5 {
+      width: 92%;
+      position: relative;
+      margin:20px auto;
+      background: #fff;
+      overflow: hidden;
+    }
+    .zxbhbao5 a {
+      text-decoration: none;
+    }
+    
+    .zxbhbao5 a>span {
+      line-height: 50px;
+      font-size: 18px;
+      text-decoration: none;
+      color: #000;
+      
+    }
+    
+    .zxbhbao5 li {
+      height: 50px;
+      border-bottom: 1px #ccc dashed;
+    }
+    
+    .zxbhbao5 span.l5 {
+      float: left; 
+      width: 75%;
+      text-align: left; padding-left: 5px;
+    }
+    
+    .zxbhbao5 span.r5 {
+      float: right; padding-right: 5px;
+      width: 18%;
+      text-align: right;
+    }
+    
+    .zxbhbao5::after {
+      clear: both;
+    }
+    
+    .front,
+    .back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+    }
+    
+    .front img,
+    .back img {
+      width: 100%;
+      height: auto;
+      object-fit: cover;
+    }
+    
+    .front {
+      z-index: 2;
+    }
+    
+    .back {
+      transform: rotateY(180deg);
+    }
+    
+    .flip-container.active .flipper {
+      transform: rotateY(180deg);
+    }
+    
+    .flipper.flipped {
+      transform: rotateY(180deg);
+    }
+    
+    .lmmain::before {
+      clear: both;
+    }
+    
+    .lmmain {
+      width: 1450px;
+      margin: 0 auto;
+    }
+    
+    .lanmu1 {
+      width: 1550px;
+      margin: 40px auto;
+    }
+    
+    .lanmu1 img {
+      width: 100%;
+    }
+    
+    .lbg {
+      background: #fff;
+    }
+    
+    .lbg img {
+      width: 100%;
+      display: block;
+      vertical-align: bottom;
+    }
+    
+    .sjz2,
+    .sjz1 {
+      position: absolute;
+      z-index: 5;
+    }
+    
+    .sjz1 {
+      top: 760px;
+      left: 50%;
+      width: 1350px;
+      margin-left: -600px;
+      opacity: 0.7;
+    }
+    
+    .sjz2 {
+      top: 760px;
+      left: 50%;
+      /*   width: 1200px; */
+      margin-left: -601px;
+      overflow: hidden;
+    }
+    
+    .sjz1 img,
+    .sjz2 img {
+      width: 1350px;
+    }
+    
+    @keyframes growWidth {
+      from {
+        width: 0px;
+    }
+    
+    to {
+      width: 1350px;
+    }
+    }
+    
+    .sjz2 {
+      animation: growWidth 15s forwards;
+    }
+    
+    .news_detailContainer {
+      width: 80%;
+      margin: 0 auto;
+    }
+    
+    .news_detailContainer>h3 {
+      font-size: 30px;
+      color: #333333;
+      width: 100%;
+      text-align: center;
+      box-sizing: border-box;
+      padding-top: 40px;
+      line-height: 1.2;
+      margin-bottom: 20px;
+    }
+    
+    .news_detail_article {
+      width: 100%;
+      font-size: 16px;
+      line-height: 2em;
+      color: #333;
+    }
+    
+    .news_detail_article p {
+      text-indent: 2em;
+      margin-bottom: 20px;
+      text-align: justify;
+    }
+    
+    .zxb5 {
+      background: #00532f;
+    }
+    
+    .pgzxb {
+      width: 92%;
+      margin: 30px auto 5px auto;
+    }
+    
+    .pgzxb img {
+      width: 100%;
+    }
+    
+    .zxbhbao2 {
+      margin-left: 42px;
+      margin-top: 50px;
+      overflow-x: scroll;
+      overflow-y: hidden;
+      white-space: nowrap;
+      width: 1385px;
+      height: 843px;
+    }
+    
+    #scrollablezxb {
+      margin-left: 42px;
+      width: 1385px;
+      height: 843px;
+      overflow-y: hidden;
+      overflow-x: auto;
+      transition: scroll-behavior 0.5s ease;
+      /* 注意：scroll-behavior 不直接支持横向滚动 */
+    }
+    
+    #scroll-container {
+      margin-left: 42px;
+      width: 1385px;
+      height: 873px;
+      overflow-y: hidden;
+      overflow-x: auto;
+      position: relative;
+      /* 为横向滚动做准备 */
+    }
+    
+    
+    /* 横屏提示样式 */    
+    .landscape-notice {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 9999;
+      color: white;
+      text-align: center;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-family: Arial, sans-serif;
+    }
+    
+    .landscape-notice .icon {
+      font-size: 60px;
+      margin-bottom: 20px;
+      animation: rotate 2s infinite linear;
+    }
+    
+    .landscape-notice .text {
+      font-size: 24px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    
+    .landscape-notice .subtext {
+      font-size: 16px;
+      opacity: 0.8;
+    }
+    
+    @keyframes rotate {
+      from {
+        transform: rotate(0deg);
+    }
+    
+    to {
+      transform: rotate(90deg);
+    }
+    }
+    
+    /* 横屏检测 */
+    @media (max-width: 768px) and (orientation: portrait) {
+      .landscape-notice {
+        display: flex;
+    }
+    
+    .slider-container {
+      display: none;
+    }
+    }
+    
+    @media (max-width: 768px) and (orientation: landscape) {
+      .landscape-notice {
+        display: none;
+    }
+    
+    .slider-container {
+      display: block;
+    }
+    }
+    
+    @media (max-width: 1024px) and (orientation: landscape) {
+      
+      /* 重置容器样式 */
+      .slider-container {
+        min-width: 100%;
+      width: 100%;
+      height: 100vh;
+    }
+    
+    .slider {
+      height: 100vh;
+    }
+    
+    .slider .zxb {
+      height: 100vh;
+    }
+    
+    /* 修复首页图片显示 */
+    .zxb1 .lanmu1 {
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    
+    .zxb1 .lanmu1 img {
+      max-width: 90%;
+      max-height: 80vh;
+      object-fit: contain;
+    }
+    
+    /* 隐藏动画元素 */
+    .sjz1 {
+      width: 70%;
+      opacity: 0.7;
+      top: 80vh;
+      left: 83%;
+      margin-left: -600px;
+    }
+    
+    .sjz2 {
+      width: 70%;
+      top: 80vh;
+      left: 83%;
+      margin-left: -601px;
+      overflow: hidden;
+    }
+    
+    .sjz1,
+    .sjz2 {
+      display: none;
+    }
+    
+    .sjz1 img,
+    .sjz2 img {
+      width: 100%;
+    }
+    
+    .sjz2 {
+      animation: growWidth 15s forwards;
+    }
+    
+    @keyframes growWidth {
+      from {
+        width: 0px;
+    }
+    
+    to {
+      width: 70%;
+    }
+    }
+    
+    /* 修复内容区域 */
+    .lanmu .rightzxb {
+      width: 80%;
+      position: fixed;
+      height: auto;
+      overflow-y: visible;
+      top: 0;
+      right: 0;
+    }
+    
+    /* 修复指示器 */
+    .indicators {
+      width: 90%;
+      left: 5%;
+      margin: 0;
+      bottom: 10px;
+      padding: 5px 0;
+    }
+    
+    .indicator {
+      width: auto;
+      padding: 0 8px;
+      font-size: 12px;
+      height: 30px;
+      line-height: 30px;
+    }
+    
+    /* 修复其他页面内容 */
+    .news_detailContainer {
+      width: 95%;
+    }
+    
+    .news_detailContainer>h3 {
+      font-size: 22px;
+      padding-top: 20px;
+    }
+    
+    .news_detail_article {
+      font-size: 14px;
+      line-height: 1.8em;
+    }
+    
+    .news_detail_article img {
+      width: 80%;
+    }
+    
+    .lmmain {
+      width: 100%;
+    }
+    
+    .zxbhbao1 {
+      width: 90%;
+      margin: 15px auto;
+      float: none;
+    }
+    
+    .zxbhbao1 a>p {
+      font-size: 16px;
+      line-height: 24px;
+    }
+    
+    .zxb6 h3 {
+      font-size: 24px;
+      line-height: 36px;
+    }
+    
+    .zxbhbao5 {
+      width: 95%;
+      margin: 15px auto;
+    }
+    
+    .zxbhbao5 span.l5 {
+      font-size: 14px;
+      width: 80%;
+    }
+    
+    .zxbhbao5 span.r5 {
+      font-size: 14px;
+      width: 18%;
+    }
+    
+    .zxb5 div {
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    
+    .zxb5 img {
+      max-width: 90%;
+      max-height: 80vh;
+      object-fit: contain;
+    }
+    
+    /* 修复滚动区域 */
+    #scroll-container {
+      width: 100%;
+      margin-left: 0;
+      height: auto;
+      overflow-x: auto;
+    }
+    
+    #content img {
+      width: auto;
+      height: 300px;
+    }
+    
+    /* 修复箭头 */
+    .prev,
+    .next {
+      padding: 5px;
+      font-size: 18px;
+    }
+    
+    /* 修复其他元素 */
+    .pgzxb {
+      width: 95%;
+      margin: 15px auto;
+    }
+    
+    .lanmu .rightzxb {
+      position: relative;
+      height: auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      /* 平滑滚动 */
+    }
+    
+    /* 确保每个内容页可以滚动 */
+    .zxb {
+      overflow-y: auto;
+      height: 100vh;
+    }
+    
+    /* 特殊处理第二页（表彰大会页面） */
+    .zxb2 .rightzxb {
+      height: auto;
+      min-height: 100vh;
+      top: 0;
+      right: 0;
+      float: right;
+    }
+    
+    .zxb2 .news_detailContainer {
+      min-height: 100vh;
+      padding-bottom: 50px;
+      /* 为底部指示器留出空间 */
+    }
+    
+    /* 特殊处理第三页（院史知识竞赛） */
+    .zxb3 .rightzxb {
+      position: relative;
+      height: auto;
+      min-height: 100vh;
+      float: right;
+    }
+    
+    .zxb3 .lmmain {
+      min-height: 100vh;
+      padding-bottom: 50px;
+    }
+    
+    /* 特殊处理第四页（文化主题展） */
+    .zxb4 .rightzxb {
+      position: relative;
+      height: auto;
+      min-height: 100vh;
+      float: right;
+    }
+    
+    /* 特殊处理第六页（学术活动） */
+    .zxb6 .rightzxb {
+      position: relative;
+      height: auto;
+      min-height: 100vh;
+      float: right;
+    }
+    
+    /* 确保指示器始终在底部可见 */
+    .indicators {
+      position: fixed;
+      bottom: 10px;
+      z-index: 1000;
+    }
+    
+    /* 修复滚动条显示 */
+    .rightzxb::-webkit-scrollbar {
+      width: 5px;
+    }
+    
+    .rightzxb::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+    }
+    }
+    
+    /* 针对小屏横屏的额外优化 */
+    @media (max-width: 768px) and (orientation: landscape) {
+      
+      /* 重置容器样式 */
+      .slider-container {
+        min-width: 100%;
+      width: 100%;
+      height: 100vh;
+    }
+    
+    .slider {
+      height: 100vh;
+    }
+    
+    .slider .zxb {
+      height: 100vh;
+    }
+    
+    /* 修复首页图片显示 */
+    .zxb1 .lanmu1 {
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    
+    .zxb1 .lanmu1 img {
+      max-width: 90%;
+      max-height: 80vh;
+      object-fit: contain;
+    }
+    
+    /* 隐藏动画元素 */
+    .sjz1 {
+      width: 70%;
+      opacity: 0.7;
+      top: 80vh;
+      left: 83%;
+      margin-left: -600px;
+    }
+    
+    .sjz2 {
+      width: 70%;
+      top: 80vh;
+      left: 83%;
+      margin-left: -601px;
+      overflow: hidden;
+    }
+    
+    .sjz1,
+    .sjz2 {
+      display: none;
+    }
+    
+    .sjz1 img,
+    .sjz2 img {
+      width: 100%;
+    }
+    
+    .sjz2 {
+      animation: growWidth 15s forwards;
+    }
+    
+    @keyframes growWidth {
+      from {
+        width: 0px;
+    }
+    
+    to {
+      width: 70%;
+    }
+    }
+    
+    /* 修复内容区域 */
+    .lanmu .rightzxb {
+      width: 80%;
+      position: fixed;
+      height: auto;
+      overflow-y: visible;
+      top: 0;
+      right: 0;
+    }
+    
+    /* 修复指示器 */
+    .indicators {
+      width: 90%;
+      left: 5%;
+      margin: 0;
+      bottom: 10px;
+      padding: 5px 0;
+    }
+    
+    .indicator {
+      width: auto;
+      padding: 0 8px;
+      font-size: 12px;
+      height: 30px;
+      line-height: 30px;
+    }
+    
+    /* 修复其他页面内容 */
+    .news_detailContainer {
+      width: 95%;
+    }
+    
+    .news_detailContainer>h3 {
+      font-size: 22px;
+      padding-top: 20px;
+    }
+    
+    .news_detail_article {
+      font-size: 14px;
+      line-height: 1.8em;
+    }
+    
+    .news_detail_article img {
+      width: 80%;
+    }
+    
+    .lmmain {
+      width: 100%;
+    }
+    
+    .zxbhbao1 {
+      width: 90%;
+      margin: 15px auto;
+      float: none;
+    }
+    
+    .zxbhbao1 a>p {
+      font-size: 16px;
+      line-height: 24px;
+    }
+    
+    .zxb6 h3 {
+      font-size: 24px;
+      line-height: 36px;
+    }
+    
+    .zxbhbao5 {
+      width: 95%;
+      margin: 15px auto;
+    }
+    
+    .zxbhbao5 span.l5 {
+      font-size: 14px;
+      width: 80%;
+    }
+    
+    .zxbhbao5 span.r5 {
+      font-size: 14px;
+      width: 18%;
+    }
+    
+    .zxb5 div {
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    
+    .zxb5 img {
+      max-width: 90%;
+      max-height: 80vh;
+      object-fit: contain;
+    }
+    
+    /* 修复滚动区域 */
+    #scroll-container {
+      width: 100%;
+      margin-left: 0;
+      height: auto;
+      overflow-x: auto;
+    }
+    
+    #content img {
+      width: auto;
+      height: 300px;
+    }
+    
+    /* 修复箭头 */
+    .prev,
+    .next {
+      padding: 5px;
+      font-size: 18px;
+    }
+    
+    /* 修复其他元素 */
+    .pgzxb {
+      width: 95%;
+      margin: 15px auto;
+    }
+    
+    .lanmu .rightzxb {
+      position: relative;
+      height: auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      /* 平滑滚动 */
+    }
+    
+    /* 确保每个内容页可以滚动 */
+    .zxb {
+      overflow-y: auto;
+      height: 100vh;
+    }
+    
+    /* 特殊处理第二页（表彰大会页面） */
+    .zxb2 .rightzxb {
+      height: auto;
+      min-height: 100vh;
+      top: 0;
+      right: 0;
+      float: right;
+    }
+    
+    .zxb2 .news_detailContainer {
+      min-height: 100vh;
+      padding-bottom: 50px;
+      /* 为底部指示器留出空间 */
+    }
+    
+    /* 特殊处理第三页（院史知识竞赛） */
+    .zxb3 .rightzxb {
+      position: relative;
+      height: auto;
+      min-height: 100vh;
+      float: right;
+    }
+    
+    .zxb3 .lmmain {
+      min-height: 100vh;
+      padding-bottom: 50px;
+    }
+    
+    /* 特殊处理第四页（文化主题展） */
+    .zxb4 .rightzxb {
+      position: relative;
+      height: auto;
+      min-height: 100vh;
+      float: right;
+    }
+    
+    /* 特殊处理第六页（学术活动） */
+    .zxb6 .rightzxb {
+      position: relative;
+      height: auto;
+      min-height: 100vh;
+      float: right;
+    }
+    
+    /* 确保指示器始终在底部可见 */
+    .indicators {
+      position: fixed;
+      bottom: 10px;
+      z-index: 1000;
+    }
+    
+    /* 修复滚动条显示 */
+    .rightzxb::-webkit-scrollbar {
+      width: 5px;
+    }
+    
+    .rightzxb::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+    }
+    }
+    
+  </style>
+  <script src="js/jquery-2.1.0.min.js"></script>
+</head>
+<body>
+  <!-- 横屏提示 -->    
+  <div class="landscape-notice">
+    <div class="icon">📱</div>
+    <div class="text">请将手机横屏观看</div>
+    <div class="subtext">以获得最佳浏览体验</div>
+  </div>
+  <div class="slider-container">
+    <!-- 图片列表 -->
+    <div class="slider">
+      <div class="zxb zxb1 active">
+        <div class="lanmu1 lanmu">
+          <div class="sjz2"><img src="images/sy1.png?a1" alt="" width="1464" height="69"></div>
+          <div class="sjz1"><img src="images/sy1.png?a1" alt="" width="1464" height="69"></div>
+          <img src="images/sy2.png?a1" alt="">
+        </div>
+      </div>
+      <div class="zxb zxb2">
+        <div class="lanmu2 lanmu">
+          <div class="leftzxb">
+            <div class="lbg"><img src="images/sy3.png?a1" alt=""></div>
+          </div>
+          <div class="rightzxb">
+            <div class="news_detailContainer">
+              <h3>
+                薪火相传 赓续使命
+                <br>同济医院举行迁汉70周年表彰大会
+              </h3>
+              <div class="news_detail_article">
+                <p>“让我们以最热烈的掌声，向所有为医院发展倾注心血的同济人致敬！”5月14日，同济医院在行政楼3楼报告厅举行迁汉70周年表彰大会，为“迁汉70周年特殊贡献奖”“杰出贡献奖”“从医从教50年、60年、70年”荣誉获得者颁奖。院党委书记唐洲平、院长胡俊波、中国科学院院士陈孝平、中国工程院院士马丁，医院老领导黄光英、钟瑞胜、吴菁、徐永健、刘继红等参加活动。会议由党委副书记严江涛主持。
+                </p>
+                <p style="text-align: center; text-indent: 0em;"><img src="https://www.tjh.com.cn/upload/images/2025/5/127fd6848c971afc.jpg?a1">
+                </p>
+                <p>胡俊波宣读“迁汉70周年特殊贡献奖”“杰出贡献奖表彰名单。常务副院长廖家智宣读“从医从教50年、60年、70年”表彰名单。医院党政领导带领青年五四奖章获得者向杰出贡献奖代表和从医从教代表颁发证书和鲜花。胡俊波希望全院职工以迁汉70周年为契机，牢记国之大者、服务国家战略，追求卓越、砥砺奋进，为健康中国战略和中华民族伟大复兴作出更大贡献。
+                </p>
+                <p style="text-align: center; text-indent: 0em;"><img src="https://www.tjh.com.cn/upload/images/2025/5/971eba6d13f23b38.jpg?a1">
+                </p>
+                <p style="text-align: center; text-indent: 0em;"><img src="https://www.tjh.com.cn/upload/images/2025/5/a66e69c978715154.jpg?a1">
+                </p>
+                <p style="text-align: center; text-indent: 0em;"><img src="https://www.tjh.com.cn/upload/images/2025/5/443c059f0454df96.jpg?a1">
+                </p>
+                <p style="text-align: center; text-indent: 0em;"><img src="https://www.tjh.com.cn/upload/images/2025/5/4d0f8a998a554faf.jpg?a1" style="border: 0; max-width: 100%"></p>
+                <p>获奖代表吴在德教授、冯克燕教授通过视频方式对新时代同济人表达殷切寄语，勉励青年职工传承弘扬医院优秀文化和迁汉精神，在自己的岗位上再立新功。</p>
+                <p>从医从教50年代表杨传永教授作现场发言。他希望青年朋友主动肩负起历史使命，在医学道路上勇往直前，实现自己的人生价值。</p>
+                <p style="text-align: center; text-indent: 0em;"><img src="https://www.tjh.com.cn/upload/images/2025/5/c1dff2ef7cc0058c.jpg?a1">
+                </p>
+                <p>青年医生代表董益民发言。他表示，未来将继续以同济精神为引领，做一名优秀的临床医生、临床老师和临床科学家。</p>
+                <p style="text-align: center; text-indent: 0em;"><img src="https://www.tjh.com.cn/upload/images/2025/5/c23c84c5132e2b8.jpg?a1">
+                </p>
+                <p>青年医生唐悦恒、董蕾朗诵同济迁汉老同志的倡议书。倡议书号召同济医院全体干部职工胸怀大局，心系国家，服务人民；不计报酬，无私奉献，勇于担当；团结协作，艰苦创业，开拓创新；传承精神，弘扬文化，激励后人。
+                </p>
+                <p style="text-align: center; text-indent: 0em;"><img src="https://www.tjh.com.cn/upload/images/2025/5/511ccba4448f9604.jpg?a1">
+                </p>
+                <p>唐洲平在总结讲话中，回顾了同济医院迁汉70年来取得的瞩目成就和光辉历程，指出一代代同济人以无私奉献的精神，带动了中南地区医疗卫生事业的持续发展，不断实现医疗技术的创新突破，在科技研发领域取得多项重大成果，培养孕育了无数中国医学界栋梁之材。他强调，同济医院正处于创建国家医学中心、全面建成国际一流医院的关键时期；全院职工要发扬同济迁汉精神，锚定一流目标，坚持人民至上，坚持创新引领，坚持人才强院，坚持文化铸魂，坚持开放合作，全力投身第四次创业新征程。
+                </p>
+                <p style="text-align: center; text-indent: 0em;"><img src="https://www.tjh.com.cn/upload/images/2025/5/353ef5c3f8120eea.jpg?a1">
+                </p>
+                <p style="text-align: center; text-indent: 0em;"><img src="https://www.tjh.com.cn/upload/images/2025/5/de2cb7fbe1f0fcc8.jpg?a1">
+                </p>
+                <p>医院党政领导班子成员、临床医技科室主任、基层党组织书记、副科级以上干部、从医从教50年及以上老同志代表、青年职工及学生代表等700余人参加活动。</p>
+                <div style="height: 50px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="zxb zxb3">
+        <div class="lanmu3 lanmu">
+          <div class="leftzxb">
+            <div class="lbg"><img src="images/sy3.png?a1" alt=""></div>
+          </div>
+          <div class="rightzxb">
+            <div class="lmmain">
+              <div class="zxbhbao1">
+                <a href="https://mp.weixin.qq.com/s/6vB4Zs9wI6QMWoxMVLn6_A?scene=1&amp;click_id=6" target="_blank"><img src="images/bs1.jpg?a1" class="newbb">
+                <p>强强对决！同济医院2025年党史院史知识竞赛决赛选手风采抢先看！</p>
+              </a>
+              </div>
+              <div class="zxbhbao1">
+                <a href="https://mp.weixin.qq.com/s/UOD0nQ_ZJH0VllfNjc_bZw?scene=1&amp;click_id=5" target="_blank"><img src="images/bs2.jpg?a1" class="newbb">
+                <p>医同守初心 青年当有为｜同济青年学史明智，青春作答</p>
+              </a>
+              </div>
+              <div style="clear: both; height: 50px;"></div>
+              <div id="scroll-container">
+                <div id="content" style="display: inline-block; width: 1000px;">
+                  <img src="images/bighf.jpg">
+                </div>
+              </div>
+              <div style="height: 60px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="zxb zxb4">
+        <div class="lanmu4 lanmu">
+          <div class="leftzxb">
+            <div class="lbg"><img src="images/sy3.png?a1" alt=""></div>
+          </div>
+          <div class="rightzxb">
+            <div class="pgzxb"><a href="lm1.html" target="_blank"><img src="images/pg3a.jpg"></a>
+            </div>
+            <div class="pgzxb"><a href="lm2.html" target="_blank"><img src="images/pg3b.jpg"></a>
+            </div>
+            <div class="pgzxb"><a href="lm3.html" target="_blank"><img src="images/pg3c.jpg"></a>
+            </div>
+            <div style="height: 80px;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="zxb zxb6">
+        <div class="lanmu3 lanmu">
+          <div class="leftzxb">
+            <div class="lbg"><img src="images/sy3.png?a1" alt=""></div>
+          </div>
+          <div class="rightzxb" style="background: #fff;">
+            <h3>学术活动</h3>
+            
+            <ul class="zxbhbao5">
+              <!--此处输入开始-->
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20251110_57123.html">
+                    <span class="l5">2025公立医院改革与发展会议暨第三届新时代公立医院高质量发展大会在汉召开 同济...</span>
+                    <span class="r5">2025-11-10</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20251120_57132.html">
+                    <span class="l5">同济医院脑出血一体化诊疗体系入选2025年度华中科技大学重大学术进展</span>
+                    <span class="r5">2025-11-20</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20251104_57040.html">
+                    <span class="l5">湖北省神经科学学会麻醉与脑科学分会成立大会暨2025年学术年会在武汉召开</span>
+                    <span class="r5">2025-11-04</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20250930_56865.html">
+                    <span class="l5">2025年湖北省医师协会神经外科医师分会学术会议在恩施召开</span>
+                    <span class="r5">2025-09-30</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20250923_56811.html">
+                    <span class="l5">湖北省病理生理学会神经系统疾病专业委员会举办下丘脑-垂体疾病学组暨湖北省垂体...</span>
+                    <span class="r5">2025-09-23</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20250922_56799.html">
+                    <span class="l5">2025中部肝病与感染学术会议暨人畜共患传染病重症诊治全国重点实验室2025年学术会...</span>
+                    <span class="r5">2025-09-22</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20250908_56685.html">
+                    <span class="l5">湖北省医学会老年医学分会2025年学术年会成功举办</span>
+                    <span class="r5">2025-09-08</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20250822_56606.html">
+                    <span class="l5">第十届老年医学大会暨中华医学会第二十二次老年医学学术会议顺利召开</span>
+                    <span class="r5">2025-08-22</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20250820_56586.html">
+                    <span class="l5">湖北省医师协会全科医师分会2025年学术年会在汉召开</span>
+                    <span class="r5">2025-08-20</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20250707_56328.html">
+                    <span class="l5">同济医院儿科成功承办2025年湖北省医学会儿科学分会学术年会</span>
+                    <span class="r5">2025-07-07</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20250612_56078.html">
+                    <span class="l5">同济医院举办《生物医学人工智能》同济讲坛暨 “医学成像科学与技术系统全国重点...</span>
+                    <span class="r5">2025-06-12</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20250526_55349.html">
+                    <span class="l5">同济医院举办“麻醉与脑科学中青年学者前沿研究论坛”</span>
+                    <span class="r5">2025-05-26</span>
+                  </a>
+                </li>
+              
+                <li>
+                  <a target="_blank" href="/TjhNews/20250416_54566.html">
+                    <span class="l5">2025年湖北省医师协会显微外科医师分会第二届学术会议顺利召开</span>
+                    <span class="r5">2025-04-16</span>
+                  </a>
+                </li>
+              
+              <!--此处结束开始-->
+            </ul>
+            
+            
+            <div style="clear: both; height: 50px;"></div>
+            
+          </div>
+        </div>
+      </div>
+      <div class="zxb zxb5">
+        <div style="width: 90%; margin: 0 auto;"><img src="images/sp1.jpg?a1" style="width: 100%" alt="">
+        </div>
+      </div>
+      
+    </div>
+    
+    <!-- 左右箭头 -->
+    <a class="prev"><i class="fas fa-chevron-left">＜</i></a>
+    <a class="next"><i class="fas fa-chevron-right">＞</i></a>
+    
+    <!-- 底部指示器 -->
+    <div class="indicators">
+      <span class="indicator active">首页</span>
+      <span class="indicator">迁汉70周年表彰</span>
+      <span class="indicator">院史知识竞赛</span>
+      <span class="indicator">“济”往开来文化主题展</span>
+      <span class="indicator">学术活动</span>
+      <span class="indicator">视频集锦</span>
+      
+    </div>
+  </div>
+  
+  <script src="js/jquery-2.1.0.min.js"></script>
+  <script>
+    $(document).ready(function() {
+      $(".flip-container").click(function() {
+        this.classList.toggle('active');
+      });
+      $(".front1").click(function() {
+        $(this).next().show();
+      });
+      $(".back1").click(function() {
+        $(this).hide();
+      });
+      
+      let currentIndex = 0;
+      const $images = $('.slider>div.zxb');
+      const $indicators = $('.indicator');
+      const totalSlides = $images.length;
+      let slideInterval;
+      
+      // 显示第 index 张图
+      function showSlide(index) {
+        $images.removeClass('active').eq(index).addClass('active');
+        $indicators.removeClass('active').eq(index).addClass('active');
+        currentIndex = index;
+      }
+      
+      // 下一张
+      function nextSlide() {
+        let newIndex = (currentIndex + 1) % totalSlides;
+        showSlide(newIndex);
+      }
+      
+      // 上一张
+      function prevSlide() {
+        let newIndex = (currentIndex - 1 + totalSlides) % totalSlides;
+        showSlide(newIndex);
+      }
+      
+      // 自动播放
+      function startAutoPlay() {
+        slideInterval = setInterval(nextSlide, 5000); // 每3秒切换一次
+      }
+      
+      // 停止自动播放
+      function stopAutoPlay() {
+        clearInterval(slideInterval);
+      }
+      
+      // 点击右侧箭头 -> 下一张
+      $('.next').click(function() {
+        stopAutoPlay();
+        nextSlide();
+        startAutoPlay();
+      });
+      
+      // 点击左侧箭头 -> 上一张
+      $('.prev').click(function() {
+        stopAutoPlay();
+        prevSlide();
+        startAutoPlay();
+      });
+      
+      // 点击指示器跳转至对应图片
+      $indicators.click(function() {
+        stopAutoPlay();
+        showSlide($(this).index());
+        startAutoPlay();
+      });
+      
+      // 鼠标移入容器时暂停自动播放
+      $('.slider-container div').click(
+        function() {
+          stopAutoPlay();
+        }
+      );
+      
+      // 初始启动自动播放
+      startAutoPlay();
+      // setInterval(function(){
+      //   $(".sjz1").w
+      // }, 5000)
+      
+      //       $('#scrollablezxb').on('mousewheel', function(event) {
+      
+      //       console.log('横向滚动');
+      //           this.scrollLeft -= "20px"; // 调整横向滚动位置
+      //           event.preventDefault(); // 阻止默认行为（如果有必要）
+      
+      //       });
+      
+      var currentTranslate = 0; // 当前横向偏移量，初始为0
+      var step = 50; // 每次滚动的像素值
+      
+      $('#scroll-container').on('wheel', function(event) {
+        event.preventDefault(); // 阻止默认滚动行为
+        var delta = event.originalEvent.deltaY || event.originalEvent.detail || 0; // 获取滚动方向和距离
+        var direction = delta > 0 ? -1 : 1; // 判断滚轮方向，向上为正，向下为负
+        currentTranslate += direction * step; // 根据方向调整偏移量
+        console.log(currentTranslate);
+        if (currentTranslate <= 0 && currentTranslate >= -3100)
+          $('#content').css('transform', 'translateX(' + currentTranslate + 'px)'); // 应用横向偏移
+      });
+      
+      function checkOrientation() {            
+        if (window.innerHeight > window.innerWidth) {
+          // 竖屏状态，显示横屏提示
+          $('.landscape-notice').show();
+          $('.slider-container').hide();
+        } else {
+          // 横屏状态，隐藏横屏提示并修复布局
+          $('.landscape-notice').hide();
+          $('.slider-container').show();
+          adjustLandscapeLayout();
+          fixLandscapeScrolling(); // 添加滚动修复
+        }
+      }
+      // 修复横屏后页面滚动问题 - 添加到原有JavaScript中
+      
+      // 在窗口大小变化时也调用滚动修复
+      $(window).on('resize orientationchange', function() {
+        checkOrientation();
+        setTimeout(function() {
+          adjustLandscapeLayout();
+          fixLandscapeScrolling(); // 添加滚动修复
+        }, 100);
+      });
+      
+      // 在切换幻灯片时也确保滚动正常
+      function showSlide(index) {
+        $images.removeClass('active').eq(index).addClass('active');
+        $indicators.removeClass('active').eq(index).addClass('active');
+        currentIndex = index;
+        
+        // 切换幻灯片后修复滚动
+        setTimeout(fixLandscapeScrolling, 50);
+      }
+    });
+  </script>
+
+
+</body></html>

@@ -1,0 +1,2240 @@
+<!DOCTYPE html><html style="font-size: 182.133px;"><head>
+<style type="text/css">.amap-logo{display:block!important;pointer-events:none;}</style><style type="text/css" class="AMap.style">.vml{behavior:url(#default#VML);display:inline-block;position:absolute}.amap-custom{top:0;left:0;position:absolute}.amap-container img{max-width:none!important;max-height:none!important}.amap-container{touch-action:none;position:relative;overflow:hidden;background:#fcf9f2 url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAfQAAAH0AgMAAAC2uDcZAAAADFBMVEX////////////////1pQ5zAAAABHRSTlMAgP/AWuZC2AAAAVhJREFUeAFiYGAQYGDEQjAB2rcDC4BiGIqiU7abdKlO2QkeIClyPsDHweMKtOPHIJ1Op6/w7Y4fdqfT6VpndzqdrnV2p9PpWmd3Oj3qWndSoKp+2J1Op7vr7E6n07XO7nQ6XevsTqfTtc7udPo4/f787E6n0911dqfT6VpndzqdrnV2p9PpWmd3Ot27Ce8m6HS6u85dR6fTtU7r6HS61mkdnU7XOrvT6XTvJuxOp9PddXan0+laZ3c6na51dDpd67SOTqd7N+HdBJ1Od9e56+h0utZpHZ1O1zq70+l0rbM7nU73bsLudDrdXWd3Ol3rtI5Op2ud1tHpdK3TOjqd7t2EdxN0Ot1dZ3c6na51dqfT6VpndzqdrnV2p9Pp3k3Q6XR3nbuOTqdrndbR6XSt0zo6na51Wken072bsDudTnfX2Z1Op2ud3el0utbZnU7XOq2j0+t0uncTD1gO4zoT5doZAAAAAElFTkSuQmCC);-ms-touch-action:none}.amap-drags,.amap-layers{width:100%;height:100%;position:absolute;overflow:hidden}.amap-layers canvas{-webkit-touch-callout:none;-webkit-user-select:none;-khtml-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.amap-layer img{pointer-events:none}.amap-e,.amap-maps{width:100%;height:100%}.amap-maps,.amap-e,.amap-layers,.amap-tile,.amap-tile-container{position:absolute;left:0;top:0;overflow:hidden}.amap-context{position:absolute;left:0;top:0}.amap-overlays,.amap-markers,.amap-marker{position:absolute;left:0;top:0}.amap-layers{z-index:0}.amap-overlays{z-index:110;cursor:default}.amap-markers{z-index:120}.amap-controls{z-index:150}.amap-copyright{position:absolute;display:block!important;left:85px;height:16px;bottom:.1px;padding-bottom:3px;font-size:11px;font-family:Arial,sans-serif;z-index:160}.amap-logo{position:absolute;bottom:1.5px;left:4px;z-index:160;height:20px}.amap-logo img{width:73px!important;height:20px!important;border:0;vertical-align:baseline!important}.amap-icon{position:relative;z-index:1}.amap-icon img{position:absolute;z-index:-1}.amap-marker-label{position:absolute;z-index:2;border:1px solid blue;background-color:white;white-space:nowrap;cursor:default;padding:3px;font-size:12px;line-height:14px}.amap-info{position:absolute;left:0;z-index:140;width:320px}.amap-menu{position:absolute;z-index:140;_width:100px}.amap-info-close{position:absolute;right:5px;_right:12px;+right:11px;top:5px;_top:2px;+top:2px;color:#c3c3c3;text-decoration:none;font:bold 16px/14px Tahoma,Verdana,sans-serif;width:14px;height:14px}.amap-info-outer,.amap-menu-outer{box-shadow:0 1px 2px rgba(0,0,0,0.1);background:none repeat scroll 0 0 white;border-radius:2px;padding:1px;text-align:left}.amap-menu-outer:hover{box-shadow:0 1px 2px rgba(0,0,0,0.3)}.amap-info-contentContainer:hover .amap-info-outer{box-shadow:0 1px 2px rgba(0,0,0,0.3)}.amap-info-content{position:relative;background:#fff;padding:10px 18px 10px 10px;line-height:1.4;overflow:auto}.amap-marker-content{position:relative}.amap-info{_width:320px}.amap-menu{_width:100px}.amap-info-sharp-old{overflow:hidden;position:absolute;background-image:url(http://webapi.amap.com/images/arrows.png)}.bottom-center .amap-info-sharp-old{height:12px;margin:0 auto;width:20px;background-position:center 12px;top:100%;margin-top:-9px;left:50%;margin-left:-10px}.bottom-left .amap-info-sharp-old{height:12px;width:13px;background-position:-16px -46px;top:100%;margin-top:-9px}.bottom-right .amap-info-sharp-old{height:12px;width:13px;top:-1px;background-position:-56px -46px;left:100%;margin-left:-13px;top:100%;margin-top:-9px}.middle-left .amap-info-sharp-old{height:20px;width:12px;background-position:left;top:50%;margin-top:-10px;margin-left:-11px}.center .amap-info-sharp-old{display:none}.middle-right .amap-info-sharp-old{height:20px;margin-right:0;width:12px;background-position:right;left:100%;margin-left:-9px;top:50%;margin-top:-10px}.top-center .amap-info-sharp-old{height:12px;margin:0 auto;width:20px;background-position:top;top:0;margin-top:-3px;left:50%;margin-left:-10px}.top-left .amap-info-sharp-old{height:12px;width:13px;background-position:-16px -3px;top:0;margin-top:-3px}.top-right .amap-info-sharp-old{height:12px;width:13px;background-position:-56px -3px;left:100%;margin-left:-13px;top:0;margin-top:-3px}.amap-info-sharp{position:absolute}.bottom-center .amap-info-sharp{bottom:0;left:50%;margin-left:-8px;border-left:8px solid transparent;border-right:8px solid transparent;border-top:8px solid #fff}.bottom-center .amap-info-sharp:after{position:absolute;content:"";margin-left:-8px;margin-top:-7px;border-left:8px solid transparent;border-right:8px solid transparent;border-top:8px solid rgba(0,0,0,0.3);filter:blur(2px);z-index:-1}.amap-info-contentContainer:hover.bottom-center .amap-info-sharp:after{border-top:8px solid rgba(0,0,0,0.5)}.bottom-left .amap-info-sharp{border-color:transparent #fff;border-width:0 0 10px 10px;border-style:solid}.bottom-left .amap-info-sharp:after{position:absolute;content:"";margin-left:-10px;border-color:transparent rgba(0,0,0,0.3);border-width:0 0 10px 10px;border-style:solid;filter:blur(1px);z-index:-1}.amap-info-contentContainer:hover.bottom-left .amap-info-sharp:after{border-color:transparent rgba(0,0,0,0.5)}.bottom-left .amap-info-content{border-radius:2px 2px 2px 0}.bottom-right .amap-info-sharp{right:0;border-top:10px solid #fff;border-left:10px solid transparent}.bottom-right .amap-info-sharp:after{position:absolute;margin-top:-9px;margin-left:-10px;content:"";border-top:10px solid rgba(0,0,0,0.3);border-left:10px solid transparent;filter:blur(1px);z-index:-1}.amap-info-contentContainer:hover.bottom-right .amap-info-sharp:after{border-top:10px solid rgba(0,0,0,0.5)}.bottom-right .amap-info-content{border-radius:2px 2px 0 2px}.top-center .amap-info-sharp{top:0;left:50%;margin-left:-8px;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:8px solid #fff}.top-center .amap-info-sharp:after{position:absolute;content:"";margin-top:0;margin-left:-8px;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:8px solid rgba(0,0,0,0.3);filter:blur(1px);z-index:-1}.top-left .amap-info-sharp{left:0;top:0;border-bottom:10px solid #fff;border-right:10px solid transparent}.top-left .amap-info-sharp:after{position:absolute;content:"";margin-top:0;margin-left:0;border-bottom:10px solid rgba(0,0,0,0.3);border-right:10px solid transparent;filter:blur(1px);z-index:-1}.top-right .amap-info-sharp{right:0;top:0;border-bottom:10px solid #fff;border-left:10px solid transparent}.top-right .amap-info-sharp:after{position:absolute;content:"";margin-top:0;margin-left:-10px;border-bottom:10px solid rgba(0,0,0,0.3);border-left:10px solid transparent;filter:blur(1px);z-index:-1}.middle-right .amap-info-sharp{right:0;top:50%;margin-top:-8px;border-top:8px solid transparent;border-left:8px solid #fff;border-bottom:8px solid transparent}.middle-right .amap-info-sharp:after{position:absolute;content:"";margin-top:-8px;margin-left:-8px;border-top:8px solid transparent;border-left:8px solid rgba(0,0,0,0.3);border-bottom:8px solid transparent;filter:blur(1px);z-index:-1}.amap-info-contentContainer:hover.middle-right .amap-info-sharp:after{border-left:8px solid rgba(0,0,0,0.5)}.middle-left .amap-info-sharp{left:0;top:50%;margin-top:-8px;border-top:8px solid transparent;border-right:8px solid #fff;border-bottom:8px solid transparent}.middle-left .amap-info-sharp:after{position:absolute;content:"";margin-top:-8px;margin-left:0;border-top:8px solid transparent;border-right:8px solid rgba(0,0,0,0.3);border-bottom:8px solid transparent;filter:blur(1px);z-index:-1}.amap-info-contentContainer:hover.middle-left .amap-info-sharp:after{border-right:8px solid rgba(0,0,0,0.5)}.amap-info-contentContainer.top-left,.amap-info-contentContainer.top-center,.amap-info-contentContainer.top-right{padding-top:8px}.amap-info-contentContainer.bottom-left,.amap-info-contentContainer.bottom-center,.amap-info-contentContainer.bottom-right{padding-bottom:8px}.amap-info-contentContainer.middle-right{padding-right:8px}.amap-info-contentContainer.middle-left{padding-left:8px}.amap-menu-outer{margin:0;padding:0;list-style-type:none}ul.amap-menu-outer li{cursor:pointer;height:35px;line-height:35px;word-break:break-all;padding:0 10px;font-size:12px;white-space:nowrap}ul.amap-menu-outer li a{text-decoration:none;font-size:13px;margin:0 5px;color:#000;padding:5px 5px}ul.amap-menu-outer li:hover{background-color:#f3f3ee}.amap-overlay-text-container{display:block;width:auto;word-break:keep-all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;padding:2px 3px;border:1px solid #ccc;border-radius:3px}.amap-overlay-text-container.amap-overlay-text-empty{display:none}.amap-info-content-ie8{border:1px solid #9c9c9c}</style><meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="-1">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge,chrome=1">
+    <meta name="viewport" content="initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>交通位置_华中科技大学同济医学院附属同济医院</title>        
+    <meta name="keywords" content="同济，同济新闻，同济媒体，同济公告，同济专题专栏">
+    <meta name="description" content="同济医院由德国医生宝隆1900年创建于上海，1955年迁至武汉，现附属于华中科技大学同济医学院，是一所集医疗、教学、科研、培干为一体的现代化综合性三级甲等医院。">
+    <link rel="stylesheet" href="/lib/jquery.mCustomScrollbar/jquery.mCustomScrollbar.css">
+    <link rel="stylesheet" href="/css/iconfont/fonts/iconfont.css">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/idangerous.swiper.css">
+    <link rel="stylesheet" href="/css/guide_common_list.css">
+    <link rel="stylesheet" href="/css/hospital_navigation.css">
+    <link rel="stylesheet" href="/css/guide.css">
+    <link rel="stylesheet" href="/css/header.css">
+    <script src="https://hm.baidu.com/hm.js?eaf5f3839bdc8bdba005606ae4440297"></script><script src="/js/jquery.min.js"></script>
+    <script src="/lib/jquery.mCustomScrollbar/jquery.mCustomScrollbar.concat.min.js"></script>
+    <!--<script type="text/javascript" src="https://api.map.baidu.com/getscript?v=2.0&ak=hyvMDlwoh6a1MlBfxjoFg1QCSdGqTjKd"></script>-->
+    <script src="https://webapi.amap.com/maps?v=1.4.15&amp;key=9184d24afbbcd9af1c4d2b31e04f7d2e"></script><style type="text/css">.amap-container{cursor:url(https://webapi.amap.com/theme/v1.3/openhand.cur),default;}.amap-drag{cursor:url(https://webapi.amap.com/theme/v1.3/closedhand.cur),default;}</style><script crossorigin="anonymous" id="amap_plus_js" src="https://webapi.amap.com/maps/modules?v=1.4.30&amp;key=9184d24afbbcd9af1c4d2b31e04f7d2e&amp;vrs=1768801478717&amp;m=mouse,vectorlayer,overlay,cgl,sync" type="text/javascript"></script>
+    <script src="/js/header.js"></script>
+  <script id="amap_anole_js" src="https://vdata.amap.com/style?v=1.4.30&amp;key=9184d24afbbcd9af1c4d2b31e04f7d2e&amp;mapstyle=normal"></script></head>
+  
+  <body>
+<script src="/sitefiles/assets/components/lodash-4.17.4.min.js" type="text/javascript"></script><script src="/sitefiles/assets/components/stlClient.js" type="text/javascript"></script>
+
+    <div class="header">
+  <div class="haederContainer clearFix">
+    <a href="/index.html"><img src="/patient/img/logo.png" alt="" class="v-bottom" width="495" height="64"></a>
+    <ul class="v-bottom clearFix">
+      <!--<li class="make-public"><a href="/public.html">公众版</a></li>-->
+      <li id="make-public"><a href="/public.html">公众版</a></li>
+      <li>|</li>
+      <li><a href="/tjh_en">English</a></li>
+      <li>|</li>
+      <li><a href="/tjh_ge">German</a></li>
+      <li>|</li>
+      <li><a href="/staff.html">员工/学生版</a></li>
+      <li><div class="head-search flex iconfont icon-search">
+        <div id="head-search-form">
+          <input id="head-search" type="text" placeholder="搜索">
+        </div>
+        </div></li>
+    </ul>
+  </div>
+</div>
+<div class="nav nav_fixed">
+  <div class="navContainer">
+    <ul id="navbar">
+      
+<span id="ajaxElement_1_303_loading" style="display: block;"></span>
+<span id="ajaxElement_1_303_success" style="display: block;">      <li class="nav-menu nav-menu2" style="padding: 0px 18px;">
+              <a href="/HospitalOverview/index.html?type=patient">医院概况</a>
+              <div class="navbar_line hidden"></div>
+              <div class="second-wrap">
+                <div class="wrap">  
+                    <div class="title">
+                        <p>医院概况</p>
+                        <p>HOSPITAL OVERVIEW</p>
+                        <!--<p class="title_description">长江之滨，黄鹤楼下，有一所海内外闻名遐迩的医院，她就是华中科技大学同济医学院附属同济医院。</p>
+                            -->
+                        <div class="nav_more"><a href="/HospitalOverview/index.html">MORE +</a></div>
+                        
+                      </div>
+                  
+                  <ul class="second">
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/contents/109/9156.html">医院介绍</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/HospitalOverview/index.html#older_leader">历届领导</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/HospitalOverview/index.html#current_leader">现任党政领导</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/HospitalOverview/index.html#organization">组织架构</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/HospitalOverview/index.html#hospital_honor">医院荣誉</a>   
+                      </li>
+                     
+                  </ul>
+                 <div class="third"> 
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                     
+                  </div>
+                  
+                </div>
+              </div>
+            </li> 
+              <li class="nav-menu nav-menu2 nav-b" style="padding: 0px 18px;">
+              <a href="/MedicalService/guide.html?type=patient">医疗服务</a>
+              <div class="navbar_line"></div>
+              <div class="second-wrap">
+                <div class="wrap">  
+                  <div class="title">
+                    <p>医疗服务</p>
+                    <p>MEDICAL SERVICE</p>
+                    <!--<p class="title_description"></p>
+                        -->
+                    <div class="nav_more"><a href="/MedicalService/guide.html">MORE +</a></div>
+                  </div>
+                  <ul class="second">
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/MedicalService/guide.html">预约挂号</a> 
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/MedicalService/OutpatientNotice.html">就医指南</a> 
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/MedicalGuide/DeptNav.html">专家简介</a> 
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/MedicalService/selfmedicine.html">医院自制制剂</a> 
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/MedicalService/Science.html">同济科普</a> 
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/channels/1251.html">患者心声</a> 
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/MedicalService/Volunteer .html">志愿服务</a> 
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/Content/205360719.html">咨询投诉</a> 
+                      </li>
+                     
+                  </ul>
+                  
+                  <div class="third"> 
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/MedicalService/OutpatientNotice.html">门诊服务</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/MedicalService/HospitalizationNotice.html">出/入院服务</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/MedicalServi/HospitalNav.Html">交通位置</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/MedicalCenter/InsuranceService.html">医保服务</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/contents/1423/50696.html">国际医疗部</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/MedicalService/Center.html">体检中心</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/MedicalService/Rule.html">规章制度</a>   
+                            </li>   
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/plmnhytf12f3/1/1111/院团委志愿者概况.pdf">志愿者服务概况</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/contents/456/41910.html">规章制度</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/466.html">志愿者招募</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/490.html">志愿者风采</a>   
+                            </li>   
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                     
+                  </div>
+                  
+                  
+                </div>
+                </div>
+                
+            </li> 
+              <li class="nav-menu nav-menu2" style="padding: 0px 18px;">
+              <a href="/TjhNews/index.html?type=patient">新闻公告</a>
+              <div class="navbar_line hidden"></div>
+              <div class="second-wrap">
+                <div class="wrap">  
+                    <div class="title">
+                        <p>新闻公告</p>
+                        <p>NEWS</p>
+                        <!--<p class="title_description"></p>
+                            -->
+                        <div class="nav_more"><a href="/TjhNews/index.html">MORE +</a></div>
+                        
+                      </div>
+                  
+                  <ul class="second">
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/TjhNews/index.html">同济新闻</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/TjhNews/MediaFocus.html">媒体聚焦</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/TjhNews/Notice.html">重要公告</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/channels/105.html">专题专栏</a>   
+                      </li>
+                     
+                  </ul>
+                 <div class="third"> 
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/233.html">通知公告</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="https://zbb.tjhonline.com.cn/">招标</a>   
+                            </li>   
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                     
+                  </div>
+                  
+                </div>
+              </div>
+            </li> 
+              <li class="nav-menu nav-menu2" style="padding: 0px 18px;">
+              <a href="/DeptNav/Index.html?type=patient">科室导航</a>
+              <div class="navbar_line hidden"></div>
+              <div class="second-wrap">
+                <div class="wrap">  
+                    <div class="title">
+                        <p>科室导航</p>
+                        <p>CLINICAL DEPARTMENTS</p>
+                        <!--<p class="title_description"></p>
+                            -->
+                        <div class="nav_more"><a href="/DeptNav/Index.html">MORE +</a></div>
+                        
+                      </div>
+                  
+                  <ul class="second">
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/DeptNav/Index.html#MedicalDept">医疗科室</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/DeptNav/Index.html#MedicalTDept">医技科室</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/DeptNav/Index.html#MedicalCenter">医疗中心</a>   
+                      </li>
+                     
+                  </ul>
+                 <div class="third"> 
+                    
+                      <div>
+                        
+                        <ul>
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/942.html">心血管内科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/948.html">消化内科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/954.html">呼吸内科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/960.html">血液内科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/966.html">内分泌内科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/972.html">肾病内科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/978.html">风湿免疫内科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1068.html">肝胆胰外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1056.html">血管淋巴管外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1062.html">胃肠外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1050.html">甲状腺乳腺外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1008.html">心脏大血管外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1038.html">胸外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1002.html">泌尿外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/996.html">骨科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/990.html">小儿外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/984.html">神经外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1074.html">创伤外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1080.html">整形美容外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1648.html">军山脑科中心</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1020.html">妇科肿瘤</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1026.html">围产医学科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1014.html">普通妇科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1032.html">生殖医学中心</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1286.html">儿童遗传内分泌呼吸科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1287.html">儿童感染消化科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1288.html">儿童血液与肿瘤科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1289.html">儿童肾病免疫心脏病科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1290.html">儿童重症医学科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1291.html">新生儿科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1292.html">儿童保健科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/195.html">肿瘤科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1044.html">器官移植</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/190.html">综合医疗科/老年医学科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1368.html">全科医学科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/191.html">感染科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/192.html">中西医结合科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/198.html">皮肤病与性病科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/193.html">神经内科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/196.html">耳鼻咽喉－头颈外科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/197.html">眼科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/440.html">眼屈光治疗中心</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/199.html">口腔科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/218.html">康复医学科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/194.html">急诊科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/201.html">重症医学科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/217.html">麻醉科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/216.html">放射科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/200.html">过敏反应科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/220.html">体检中心</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/454.html">临床营养科</a>   
+                            </li>   
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/203.html">超声影像科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/204.html">核医学科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/206.html">药学部</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/205.html">检验科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/207.html">输血科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/209.html">病理科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/208.html">医院感染管理科</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/210.html">手术室</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/1264.html">病案科</a>   
+                            </li>   
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/213.html">急救中心</a>   
+                            </li>   
+                           
+                        </ul>
+                      </div>
+                     
+                  </div>
+                  
+                </div>
+              </div>
+            </li> 
+              <li class="nav-menu nav-menu2" style="padding: 0px 18px;">
+              <a href="/Science/index.html?type=patient">科学研究</a>
+              <div class="navbar_line hidden"></div>
+              <div class="second-wrap">
+                <div class="wrap">  
+                    <div class="title">
+                        <p>科学研究</p>
+                        <p>SCIENTIFIC RESEARCH</p>
+                        <!--<p class="title_description"></p>
+                            -->
+                        <div class="nav_more"><a href="/Science/index.html">MORE +</a></div>
+                        
+                      </div>
+                  
+                  <ul class="second">
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/contents/138/17617.html">科研概况</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/channels/139.html">科研信息</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/science/major.html">学科建设</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/Science/platform.html">科研平台</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="https://tjh.com.cn/ClinicalResearchCenter/index.html">临床研究</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/channels/586.html">医学伦理</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="https://journals.tjh.com.cn/ch/index.aspx">期刊杂志</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/channels/1656.html">科技成果转化公示</a>   
+                      </li>
+                     
+                  </ul>
+                 <div class="third"> 
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                     
+                  </div>
+                  
+                </div>
+              </div>
+            </li> 
+              <li class="nav-menu nav-menu2" style="padding: 0px 18px;">
+              <a href="/Edu/Index.html?type=patient">医学教育</a>
+              <div class="navbar_line hidden"></div>
+              <div class="second-wrap">
+                <div class="wrap">  
+                    <div class="title">
+                        <p>医学教育</p>
+                        <p>MEDICAL EDUCATION</p>
+                        <!--<p class="title_description"></p>
+                            -->
+                        <div class="nav_more"><a href="/Edu/Index.html">MORE +</a></div>
+                        
+                      </div>
+                  
+                  <ul class="second">
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/Edu/Index.html">本科教育</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/Edu/Index.html#study">研究生教育</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="http://eduapply.tjh.com.cn">临床进修申请</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/channels/563.html">毕业后医学教育</a>   
+                      </li>
+                     
+                  </ul>
+                 <div class="third"> 
+                    
+                      <div>
+                        
+                        <ul>
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/contents/333/10137.html">简介</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/290.html">公告与文件</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/291.html">精品课程</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/293.html">临床技能与实验教学</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/294.html">学生风采</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/307.html">表格下载</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/485.html">教学竞赛</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/486.html">教学培训</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/313.html">E-Learning</a>   
+                            </li>   
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/Tutor/TutorList.html">导师信息</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/557.html">导师风采</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/296.html">招生信息</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/297.html">学位授权点建设</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/298.html">研究生培养</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/299.html">研究生管理与就业</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/300.html">党建</a>   
+                            </li>   
+                          
+                            <li style="padding: 0px 18px;">
+                              <a href="/channels/302.html">表格下载</a>   
+                            </li>   
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                     
+                  </div>
+                  
+                </div>
+              </div>
+            </li> 
+              <li class="nav-menu nav-menu2" style="padding: 0px 18px;">
+              <a href="/channels/1258.html?type=patient">互联网医院</a>
+              <div class="navbar_line hidden"></div>
+              <div class="second-wrap">
+                <div class="wrap">  
+                    <div class="title">
+                        <p>互联网医院</p>
+                        <p>TONGJI INTERNET HOSPITAL</p>
+                        <!--<p class="title_description"></p>
+                            -->
+                        <div class="nav_more"><a href="/channels/1258.html">MORE +</a></div>
+                        
+                      </div>
+                  
+                  <ul class="second">
+                     
+                  </ul>
+                 <div class="third"> 
+                     
+                  </div>
+                  
+                </div>
+              </div>
+            </li> 
+              <li class="nav-menu nav-menu2" style="padding: 0px 18px;">
+              <a href="/History/Cultural.html?type=patient">历史文化</a>
+              <div class="navbar_line hidden"></div>
+              <div class="second-wrap">
+                <div class="wrap">  
+                    <div class="title">
+                        <p>历史文化</p>
+                        <p>HISTORY &amp; CULTURE</p>
+                        <!--<p class="title_description"></p>
+                            
+                                <ul>
+                                    <li><a href="/TjhNews/20180717_24320.html">· 同济医院2018年新职工岗前培训圆满结束</a></li>
+                                </ul>
+                            -->
+                        <div class="nav_more"><a href="/History/Cultural.html">MORE +</a></div>
+                        
+                      </div>
+                  
+                  <ul class="second">
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/History/Cultural.html">文化建设</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/channels/469.html">医德风范奖</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="https://www.tjh.com.cn/2020/celebrate/">建院120周年学术周活动</a>   
+                      </li>
+                     
+                  </ul>
+                 <div class="third"> 
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                     
+                  </div>
+                  
+                </div>
+              </div>
+            </li> 
+              <li class="nav-menu nav-menu2" style="padding: 0px 18px;">
+              <a href="https://zbb.tjhonline.com.cn/home?type=patient">招标采购</a>
+              <div class="navbar_line hidden"></div>
+              <div class="second-wrap">
+                <div class="wrap">  
+                    <div class="title">
+                        <p>招标采购</p>
+                        <p></p>
+                        <!--<p class="title_description"></p>
+                            -->
+                        <div class="nav_more"><a href="https://zbb.tjhonline.com.cn/home">MORE +</a></div>
+                        
+                      </div>
+                  
+                  <ul class="second">
+                     
+                  </ul>
+                 <div class="third"> 
+                     
+                  </div>
+                  
+                </div>
+              </div>
+            </li> 
+              <li class="nav-menu nav-menu2" style="padding: 0px 18px;">
+              <a href="javascript:;" target="">加入我们</a>
+              <div class="navbar_line hidden"></div>
+              <div class="second-wrap">
+                <div class="wrap">  
+                    <div class="title">
+                        <p>加入我们</p>
+                        <p>JOIN US</p>
+                        <!--<p class="title_description"></p>
+                            -->
+                        <div class="nav_more"><a href="javascript:;" target="">MORE +</a></div>
+                        
+                      </div>
+                  
+                  <ul class="second">
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="https://hr.tjhonline.com.cn/zp.html">人才招聘</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="https://rcb.tjhonline.com.cn/zp">高层次人才引进</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="http://eduapply.tjh.com.cn/">临床进修申请</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/Volunteer/Join.html">志愿者招募</a>   
+                      </li>
+                    
+                      <li style="padding: 0px 18px;">
+                        <a href="/channels/1212.html">住培/专培招录</a>   
+                      </li>
+                     
+                  </ul>
+                 <div class="third"> 
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                    
+                      <div>
+                        
+                        <ul>
+                           
+                        </ul>
+                      </div>
+                     
+                  </div>
+                  
+                </div>
+              </div>
+            </li> 
+        </span>
+<span id="ajaxElement_1_303_failure" style="display: none"></span>
+<script type="text/javascript" language="javascript">
+function stlDynamicajaxElement_1_303(page)
+{
+    document.getElementById('ajaxElement_1_303_loading').style.display = 'block';
+    document.getElementById('ajaxElement_1_303_success').style.display = 'none';
+    document.getElementById('ajaxElement_1_303_failure').style.display = 'none';
+    
+    stlClient.post('/api/sys/stl/actions/dynamic?' + StlClient.getQueryString(), {
+        value: '9d94JAkIK2gWbq0slash0T90MvS7vRUQ6X0add00i9Ex9vXpWzO0add06X8W6smeJcCUJLLChcwTcGI9IS7XWcO65ekA8xiRFUldDtJMC0add00add0JFhLj3u4PpbyWExqrNVLY1vUDSegYOiZTIVO1y8DYo4sAMiaj0slash08sE5GXmCWRIqj6dKnrWClyVe0slash0twwvpdHU35yByQS7FJIVCoVACpsEYCf5VpBFfjF0slash0wIemN0add0x4srGEG139A0add0u9Vza0add0iYvejXtuu6uoPqR0slash05o5qf3VRTjEk1Bcny4pM743IJUH2poyEFbDlqPe6bYUOdfGQjJfjtdUR8hgqb9jtQmueXByGzaD0add0A0tiaOGzBezaTxAdhpqggY7DOwWcrz0add0rHtppH7Q19uwt7wTQeHijfPFvpHvOkE6Z0add0PFZv5OrAQMxiZnOZ9mrkxaZS6GRhz0add0bendUAdDYvOZJOouq3afiQXqGvJIHgfxc7wTDw0slash0nJn2UVXbxv81EJdtrWX1q0add03dcUHcXnGIkGaJk698Z7qGaqlWDkb0slash0xCzBOV0slash0YOdvmhL0AHBEcKqdZElWGsTdIVOwO4csfwg2hG71ADns2P6VyHA0slash0iwZ64beT4YR7sS2l7CSDNl8B2hGxhikybybHDH244AlmvviL6xxK0G9ZJpglC360b4ymQyIABUs30slash0cGW127EOsqfaVuQ5Sm35KMID5bDZmv0mn2q3lOWoy6JjoCq0add0YVzxpN4EmgwdKM7n0pQPxVEapFoX3vV0slash01jsOHk9wikUN4eFkEH7OG0prNWLG4EURAlnjPf9nrq7TbtNo7GvXpra3VnW6E5lvF0add0EoLPcmWngxdjMMx0slash0TvnuU5EI1WkRRzQlaGTCE6OPNK3gZJ0slash0HPttLyUO640krnCcec5Oj0slash0nH2e8eKp200CzpHtWGLdpCgTrnjsoSnuCvoTLjB2Fl6z9kgBCRtfALMH1Zh8UgyIZonEAfA0add0pUOtqyYf8EdOOMcHy2lQ2R0add0iRNEzQz6Igi0add04l4YBhqdsWvxHf99w9u8TOWBsvsHxl2v0slash0E6edNLR6PGjJyTMIgxUQ6I9gj0add0sp2mmM0add0em9Yobs1pZ8qP8g0add0rWLVRca0add0gsjxXuJISOgwo3Q0add0TPoroSWgrsuj0add0S0add00Ncc11bPhG2QDNAEP0add0NKtKfV0omkzTG47eqRS7jX5O1CPgWs0add0s2KMMGib7eMZWBCe75YIFu1HzTUGfU1H0slash0OCL6Fa45oD8RhUvOFiaCzV0add03D5nIP38dFL1F6WKiDuM590slash0CHgUZ5hpr1Bpv5d1QSNnvmYL3KNjJIInpgNPtAOkgFtLKCEL71QKi190slash0imyaFVOwsRXc90QSth4z6EmIxP4e0zRjf1opIrxhtMTEUqA0slash00kBzk255OWJfNjKLmlwIEtNFWKrTVIlXjH3Q0add0piMbcPQ534j3LaaiyCPpwHY6aQsya79Ay6ZwmZg70add0lopiwu7fkY8yD440slash0apR0XA2eL7c4k3OIOstdl3ZGngEVEU0itQH7NSJUCkg5hDc7QGmHcOG1JWIhOp1mIyZgYkhO9E9jiiwiZNttSdAKM0add0wkxADbW21p3aN4vanbPoIDUeVDBehlOZQjgu0q0slash0Ysu2uduPvrmdEnj0add05uCGshkhbU2f0add0abCuC7x041eybG0StXR3mLvuD0add01VLM3s3h6z7YDFP0PkUoAJqpV8q85ij0slash0YN0add0uiuxX8JpUCX7ILW3cxRK0add0k3xIwZg0ogkCJ1SdZS1drtmD0add04xGTaZr4b7L74yRE3lZ4h6O20add0vCyxHsP9u738Q0add0B2waO1z0slash030LUdvx0add0tBmr13jCKvQ0add02E5ScMdHKv4Ttf0add0wk1eju7dZVmtqy5gs4pk2MvsOytjBU0add0FO6C0mOxPrlJUe6AYH0add0iJlzmbXmQ0slash0RtWjUKxiP15HVEXjO51L6E3mcxjxGbhBk8FnR0add0oqW63LGKvVufKMsyhht6zMtWoGKpIRM3trkDZmgTrNuFWiUaQe1J86ygpQZm7lc7U0add0dEt7sQ6DgDe0add0amez0od6f0add0wOFzB6AGy4b2S8jBkHHzFGd0add0GWy234u70slash08pK1MlDU90add01j0slash0v0slash0rWljN0slash0xQQmT43Vs9ZDMwfEGHoR4a0R0add0ydI1HKFCNlL0add0BiCAQxveZYtUq0add0TWyS9OMl6M4MXTqvImQ0slash0QtkMPV8xylf0slash0FdqbABZc4vbg6P0slash0Tg0slash0pMK7gePzdT9P91segYVsF0add0vT0hi800slash0rrFhiYL8LJQ0slash0wawAW6DH0OVbpzYCwgaz5hIKDCCT4uzJuqOng8pgcaneD4dgT6PADkBRD36jne6dan3sApKQuSAFYq0slash0e6i0slash0Wj9h4tDB0IMAjuhF0slash0oQpYbruyFrtDih4VYrA90iBeEsfzeOo2NBYVorQbZwHu9LPRtSErmyhdOxOh7ZV0slash0rHS2agmF4HQuqGC48tJ4cMwQFfPx0slash00slash0T9rWArG4bCZ9d8yGV3uWGkdT2uMCDJFhDukOB4Vq0Brr0nqSzBtelk2b1w9PN8UqXp0slash0c58MGUSz7rwNMiKYEgiG1nErnYfB0add0poO5OwXCJHBobqvVwA6z7E0slash0LTDGO1L5TKaOiTp4X4cFDeW57kxCELjtzOUzgYIGC1d4z3f3W0slash0fREE8yLMziGDYbgdyif0MyJ9Lm00slash00slash00add0cKSdo2PoEjPz1R7JfoQ7yC5R71gsSwrndnYRPiSwcW87U2zTeZMNW6J9x1L0add0pPHb3CpbGrrHVWdULea2qqBqGPyNzOuJzuWFBFcXNTBRt4bICZ0slash0wG5yGu7ddu1vqQG8AFFARbOQb2zpZgIT9Gn3ugZPCbfrppurpceh0slash0ZcDFluC0oxkjau244FQy0slash0r0slash0fd6ngqaHOgAgaspawFTM5rGK1SNyNnPqb0slash02RuorA5xYQwgNKCF2XnVyvsLLGIpQWPDxTLHVuOek0add0RPhBwPTMiVidHvEZDoawqXv0slash0zR3D0slash0dGK5pt3drHx0slash0etoqqsS4ZRDc6ZaNqYU9wk92gg0slash0EIs4gjqaNc2v8EsxfPts0vH0slash0fJ8CTGBqioo0slash0sT9mARVrdv91qHi00add08cFeZBR4cor3X0add09KfUhMZwPNuu72rfUBZuiQY0slash06SWkKjXAZacwtMpiddA0add0sfxZgOv0L0slash0wr8kSbh2sPRrjZwxyfagwT8hluFhJQeUX674AGZQwCqlspyXdRT0slash0EVIDDBMVD79O8WgqqKusLsL1BOfvtoVj0add0dOHA00add0a8BC8bscdyGonQ78qvFLtQUdmSQNJThzQFHp8qUFpMT1sb0rr7Lucw4dH9qeWX5vAj6K7iWtBh8m0add0D0slash0nT78Go1mw6xbweS9XDd5BFb1eYcnfiBitSSX5sBLwvQ4SEUKYUARM3JTDaI3QvHhgNNixPgl50WNEg3w6Nc2JpjWl0slash0oQZSEB0Q4Y1hTP4nqiZ10add00slash03N0slash0R0add0eUAYrcgzKW1dzgAFIL5PNQHMW8eg90add0yUqTczBBCvLJsm0add0SowRjcO7O0slash0ZhGSlNDdijYfq75WzPyxRClkWuZst8yNgaM8pA7GzuUhR9ef6zRlXENkyGcf1NVzSiyqB9boGlYjVASeeZec6KPMZz5Q6HTIm0add0TUNFqLIx3GhsPxupCQGpmDDQ0smBv0slash033LKfzTUS0slash0T8i30slash0JMVL9AYzU0add0qPDPrRTZUsoX1N0slash0gNVeO1C1dzyDJNnK7Y5YqUxYIVj5qssbxxSOCUrFtUWh9t0Q0slash0w1yNJFhzuvTdXeZk3tnbnpRNxDLvAB6n1tVhqZWflDvFCUamJo8oeUzo8YdCV0slash0mDLp7xyAiS20slash0mBZw0slash01BMRvOTVYcHDUjXnekdBqQ0add0TvkTq400add0JTwzyvkRS0RiZAgVkoXa0add07wqn45Cvr1XvLiU0IvFmgdi4Vjf4UonZJPczFbi4VEbVmd3KaHvmEfEaU1Kf4zpQNIISUvuAVgfcGTUX7NjuMzzLqoBv2hJBCVdXTKLC2dMof24bFKApnsWGv4tFLZHiUrDzd7M3gJiHq0slash01q745mIZ6hjirYCKrt38ABUmJBt0add0pxO9IkQLT91LUBI8oqLiYMCWoRlvqYhm8CFmBkT8xkFJ0dtHMEZk40slash0Z7vdScQJ4cx0add0NMCfLrnV4F4AK0add0Yh5JrlkzstdyhcBUNZFRFTuDrIo40add01l0slash0UoORxKqhrbQ4q6LfKyaxv5JpyeZ5FoLpmOaq0add0rxShwFoGnZVtWc0slash0qBruTU7sgZr20zXO570slash0JFUQqnv66XsmueXt0iabWpuaad8XIdlNONhso297vkqijUsPpzp0yU0add0Niopw0add08JTpkQl0WKlq7ekgLrIiFmQPMBDKln2xbozgszbeRATW8UgQmE7bGUcxQKgIJWUPbcZK15ftvUhaUdscgWMfsPt0WWpVQ5aI2Mpj8vsV0slash0CuV0slash0Str4EkP4SlXdKp9IrPaS8yhjOAw4r0add0xHBsc92hMfu9i09x4yGuXi6h0slash0uZjDDARAkp0add0vcH5Ej7ZsuCe4ddw0add0nInTCCGfUGigFhow5kSHOIrtODrOHyLNxNV8xsdwak5T2BibUV0slash00PF9xr3x1ppp9UU9D5uy6AxYkVnlDoau60slash0sKKckV8Z4yuCkVO6sgPBRqkOUQWhpBmZRErqWWZZMi0add0mGqyPas1ctgtusIGp0hvUW63EX1TgKYBPBKa4YJRvimR6shtt5XeBjZOOiPaLhKTYTiJA0slash0nrz5rSapHBzElVgUuuEFKDa5n0slash0t0add0yt9XKjgB2PMLItjEipeJLNDcbUywQ0add024Rx6yq2KF2T97KcNHAcf7h2DG96HJGJo61ICzWAPjT8VgK1QWI2z5oHiMuEz40add0gY0ZSWo2Caxk3Vs1OybI1Gy7WR1rZcQAfI3QTvUQ8Er9TNrl242d0add0kyiDml6Xq20add0LQojU5UE8ihyW0slash0fOX4NwIcRSSokGwmKdTX2qOcnkLCsTxhWKoU5k80SYweaIGx5uiiwdpIi2dHSUfoG2GfBwNaL3rx6e81kHdU5ASHHSnRh9ZYdNEoCYeY9MXyE02FWvvu4dBymIQFkESXHIIul8RaUqxaa8C5h80slash0dQY0add03rWH9P12PZ0slash0pcrRQwqOaq0slash05Q7c7d5bC9FOykyi0slash024RrH0add0dtip2mxc0add0rWFaVrfrX8W5GayPZzeaVa5WNWPJndSk9bsSyg79CS0add0k5gy2i8jCHYdD0slash0g0ziwllBlNziUknGj1Q75ZCwEnomPrE0add0O9M78BHquF8CIGq0add00slash06yeBvIO90slash0FdIhcQCadvspu0slash0dp5ChjricrdEeZQcCfJG20slash0pdlU5tKJLcznEuiGgjBJ0add0i0KuMhttN6uzp0J2BAlaViIgbdlcdRoSLeSuQJOLVOB1WVyczV472O8cb5Wd0G1DE9dXf2D50m0add0Zsgt0add0JzCEmXmy0add0P3u1P0xKLxoocqH6H944p6VBZYHgXz6Ttwgju6xsTMQqUiB0jVAdkUbamuN3ge5FBKNSDkQtCZ0p4LKob44eViIzoSNIZXw2OsmYYQ01ufBJ1Fc5YVMuI8Wk0add0zX9FCRx0slash0brbSsmIsFO940slash07PswbCoZ8SPYM33BPB2JypPXYYy2CvTvSWV1bhnqH4YJQ7LOxLwTqfSzXdvmnxpCYGGKcBYamKOfqq8qnbofp9RhgElMJB8DQsOUpH8Hvu50add0X3Bd97vRLasAWmp7JG13aLTGi0add0cUDoBTzhNE9QcvIHmiPb41ss0MSlPuFYB51PeToGGtJ0gPBRH7UoUBzhoiC0slash0YcWwQt9Fzmvzn0add00slash0tvi9SubU0PZ0slash04GZ90yEWN3z5iDjS50add00y3vusH0slash00add06q5G2IDqNJjcU3FONSk8UjsU0add0XjcB2cniuRz8Fe7vYpsE4SEIaRjCD1tPViXlo0slash0gbMsB0tH9aGKehZ80COWrjfhbhgypNYjJ48OA0add0T1Bz72gHVhJ80slash0qyxO0NvuwT1iQTU9N50add0j4nQzzPCBZ0slash0DIK3KtX2POB2tWi8Iqr0add0sqszk6duyyoHTPCKeGM06wJPGp3UULrioJFtKRA2uF47c4r7gA8BNlEomwu8gyJfosttbPD90TqTWM4evRgMUoKBhyjmfTc6rZiEQfjDVeI3H3wVv1uu23mk4w5wVTTvw6tAcVgJzjnw89nm7WuB8U4XfMtOxKLWBkc5oESd5eXgL0slash0HDW2sdypBPQvC1cd9YwY9QLBk70ToJ6S46CYZ0slash00cPf4z3WX9uwwUtPaQe9PYWHS4U0a5csXAj28tlG60slash0u67UHLapDhw0fGxPyaHMAKXJLOpiXa3orc4anvRIbltaJd8PbjPsuvnpfzNCaZ10slash0vq41W0slash0LGS2Xbj0slash0N0J9eO0slash0PwVgfo0add0tms2pqFkh3arQfovdYQr0slash050add0Wnn1OGZZBK9VRDXiGPIr0slash0MJc6g5YHBttOW8ZT2f5WtPXwTJ0slash0ZZH0add0irfcZ39eGBx0add0xVcPM0add00add0KNq4QF4Al8wxRzmStez6XRtQnMQcLe7aTPFkZvSaEAGTUn7mmBypmMD8aoo80Muzd0sGniny0wteSnmkYvxqevm0SJYOH5DA9yjGaNBK0add0CqsWDbWQSj3yMzlQSnkT8ajG0add0vIHZemvOIHJYHL3NeyqsQedpGDWjJMib8Laj14J7x3h6DUuH59S0zV9k8sen35aaLvGRhyRZ0add0oIuQ6UPAJNM8HAcUTp6TJ0slash0IrDvKrK7TH0slash0yS0Idf0add0ZaF5yjnd6h2cY3UW24SjsQ1ePXEZ4zP7m5ywRcBcsrIfDfx0slash0rIC6D54mU8cw0pB0V00slash0Oc0slash0fZT5BHQhf26jGhipSaf81whhQ0add01hUnz0WQyclLFEhpTWO2m9L0add0mdlyhiS2N184n0p0add00add0WpYRY0add0nbDZdKjCd0add0SknveAkB0n9qee83vqgtyGA02PUjBcwY503JiPm110slash025AIE2LYrIoDHtxI30slash00FkPtCbYbJkpgZqTiJ9zVba9EyhuddPH3PC5F6oJBFQLgJpwH4wSdLGmJzE0add02Co26hYkHzHztRw3xxwgqqk0slash0sANm1IHDXx2ntCWavZsR0slash03lQO7Axl0sfg97ib4ORmGPIPS0slash0DSe9qpjsbTPO3eR8EE0dUvsYqhdhzw4CxV1werkVxbBQF0add0ohMjgcWFqBujj9sxCawNGrwrre6LuCo8isrR10cIhy0w18oTaBHPNdsOaTjrIH9cDFfRT0slash0LCZw3VP34VFSlhzI3UvUHns4I17TjHcAhgxdIJGEIuyA5cVRYkB6XBCA0equals00equals00secret0',
+        page: page
+    }, function (err, data, status) {
+        if (!err) {
+            if (data.value) {
+                
+                document.getElementById('ajaxElement_1_303_success').innerHTML = data.html;
+                document.getElementById('ajaxElement_1_303_success').style.display = 'block';
+            } else {
+                document.getElementById('ajaxElement_1_303_failure').innerHTML = data.html;
+                document.getElementById('ajaxElement_1_303_failure').style.display = 'block';
+            }
+        } else {
+            
+        }
+        navok()
+    });
+}
+
+function stlGetPageajaxElement_1_303(){
+    var page = 1;
+    var queryString = document.location.search;
+    if (queryString && queryString.length > 1) {
+        queryString = queryString.substring(1);
+        var arr = queryString.split('&');
+        for(var i=0; i < arr.length; i++) {
+            var item = arr[i];
+            var arr2 = item.split('=');
+            if (arr2 && arr2.length == 2) {
+                if (arr2[0] === 'page') {
+                    page = parseInt(arr2[1]);
+                }
+            }
+        }
+    }
+    return page;
+}
+
+stlDynamicajaxElement_1_303(stlGetPageajaxElement_1_303());
+
+function stlRedirectajaxElement_1_303(page)
+{
+    var queryString = document.location.search;
+    var parameters = '';
+    if (queryString && queryString.length > 1) {
+        queryString = queryString.substring(1);
+        
+        var arr = queryString.split('&');
+        for(var i=0; i < arr.length; i++) {
+            var item = arr[i];
+            var arr2 = item.split('=');
+            if (arr2 && arr2.length == 2) {
+                if (arr2[0] !== 'page') {
+                    parameters += item + '&';
+                }
+            }
+        }
+    }
+    parameters += 'page=' + page;
+    location.href = location.protocol + '//' + location.host + location.pathname + location.hash + '?' + parameters;
+}
+</script>
+
+    </ul>
+  </div>
+</div>
+<script>
+  window.onscroll = function () {
+    var scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+    if (scrollTop >= 90) {
+      $(".nav").addClass("nav_fixed");
+    }
+    else {
+      $(".nav").removeClass("nav_fixed");
+    }
+  }
+    function navok() {
+    if ($('.nav-menu2').length>10) {
+        $('#navbar li').css({'padding':'0 13px'})
+      }else if($('.nav-menu2').length==10){
+        $('#navbar li').css({'padding':'0 18px'})
+      }else if($('.nav-menu2').length==9){
+        $('#navbar li').css({'padding':'0 25px'})
+      }else if($('.nav-menu2').length==8){
+        $('#navbar li').css({'padding':'0 32px'})
+      }else{
+        $('#navbar li').css({'padding':'0 40px'})
+      }
+    if (window.localStorage.type === 'patient') {
+    
+    var target = document.getElementsByClassName('nav-menu nav-menu2')
+    var parent = target[target.length - 1].parentNode
+    console.log(parent)
+    console.log(target[target.length -1])
+    parent.removeChild(target[target.length - 1])
+    }
+    }
+    document.getElementById('make-public').addEventListener('click', function () {window.localStorage.setItem('type', 'public');console.log(localStorage.type);window.location.href='/public.html'})
+      document.onkeydown = function (e) { // 回车提交表单// 兼容FF和IE和Opera    
+      var theEvent = window.event || e;  
+  var code = theEvent.keyCode || theEvent.which || theEvent.charCode;
+  if (code == 13) {
+    var myInput = document.getElementById('head-search');
+    if (myInput == document.activeElement) {
+      if($('#head-search').val()=='') {
+        alert('请输入搜索内容')
+          }else{
+          window.open('/search.html?word='+$('#head-search').val()+'', '_blank')  
+          }
+          } else {
+          // alert('未获取焦点');
+          }   
+          }  
+          }  
+          
+</script>
+
+    <div class="mobile_header">
+  <div class="head-top fix-wrap flex align-center justify-between">
+    <a href="/index.html"><img class="head-logo" src="/images/logo.png" alt="logo"></a>
+    <div class="head-menu flex align-center">
+      <div class="header-menu-item flex justify-between align-center">
+        <a href="/public.html">公众版</a>
+        <div class="line"></div>
+        <a href="/tjh_en">English</a>
+        <div class="line"></div>
+        <a href="/tjh_ge">German</a>
+        <div class="line"></div>
+        <a href="/staff.html">员工/学生版</a>
+      </div>
+      <div class="head-search flex iconfont icon-search">
+        <form id="head-search-form">
+          <input id="mobile-head-search" type="search" placeholder="搜索">
+        </form>
+      </div>
+    </div>
+    
+    <div class="mobile-menu">
+      <!-- <a class="ch" href="#">CH</a> -->
+      <div class="ch mobile-language-btn">
+        <span>CH</span>
+        <div class="mobile-language-menu" style="display:none">
+          <a href="/public.html">CH</a>  
+          <a href="/tjh_en">EN</a>  
+          <a href="/tjh_ge">DE</a> 
+          <a href="/staff.html">员工</a> 
+        </div>
+      </div>
+      <a class="searchBtn" href="javascript:;"></a>
+      <div class="mobile-menu-btn">
+        <a href="javascript:;"></a>
+      </div>
+    </div>
+    
+  </div>
+  <div class="head-nav all-width">
+    <div class="head-nav-wrapper fix-wrap flex align-center justify-between">
+      
+<span id="ajaxElement_2_850_loading" style="display: block;"></span>
+<span id="ajaxElement_2_850_success" style="display: none"></span>
+<span id="ajaxElement_2_850_failure" style="display: none"></span>
+<script type="text/javascript" language="javascript">
+function stlDynamicajaxElement_2_850(page)
+{
+    document.getElementById('ajaxElement_2_850_loading').style.display = 'block';
+    document.getElementById('ajaxElement_2_850_success').style.display = 'none';
+    document.getElementById('ajaxElement_2_850_failure').style.display = 'none';
+    
+    stlClient.post('/api/sys/stl/actions/dynamic?' + StlClient.getQueryString(), {
+        value: '9d94JAkIK2gWbq0slash0T90MvS7vRUQ6X0add00i9Ex9vXpWzO0add06X8W6smeJcCUJLLChcwTcGI9IS7XWcO65ekA8xiRFUldDtJMC0add00add0JFhLj3u4PpbyWExqrNVLY1vUDSegYOiZTIVO1y8DYo4sAP1Zw068rI6klubILgbl7uM1ZZ50SRZglsIaWX2MGc9dNEu0uTCdPZzMFG4cA0slash0NfQ22oBKU6FI6hT5d9y1N0Tdcw0add00cRGoJTNUeo9f5bDUfAX6HN4kzuhDx70EycqoHf6UrHx50add0XzemAkLqAZO9xG78L5TUHoftLN5LUHbS5JDz4oJfQVnNS7c8KZH70ueVzRKtNRvAu0zOttz0add0tS90slash05rIFySO5jlSadab0EE16SP7fGoIVSxfasFrcJDX6uVgDorTxZfXbfYnSBYrTI9v1owmpgVptXRc0add03Wl5WUWHNBOM2liJWJTgWa99MTz4vqzghz0t90aC4G9fGZnbY3OVD0Lv720add0oWexWJpS6iQb9cTETnn0slash0FoGR53hm0slash0VUzta5mC6FE3AU5UYcMVoqe12I70add0Nf4U1ltE7HdRQFNCtHACE0dj13sYXv0k4RbuNy8vVH3gqofN5oEgUrabdpraxJKn0sYFSWgy2CmSLhB1hS0slash0UrFAF1FnHYcG2CaqLtX1YCM30VvQRr0add0DtEWDZ4pxRRfjojpOmQ6t3eolWjC9pIU7GcYM0CQzbkBnppoNGSM7yl31T7JpZA24GsPasdMA4Fg73agfipUSL5C209TrO1mDcEdb1vCyGvP8NkvVsb7Nh0slash0UY4VctyIKc70slash03M0slash0Qd0aOA2blUs2NB5jgpFnmoJY01634WCXmD5u880nQYi4zyROayqDC2TUT5uw3EexSl8jBqJYmHMJ2ls2ypU5eYLdi8pX9rBxdZr9opLEsIaDMwoqKUyDuRsxzVd6OVzFmgAh4fc6EtnSwnPwOskR0add0u4G2UsDaLy5suDC9U0slash02Yfj5OQDvQHfdWjXzzJRZ50slash0Rhd8Xjl0slash0Dxiti0slash0p8AT1sXVS8DY2fyiut8hMASoL2dfWfpCxk0soi0i3p2uQKwHEEOZ8slVM8VhuQ956nJKw0nSrBpUsHIvhmK34XmP18bBgQomLh1dg7AUi100equals00secret0',
+        page: page
+    }, function (err, data, status) {
+        if (!err) {
+            if (data.value) {
+                
+                document.getElementById('ajaxElement_2_850_success').innerHTML = data.html;
+                document.getElementById('ajaxElement_2_850_success').style.display = 'block';
+            } else {
+                document.getElementById('ajaxElement_2_850_failure').innerHTML = data.html;
+                document.getElementById('ajaxElement_2_850_failure').style.display = 'block';
+            }
+        } else {
+            
+        }
+        
+    });
+}
+
+function stlGetPageajaxElement_2_850(){
+    var page = 1;
+    var queryString = document.location.search;
+    if (queryString && queryString.length > 1) {
+        queryString = queryString.substring(1);
+        var arr = queryString.split('&');
+        for(var i=0; i < arr.length; i++) {
+            var item = arr[i];
+            var arr2 = item.split('=');
+            if (arr2 && arr2.length == 2) {
+                if (arr2[0] === 'page') {
+                    page = parseInt(arr2[1]);
+                }
+            }
+        }
+    }
+    return page;
+}
+
+stlDynamicajaxElement_2_850(stlGetPageajaxElement_2_850());
+
+function stlRedirectajaxElement_2_850(page)
+{
+    var queryString = document.location.search;
+    var parameters = '';
+    if (queryString && queryString.length > 1) {
+        queryString = queryString.substring(1);
+        
+        var arr = queryString.split('&');
+        for(var i=0; i < arr.length; i++) {
+            var item = arr[i];
+            var arr2 = item.split('=');
+            if (arr2 && arr2.length == 2) {
+                if (arr2[0] !== 'page') {
+                    parameters += item + '&';
+                }
+            }
+        }
+    }
+    parameters += 'page=' + page;
+    location.href = location.protocol + '//' + location.host + location.pathname + location.hash + '?' + parameters;
+}
+</script>
+
+      
+    </div>
+  </div>
+</div>
+
+<!-- <script type="text/javascript">
+document.onkeydown = function (e) { // 回车提交表单// 兼容FF和IE和Opera    
+var theEvent = window.event || e;  
+var code = theEvent.keyCode || theEvent.which || theEvent.charCode;
+if (code == 13) {
+var myInput = document.getElementById('head-search');
+if (myInput == document.activeElement) {
+if($('#head-search').val()=='') {
+alert('请输入您要搜索的内容')
+}else{
+window.open('/search.html?word='+$('#head-search').val()+'', '_blank')  
+}
+} else {
+// alert('未获取焦点');
+}   
+}  
+}  
+</script> -->
+
+
+
+
+    <div class="section">
+      
+  <div class="through_img">
+      <div class="centerArea">
+          <p><a href="/Index.html" separator=" &gt; ">首页</a> &gt; <a href="/MedicalService/guide.html" separator=" &gt; ">医疗服务</a> &gt; <a href="/MedicalService/OutpatientNotice.html" separator=" &gt; ">就医指南</a> &gt; <a href="/MedicalServi/HospitalNav.Html" separator=" &gt; ">交通位置</a></p>
+          <h3>医疗服务</h3>
+          <div class="swpbox">
+              <div class="swiper_type">
+                  <ul class="swiper-wrapper" style="padding-left: 0px; padding-right: 0px; width: 2860px; height: 182px;">
+                      <li class="swiper-slide li1 swiper-slide-visible swiper-slide-active">
+                        
+                          <a href="/MedicalService/guide.html">
+                            <img src="/images/guide/li1_icon.png" alt="">
+                            <p>预约挂号</p>
+                          </a>
+                         
+                         
+                      </li>
+                      <!--<li class="swiper-slide li2">
+                        
+                          <a href="/MedicalService/OutpatientNotice.html">
+                            <img src="/images/guide/li2_icon.png" alt="">
+                            <p>就医指南</p>
+                          </a>
+                        
+                         
+                      </li>-->
+                    <li class="swiper-slide li7 swiper-slide-visible">
+                         
+                          <a href="/MedicalService/OutpatientNotice.html">
+                            <img src="/images/guide_common_detail/li1_icon.png" alt="">
+                            <p>门诊服务</p>
+                          </a>
+                         
+                         
+                      </li>
+                      <li class="swiper-slide li8 swiper-slide-visible">
+                       
+                          <a href="/MedicalService/HospitalizationNotice.html">
+                            <img src="/images/guide_common_detail/li2_icon.png" alt="">
+                            <p>出/入院服务</p>
+                          </a>
+                      
+                         
+                      </li>
+                      <li class="swiper-slide li9 swiper-slide-visible">
+                       
+                          <a href="/MedicalServi/HospitalNav.Html">
+                            <img src="/images/guide_common_detail/li3_icon.png" alt="">
+                            <p>交通位置</p>
+                          </a>
+                        
+                      </li>
+                      <li class="swiper-slide li11 swiper-slide-visible">
+                       
+                          <a href="/MedicalCenter/InsuranceService.html">
+                            <img src="/images/guide_common_detail/li5_icon.png" alt="">
+                            <p>医保服务</p>
+                          </a>
+                        
+                         
+                      </li>
+                      <li class="swiper-slide li3">
+                       
+                          <a href="/MedicalGuide/DeptNav.html">
+                            <img src="/images/guide/li3_icon.png" alt="">
+                            <p>专家简介</p>
+                          </a>
+                        
+                      </li>
+                    
+                     
+                    
+                      <li class="swiper-slide li10">
+                        
+                          <a href="/MedicalService/Center.html">
+                            <img src="/images/guide_common_detail/li4_icon.png" alt="">
+                            <p>体检中心</p>
+                          </a>
+                      
+                        
+                          
+                      </li>
+                      <li class="swiper-slide li10_2">
+                        
+                          <a href="/MedicalService/selfmedicine.html">
+                            <img src="/images/35df4fe7e912f21c.png" alt="" width="92" height="106">
+                            <p>医院自制制剂</p>
+                          </a>
+                      
+                        
+                          
+                      </li>
+                      <li class="swiper-slide li5">
+                        
+                          <a href="/MedicalService/Volunteer .html">
+                            <img src="/images/guide/li5_icon.png" alt="">
+                            <p>志愿服务</p>
+                          </a>
+                       
+                         
+                      </li>
+                      <li class="swiper-slide li12">
+
+                       
+                          <a href="/MedicalService/Rule.html">
+                            <img src="/images/guide_common_detail/li6_icon.png" alt="">
+                            <p>规章制度</p>
+                          </a>
+                       
+                        
+                      </li>
+                      
+                      
+                      <li class="swiper-slide li4">
+                      
+                          <a href="/MedicalService/Science.html">
+                            <img src="/images/guide/li4_icon.png" alt="">
+                            <p>健康科普</p>
+                          </a>
+                        
+                        
+                          
+                      </li>
+                     <li class="swiper-slide li13">
+
+                         
+                            <a href="/channels/1251.html">
+                              <img src="/images/guide_common_detail/li7_icon.png" alt="">
+                              <p>患者心声</p>
+                            </a>
+                         
+                          
+                      </li>
+                      
+                      <li class="swiper-slide li6">
+
+                        
+                          <a href="/Content/205360719.html">
+                            <img src="/images/guide/li6_icon.png" alt="">
+                            <p>咨询投诉</p>
+                          </a>
+                        
+                        
+                      </li>
+                  </ul>
+              </div>
+              <img src="/images/guide/prev.png" alt="" class="swp_prev">
+              <img src="/images/guide/next.png" alt="" class="swp_next">
+          </div>
+      </div>
+  </div>
+
+      <div class="centerArea hspt_nav clearFix">
+        <!-- <img src="./images/hospital_navigation/z_hospital.png" alt="" class="map">
+        <img src="./images/hospital_navigation/gg_hospital.png" alt="" class="map">
+        <img src="./images/hospital_navigation/zfxc_hospital.png" alt="" class="map"> -->
+        
+        <div id="allmap"></div>
+        
+        <div class="navigation_way fr">
+          <ul class="navigation_area clearFix">
+            <li class="fl current" num="z_hospital">汉口院区</li>
+            <li class="fl" num="gg_hospital">光谷院区</li>
+            <li class="fl" num="zfxc_hospital">中法新城院区</li>
+            <li class="fr" num="js_hospital">同济军山医院</li>
+          </ul>
+          <ul class="navigation_detail">
+            <li class="z_hospital show">
+              <p>
+                <i class="new_iconfont icon-dizhi"></i>地址：湖北省武汉市解放大道1095号
+              </p>
+              <p class="mt8">
+                <i class="new_iconfont icon-dianhua"></i>电话：027-83662688 83662640(传真)
+              </p>
+              <dl class="clearFix">
+                <dt>选择来院方式：</dt>
+                <dd class="ml0" index="1">
+                  <i class="new_iconfont icon-huoche"></i>
+                  <p>火车</p>
+                </dd>
+                <dd index="2">
+                  <i class="new_iconfont icon-feiji"></i>
+                  <p>飞机</p>
+                </dd>
+                <dd index="3">
+                  <i class="new_iconfont icon-gongjiao"></i>
+                  <p>公交</p>
+                </dd>
+                <dd index="4">
+                  <i class="new_iconfont icon-ditie"></i>
+                  <p>地铁</p>
+                </dd>
+              </dl>
+              <div class="type_ways">
+                <div class="way1">
+                  <p>武昌火车站：武昌火车站综合体站搭乘10路至青年路站或者搭乘402路 /61路至武珞路阅马场下车，换乘701路至解放大道同济医院站</p>
+                  <p>汉口火车站：地铁2号线（佛祖岭方向）至青年路站（B出口）或者搭乘79路至解放大道同济医院站</p>
+                  <p>武汉站：搭乘610路至解放大道劳动街站，换乘712路/549路/508路/电3路至解放大道同济医院站</p>
+                </div>
+                <div class="way2 hidden">
+                  <p>天河机场：地铁2号线（佛祖岭方向）至青年路站（B出口）或者乘机场巴士至航空路站下车</p>
+                  
+                </div>
+                <div class="way3 hidden">
+                  <p>古田客运站：地铁1号线（汉口北方向）至崇仁路站（D出口），往解放大道方向直走，过天桥或者解放大道易家墩站搭乘508路/621路至解放大道同济医院站或者工农路古田一路站搭乘46路至解放大道航空路站
+                  </p>
+                  <p>汉阳客运站：龙阳大道升官渡小区站搭乘208路至解放大道同济医院站或者地铁3号线（宏图大道方向）至宗关站换乘地铁1号线（汉口北方向），至崇仁路站（D出口），往解放大道方向直走，过天桥
+                  </p>
+                  <p>汉口北客运站：地铁1号线（径河方向）至崇仁路站（D出口），往解放大道方向直走，过天桥或者汉口北大道地铁汉口北站搭乘293路至金桥大道紫竹园站，换乘621路至解放大道同济医院站
+                  </p>
+                  <p>宏基客运站：地铁7号线（园博园北方向）至螃蟹岬换乘地铁2号线（天河机场方向）至至中山公园站或青年路站（B出口）或者中山路大东门站搭乘806路/电4路/402路至鹦鹉大道地铁琴台站换乘电5路至解放大道同济医院站
+                  </p>
+                  <p>傅家坡客运站：武珞路傅家坡客运站搭乘701路至解放大道同济医院站</p>
+                  <p>杨春湖客运换乘中心：地铁4号线（柏林方向）至洪山广场站换乘地铁2号线（天河机场方向）至至中山公园站或青年路站（B出口）或者和谐路白云路搭乘392路至欢乐大道欢乐谷站，换乘534路至京汉大道大智路站，换乘548路至解放大道同济医院站
+                  </p>
+                </div>
+                <div class="way4 hidden">
+                  <p>乘坐市内轻轨：崇仁路站下轻轨，往解放大道方向直走，过天桥。</p>
+                  <p>乘坐市内地铁：青年路站（B出口）或者中山公园站出地铁，具体路线见上图，M标记为地铁站。</p>
+                </div>
+              </div>
+            </li>
+            <li class="gg_hospital">
+              <p>
+                <i class="new_iconfont icon-dizhi"></i>地址：武汉市东湖新技术开发区高新大道501号，位于东三环线与光谷三路之间，光谷生物城斜对面
+              </p>
+              <p></p>
+              <p>
+                <i class="new_iconfont icon-dizhi"></i><a style="font-size:14px;color:red;" href="https://720yun.com/vr/60223qf6wuf">儿童医院VR实景导航</a>
+              </p>
+              <dl class="clearFix">
+                <dt>选择来院方式：</dt>
+                <dd class="ml0" index="1">
+                  <i class="new_iconfont icon-jiache"></i>
+                  <p>驾车</p>
+                </dd>
+                <dd index="2">
+                  <i class="new_iconfont icon-gongjiao"></i>
+                  <p>公交</p>
+                </dd>
+                <dd index="3">
+                  <i class="new_iconfont icon-ditie"></i>
+                  <p>地铁</p>
+                </dd>
+              </dl>
+              <div class="type_ways">
+                <div class="way1">
+                  <p>驾车：青山、江夏：上东三环线从光谷生物城出口进入高新大道，往光谷生物城方向行驶至第一个红绿灯路口左转即到。</p>
+                </div>
+                <div class="way2 hidden">
+                  <p>公交：乘坐913、786、301到“高新大道光谷同济医院站”下车即到</p>
+                </div>
+                <div class="way3 hidden">
+                  <p>地铁：乘坐11号线到“光谷同济医院站”下车即到</p>
+                </div>
+                
+              </div>
+            </li>
+            <li class="zfxc_hospital">
+              <p>
+                <i class="new_iconfont icon-dizhi"></i>地址：位于武汉市蔡甸区新天大道288号，北邻汉阳大道，西面是健康大道，紧临武汉市外环线。
+              </p>
+              
+              <dl class="clearFix">
+                <dt>选择来院方式：</dt>
+                <dd class="ml0" index="1">
+                  <i class="new_iconfont icon-jiache"></i>
+                  <p>驾车</p>
+                </dd>
+                <dd index="2">
+                  <i class="new_iconfont icon-gongjiao"></i>
+                  <p>公交</p>
+                </dd>
+                <dd index="3">
+                  <i class="new_iconfont icon-ditie"></i>
+                  <p>地铁</p>
+                </dd>
+              </dl>
+              <div class="type_ways">
+                <div class="way1">
+                  <p>驾车：途经月湖桥→江城大道→二环线→墨水湖北路→地铁四号线孟家铺站→汉阳大道。</p>
+                </div>
+                <div class="way2 hidden">
+                  <p>公交：259路 解放大道同济医院——新天大道唐河</p>
+                </div>
+                <div class="way3 hidden">
+                  <p>地铁：4号线集贤站B出口</p>
+                </div>
+              </div>
+            </li>
+            <li class="js_hospital">
+              <p>
+                <i class="new_iconfont icon-dizhi"></i>地址：武汉市武汉经济技术开发区车谷大道66号
+              </p>
+              
+              <dl class="clearFix">
+                <dt>选择来院方式：</dt>
+                <dd class="ml0" index="1">
+                  <i class="new_iconfont icon-huoche"></i>
+                  <p>火车</p>
+                </dd>
+                <dd index="2">
+                  <i class="new_iconfont icon-feiji"></i>
+                  <p>飞机</p>
+                </dd>
+                <dd index="3">
+                  <i class="new_iconfont icon-gongjiao"></i>
+                  <p>公交地铁</p>
+                </dd>
+                <dd index="4">
+                  <i class="new_iconfont icon-jiache"></i>
+                  <p>驾车</p>
+                </dd>
+              </dl>
+              <div class="type_ways">
+                <div class="way1">
+                  <p>武昌火车站：武昌火车站搭乘地铁4号线（柏林方向）至五里墩站下车，从A出口步行至江城大道五里墩公交站，换乘273路公交车至通顺河大道川江池南路下车，步行1公里到达军山创新基地。</p>
+                  <p>汉口火车站：汉口站搭乘地铁2号线（佛祖岭方向）至范湖站下车，站内转乘地铁3号线（沌阳大道方向）至沌阳大道站下车，从D出口步行至东风大道沌阳大道公交站，换乘272路公交车至通顺河大道川江池南路下车，步行1公里到达军山创新基地。</p>
+                  <p>武汉站：武汉站搭乘地铁4号线（柏林方向）至五里墩站下车，从A出口步行至江城大道五里墩公交站，换乘273路公交车至通顺河大道川江池南路下车，步行1公里到达军山创新基地。</p>
+                </div>
+                <div class="way2 hidden">
+                  <p>天河机场：天河机场地铁站搭乘地铁2号线（佛祖岭方向）至常青花园站下车，站内转乘地铁6号线（东风公司方向）至老关村站下车，站内换乘地铁16号线（通航机场方向）至枫林站下车，从B出口步行至经开大道硃山路公交站，换乘695路公交车至硃山路川江池四路站下车，步行68米到达军山创新基地。</p>
+                  
+                </div>
+                <div class="way3 hidden">
+                  <p>古田客运站：步行375米至古田一路地铁站，搭乘地铁1号线（汉口北方向）至大智路站下车，站内换乘地铁6号线（东风公司方向）至老关村站下车，站内换乘地铁16号线（通航机场方向）至枫林站下车，从B出口步行至经开大道硃山路公交站，换乘695路公交车至硃山路川江池四路站下车，步行68米到达军山创新基地。</p><p>汉阳客运站：步行297米至汉阳客运站地铁站，搭乘地铁3号线（沌阳大道方向）东风公司站下车，站内换乘地铁6号线（新城十一路方向）至老关村站下车，站内换乘地铁16号线（通航机场方向）至枫林站下车，从B出口步行至经开大道硃山路公交站，换乘695路公交车至硃山路川江池四路站下车，步行68米到达军山创新基地。</p>
+                  <p>汉口客运站：步行394米至常青路武商量贩店公交站，搭乘704路公交车至鹦鹉大道地铁建港路站下车，步行131米至建港地铁站，站内撘乘地铁6号线（东风公司方向）至老关村站下车，站内换乘地铁16号线（通航机场方向）至枫林站下车，从B出口步行至经开大道硃山路公交站，换乘695路公交车至硃山路川江池四路站下车，步行68米到达军山创新基地。</p>
+                  <p>汉口北客运站：步行156米至汉口北地铁站，站内搭乘地铁1号线至大智路站下车，站内转乘地铁6号线（东风公司方向）至老关村站下车，站内换乘地铁16号线（通航机场方向）至枫林站下车，从B出口步行至经开大道硃山路公交站，换乘695路公交车至硃山路川江池四路站下车，步行68米到达军山创新基地。</p>
+                  <p>宏基客运站：步行339米至武昌火车站地铁站，搭乘地铁4号线（柏林方向）至钟家村站下车，站内换乘地铁6号线（东风公司方向）至老关村站下车，站内换乘地铁16号线（通航机场方向）至枫林站下车，从B出口步行至经开大道硃山路公交站，换乘695路公交车至硃山路川江池四路站下车，步行68米到达军山创新基地。</p>
+                  <p>傅家坡客运站：步行517米至武珞路傅家坡客运站公交站，搭乘701路（或411、503、电1路、522、703）至鹦鹉大道琴台地铁站下车，步行至琴台地铁站搭乘地铁6号线（东风公司方向）至老关村站下车，站内换乘地铁16号线（通航机场方向）至枫林站下车，从B出口步行至经开大道硃山路公交站，换乘695路公交车至硃山路川江池四路站下车，步行68米到达军山创新基地。</p>
+                  <p>杨春湖客运换乘中心：步行536米至武汉火车站地铁站，站内搭乘地铁4号线（柏林方向）至钟家村站下车，站内换乘地铁6号线（东风公司方向）至老关村站下车，站内换乘地铁16号线（通航机场方向）至枫林站下车，从B出口步行至经开大道硃山路公交站，换乘695路公交车至硃山路川江池四路站下车，步行68米到达军山创新基地。</p>
+                </div>
+                <div class="way4 hidden">
+                  <p>地址湖北省武汉市武汉经济技术开发区车谷大道66号（川江池南路与川江池四路交汇处。）</p>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+      
+      
+      <div class="exploration_main">
+        <div class="exploration_main_bg_green_bg"></div>
+        <div class="centerArea clearFix z_hospital_area">
+          <ul class="menu">
+            
+              <li num="1" class="current"><span class="circle"></span><span class="line"></span>院内地图</li>
+              
+            
+              <li num="2"><span class="circle"></span><span class="line"></span>院区转运车</li>
+              
+            
+          </ul>
+          <div class="content fl">
+            <ul id="cstm_scroll" class="cstm_scroll mCustomScrollbar _mCS_1"><div id="mCSB_1" class="mCustomScrollBox mCS-dark mCSB_vertical mCSB_inside" style="max-height: none;" tabindex="0"><div id="mCSB_1_container" class="mCSB_container" style="position:relative; top:0px; left:0;" dir="ltr">
+              
+                <li class="li1">
+                      <h4>院内地图</h4>
+                      <p style="text-indent: 0em;"><img src="/upload/images/2026/2/11a41228a70a24b5.jpg" style="width:100%" class="mCS_img_loaded" width="1800" height="1067"></p><p style="text-indent: 0em;"><img src="/upload/images/2025/10/40f01ff5c2c60a38.jpg" style="width:100%" class="mCS_img_loaded" width="3600" height="2050"></p>
+                    </li>
+                
+              
+                <li class="li2">
+                      <h4>院区转运车</h4>
+                      <p style="text-indent: 0em;"><img src="/upload/images/2022/9/d5ca199ece167e8b.jpg" style="width:100%;" class="mCS_img_loaded"></p>
+                    </li>
+                
+              
+            </div><div id="mCSB_1_scrollbar_vertical" class="mCSB_scrollTools mCSB_1_scrollbar mCS-dark mCSB_scrollTools_vertical" style="display: block;"><div class="mCSB_draggerContainer"><div id="mCSB_1_dragger_vertical" class="mCSB_dragger" style="position: absolute; min-height: 30px; display: block; height: 482px; max-height: 812px; top: 0px;"><div class="mCSB_dragger_bar" style="line-height: 30px;"></div><div class="mCSB_draggerRail"></div></div></div></div></div></ul>
+          </div>
+        </div>
+        <div class="centerArea clearFix hidden gg_hospital_area">
+          <ul class="menu">
+            
+              <li num="1" class="current"><span class="circle"></span><span class="line"></span>院内地图</li>
+              
+            
+              <li num="2"><span class="circle"></span><span class="line"></span>院区转运车</li>
+              
+            
+          </ul>
+          
+          <div class="content fl">
+            <ul id="cstm_scroll" class="cstm_scroll">
+              
+              
+                <li class="li1">
+                      <h4>院内地图</h4>
+                      <p style="text-indent: 0em;"><img src="/upload/images/2022/7/db276553f7fc2699.jpg" style="max-width:100%"></p>
+                    </li>
+                
+              
+                <li class="li2">
+                      <h4>院区转运车</h4>
+                      <p style="text-indent: 0em;"><img src="/upload/images/2022/9/d5ca199ece167e8b.jpg" style="width:100%;"></p>
+                    </li>
+                
+              
+            </ul>
+          </div>
+        </div>
+        <div class="centerArea clearFix hidden zfxc_hospital_area">
+          <ul class="menu">
+            
+              <li num="1" class="current"><span class="circle"></span><span class="line"></span>院内地图</li>
+              
+            
+              <li num="2"><span class="circle"></span><span class="line"></span>院区转运车</li>
+              
+            
+          </ul>
+          
+          <div class="content fl">
+            <ul id="cstm_scroll" class="cstm_scroll">
+              
+                <li class="li1">
+                      <h4>院内地图</h4>
+                      <p style="text-indent: 0em;"><img src="/upload/images/2020/10/7fa5c6b1b36f939c.jpg" style="border: 0; max-width: 100%"></p>
+                    </li>
+                
+              
+                <li class="li2">
+                      <h4>院区转运车</h4>
+                      <p style="text-indent: 0em;"><img src="/upload/images/2022/9/d5ca199ece167e8b.jpg" style="width:100%;"></p>
+                    </li>
+                
+              
+            </ul>
+          </div>
+        </div>
+        <div class="centerArea clearFix hidden js_hospital_area">
+          <ul class="menu">
+            
+              <li num="1" class="current"><span class="circle"></span><span class="line"></span>院内地图</li>
+              
+            
+              <li num="2"><span class="circle"></span><span class="line"></span>院内转运车</li>
+              
+            
+          </ul>
+          
+          <div class="content fl">
+            <ul id="cstm_scroll" class="cstm_scroll">
+              
+                <li class="li1">
+                      <h4>院内地图</h4>
+                      <p style="text-indent: 0em;"><img src="/upload/images/2024/8/a4f7f2284c4e7a5c.jpg" style="width:100%"></p>
+                    </li>
+                
+              
+                <li class="li2">
+                      <h4>院内转运车</h4>
+                      <p><strong><span style="font-size:21px;font-family:宋体">院区转运车时刻表</span></strong><span style="font-size:21px;font-family:宋体">——暂未开通</span></p><p><br></p>
+                    </li>
+                
+              
+            </ul>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+    
+    <!-- 链接 +底部-->
+    <!-- 链接 +底部-->
+<div class="foot-links clearFix">
+  <div class="foot-links-left clearFix">
+    
+      <a href="/HospitalOverview/index.html">医院概况</a>
+    
+      <a href="/MedicalService/guide.html">医疗服务</a>
+    
+      <a href="/TjhNews/index.html">新闻公告</a>
+    
+      <a href="/DeptNav/Index.html">科室导航</a>
+    
+      <a href="/Science/index.html">科学研究</a>
+    
+      <a href="/Edu/Index.html">医学教育</a>
+    
+      <a href="/channels/1258.html">互联网医院</a>
+    
+      <a href="/History/Cultural.html">历史文化</a>
+    
+      <a href="https://zbb.tjhonline.com.cn/home">招标采购</a>
+    
+      <a href="javascript:;" target="">加入我们</a>
+    
+    <a href="/Content/205360719.html">咨询投诉</a>
+  </div>
+  <div class="foot-links-right">
+    <!-- <img src="/images/frame/qr_bottom.png" alt=""> -->
+    <div class="foot-links-item">
+      <img src="/upload/images/2021/3/fc26c8e16f4de0b.jpg" width="138" height="138">
+      <p>官方微信公众号</p>
+    </div>
+    <div class="foot-links-item">
+      <img src="/upload/images/2021/3/a8bf2dd1f8b9bf85.jpg" width="138" height="138">
+      <p>“掌上同济”App</p>
+    </div>
+  </div>
+</div>
+
+
+    <div class="footer">
+  <div class="footer-link">
+    <div class="link-cont">
+      <span class="fl font14">友情链接：</span>
+      <ul class="fl font14">
+        
+<span id="ajaxElement_3_878_loading" style="display: block;"></span>
+<span id="ajaxElement_3_878_success" style="display: block;">
+            <li>
+              <a target="_blank" href="http://www.tjmu.edu.cn/">华中科技大学同济医学院</a>
+            </li>
+          
+            <li>
+              <a target="_blank" href="http://www.hust.edu.cn/">华中科技大学</a>
+            </li>
+          
+            <li>
+              <a target="_blank" href="http://wjw.hubei.gov.cn/">湖北省卫健委</a>
+            </li>
+          
+            <li>
+              <a target="_blank" href="http://www.moe.gov.cn/">中华人民共和国教育部</a>
+            </li>
+          
+            <li>
+              <a target="_blank" href="http://www.nhc.gov.cn/">国家卫生健康委员会</a>
+            </li>
+          </span>
+<span id="ajaxElement_3_878_failure" style="display: none"></span>
+<script type="text/javascript" language="javascript">
+function stlDynamicajaxElement_3_878(page)
+{
+    document.getElementById('ajaxElement_3_878_loading').style.display = 'block';
+    document.getElementById('ajaxElement_3_878_success').style.display = 'none';
+    document.getElementById('ajaxElement_3_878_failure').style.display = 'none';
+    
+    stlClient.post('/api/sys/stl/actions/dynamic?' + StlClient.getQueryString(), {
+        value: '9d94JAkIK2gWbq0slash0T90MvS7vRUQ6X0add00i9Ex9vXpWzO0add06X8W6smeJcCUJLLChcwTcGI9IS7XWcO65ekA8xiRFUldDtJMC0add00add0JFhLj3u4PpbyWExqrNVLY1vUDSegYOiZTIVO1y8DYo4sAPBE4VlXJMg6PrgFgupKKQx49pgclg0add01VDy17kqKGSGu9f4FB6EPQOG4SfoefF1s1Iz0UH8HvzY3WTRBaFP0TPLsf3sbxrOKrjC2t8nDQo6UaO3lUDafdSyNFqF4vF83evLTPJ4mNxFL7LIs2cVZi5JFQLfi1TB9waZ8ToG5RNIma8SnnCrzey0aGev3z8h6PnCX2APMXhPDUSNthUfMddKNME9HQom8ik0slash000add0st8kaOLU30add0GGY0oPPpJO0add0ZiJxJhUhJEbCCUjdJs8SmlHwHwrN2YpBUCdAAYes0slash0qHq7ZpAmEZkxeHnXRC0slash0pyWXgUtYjp571a02rVlVSAyozWj6InnlQGHSzIKgj1Lqy1kVIjN4eS90slash0EU9m0slash0gPVCK6Csejj4DBl0slash05MnIvZvoXc1Ma7ozJWZZfm44NC9WxFCya4PKc7IaEZlilqNW4ufLzSxj7FY8OtYFwIpACDjm0slash0g0equals00equals00secret0',
+        page: page
+    }, function (err, data, status) {
+        if (!err) {
+            if (data.value) {
+                
+                document.getElementById('ajaxElement_3_878_success').innerHTML = data.html;
+                document.getElementById('ajaxElement_3_878_success').style.display = 'block';
+            } else {
+                document.getElementById('ajaxElement_3_878_failure').innerHTML = data.html;
+                document.getElementById('ajaxElement_3_878_failure').style.display = 'block';
+            }
+        } else {
+            
+        }
+        
+    });
+}
+
+function stlGetPageajaxElement_3_878(){
+    var page = 1;
+    var queryString = document.location.search;
+    if (queryString && queryString.length > 1) {
+        queryString = queryString.substring(1);
+        var arr = queryString.split('&');
+        for(var i=0; i < arr.length; i++) {
+            var item = arr[i];
+            var arr2 = item.split('=');
+            if (arr2 && arr2.length == 2) {
+                if (arr2[0] === 'page') {
+                    page = parseInt(arr2[1]);
+                }
+            }
+        }
+    }
+    return page;
+}
+
+stlDynamicajaxElement_3_878(stlGetPageajaxElement_3_878());
+
+function stlRedirectajaxElement_3_878(page)
+{
+    var queryString = document.location.search;
+    var parameters = '';
+    if (queryString && queryString.length > 1) {
+        queryString = queryString.substring(1);
+        
+        var arr = queryString.split('&');
+        for(var i=0; i < arr.length; i++) {
+            var item = arr[i];
+            var arr2 = item.split('=');
+            if (arr2 && arr2.length == 2) {
+                if (arr2[0] !== 'page') {
+                    parameters += item + '&';
+                }
+            }
+        }
+    }
+    parameters += 'page=' + page;
+    location.href = location.protocol + '//' + location.host + location.pathname + location.hash + '?' + parameters;
+}
+</script>
+
+      </ul>
+    </div>
+  </div>
+  <div class="footer-wrap">
+    <div class="footer-wrap-fl">
+      <div>
+        <p>汉口院区地址：湖北省武汉市解放大道1095号</p>
+        <p>光谷院区（中德友好医院）地址：武汉市东湖新技术开发区高新大道501号</p>
+        <p>中法新城院区地址：武汉市蔡甸区新天大道288号</p>
+        <p>同济军山医院地址：武汉市经开区车谷大道66号</p>
+      </div>
+      <div class="cell-phone">
+        <span>传真：027-83662640</span>
+        <i class="line"></i>
+        <span>邮编：430030</span>
+      </div>
+      </div>
+      <div class="footer-wrap-fr">
+        <div class="fr">华中科技大学同济医学院附属同济医院版权所有 <a href="https://beian.miit.gov.cn/" style="color:#fff;">鄂ICP备 09001709号-1</a></div>
+        <div>Copyright 2019-2020 Tongji Hospital. All Rights Reserved</div>
+        <div class="zip-code"> 
+          <div class="code fr">
+            <img src="/patient/duck/FootIcoChina.png" alt="" id="china">
+            <span>鄂公网安备 42010402000284号</span>
+          </div>
+        </div>
+        <div class="blue">
+          <img src="/patient/duck/FootIcoInstitution.png" alt="" class="fr">
+        </div>
+      </div>
+    </div>
+    <!-- 右侧导航栏 -->            
+    <div id="right-bar">
+      <ul class="bar-cont">
+        <li><i class="iconfont"></i><div class="info">掌上<br>同济</div></li>
+        <div class="phone-code"><img src="/images/454a368d3b7ebc4e.jpg" alt=""></div>
+        <li><i class="iconfont"></i><div class="info">官方<br>微信</div></li>
+        <div class="wchat-code"><img src="/images/publicimg/wei xin.png" alt=""></div>
+        <li>
+          <a href="/MedicalService/OutpatientNotice.html">
+            <img src="/images/publicimg/icon_intro.png" alt="">
+            <div class="info">就医<br>指南</div>
+          </a>
+        </li>
+        <div class="wenj-code"><img src="/images/publicimg/wei xin.png" alt=""></div>
+        <!--<li>
+        <img src="/images/publicimg/icon_feed.png" alt="">
+        <div class="info">意见<br>建议</div>
+      </li>-->
+        <div class="wenj-code"><img src="/images/publicimg/wei xin.png" alt=""></div>
+        <li id="isTop" style=""><i class="iconfont"></i></li>
+      </ul>
+    </div>
+  </div>
+  <div class="mobile_footer">
+    <div class="mobile_footer_list">
+      <div class="mobile_footer_btn">
+        <div class="mobile_footer_more_btn">+</div><div>友情链接</div>
+        <div class="mobile_footer_second_wrap">
+          
+<span id="ajaxElement_4_879_loading" style="display: block;"></span>
+<span id="ajaxElement_4_879_success" style="display: block;">
+              <div>
+                <a target="_blank" href="http://www.tjmu.edu.cn/">华中科技大学同济医学院</a>
+              </div>
+            
+              <div>
+                <a target="_blank" href="http://www.hust.edu.cn/">华中科技大学</a>
+              </div>
+            
+              <div>
+                <a target="_blank" href="http://wjw.hubei.gov.cn/">湖北省卫健委</a>
+              </div>
+            
+              <div>
+                <a target="_blank" href="http://www.moe.gov.cn/">中华人民共和国教育部</a>
+              </div>
+            
+              <div>
+                <a target="_blank" href="http://www.nhc.gov.cn/">国家卫生健康委员会</a>
+              </div>
+            </span>
+<span id="ajaxElement_4_879_failure" style="display: none"></span>
+<script type="text/javascript" language="javascript">
+function stlDynamicajaxElement_4_879(page)
+{
+    document.getElementById('ajaxElement_4_879_loading').style.display = 'block';
+    document.getElementById('ajaxElement_4_879_success').style.display = 'none';
+    document.getElementById('ajaxElement_4_879_failure').style.display = 'none';
+    
+    stlClient.post('/api/sys/stl/actions/dynamic?' + StlClient.getQueryString(), {
+        value: '9d94JAkIK2gWbq0slash0T90MvS7vRUQ6X0add00i9Ex9vXpWzO0add06X8W6smeJcCUJLLChcwTcGI9IS7XWcO65ekA8xiRFUldDtJMC0add00add0JFhLj3u4PpbyWExqrNVLY1vUDSegYOiZTIVO1y8DYo4sAMgip0GOM7PWVdRetPMTSJoJAgMrQttewuIrsMTTDlIZ7cwgklzUGXr3rQAufA0F5uTrhstFWi9Xt6U0add08HMxbwEacWp4xjEtqcipvl5rVsHH0xD6xhio0slash0QgOOs14aamJ9t1SMWA2ncsZrGvd9vp0add0469A8XDFszW7WQgM5z2WtioXe47UD2kScLSbe5GipK1JLsnhBb95JeVS3eazh8pfoeyPh4ruqgmvSv0add0o36IxF0wv7MhSWB79NNB82vMdE0imo2pIddfStVOsNZNwTpigKM1Tg0add0oa0slash04OVp0Qgq4NK1teZVJ0add0wKObdduoTiSpLGFqwDT3VVQIXv2bicAouhGjHE1WzpEDBM7w6z4XHzxV7P0z2B0ZWhDH9EP11JPR1GbWMK0fS3RfZYXJojyt8QAL0GHanD1oIuvZlHuHCql9zOHO4dl0bC82cJ5NwdwcU00slash0fgM8pB8rWI7EC5bGSQmrDF7Gb0secret0',
+        page: page
+    }, function (err, data, status) {
+        if (!err) {
+            if (data.value) {
+                
+                document.getElementById('ajaxElement_4_879_success').innerHTML = data.html;
+                document.getElementById('ajaxElement_4_879_success').style.display = 'block';
+            } else {
+                document.getElementById('ajaxElement_4_879_failure').innerHTML = data.html;
+                document.getElementById('ajaxElement_4_879_failure').style.display = 'block';
+            }
+        } else {
+            
+        }
+        
+    });
+}
+
+function stlGetPageajaxElement_4_879(){
+    var page = 1;
+    var queryString = document.location.search;
+    if (queryString && queryString.length > 1) {
+        queryString = queryString.substring(1);
+        var arr = queryString.split('&');
+        for(var i=0; i < arr.length; i++) {
+            var item = arr[i];
+            var arr2 = item.split('=');
+            if (arr2 && arr2.length == 2) {
+                if (arr2[0] === 'page') {
+                    page = parseInt(arr2[1]);
+                }
+            }
+        }
+    }
+    return page;
+}
+
+stlDynamicajaxElement_4_879(stlGetPageajaxElement_4_879());
+
+function stlRedirectajaxElement_4_879(page)
+{
+    var queryString = document.location.search;
+    var parameters = '';
+    if (queryString && queryString.length > 1) {
+        queryString = queryString.substring(1);
+        
+        var arr = queryString.split('&');
+        for(var i=0; i < arr.length; i++) {
+            var item = arr[i];
+            var arr2 = item.split('=');
+            if (arr2 && arr2.length == 2) {
+                if (arr2[0] !== 'page') {
+                    parameters += item + '&';
+                }
+            }
+        }
+    }
+    parameters += 'page=' + page;
+    location.href = location.protocol + '//' + location.host + location.pathname + location.hash + '?' + parameters;
+}
+</script>
+
+        </div>
+      </div>
+      <div class="mobile_footer_btn">
+        <div class="mobile_footer_more_btn">+</div><div>联系方式</div>
+        <div class="mobile_footer_second_wrap">
+          <a href="tel:027-83662640">传真：027-83662640</a>
+        </div>
+      </div>
+      <div class="mobile_footer_btn">
+        <div class="mobile_footer_more_btn">+</div><div>院区地址</div>
+        <div class="mobile_footer_second_wrap">
+          <div>汉口院区：湖北省武汉市解放大道1095号</div>
+          <div>光谷院区：武汉市东湖新技术开发区高新大道501号</div>
+          <div>中法新城院区：武汉市蔡甸区新天大道288号</div>
+          <div>同济军山医院地址：武汉市经开区车谷大道66号</div>
+        </div>
+      </div>
+    </div> 
+    <div class="mobile_footer_info">
+      <p class="mobile_footer_text">华中科技大学同济医学院附属同济医院版权所有 <a href="https://beian.miit.gov.cn/" style="color:#fff;">鄂ICP备 09001709号-1</a></p>
+      <p class="mobile_footer_text mobile_footer_text_date">Copyright 2025-2026 Tongji Hospital. All Rights Reserved</p>
+      <div class="mobile_footer_text">
+        <p>鄂公网安备 42010402000284号</p>
+        <img src="/patient/duck/FootIcoChina.png" alt="">
+        <img src="/patient/duck/FootIcoInstitution.png" alt="">
+      </div>
+    </div>   
+  </div>
+  <script type="text/javascript">
+    var date = new Date();
+    var text1 = date.getFullYear()-1; 
+    var text2 = date.getFullYear(); 
+    $('.mobile_footer_text_date').html('Copyright '+text1+'-'+text2+' Tongji Hospital. All Rights Reserved')
+  </script>
+  <div class="upgrade_browser_container" style="display:none">
+    <div class="upgrade_browser_box">
+        <div class="notice_icon"></div>
+        <p class="upgrade_browser_title">您的浏览器版本过低，为保证更好的使用体验，请您升级浏览器或下载以下浏览器访问系统</p>
+        <p class="upgrade_browser_text">（IE 浏览器需要 IE10 及 IE10 以上版本）</p>
+        <div class="upgrade_browser_list">
+            <div class="upgrade_browser_item">
+                <div class="upgrade_browser_icon"></div>
+                <a href="https://www.google.cn/chrome/">谷歌浏览器</a>
+            </div>
+            <div class="upgrade_browser_item">
+                <div class="upgrade_browser_icon"></div>
+                <a href="http://www.firefox.com.cn/">火狐浏览器</a>
+            </div>
+            <div class="upgrade_browser_item">
+                <div class="upgrade_browser_icon"></div>
+                <a href="https://www.microsoft.com/en-us/edge">Edge浏览器</a>
+            </div>
+            <div class="upgrade_browser_item">
+                <div class="upgrade_browser_icon"></div>
+                <a href="https://browser.360.cn/ee/index.html">360浏览器(极速模式)</a>
+            </div>
+            <div class="upgrade_browser_item">
+                <div class="upgrade_browser_icon"></div>
+                <a href="https://browser.qq.com/">QQ浏览器(极速模式)</a>
+            </div>
+        </div>
+        <p class="upgrade_browser_btn">继续访问&gt;</p>
+    </div>
+</div>
+<script type="text/javascript">
+    window.AESKey = '';
+    // 判断浏览器是否支持placeholder属性
+    function isSupportPlaceholder() {
+        var input = document.createElement('input');
+        return 'placeholder' in input;
+    };
+    function IEVersion() {
+        //取得浏览器的userAgent字符串
+        var userAgent = navigator.userAgent;
+        //判断是否IE浏览器
+        var isIE = userAgent.indexOf("compatible") > -1 && userAgent.indexOf("MSIE") > -1;
+        if (isIE) {
+            var reIE = new RegExp("MSIE (\\d+\\.\\d+);");
+            reIE.test(userAgent);
+            var fIEVersion = parseFloat(RegExp["$1"]);
+            if (fIEVersion < 10 || !isSupportPlaceholder()) {
+                $('.upgrade_browser_container').css({'display':'block'})
+            }
+        } else {
+            return false;
+        }
+    }
+    IEVersion()
+    $('.upgrade_browser_btn').click(function(){
+        $('.upgrade_browser_container').css({'display':'none'})
+    })
+</script>
+
+  
+  
+    
+    
+    <script src="/js/common.js"></script>
+    <script src="/lib/public/idangerous.swiper.min.js"></script>
+    <script src="/js/guide_common_list.js"></script>
+    <script src="/js/hospital_navigation.js"></script>
+  
+  
+
+
+
+
+<script type="text/javascript" charset="utf-8" async="" src="https://webapi.amap.com/count?type=nfl&amp;k=9184d24afbbcd9af1c4d2b31e04f7d2e&amp;m=0&amp;pf=other&amp;v=1.4.30&amp;branch=JSAPI&amp;log=Map~,zoomEnable,center,lang@zh_cn,zoom,add!Marker~,icon,position&amp;cbk=jsonp_286322_&amp;platform=JS&amp;logversion=2.0&amp;appname=https%3A%2F%2Fwww.tjh.com.cn%2FMedicalServi%2FHospitalNav.Html&amp;csid=D915C6EF-D271-462F-80C1-687252175BE0&amp;sdkversion=1.4.30"></script></body></html>
