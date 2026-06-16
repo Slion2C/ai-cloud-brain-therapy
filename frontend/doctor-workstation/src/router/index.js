@@ -73,6 +73,30 @@ const routes = [
     component: () => import('@/views/DoctorEndView.vue'),
     meta: { layout: 'blank', title: '医生端' }
   },
+  {
+    path: '/orders',
+    name: 'OrderList',
+    component: () => import('@/views/OrderListView.vue'),
+    meta: { navId: 'orders', title: '检查/检验' }
+  },
+  {
+    path: '/orders/create',
+    name: 'OrderCreate',
+    component: () => import('@/views/OrderCreateView.vue'),
+    meta: { navId: 'orders', title: '开检查/检验单' }
+  },
+  {
+    path: '/orders/:id/result',
+    name: 'OrderResult',
+    component: () => import('@/views/OrderResultView.vue'),
+    meta: { navId: 'orders', title: '上传检查结果' }
+  },
+  {
+    path: '/dispense',
+    name: 'Dispense',
+    component: () => import('@/views/DispenseView.vue'),
+    meta: { navId: 'dispense', title: '药房发药' }
+  },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/NotFoundView.vue') }
 ]
 
