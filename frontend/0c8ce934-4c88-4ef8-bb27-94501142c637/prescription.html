@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>处方开具 — AI 智慧云脑诊疗平台</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .drug-entry {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+    .drug-entry .remove-btn {
+      position: absolute;
+      top: 8px; right: 8px;
+      width: 24px; height: 24px;
+      border: 0; background: transparent;
+      cursor: pointer;
+      color: var(--muted);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+    }
+    .drug-entry .remove-btn:hover { background: var(--danger-bg); color: var(--danger); }
+    .rx-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .review-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+    }
+    .review-modal.open { display: flex; }
+    .review-modal .modal { max-width: 480px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">+</div>
+        <h1>诊疗平台</h1>
+      </div>
+      <div class="sidebar-nav">
+        <div class="nav-label">导航</div>
+        <a href="dashboard.html" class="nav-item">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg>
+          <span class="nav-text">工作台</span>
+        </a>
+        <a href="patient-list.html" class="nav-item">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h12M4 10h12M4 16h8"/></svg>
+          <span class="nav-text">患者列表</span>
+        </a>
+        <div class="nav-label" style="margin-top:8px;">工作</div>
+        <a href="prescription.html" class="nav-item active">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4v12M6 10h12"/></svg>
+          <span class="nav-text">处方开具</span>
+        </a>
+      </div>
+    </nav>
+
+    <div class="main-area">
+      <header class="top-header">
+        <button class="icon-btn" onclick="toggleSidebar()" style="display:none;" id="sidebar-toggle">☰</button>
+        <span class="page-title">处方开具</span>
+        <span class="breadcrumb"><a href="dashboard.html">首页</a> / <a href="ai-records.html">AI 病历</a> / 处方开具</span>
+        <div class="header-spacer"></div>
+        <div class="header-actions">
+          <div class="doctor-info">
+            <div class="doctor-avatar">张</div>
+            <div class="doctor-meta">
+              <div class="doctor-name">张明远</div>
+              <div class="doctor-role">主任医师 · 神经内科</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="main-content">
+        <!-- Patient info bar -->
+        <div class="section-card mb-md">
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;">
+            <div class="doctor-avatar" style="width:40px;height:40px;background:var(--accent-light);color:var(--accent);">王</div>
+            <div>
+              <div style="font:600 14px/1 var(--font-body);">王建国 <span style="font:400 12px/1 var(--font-body);color:var(--muted);margin-left:8px;">男 · 67 岁 · 门诊号: M20260616001</span></div>
+              <div style="font:400 12px/1 var(--font-body);color:var(--muted);margin-top:4px;">诊断: 疑似脑出血 · 高血压病 2 级 · 2 型糖尿病 <span class="badge" style="background:var(--danger-bg);color:var(--danger);margin-left:6px;">青霉素过敏</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drug entries -->
+        <div class="section-card">
+          <div class="section-title">处方明细</div>
+          <div class="section-body" id="drug-list">
+
+            <!-- Drug 1 -->
+            <div class="drug-entry" data-idx="0">
+              <button class="remove-btn" onclick="removeDrug(0)" title="删除此药品">×</button>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="required">药品名称</label>
+                  <input type="text" class="form-control" value="甘露醇注射液" placeholder="输入药品名称">
+                </div>
+                <div class="form-group">
+                  <label class="required">规格</label>
+                  <input type="text" class="form-control" value="250ml:50g" placeholder="如 250ml:50g">
+                </div>
+              </div>
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label class="required">用量</label>
+                  <input type="text" class="form-control" value="250ml" placeholder="如 250ml">
+                </div>
+                <div class="form-group">
+                  <label class="required">频次</label>
+                  <select class="form-control">
+                    <option>每日 1 次</option>
+                    <option selected>每日 2 次</option>
+                    <option>每日 3 次</option>
+                    <option>每 6 小时 1 次</option>
+                    <option>每 8 小时 1 次</option>
+                    <option>必要时</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="required">用法</label>
+                  <select class="form-control">
+                    <option>口服</option>
+                    <option selected>静脉滴注</option>
+                    <option>静脉注射</option>
+                    <option>肌肉注射</option>
+                    <option>外用</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="required">数量</label>
+                  <input type="text" class="form-control" value="3" placeholder="数量">
+                </div>
+                <div class="form-group">
+                  <label>注意事项</label>
+                  <input type="text" class="form-control" value="监测肾功能" placeholder="用药注意事项">
+                </div>
+              </div>
+            </div>
+
+            <!-- Drug 2 -->
+            <div class="drug-entry" data-idx="1">
+              <button class="remove-btn" onclick="removeDrug(1)" title="删除此药品">×</button>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="required">药品名称</label>
+                  <input type="text" class="form-control" value="氨甲环酸注射液" placeholder="输入药品名称">
+                </div>
+                <div class="form-group">
+                  <label class="required">规格</label>
+                  <input type="text" class="form-control" value="5ml:0.5g" placeholder="如 5ml:0.5g">
+                </div>
+              </div>
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label class="required">用量</label>
+                  <input type="text" class="form-control" value="1g" placeholder="如 1g">
+                </div>
+                <div class="form-group">
+                  <label class="required">频次</label>
+                  <select class="form-control">
+                    <option>每日 1 次</option>
+                    <option selected>每日 2 次</option>
+                    <option>每日 3 次</option>
+                    <option>每 6 小时 1 次</option>
+                    <option>每 8 小时 1 次</option>
+                    <option>必要时</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="required">用法</label>
+                  <select class="form-control">
+                    <option>口服</option>
+                    <option selected>静脉滴注</option>
+                    <option>静脉注射</option>
+                    <option>肌肉注射</option>
+                    <option>外用</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="required">数量</label>
+                  <input type="text" class="form-control" value="6" placeholder="数量">
+                </div>
+                <div class="form-group">
+                  <label>注意事项</label>
+                  <input type="text" class="form-control" value="" placeholder="用药注意事项">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding:4px 20px 16px;">
+            <button class="btn btn-ghost btn-sm" onclick="addDrug()">+ 添加药品</button>
+          </div>
+
+          <div class="rx-footer">
+            <div style="font:400 13px/1 var(--font-body);color:var(--muted);">
+              共 <span id="drug-count">2</span> 种药品
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-secondary" onclick="showToast('处方已暂存', 'info')">暂存</button>
+              <button class="btn btn-primary" onclick="submitPrescription()" id="submit-btn">提交并触发 AI 审核</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Review modal -->
+  <div class="review-modal" id="review-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>AI 处方审核中</h3>
+        <button class="modal-close" onclick="closeReviewModal()">×</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <div class="spinner" style="margin:20px auto;"></div>
+        <p style="font:500 15px/1.4 var(--font-body);">正在审核处方...</p>
+        <p style="font:400 13px/1.4 var(--font-body);color:var(--muted);margin-top:8px;">AI 正在分析药物相互作用及用药风险</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var drugCount = 2;
+
+    function showToast(msg, type) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast ' + (type || 'info') + ' show';
+      setTimeout(function(){ t.classList.remove('show'); }, 3000);
+    }
+
+    function removeDrug(idx) {
+      var entries = document.querySelectorAll('.drug-entry');
+      if (entries.length <= 1) {
+        showToast('至少保留一种药品', 'warning');
+        return;
+      }
+      entries[idx].remove();
+      drugCount--;
+      document.getElementById('drug-count').textContent = drugCount;
+    }
+
+    function addDrug() {
+      drugCount++;
+      var list = document.getElementById('drug-list');
+      var template = document.querySelector('.drug-entry').cloneNode(true);
+      var inputs = template.querySelectorAll('input');
+      inputs.forEach(function(inp) { inp.value = ''; });
+      template.querySelectorAll('select').forEach(function(sel) { sel.selectedIndex = 0; });
+      var btn = template.querySelector('.remove-btn');
+      btn.onclick = function() {
+        template.remove();
+        drugCount--;
+        document.getElementById('drug-count').textContent = drugCount;
+      };
+      list.appendChild(template);
+      document.getElementById('drug-count').textContent = drugCount;
+    }
+
+    function submitPrescription() {
+      document.getElementById('submit-btn').disabled = true;
+      document.getElementById('submit-btn').textContent = '提交中...';
+      document.getElementById('review-modal').classList.add('open');
+
+      setTimeout(function() {
+        document.getElementById('review-modal').classList.remove('open');
+        document.getElementById('submit-btn').disabled = false;
+        document.getElementById('submit-btn').textContent = '提交并触发 AI 审核';
+        showToast('处方已提交，AI 审核完成', 'success');
+        // Navigate to review result
+        setTimeout(function() {
+          window.location.href = 'prescription-review.html';
+        }, 800);
+      }, 2500);
+    }
+
+    function closeReviewModal() {
+      document.getElementById('review-modal').classList.remove('open');
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+    }
+    var mql = window.matchMedia('(max-width: 1023px)');
+    function handleResize() {
+      var toggle = document.getElementById('sidebar-toggle');
+      if (mql.matches) { toggle.style.display = 'block'; document.getElementById('sidebar').classList.add('collapsed'); }
+      else { toggle.style.display = 'none'; document.getElementById('sidebar').classList.remove('collapsed'); }
+    }
+    mql.addListener(handleResize);
+    handleResize();
+  </script>
+</body>
+</html>

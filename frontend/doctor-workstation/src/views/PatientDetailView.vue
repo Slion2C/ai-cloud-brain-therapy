@@ -1,0 +1,153 @@
+<template>
+  <div>
+    <!-- Patient header -->
+    <div class="section-card">
+      <div class="patient-header">
+        <div class="big-avatar">王</div>
+        <div class="info">
+          <h2>王建国 <span class="badge risk-high">高风险</span></h2>
+          <div class="meta">男 · 67 岁 · 门诊号: M20260616001</div>
+          <div class="meta" style="margin-top:6px;">
+            <span class="risk-indicator high"><span class="dot"></span> AI 分诊建议: 神经内科优先接诊</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <router-link to="/consultation-record" class="btn btn-primary">开始问诊</router-link>
+          <router-link to="/patient-list" class="btn btn-secondary">返回列表</router-link>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="grid-2">
+          <div>
+            <div v-for="info in basicInfo" :key="info.label" class="detail-row">
+              <span class="detail-label">{{ info.label }}</span>
+              <span class="detail-value" :class="{ 'text-danger': info.danger }">{{ info.value }}</span>
+            </div>
+          </div>
+          <div>
+            <div v-for="info in regInfo" :key="info.label" class="detail-row">
+              <span class="detail-label">{{ info.label }}</span>
+              <span class="detail-value" v-html="info.value"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Complaint + Triage -->
+    <div class="grid-2">
+      <div class="section-card">
+        <div class="section-title">主诉</div>
+        <div class="section-body">
+          <p style="font:400 15px/1.6 var(--font-body);">突发性头痛伴呕吐 2 小时</p>
+          <p style="font:400 13px/1.5 var(--font-body);color:var(--muted);margin-top:8px;">患者于 2 小时前无明显诱因出现剧烈头痛，呈持续性胀痛，伴恶心呕吐 2 次，呕吐物为胃内容物。无发热、无意识障碍。</p>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-title">AI 分诊结果</div>
+        <div class="section-body">
+          <div v-for="item in triageInfo" :key="item.label" class="detail-row" :class="{ 'no-border': item.last }">
+            <span class="detail-label">{{ item.label }}</span>
+            <span class="detail-value" v-html="item.value"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Risk -->
+    <div class="ai-risk-card">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="var(--danger)" stroke-width="1.8" style="flex-shrink:0;margin-top:2px;"><path d="M12 2L2 18h20L12 2z"/><path d="M12 10v4"/><path d="M12 16v.5"/></svg>
+      <div class="content">
+        <h4>AI 风险提醒</h4>
+        <p>患者年龄 67 岁，突发剧烈头痛伴呕吐，需排除脑出血/蛛网膜下腔出血可能。建议立即进行头颅 CT 检查。患者有青霉素过敏史，用药时需注意规避。</p>
+      </div>
+    </div>
+
+    <!-- History + Prescriptions -->
+    <div class="grid-2-1">
+      <div class="section-card">
+        <div class="section-title">历史病历</div>
+        <div class="section-body" style="padding:0 20px;">
+          <div v-for="h in history" :key="h.date" class="history-item" :class="{ 'no-border': h.last }">
+            <div class="date">{{ h.date }}</div>
+            <div class="diag">{{ h.diagnosis }}</div>
+            <div class="dept">{{ h.dept }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-title">历史处方</div>
+        <div class="section-body" style="padding:0 20px;">
+          <div v-for="rx in prescriptions" :key="rx.name" class="prescription-item" :class="{ 'no-border': rx.last }">
+            <div>
+              <div class="drug-name">{{ rx.name }}</div>
+              <div class="drug-detail">{{ rx.detail }}</div>
+            </div>
+            <span class="badge status-done">已用</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+const basicInfo = [
+  { label: '姓名', value: '王建国' },
+  { label: '性别', value: '男' },
+  { label: '年龄', value: '67 岁' },
+  { label: '联系电话', value: '138****5678' },
+  { label: '过敏史', value: '青霉素过敏', danger: true },
+]
+
+const regInfo = [
+  { label: '挂号科室', value: '神经内科' },
+  { label: '挂号医生', value: '张明远 主任医师' },
+  { label: '排队号', value: '01 号' },
+  { label: '挂号时间', value: '2026-06-16 08:30' },
+  { label: '就诊状态', value: '<span class="badge status-wait">待诊</span>' },
+]
+
+const triageInfo = [
+  { label: '分诊科室', value: '神经内科' },
+  { label: '风险等级', value: '<span class="badge risk-high">高危</span>' },
+  { label: '推荐医生', value: '张明远 主任医师' },
+  { label: '分诊依据', value: '突发性剧烈头痛 + 年龄 > 60 岁 + 呕吐，疑似脑血管意外', last: true },
+]
+
+const history = [
+  { date: '2025-12-03', diagnosis: '高血压病 2 级（中危组）', dept: '心血管内科 · 李明医生' },
+  { date: '2025-08-15', diagnosis: '2 型糖尿病', dept: '内分泌科 · 王芳医生' },
+  { date: '2024-06-20', diagnosis: '腔隙性脑梗死', dept: '神经内科 · 张明远医生', last: true },
+]
+
+const prescriptions = [
+  { name: '硝苯地平控释片 30mg', detail: '每日 1 次 · 2025-12 开具' },
+  { name: '盐酸二甲双胍 500mg', detail: '每日 2 次 · 2025-08 开具' },
+  { name: '阿司匹林肠溶片 100mg', detail: '每日 1 次 · 2024-06 开具', last: true },
+]
+</script>
+
+<style scoped>
+.patient-header { display: flex; align-items: center; gap: 20px; padding: 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.big-avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--accent-light); color: var(--accent); display: grid; place-items: center; font: 700 24px/1 var(--font-display); flex-shrink: 0; }
+.patient-header .info { flex: 1; }
+.patient-header .info h2 { font: 600 20px/1.3 var(--font-display); }
+.patient-header .info .meta { font: 400 13px/1.5 var(--font-body); color: var(--muted); margin-top: 4px; }
+.text-danger { color: var(--danger); }
+
+.ai-risk-card { background: var(--danger-bg); border: 1px solid rgba(200,50,50,0.15); border-radius: var(--radius-md); padding: 16px 20px; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 20px; }
+.ai-risk-card .content h4 { font: 600 14px/1 var(--font-body); color: var(--danger); }
+.ai-risk-card .content p { font: 400 13px/1.4 var(--font-body); color: var(--fg); margin-top: 4px; }
+
+.history-item, .prescription-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.history-item.no-border, .prescription-item.no-border { border-bottom: 0; }
+.history-item .date { font: 400 12px/1 var(--font-body); color: var(--muted); }
+.history-item .diag { font: 500 14px/1.3 var(--font-body); margin: 4px 0; }
+.history-item .dept { font: 400 12px/1 var(--font-body); color: var(--muted); }
+.prescription-item { display: flex; justify-content: space-between; align-items: center; }
+.prescription-item .drug-name { font: 500 13px/1 var(--font-body); }
+.prescription-item .drug-detail { font: 400 12px/1 var(--font-body); color: var(--muted); margin-top: 2px; }
+
+.no-border { border-bottom: 0; }
+</style>
