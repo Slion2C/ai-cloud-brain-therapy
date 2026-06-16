@@ -43,9 +43,7 @@ const routes = [
   },
   {
     path: '/registration/select-doctor',
-    name: 'SelectDoctor',
-    component: () => import('@/views/registration/SelectDoctorView.vue'),
-    meta: { navId: 'registration', title: '选择医生' }
+    redirect: '/registration'
   },
   {
     path: '/registration/detail',

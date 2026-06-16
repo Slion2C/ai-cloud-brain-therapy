@@ -19,9 +19,15 @@
 
       <!-- 详情内容 -->
       <template v-else>
-        <div class="fade-in">
-          <p class="eyebrow">挂号详情</p>
-          <h1 class="h2">挂号成功</h1>
+        <div class="page-head" v-animate>
+          <nav class="breadcrumb" aria-label="breadcrumb">
+            <a href="/">首页</a>
+            <span class="sep">/</span>
+            <a href="/registration">在线挂号</a>
+            <span class="sep">/</span>
+            <span class="current">挂号详情</span>
+          </nav>
+          <h1 class="h1">挂号成功</h1>
         </div>
 
         <!-- 状态 -->

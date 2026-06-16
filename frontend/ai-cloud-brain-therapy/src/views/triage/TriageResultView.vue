@@ -22,9 +22,15 @@
 
       <!-- 分诊结果内容 -->
       <template v-else>
-        <div class="fade-in">
-          <p class="eyebrow">分诊结果</p>
-          <h1 class="h2">AI 分诊建议</h1>
+        <div class="page-head" v-animate>
+          <nav class="breadcrumb" aria-label="breadcrumb">
+            <a href="/">首页</a>
+            <span class="sep">/</span>
+            <a href="/triage">智能分诊</a>
+            <span class="sep">/</span>
+            <span class="current">分诊结果</span>
+          </nav>
+          <h1 class="h1">AI 分诊建议</h1>
           <p class="lead">基于您描述的症状，AI 给出以下分诊建议。</p>
         </div>
 
@@ -72,11 +78,11 @@
                 <span class="badge" :class="doc.available > 0 ? 'badge-success' : 'badge-neutral'">
                   {{ doc.available > 0 ? `余 ${doc.available} 号` : '已满' }}
                 </span>
-                <router-link
+                <button
                   v-if="doc.available > 0"
-                  to="/registration"
                   class="btn btn-sm btn-outline-accent"
-                >选择挂号</router-link>
+                  @click="goRegistration(doc.dept, doc.name)"
+                >选择挂号</button>
                 <button v-else class="btn btn-sm btn-ghost" disabled>已满</button>
               </div>
             </div>
@@ -114,7 +120,7 @@
 
         <!-- 操作 -->
         <div class="fade-in" style="text-align: center; padding: var(--gap-lg) 0;">
-          <router-link to="/registration" class="btn btn-primary btn-lg" style="margin-right: var(--gap-sm);">接受推荐，去挂号 →</router-link>
+          <button class="btn btn-primary btn-lg" style="margin-right: var(--gap-sm);" @click="goRegistration('呼吸内科')">接受推荐，去挂号 →</button>
           <router-link to="/triage" class="btn btn-secondary btn-lg">重新分诊</router-link>
         </div>
         <div style="text-align: center; padding-bottom: var(--gap-lg);">
@@ -146,9 +152,14 @@ function retry() {
   }, 1500)
 }
 
-function goRegistration(dept) {
-  sessionStorage.setItem('selectedDoctor', dept)
-  sessionStorage.setItem('selectedIsDept', 'true')
+function goRegistration(dept, doctor) {
+  if (doctor) {
+    sessionStorage.setItem('triageDept', dept)
+    sessionStorage.setItem('triageDoctor', doctor)
+  } else {
+    sessionStorage.setItem('triageDept', dept)
+    sessionStorage.removeItem('triageDoctor')
+  }
   router.push('/registration')
 }
 

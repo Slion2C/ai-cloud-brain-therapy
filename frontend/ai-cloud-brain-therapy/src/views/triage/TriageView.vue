@@ -1,10 +1,14 @@
 <template>
   <section class="section">
     <div class="container">
-      <div class="triage-header" style="margin-bottom: var(--gap-lg);">
-        <p class="eyebrow">AI 智能分诊</p>
-        <h1 class="h2">描述您的症状</h1>
-        <p class="lead">AI 将通过多轮对话了解您的情况，为您推荐合适的科室和医生。</p>
+      <div class="page-head" v-animate>
+        <nav class="breadcrumb" aria-label="breadcrumb">
+          <a href="/">首页</a>
+          <span class="sep">/</span>
+          <span class="current">智能分诊</span>
+        </nav>
+        <h1 class="h1">描述您的症状</h1>
+        <p class="lead">多轮对话了解病情，智能推荐科室与医生。</p>
       </div>
 
       <div class="triage-layout">
@@ -12,10 +16,15 @@
         <div class="chat-panel">
           <div class="chat-header">
             <div class="status-dot" :class="aiStatus"></div>
-            <span class="chat-agent-name">AI 分诊助手</span>
+            <span class="chat-agent-name">分诊助手</span>
             <span class="chat-status-text">{{ statusText }}</span>
           </div>
           <div class="chat-messages" ref="chatRef">
+            <div v-if="messages.length === 0 && !isCompleted" class="chat-welcome">
+              <div class="thinking-dots">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
             <div v-for="msg in messages" :key="msg.id" class="msg" :class="`msg-${msg.type}`">
               <div class="msg-avatar" :class="msg.type">{{ msg.type === 'ai' ? 'AI' : '我' }}</div>
               <div class="msg-bubble">
@@ -52,6 +61,7 @@
               autofocus
             />
             <button class="btn btn-primary" :disabled="isWaiting || isCompleted" @click="sendMessage">发送</button>
+            <span class="input-hint">Enter ↵</span>
           </div>
         </div>
 
@@ -84,7 +94,12 @@
 
           <!-- 温馨提示 -->
           <div class="sidebar-card sidebar-card--tip">
-            <p class="tip-text">AI 分诊结果仅供参考，不能替代医生诊断。紧急情况请拨打 120。</p>
+            <p class="tip-text">AI 分诊结果仅供参考，不能替代医生诊断。</p>
+          </div>
+
+          <div class="sidebar-emergency">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8v4M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
+            <span>紧急情况请拨打 120</span>
           </div>
         </aside>
       </div>
@@ -278,8 +293,8 @@ onMounted(() => {
 }
 
 .chat-agent-name {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .chat-status-text {
@@ -293,6 +308,7 @@ onMounted(() => {
   width: 8px; height: 8px;
   border-radius: 50%;
   background: var(--success);
+  transition: background 0.3s;
 }
 
 .status-dot.generating {
@@ -318,6 +334,57 @@ onMounted(() => {
   flex-direction: column;
   gap: var(--gap-md);
   scroll-behavior: smooth;
+}
+
+/* 消息入场动画 */
+.msg {
+  animation: msgEnter 0.35s cubic-bezier(0.25, 0.75, 0.5, 1) both;
+}
+
+.msg-ai {
+  animation-name: msgEnterLeft;
+}
+
+.msg-user {
+  animation-name: msgEnterRight;
+}
+
+@keyframes msgEnterLeft {
+  0% { opacity: 0; transform: translateX(-12px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes msgEnterRight {
+  0% { opacity: 0; transform: translateX(12px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+/* 欢迎/加载状态 */
+.chat-welcome {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.thinking-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.thinking-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  animation: thinkingBounce 1.2s ease-in-out infinite;
+}
+
+.thinking-dots span:nth-child(2) { animation-delay: 0.15s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes thinkingBounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
 }
 
 .chat-messages::-webkit-scrollbar {
@@ -375,6 +442,8 @@ onMounted(() => {
 .msg-ai .msg-bubble {
   background: var(--chat-ai-bg);
   border-bottom-left-radius: 4px;
+  color: var(--fg);
+  font-weight: 450;
 }
 
 .msg-user .msg-bubble {
@@ -402,8 +471,18 @@ onMounted(() => {
   transition: all 0.15s;
 }
 
+.suggestion-chips button {
+  transition: all 0.15s;
+}
+
+.suggestion-chips button:active {
+  transform: scale(0.95);
+}
+
 .suggestion-chips button:hover {
-  background: var(--accent-soft);
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
 }
 
 .suggestion-chips button:focus-visible {
@@ -520,6 +599,12 @@ onMounted(() => {
 
 .chat-input-area input:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 10%, transparent);
+}
+
+.chat-input-area .btn-primary {
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .chat-input-area input:disabled {
@@ -529,6 +614,17 @@ onMounted(() => {
 
 .chat-input-area .btn {
   flex-shrink: 0;
+}
+
+.input-hint {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  color: var(--border);
+  letter-spacing: 0.03em;
+  font-family: var(--font-mono);
+  user-select: none;
 }
 
 /* ── 侧边栏 ── */
@@ -588,18 +684,29 @@ onMounted(() => {
   font-size: 11px;
   font-weight: 700;
   font-family: var(--font-mono);
-  transition: all 0.25s;
+  transition: all 0.3s;
   position: relative;
 }
 
 .phase-done .phase-dot {
   background: var(--success);
   color: white;
+  animation: phaseDonePop 0.4s cubic-bezier(0.25, 0.75, 0.5, 1);
+}
+
+@keyframes phaseDonePop {
+  0% { transform: scale(0.8); }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); }
 }
 
 .phase-active .phase-dot {
   background: var(--accent);
   color: white;
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--accent) 15%, transparent);
 }
 
 .phase-pending .phase-dot {
@@ -655,6 +762,23 @@ onMounted(() => {
   font-size: 12px;
   color: var(--muted);
   line-height: 1.6;
+}
+
+/* 紧急提示 (侧栏底部) */
+.sidebar-emergency {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: color-mix(in oklch, var(--danger) 6%, transparent);
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sidebar-emergency svg {
+  flex-shrink: 0;
 }
 
 /* ── 响应式 ── */
