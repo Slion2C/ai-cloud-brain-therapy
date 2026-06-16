@@ -7,13 +7,13 @@
       </div>
       <div class="sidebar-nav">
         <div class="nav-label">导航</div>
-        <router-link v-for="item in navItems" :key="item.id" :to="item.to" class="nav-item" @click="onNavClick">
+        <router-link v-for="item in filteredNavItems" :key="item.id" :to="item.to" class="nav-item" @click="onNavClick">
           <svg v-html="item.icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" />
           <span class="nav-text">{{ item.label }}</span>
           <span v-if="item.badge" class="badge-count">{{ item.badge }}</span>
         </router-link>
         <div class="nav-label" style="margin-top:6px;">工作</div>
-        <router-link v-for="item in workItems" :key="item.id" :to="item.to" class="nav-item" @click="onNavClick">
+        <router-link v-for="item in filteredWorkItems" :key="item.id" :to="item.to" class="nav-item" @click="onNavClick">
           <svg v-html="item.icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" />
           <span class="nav-text">{{ item.label }}</span>
         </router-link>
@@ -38,6 +38,11 @@
         </span>
         <div class="header-spacer"></div>
         <div class="header-actions">
+          <div class="role-switcher">
+            <select class="role-select" v-model="currentRole">
+              <option v-for="r in ROLES" :key="r.id" :value="r.id">{{ r.label }}</option>
+            </select>
+          </div>
           <button class="icon-btn" @click="showToast('暂无新通知','info')" title="通知">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18"><path d="M10 2a6 6 0 0 0-6 6v3l-1 2h14l-1-2V8a6 6 0 0 0-6-6zM8 16a2 2 0 1 0 4 0"/></svg>
             <span class="dot"></span>
@@ -65,6 +70,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { useRole } from '@/composables/useRole'
 
 const route = useRoute()
 const sidebarCollapsed = ref(false)
@@ -74,6 +80,25 @@ const toastType = ref('info')
 
 const title = computed(() => route.meta?.title || '')
 const breadcrumb = computed(() => route.meta?.breadcrumb || [])
+
+const { currentRole, ROLES } = useRole()
+
+const roleNavMap = {
+  doctor: ['dashboard', 'patient-list', 'medical-history', 'consultation', 'prescription'],
+  lab: ['dashboard'],
+  imaging: ['dashboard'],
+  pharmacy: ['dashboard'],
+}
+
+const filteredNavItems = computed(() => {
+  const allowed = roleNavMap[currentRole.value] || []
+  return navItems.filter(item => allowed.includes(item.id))
+})
+
+const filteredWorkItems = computed(() => {
+  const allowed = roleNavMap[currentRole.value] || []
+  return workItems.filter(item => allowed.includes(item.id))
+})
 
 const navItems = [
   { id: 'dashboard', label: '工作台', to: '/dashboard', badge: 0,
@@ -105,3 +130,13 @@ function showToast(msg, type) {
 
 defineExpose({ showToast })
 </script>
+
+<style scoped>
+.role-switcher { margin-right: 8px; }
+.role-select {
+  padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px;
+  font: 500 12px/1 var(--font-body); background: var(--surface); color: var(--fg);
+  cursor: pointer; outline: none;
+}
+.role-select:focus { border-color: var(--accent); }
+</style>
