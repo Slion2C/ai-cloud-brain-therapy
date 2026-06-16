@@ -1,0 +1,110 @@
+// ================================================================
+// 管理端 Mock 数据
+// ================================================================
+
+// ─── 用户数据 ───
+export const mockUsers = [
+  { id: 1, name: '张伟', account: 'zhangwei', role: '超级管理员', phone: '138****0001', status: 'active', createdAt: '2026-01-15' },
+  { id: 2, name: '李娜', account: 'lina', role: '系统管理员', phone: '138****0002', status: 'active', createdAt: '2026-01-15' },
+  { id: 3, name: '王强', account: 'wangqiang', role: '运营管理员', phone: '138****0003', status: 'active', createdAt: '2026-02-20' },
+  { id: 4, name: '赵敏', account: 'zhaomin', role: '运营管理员', phone: '138****0004', status: 'inactive', createdAt: '2026-03-10' },
+  { id: 5, name: '陈波', account: 'chenbo', role: '审计管理员', phone: '138****0005', status: 'active', createdAt: '2026-03-15' },
+  { id: 6, name: '刘芳', account: 'liufang', role: '系统管理员', phone: '138****0006', status: 'active', createdAt: '2026-04-01' },
+  { id: 7, name: '孙鹏', account: 'sunpeng', role: '运营管理员', phone: '138****0007', status: 'inactive', createdAt: '2026-04-20' },
+  { id: 8, name: '周婷', account: 'zhouting', role: '审计管理员', phone: '138****0008', status: 'active', createdAt: '2026-05-05' },
+]
+
+// ─── 医生数据 ───
+export const mockDoctors = [
+  { id: 'd-001', name: '张明远', dept: '神经内科', title: '主任医师', specialty: '脑血管病、帕金森病、癫痫', status: 'active' },
+  { id: 'd-002', name: '李慧文', dept: '神经内科', title: '副主任医师', specialty: '头痛、眩晕、睡眠障碍', status: 'active' },
+  { id: 'd-003', name: '王建国', dept: '心血管内科', title: '主任医师', specialty: '冠心病、高血压、心律失常', status: 'active' },
+  { id: 'd-004', name: '陈晓红', dept: '呼吸内科', title: '副主任医师', specialty: '慢性阻塞性肺病、哮喘', status: 'active' },
+  { id: 'd-005', name: '刘志强', dept: '消化内科', title: '主治医师', specialty: '胃肠疾病、肝胆疾病', status: 'active' },
+  { id: 'd-006', name: '赵丽华', dept: '内分泌科', title: '副主任医师', specialty: '糖尿病、甲状腺疾病', status: 'active' },
+  { id: 'd-007', name: '孙明', dept: '神经内科', title: '主治医师', specialty: '脑血管介入治疗', status: 'inactive' },
+  { id: 'd-008', name: '吴芳', dept: '心血管内科', title: '主治医师', specialty: '心力衰竭、心肌病', status: 'active' },
+  { id: 'd-009', name: '郑伟', dept: '影像科', title: '副主任医师', specialty: '影像诊断、神经影像', status: 'active' },
+  { id: 'd-010', name: '黄婷', dept: '检验科', title: '主管检验师', specialty: '临床检验诊断', status: 'active' },
+]
+
+// ─── 科室数据 ───
+export const mockDepartments = [
+  { id: 'dept-001', name: '神经内科', parent: '内科', intro: '诊治脑血管疾病、神经系统退行性疾病等', status: 'active' },
+  { id: 'dept-002', name: '心血管内科', parent: '内科', intro: '诊治冠心病、高血压、心律失常等心血管疾病', status: 'active' },
+  { id: 'dept-003', name: '呼吸内科', parent: '内科', intro: '诊治呼吸系统常见病及疑难病', status: 'active' },
+  { id: 'dept-004', name: '消化内科', parent: '内科', intro: '诊治食管、胃、肠、肝、胆等消化系统疾病', status: 'active' },
+  { id: 'dept-005', name: '内分泌科', parent: '内科', intro: '诊治糖尿病、甲状腺疾病等内分泌代谢疾病', status: 'active' },
+  { id: 'dept-006', name: '影像科', parent: '医技科室', intro: '提供 X 线、CT、MRI、超声等影像检查服务', status: 'active' },
+  { id: 'dept-007', name: '检验科', parent: '医技科室', intro: '开展临床血液学、生化、免疫等检验项目', status: 'active' },
+  { id: 'dept-008', name: '药房', parent: '医技科室', intro: '负责药品调配、发放及用药咨询', status: 'active' },
+  { id: 'dept-009', name: '康复理疗科', parent: '临床科室', intro: '为患者提供物理治疗、康复训练', status: 'inactive' },
+  { id: 'dept-010', name: '心理咨询科', parent: '临床科室', intro: '提供心理评估、心理咨询和治疗', status: 'active' },
+]
+
+// ─── 排班数据 ───
+export const mockSchedules = [
+  { id: 'sch-001', dept: '神经内科', doctor: '张明远', date: '2026-06-16', timeSlot: '08:00-12:00', maxCount: 20, status: 'active' },
+  { id: 'sch-002', dept: '神经内科', doctor: '李慧文', date: '2026-06-16', timeSlot: '13:00-17:00', maxCount: 15, status: 'active' },
+  { id: 'sch-003', dept: '心血管内科', doctor: '王建国', date: '2026-06-16', timeSlot: '08:00-12:00', maxCount: 20, status: 'active' },
+  { id: 'sch-004', dept: '呼吸内科', doctor: '陈晓红', date: '2026-06-16', timeSlot: '08:00-12:00', maxCount: 15, status: 'active' },
+  { id: 'sch-005', dept: '消化内科', doctor: '刘志强', date: '2026-06-16', timeSlot: '13:00-17:00', maxCount: 12, status: 'active' },
+  { id: 'sch-006', dept: '神经内科', doctor: '张明远', date: '2026-06-17', timeSlot: '08:00-12:00', maxCount: 20, status: 'active' },
+  { id: 'sch-007', dept: '内分泌科', doctor: '赵丽华', date: '2026-06-17', timeSlot: '08:00-12:00', maxCount: 15, status: 'active' },
+  { id: 'sch-008', dept: '心血管内科', doctor: '吴芳', date: '2026-06-17', timeSlot: '13:00-17:00', maxCount: 12, status: 'active' },
+  { id: 'sch-009', dept: '神经内科', doctor: '孙明', date: '2026-06-18', timeSlot: '08:00-12:00', maxCount: 10, status: 'inactive' },
+  { id: 'sch-010', dept: '消化内科', doctor: '刘志强', date: '2026-06-18', timeSlot: '08:00-12:00', maxCount: 12, status: 'active' },
+]
+
+// ─── 药品数据 ───
+export const mockDrugs = [
+  { id: 'drug-001', name: '甘露醇注射液', spec: '250ml:50g', usage: '静脉滴注，按病情调整剂量', taboo: '肾功能不全者慎用', note: '需避光保存', stock: 48, unit: '瓶' },
+  { id: 'drug-002', name: '氨甲环酸注射液', spec: '5ml:0.5g', usage: '静脉注射或滴注', taboo: '血栓性疾病患者禁用', note: '与青霉素类存在配伍禁忌', stock: 36, unit: '支' },
+  { id: 'drug-003', name: '氯吡格雷', spec: '75mg×28片', usage: '口服，每日一次', taboo: '活动性出血患者禁用', note: '手术前需停药 5 天', stock: 120, unit: '盒' },
+  { id: 'drug-004', name: '阿替普酶', spec: '50mg/支', usage: '静脉推注+滴注', taboo: '颅内出血史患者禁用', note: '急性脑梗死 4.5h 内使用', stock: 5, unit: '支' },
+  { id: 'drug-005', name: '阿托伐他汀', spec: '20mg×14片', usage: '口服，每日一次', taboo: '活动性肝病禁用', note: '用药期间应监测肝功能', stock: 88, unit: '盒' },
+  { id: 'drug-006', name: '硝苯地平控释片', spec: '30mg×12片', usage: '口服，每日一次', taboo: '低血压患者慎用', note: '不可掰开服用', stock: 72, unit: '盒' },
+  { id: 'drug-007', name: '二甲双胍', spec: '500mg×30片', usage: '口服，每日 2-3 次', taboo: '肾功能严重不全禁用', note: '需随餐服用', stock: 110, unit: '盒' },
+  { id: 'drug-008', name: '艾司唑仑', spec: '1mg×20片', usage: '口服，睡前 1 片', taboo: '重症肌无力禁用', note: '长期使用可产生依赖性', stock: 42, unit: '盒' },
+  { id: 'drug-009', name: '布洛芬缓释胶囊', spec: '300mg×24粒', usage: '口服，每日 2 次', taboo: '胃溃疡活动期禁用', note: '不宜长期服用', stock: 95, unit: '盒' },
+  { id: 'drug-010', name: '倍他司汀', spec: '10mg×30片', usage: '口服，每日 3 次', taboo: '嗜铬细胞瘤禁用', note: '饭后服用可减轻胃部不适', stock: 8, unit: '盒' },
+]
+
+// ─── 知识库文档数据 ───
+export const mockDocuments = [
+  { id: 'doc-001', name: '缺血性脑卒中诊疗指南_2026.pdf', category: '临床指南', uploadedAt: '2026-06-10 09:00', chunkStatus: 'completed', vectorStatus: 'completed', enabled: true },
+  { id: 'doc-002', name: '高血压防治指南.pdf', category: '临床指南', uploadedAt: '2026-06-09 14:30', chunkStatus: 'completed', vectorStatus: 'completed', enabled: true },
+  { id: 'doc-003', name: '药品说明书-神经内科常用药.pdf', category: '药品说明', uploadedAt: '2026-06-08 11:00', chunkStatus: 'completed', vectorStatus: 'completed', enabled: true },
+  { id: 'doc-004', name: '脑卒中康复治疗方案.docx', category: '康复方案', uploadedAt: '2026-06-07 16:20', chunkStatus: 'completed', vectorStatus: 'failed', enabled: false },
+  { id: 'doc-005', name: '医学检验参考值手册.pdf', category: '参考手册', uploadedAt: '2026-06-06 08:45', chunkStatus: 'completed', vectorStatus: 'completed', enabled: true },
+  { id: 'doc-006', name: 'AI 辅助诊疗系统说明文档.pdf', category: '系统文档', uploadedAt: '2026-06-05 13:10', chunkStatus: 'processing', vectorStatus: 'pending', enabled: true },
+  { id: 'doc-007', name: '帕金森病诊疗规范_2026.pdf', category: '临床指南', uploadedAt: '2026-06-04 10:30', chunkStatus: 'pending', vectorStatus: 'pending', enabled: true },
+  { id: 'doc-008', name: '常见药物相互作用表.xlsx', category: '药品说明', uploadedAt: '2026-06-03 15:00', chunkStatus: 'completed', vectorStatus: 'completed', enabled: true },
+]
+
+// ─── AI 调用日志 ───
+export const mockAiLogs = [
+  { id: 'log-001', module: '智能分诊', role: '患者', summary: '头痛伴呕吐，分诊至神经内科', status: 'success', duration: '1.2s', isMock: false, error: '-', time: '2026-06-16 09:15:23' },
+  { id: 'log-002', module: 'AI 辅助诊断', role: '医生', summary: '分析头部 CT 影像，提示左侧基底节区高密度灶', status: 'success', duration: '3.8s', isMock: false, error: '-', time: '2026-06-16 09:20:45' },
+  { id: 'log-003', module: '处方审核', role: '医生', summary: '审核处方：甘露醇+氨甲环酸，无相互作用', status: 'success', duration: '0.9s', isMock: false, error: '-', time: '2026-06-16 09:22:10' },
+  { id: 'log-004', module: '智能病历生成', role: '医生', summary: '生成结构化学病历', status: 'success', duration: '2.1s', isMock: true, error: '-', time: '2026-06-16 08:30:00' },
+  { id: 'log-005', module: '智能分诊', role: '患者', summary: '胸痛伴呼吸困难，分诊至心血管内科', status: 'failed', duration: '5.2s', isMock: false, error: 'API 超时，已降级至规则引擎', time: '2026-06-16 08:05:12' },
+  { id: 'log-006', module: '处方审核', role: '医生', summary: '审核处方：阿替普酶 50mg，符合溶栓标准', status: 'success', duration: '1.5s', isMock: false, error: '-', time: '2026-06-16 07:55:33' },
+  { id: 'log-007', module: '风险预警', role: '系统', summary: '患者王建国风险评估：高风险 (85%)', status: 'success', duration: '0.8s', isMock: false, error: '-', time: '2026-06-16 07:30:18' },
+  { id: 'log-008', module: '智能分诊', role: '患者', summary: '右侧肢体麻木 3 天，分诊至神经内科', status: 'success', duration: '1.1s', isMock: true, error: '-', time: '2026-06-16 07:10:05' },
+  { id: 'log-009', module: 'AI 辅助诊断', role: '医生', summary: '分析脑 MRI 影像，提示腔隙性脑梗死灶', status: 'failed', duration: '8.5s', isMock: false, error: '模型服务不可用 (503)', time: '2026-06-15 17:20:45' },
+  { id: 'log-010', module: '风险预警', role: '系统', summary: '批量处方风险扫描：共扫描 45 份处方', status: 'success', duration: '4.2s', isMock: false, error: '-', time: '2026-06-15 16:00:00' },
+  { id: 'log-011', module: '智能病历生成', role: '医生', summary: '生成出院小结', status: 'success', duration: '3.0s', isMock: false, error: '-', time: '2026-06-15 14:25:33' },
+  { id: 'log-012', module: 'AI 辅助诊断', role: '医生', summary: '分析心电图，提示窦性心律 ST-T 改变', status: 'success', duration: '2.5s', isMock: true, error: '-', time: '2026-06-15 10:10:00' },
+]
+
+// ─── Dashboard 统计 ───
+export const mockDashboardStats = {
+  totalUsers: 2846,
+  totalDoctors: 128,
+  todayRegistrations: 67,
+  aiCallCount: 1528,
+  aiFailCount: 23,
+  highRiskPrescriptions: 5,
+  pendingItems: 12,
+}
