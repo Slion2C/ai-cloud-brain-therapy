@@ -2,7 +2,6 @@
   <div class="home-root">
     <!-- Full-screen background -->
     <div class="home-bg" role="img" aria-label="背景图片"></div>
-    <div class="home-overlay"></div>
 
     <!-- Brand mark -->
     <div class="home-brand">
@@ -15,20 +14,26 @@
       <span class="home-brand-name">云脑诊疗</span>
     </div>
 
-    <!-- Center content -->
-    <div class="home-center">
+    <!-- Left-aligned content -->
+    <div class="home-content">
       <div class="home-hero">
         <div class="home-hero-badge">教学实训系统</div>
         <h1 class="home-hero-title">医生工作站</h1>
         <p class="home-hero-desc">AI 辅助诊疗 · 完整临床工作流</p>
         <router-link to="/dashboard" class="home-hero-cta">
-          进入工作台
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M6 3l5 5-5 5"/></svg>
+          <span>进入工作台</span>
+          <svg class="cta-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M6 3l5 5-5 5"/></svg>
         </router-link>
       </div>
 
       <div class="home-cards">
-        <router-link v-for="item in quickEntries" :key="item.to" :to="item.to" class="home-card">
+        <router-link
+          v-for="(item, i) in quickEntries"
+          :key="item.to"
+          :to="item.to"
+          class="home-card"
+          :style="{ animationDelay: i * 0.08 + 's' }"
+        >
           <div class="home-card-icon" v-html="item.icon"></div>
           <div class="home-card-body">
             <div class="home-card-title">{{ item.title }}</div>
@@ -62,128 +67,129 @@ const quickEntries = [
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   position: relative;
   overflow: hidden;
 }
 
-/* Full-screen background image placeholder */
 /*
-  Replace the gradient below with your actual image:
-  background-image: url('/images/hero-clinic.jpg');
-  Recommended: a wide-angle clinic interior or medical abstract,
-  keep it subdued (brightness 0.4-0.6) so text remains readable.
+  Full-screen background.
+  Replace gradient with your image:
+  background: url('/images/hero-clinic.jpg') center/cover no-repeat;
 */
 .home-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(ellipse 80% 60% at 30% 40%, oklch(75% 0.04 160 / 0.3) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 50% at 70% 60%, oklch(70% 0.03 200 / 0.2) 0%, transparent 60%),
-    linear-gradient(165deg, oklch(92% 0.01 160) 0%, oklch(96% 0.005 180) 40%, oklch(94% 0.008 140) 100%);
-  background-size: cover;
-  background-position: center;
+    radial-gradient(ellipse 70% 55% at 25% 45%, oklch(72% 0.06 160 / 0.25) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 75% 65%, oklch(65% 0.05 200 / 0.15) 0%, transparent 55%),
+    linear-gradient(170deg, oklch(90% 0.015 160) 0%, oklch(94% 0.01 180) 50%, oklch(92% 0.018 140) 100%);
+  background-size: 200% 200%;
+  animation: bgDrift 24s ease-in-out infinite alternate;
 }
 
-/* Soft overlay for readability if image is used */
-.home-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  background: radial-gradient(ellipse 100% 80% at 50% 50%, transparent 40%, oklch(97% 0.005 160 / 0.6) 100%);
-  pointer-events: none;
+@keyframes bgDrift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 /* Brand */
 .home-brand {
   position: fixed;
-  top: 24px;
-  left: 28px;
+  top: 28px;
+  left: 48px;
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  animation: fadeSlideIn 0.6s ease-out both;
 }
 .home-brand-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   background: var(--accent);
   color: #fff;
   display: grid;
   place-items: center;
 }
 .home-brand-name {
-  font: 600 15px/1 var(--font-display);
+  font: 700 16px/1 var(--font-display);
   color: var(--fg);
+  letter-spacing: -0.01em;
 }
 
-/* Center content */
-.home-center {
+/* Left content */
+.home-content {
   position: relative;
   z-index: 5;
   width: 100%;
-  max-width: 480px;
-  padding: 0 24px;
+  max-width: 540px;
+  padding: 0 48px;
+  margin-top: 14vh;
   display: flex;
   flex-direction: column;
-  align-items: center;
 }
 
-/* Hero */
+/* Hero entrance */
 .home-hero {
-  text-align: center;
-  margin-bottom: 36px;
+  margin-bottom: 40px;
+  animation: fadeSlideIn 0.5s ease-out both;
 }
 .home-hero-badge {
   display: inline-block;
   font: 500 10px/1 var(--font-body);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
-  background: oklch(93% 0.008 160 / 0.7);
-  padding: 4px 12px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 5px 14px;
   border-radius: 999px;
-  margin-bottom: 16px;
-  backdrop-filter: blur(4px);
+  margin-bottom: 20px;
 }
 .home-hero-title {
-  font: 700 30px/1.2 var(--font-display);
-  letter-spacing: -0.025em;
-  margin-bottom: 8px;
+  font: 800 42px/1.1 var(--font-display);
+  letter-spacing: -0.03em;
+  margin-bottom: 10px;
   color: var(--fg);
 }
 .home-hero-desc {
-  font: 400 14px/1.5 var(--font-body);
+  font: 400 15px/1.6 var(--font-body);
   color: var(--muted);
-  margin-bottom: 28px;
+  max-width: 40ch;
+  margin-bottom: 32px;
 }
 .home-hero-cta {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 11px 32px;
+  gap: 10px;
+  padding: 13px 36px;
   background: var(--accent);
   color: #fff;
   border-radius: var(--radius-md);
-  font: 500 14px/1 var(--font-body);
+  font: 600 15px/1 var(--font-body);
   text-decoration: none;
-  transition: background 0.2s, transform 0.05s;
-  box-shadow: 0 2px 12px oklch(54% 0.12 160 / 0.25);
+  transition: background 0.2s, transform 0.05s, box-shadow 0.2s;
+  box-shadow: 0 4px 24px oklch(54% 0.12 160 / 0.3);
 }
 .home-hero-cta:hover {
   background: var(--accent-hover);
   text-decoration: none;
   color: #fff;
-  box-shadow: 0 4px 20px oklch(54% 0.12 160 / 0.3);
+  box-shadow: 0 6px 32px oklch(54% 0.12 160 / 0.35);
 }
 .home-hero-cta:active {
   transform: translateY(1px);
 }
+.cta-arrow {
+  transition: transform 0.2s var(--ease-out);
+}
+.home-hero-cta:hover .cta-arrow {
+  transform: translateX(4px);
+}
 
-/* Quick cards */
+/* Quick cards entrance */
 .home-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -193,62 +199,93 @@ const quickEntries = [
 .home-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
-  background: color-mix(in oklch, var(--surface) 88%, transparent);
-  border: 1px solid oklch(89% 0.007 160 / 0.5);
+  gap: 14px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   text-decoration: none;
   color: var(--fg);
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
-  backdrop-filter: blur(8px);
+  transition: box-shadow 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+  animation: fadeSlideIn 0.5s ease-out both;
+  animation-fill-mode: both;
 }
 .home-card:hover {
-  background: var(--surface);
-  border-color: var(--border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
+  border-color: color-mix(in oklch, var(--accent) 30%, var(--border));
   text-decoration: none;
 }
+.home-card:hover .home-card-icon {
+  transform: scale(1.08);
+}
 .home-card-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   color: var(--accent);
   background: var(--accent-soft);
+  transition: transform 0.25s var(--ease-out);
 }
 .home-card-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 .home-card-body {
   flex: 1;
   min-width: 0;
 }
 .home-card-title {
-  font: 500 13px/1.3 var(--font-display);
+  font: 600 14px/1.3 var(--font-display);
+  letter-spacing: -0.01em;
 }
 .home-card-desc {
-  font: 400 11px/1.3 var(--font-body);
+  font: 400 12px/1.3 var(--font-body);
   color: var(--muted);
   margin-top: 2px;
+}
+
+/* Entrance keyframes */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Footer */
 .home-footer {
   position: fixed;
-  bottom: 20px;
+  bottom: 22px;
+  left: 48px;
   z-index: 5;
   font: 400 11px/1 var(--font-body);
-  color: oklch(78% 0.007 160);
-  text-align: center;
+  color: oklch(75% 0.008 160);
+  animation: fadeSlideIn 0.6s ease-out 0.5s both;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .home-bg { animation: none; }
+  .home-brand, .home-hero, .home-card, .home-footer { animation: none; }
+  .home-card-icon { transition: none; }
+  .home-card:hover .home-card-icon { transform: none; }
+  .cta-arrow { transition: none; }
+  .home-hero-cta:hover .cta-arrow { transform: none; }
 }
 
 @media (max-width: 480px) {
-  .home-hero-title { font-size: 26px; }
+  .home-content { padding: 0 24px; margin-top: 10vh; }
+  .home-hero-title { font-size: 32px; }
+  .home-hero-cta { width: 100%; justify-content: center; }
   .home-cards { grid-template-columns: 1fr; }
-  .home-brand { top: 18px; left: 20px; }
+  .home-brand { left: 24px; top: 20px; }
+  .home-footer { left: 24px; }
 }
 </style>

@@ -63,6 +63,25 @@
       </div>
     </div>
 
+    <!-- Exam Results -->
+    <div class="section-card exam-results-section">
+      <div class="section-title">检查/检验结果</div>
+      <div class="section-body card-list-body">
+        <div v-for="o in patientOrders" :key="o.id" class="order-item" :class="{ 'no-border': o === patientOrders[patientOrders.length - 1] }">
+          <div class="order-item-header">
+            <span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '影像' }}</span>
+            <strong>{{ o.category }}</strong>
+            <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'" style="margin-left:auto;">{{ o.status === 'completed' ? '已完成' : '待结果' }}</span>
+          </div>
+          <div v-if="o.status === 'completed' && o.result" class="order-result">
+            <p>{{ o.result }}</p>
+          </div>
+          <div class="order-meta">开单: {{ o.createdAt }}</div>
+        </div>
+        <div v-if="patientOrders.length === 0" class="empty-hint">暂无检查/检验记录</div>
+      </div>
+    </div>
+
     <!-- History + Prescriptions -->
     <div class="grid-2-1">
       <div class="section-card">
@@ -92,6 +111,10 @@
 </template>
 
 <script setup>
+import { mockOrders } from '@/data/mockData'
+
+const patientOrders = mockOrders.filter(o => o.patientId === 1)
+
 const basicInfo = [
   { label: '姓名', value: '王建国' },
   { label: '性别', value: '男' },
@@ -156,4 +179,12 @@ const prescriptions = [
 .prescription-name { font: 500 13px/1 var(--font-body); }
 .prescription-detail { font: 400 12px/1 var(--font-body); color: var(--muted); margin-top: 2px; }
 .no-border { border-bottom: 0; }
+
+.exam-results-section { margin-bottom: 20px; }
+.order-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.order-item.no-border { border-bottom: 0; }
+.order-item-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.order-result { font: 400 13px/1.5 var(--font-body); color: var(--fg); background: var(--accent-bg); padding: 10px 12px; border-radius: 6px; margin: 6px 0; }
+.order-meta { font: 400 11px/1 var(--font-body); color: var(--muted); margin-top: 4px; }
+.empty-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); padding: 12px 0; text-align: center; }
 </style>
