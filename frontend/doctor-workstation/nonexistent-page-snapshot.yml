@@ -1,0 +1,49 @@
+- generic [ref=e3]:
+  - navigation [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]: +
+      - heading "云脑诊疗" [level=1] [ref=e7]
+    - generic [ref=e8]:
+      - generic [ref=e9]: 导航
+      - link "工作台" [ref=e10] [cursor=pointer]:
+        - /url: /dashboard
+        - img [ref=e11]
+        - generic [ref=e16]: 工作台
+      - link "患者列表 3" [ref=e17] [cursor=pointer]:
+        - /url: /patient-list
+        - img [ref=e18]
+        - generic [ref=e20]: 患者列表
+        - generic [ref=e21]: "3"
+      - link "历史病历" [ref=e22] [cursor=pointer]:
+        - /url: /medical-history
+        - img [ref=e23]
+        - generic [ref=e25]: 历史病历
+      - generic [ref=e26]: 工作
+      - link "问诊录入" [ref=e27] [cursor=pointer]:
+        - /url: /consultation-record
+        - img [ref=e28]
+        - generic [ref=e31]: 问诊录入
+      - link "处方开具" [ref=e32] [cursor=pointer]:
+        - /url: /prescription
+        - img [ref=e33]
+        - generic [ref=e35]: 处方开具
+      - link "个人中心" [ref=e36] [cursor=pointer]:
+        - /url: /profile
+        - img [ref=e37]
+        - generic [ref=e40]: 个人中心
+  - generic [ref=e41]:
+    - banner [ref=e42]:
+      - generic [ref=e43]:
+        - button "通知" [ref=e44] [cursor=pointer]:
+          - img [ref=e45]
+        - generic [ref=e48]:
+          - generic [ref=e49]: 张
+          - generic [ref=e50]:
+            - generic [ref=e51]: 张明远
+            - generic [ref=e52]: 主任医师 · 神经内科
+    - generic [ref=e54]:
+      - img [ref=e55]
+      - heading "404" [level=3] [ref=e58]
+      - paragraph [ref=e59]: 页面未找到
+      - link "返回首页" [ref=e60] [cursor=pointer]:
+        - /url: /

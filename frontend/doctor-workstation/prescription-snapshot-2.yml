@@ -1,0 +1,137 @@
+- generic [ref=e3]:
+  - navigation [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]: +
+      - heading "云脑诊疗" [level=1] [ref=e7]
+    - generic [ref=e8]:
+      - generic [ref=e9]: 导航
+      - link "工作台" [ref=e10] [cursor=pointer]:
+        - /url: /dashboard
+        - img [ref=e11]
+        - generic [ref=e16]: 工作台
+      - link "患者列表 3" [ref=e17] [cursor=pointer]:
+        - /url: /patient-list
+        - img [ref=e18]
+        - generic [ref=e20]: 患者列表
+        - generic [ref=e21]: "3"
+      - link "历史病历" [ref=e22] [cursor=pointer]:
+        - /url: /medical-history
+        - img [ref=e23]
+        - generic [ref=e25]: 历史病历
+      - generic [ref=e26]: 工作
+      - link "问诊录入" [ref=e27] [cursor=pointer]:
+        - /url: /consultation-record
+        - img [ref=e28]
+        - generic [ref=e31]: 问诊录入
+      - link "处方开具" [ref=e32] [cursor=pointer]:
+        - /url: /prescription
+        - img [ref=e33]
+        - generic [ref=e35]: 处方开具
+      - link "个人中心" [ref=e36] [cursor=pointer]:
+        - /url: /profile
+        - img [ref=e37]
+        - generic [ref=e40]: 个人中心
+  - generic [ref=e41]:
+    - banner [ref=e42]:
+      - generic [ref=e43]: 处方开具
+      - generic [ref=e44]:
+        - button "通知" [ref=e45] [cursor=pointer]:
+          - img [ref=e46]
+        - generic [ref=e49]:
+          - generic [ref=e50]: 张
+          - generic [ref=e51]:
+            - generic [ref=e52]: 张明远
+            - generic [ref=e53]: 主任医师 · 神经内科
+    - generic [ref=e55]:
+      - generic [ref=e57]:
+        - generic [ref=e58]: 王
+        - generic [ref=e59]:
+          - generic [ref=e60]:
+            - text: 王建国
+            - generic [ref=e61]: "男 · 67 岁 · 门诊号: M20260616001"
+          - generic [ref=e62]:
+            - text: "诊断: 疑似脑出血 · 高血压病 2 级 · 2 型糖尿病"
+            - generic [ref=e63]: 青霉素过敏
+      - generic [ref=e64]:
+        - generic [ref=e65]: 处方明细
+        - generic [ref=e66]:
+          - generic [ref=e67]:
+            - button "×" [ref=e68] [cursor=pointer]
+            - generic [ref=e69]:
+              - generic [ref=e70]:
+                - generic [ref=e71]: 药品名称 *
+                - textbox "输入药品名称" [ref=e72]: 甘露醇注射液
+              - generic [ref=e73]:
+                - generic [ref=e74]: 规格 *
+                - textbox "如 250ml:50g" [ref=e75]: 250ml:50g
+            - generic [ref=e76]:
+              - generic [ref=e77]:
+                - generic [ref=e78]: 用量 *
+                - textbox "如 250ml" [ref=e79]: 250ml
+              - generic [ref=e80]:
+                - generic [ref=e81]: 频次 *
+                - combobox [ref=e82]:
+                  - option "每日 1 次"
+                  - option "每日 2 次" [selected]
+                  - option "每日 3 次"
+                  - option "每 6 小时 1 次"
+                  - option "每 8 小时 1 次"
+                  - option "必要时"
+              - generic [ref=e83]:
+                - generic [ref=e84]: 用法 *
+                - combobox [ref=e85]:
+                  - option "口服"
+                  - option "静脉滴注" [selected]
+                  - option "静脉注射"
+                  - option "肌肉注射"
+                  - option "外用"
+            - generic [ref=e86]:
+              - generic [ref=e87]:
+                - generic [ref=e88]: 数量 *
+                - textbox "数量" [ref=e89]: "3"
+              - generic [ref=e90]:
+                - generic [ref=e91]: 注意事项
+                - textbox "用药注意事项" [ref=e92]: 监测肾功能
+          - generic [ref=e93]:
+            - button "×" [ref=e94] [cursor=pointer]
+            - generic [ref=e95]:
+              - generic [ref=e96]:
+                - generic [ref=e97]: 药品名称 *
+                - textbox "输入药品名称" [ref=e98]: 氨甲环酸注射液
+              - generic [ref=e99]:
+                - generic [ref=e100]: 规格 *
+                - textbox "如 250ml:50g" [ref=e101]: 5ml:0.5g
+            - generic [ref=e102]:
+              - generic [ref=e103]:
+                - generic [ref=e104]: 用量 *
+                - textbox "如 250ml" [ref=e105]: 1g
+              - generic [ref=e106]:
+                - generic [ref=e107]: 频次 *
+                - combobox [ref=e108]:
+                  - option "每日 1 次"
+                  - option "每日 2 次" [selected]
+                  - option "每日 3 次"
+                  - option "每 6 小时 1 次"
+                  - option "每 8 小时 1 次"
+                  - option "必要时"
+              - generic [ref=e109]:
+                - generic [ref=e110]: 用法 *
+                - combobox [ref=e111]:
+                  - option "口服"
+                  - option "静脉滴注" [selected]
+                  - option "静脉注射"
+                  - option "肌肉注射"
+                  - option "外用"
+            - generic [ref=e112]:
+              - generic [ref=e113]:
+                - generic [ref=e114]: 数量 *
+                - textbox "数量" [ref=e115]: "6"
+              - generic [ref=e116]:
+                - generic [ref=e117]: 注意事项
+                - textbox "用药注意事项" [ref=e118]
+          - button "+ 添加药品" [ref=e120] [cursor=pointer]
+        - generic [ref=e121]:
+          - generic [ref=e122]: 共 2 种药品
+          - generic [ref=e123]:
+            - button "暂存" [ref=e124] [cursor=pointer]
+            - button "提交并触发 AI 审核" [ref=e125] [cursor=pointer]
