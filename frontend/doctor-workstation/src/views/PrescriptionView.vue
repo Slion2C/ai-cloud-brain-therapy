@@ -1,17 +1,25 @@
 <template>
   <div>
-    <!-- Patient info -->
+    <!-- Patient info + switcher -->
     <div class="section-card mb-md">
       <div class="patient-context-bar">
-        <div class="patient-context-avatar" aria-hidden="true">王</div>
+        <div class="patient-context-avatar" aria-hidden="true">{{ currentPatient.name?.[0] || '患' }}</div>
         <div class="patient-context-info">
-          <div class="patient-context-name">王建国
-            <span class="patient-context-meta">男 · 67 岁 · 门诊号: M20260616001</span>
+          <div class="patient-context-name">{{ currentPatient.name }}
+            <span class="patient-context-meta">{{ currentPatient.gender }} · {{ currentPatient.age }} 岁 · 门诊号: M202606{{ String(currentPatient.id).padStart(3, '0') }}</span>
           </div>
           <div class="patient-context-tags">
-            诊断: 疑似脑出血 · 高血压病 2 级 · 2 型糖尿病
-            <span class="badge badge-danger">青霉素过敏</span>
+            主诉: {{ currentPatient.complaint }}
+            <span v-if="currentPatient.allergy" class="badge badge-danger">过敏: {{ currentPatient.allergy }}</span>
           </div>
+        </div>
+        <div class="patient-switcher">
+          <select class="switcher-select" v-model="selectedPatientId">
+            <option v-for="p in mockPatients" :key="p.id" :value="p.id">
+              {{ p.queNo }} {{ p.name }} ({{ p.gender }}/{{ p.age }})
+            </option>
+          </select>
+          <svg class="switcher-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M4 6l4 4 4-4"/></svg>
         </div>
       </div>
     </div>
@@ -26,7 +34,7 @@
 
     <!-- Drug entries -->
     <div class="section-card">
-      <div class="section-title">处方明细</div>
+      <div class="section-title">处方明细 — {{ currentPatient.name }}</div>
       <div class="section-body" id="drug-list">
         <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
           <button
@@ -122,10 +130,19 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { mockPatients } from '@/data/mockData'
 
+const route = useRoute()
 const router = useRouter()
+
+const selectedPatientId = ref(Number(route.query.patientId) || 1)
+
+const currentPatient = computed(() =>
+  mockPatients.find(p => p.id === selectedPatientId.value) || mockPatients[0]
+)
+
 const showModal = ref(false)
 const submitting = ref(false)
 const validationErrors = ref([])
@@ -171,7 +188,7 @@ function submitPrescription() {
     showModal.value = false
     submitting.value = false
     showToastMsg('处方已提交，AI 审核完成', 'success')
-    setTimeout(() => router.push('/prescription-review'), 800)
+    setTimeout(() => router.push('/prescription-review?patientId=' + selectedPatientId.value), 800)
   }, 2500)
 }
 
@@ -184,12 +201,27 @@ function showToastMsg(msg, type) {
 </script>
 
 <style scoped>
-.patient-context-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
+.patient-context-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; flex-wrap: wrap; }
 .patient-context-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 14px/1 var(--font-display); flex-shrink: 0; }
 .patient-context-info { flex: 1; min-width: 0; }
 .patient-context-name { font: 600 14px/1 var(--font-body); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .patient-context-meta { font: 400 12px/1 var(--font-body); color: var(--muted); }
-.patient-context-tags { font: 400 12px/1 var(--font-body); color: var(--muted); margin-top: 3px; }
+.patient-context-tags { font: 400 12px/1 var(--font-body); color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.patient-switcher { position: relative; margin-left: auto; }
+.switcher-select {
+  appearance: none; -webkit-appearance: none; -moz-appearance: none;
+  padding: 6px 28px 6px 10px;
+  border: 1px solid var(--border); border-radius: 6px;
+  font: 500 12px/1.3 var(--font-body); color: var(--fg);
+  background: var(--surface); cursor: pointer; outline: none;
+  min-width: 120px;
+}
+.switcher-select:focus { border-color: var(--accent); }
+.switcher-chevron {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); pointer-events: none;
+}
 
 .drug-entry { background: oklch(98% 0.005 160); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 10px; position: relative; }
 .drug-remove { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 50%; display: grid; place-items: center; font-size: 16px; transition: background 0.15s, color 0.15s; }

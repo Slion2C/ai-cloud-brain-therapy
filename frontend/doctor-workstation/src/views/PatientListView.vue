@@ -31,7 +31,7 @@
 
       <!-- Empty -->
       <div v-else-if="filteredPatients.length === 0" class="state-box">
-        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><rect x="3" y="2" width="18" height="20" rx="2"/><path d="M9 10h6"/><path d="M9 14h6"/><path d="M9 18h3"/></svg>
+        <svg class="state-icon" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><rect x="3" y="2" width="18" height="20" rx="2"/><path d="M9 10h6"/><path d="M9 14h6"/><path d="M9 18h3"/></svg>
         <h3>暂无匹配患者</h3>
         <p>尝试调整筛选条件</p>
         <button class="btn btn-primary mt-md" @click="resetFilters">重置筛选</button>
@@ -43,29 +43,27 @@
           <caption class="visually-hidden">今日挂号患者列表</caption>
           <thead>
             <tr>
-              <th>排队号</th>
-              <th>患者姓名</th>
-              <th>年龄</th>
-              <th>性别</th>
-              <th>主诉摘要</th>
-              <th>风险等级</th>
-              <th>就诊状态</th>
+              <th v-for="col in columns" :key="col.key" class="sortable-th" :class="{ sorted: sortKey === col.key }" @click="toggleSort(col.key)">
+                {{ col.label }}
+                <span v-if="sortKey === col.key" class="sort-arrow">{{ sortDir === 'asc' ? '▲' : '▼' }}</span>
+              </th>
               <th>操作</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="p in filteredPatients" :key="p.id" :class="'patient-row'">
+            <tr v-for="p in sortedPatients" :key="p.id" :class="'patient-row'">
               <td><strong>{{ p.queNo }}</strong></td>
               <td><strong>{{ p.name }}</strong></td>
               <td>{{ p.age }}</td>
               <td>{{ p.gender }}</td>
-              <td class="complaint-cell truncate">{{ p.complaint }}</td>
+              <td class="complaint-cell truncate" :title="p.complaint">{{ p.complaint }}</td>
               <td><span :class="['badge', 'risk-' + p.risk]">{{ riskText(p.risk) }}</span></td>
               <td><span class="status-tag" :class="p.status">{{ statusText(p.status) }}</span></td>
               <td>
                 <div class="table-actions">
                   <router-link :to="'/patient-detail?id=' + p.id" class="btn btn-sm btn-ghost">详情</router-link>
-                  <router-link v-if="p.status === 'wait'" :to="'/consultation-record?patientId=' + p.id" class="btn btn-sm btn-primary">开始问诊</router-link>
+                  <router-link :to="'/medical-records?patientId=' + p.id" class="btn btn-sm btn-ghost">病历首页</router-link>
+                  <router-link v-if="p.status === 'wait'" :to="'/consultation-record?patientId=' + p.id" class="btn btn-sm btn-primary">看诊</router-link>
                 </div>
               </td>
             </tr>
@@ -78,21 +76,25 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { mockPatients } from '@/data/mockData'
 
 const loading = ref(true)
 const searchQuery = ref('')
 const riskFilter = ref('all')
 const statusFilter = ref('all')
+const sortKey = ref('queNo')
+const sortDir = ref('asc')
 
-const allPatients = [
-  { id: 1, name: '王建国', age: 67, gender: '男', complaint: '突发性头痛伴呕吐 2 小时', risk: 'high', queNo: '01', status: 'wait' },
-  { id: 2, name: '李秀英', age: 52, gender: '女', complaint: '右侧肢体麻木 3 天', risk: 'mid', queNo: '02', status: 'wait' },
-  { id: 3, name: '陈志强', age: 43, gender: '男', complaint: '反复头晕 1 周', risk: 'low', queNo: '03', status: 'treating' },
-  { id: 4, name: '赵丽华', age: 35, gender: '女', complaint: '睡眠障碍 2 月', risk: 'low', queNo: '04', status: 'done' },
-  { id: 5, name: '刘伟', age: 58, gender: '男', complaint: '面部麻木、口角歪斜 4h', risk: 'high', queNo: '05', status: 'wait' },
-  { id: 6, name: '孙晓梅', age: 28, gender: '女', complaint: '偏头痛 3 天', risk: 'low', queNo: '06', status: 'done' },
-  { id: 7, name: '周建国', age: 71, gender: '男', complaint: '行走不稳伴言语不清 1 天', risk: 'high', queNo: '07', status: 'wait' },
-  { id: 8, name: '吴芳', age: 45, gender: '女', complaint: '颈后部疼痛 2 周', risk: 'low', queNo: '08', status: 'treating' },
+const allPatients = mockPatients
+
+const columns = [
+  { key: 'queNo', label: '排队号' },
+  { key: 'name', label: '患者姓名' },
+  { key: 'age', label: '年龄' },
+  { key: 'gender', label: '性别' },
+  { key: 'complaint', label: '主诉摘要' },
+  { key: 'risk', label: '风险等级' },
+  { key: 'status', label: '就诊状态' },
 ]
 
 const filteredPatients = computed(() => {
@@ -103,6 +105,39 @@ const filteredPatients = computed(() => {
     return true
   })
 })
+
+const sortWeight = {
+  risk: { high: 3, mid: 2, low: 1 },
+  status: { wait: 1, treating: 2, done: 3 },
+}
+
+const sortedPatients = computed(() => {
+  const list = [...filteredPatients.value]
+  const key = sortKey.value
+  const dir = sortDir.value === 'asc' ? 1 : -1
+  list.sort((a, b) => {
+    const va = a[key], vb = b[key]
+    let cmp
+    if (sortWeight[key]?.[va] !== undefined) {
+      cmp = sortWeight[key][va] - sortWeight[key][vb]
+    } else if (typeof va === 'string') {
+      cmp = va.localeCompare(vb, 'zh-CN')
+    } else {
+      cmp = va - vb
+    }
+    return cmp * dir
+  })
+  return list
+})
+
+function toggleSort(key) {
+  if (sortKey.value === key) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sortKey.value = key
+    sortDir.value = 'asc'
+  }
+}
 
 function riskText(r) { return { high: '高风险', mid: '中风险', low: '低风险' }[r] || '' }
 function statusText(s) { return { wait: '待诊', treating: '就诊中', done: '已完成' }[s] || '' }
@@ -116,11 +151,19 @@ onMounted(() => { setTimeout(() => { loading.value = false }, 600) })
 .search-wrap { position: relative; flex: 1; min-width: 180px; }
 .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .search-input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); transition: border-color 0.15s; }
-.search-input:focus { border-color: var(--accent); }
+.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .filter-select { width: auto; min-width: 100px; padding: 7px 28px 7px 10px; font-size: 13px; }
+.filter-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
 .patient-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
 .patient-row td { transition: background 0.15s; }
 .table-actions { display: flex; gap: 6px; }
-.complaint-cell { max-width: 200px; }
+
+.complaint-cell { max-width: 320px; }
+
+.sortable-th { cursor: pointer; user-select: none; white-space: nowrap; }
+.sortable-th:hover { color: var(--accent); }
+.sortable-th.sorted { color: var(--accent); }
+.sort-arrow { font-size: 9px; margin-left: 2px; }
+
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 </style>

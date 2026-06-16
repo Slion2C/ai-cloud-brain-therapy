@@ -13,6 +13,11 @@
         </div>
         <div class="patient-header-actions">
           <router-link to="/consultation-record?patientId=1" class="btn btn-primary">开始问诊</router-link>
+          <router-link to="/orders/exam/create?patientId=1" class="btn btn-outline">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" style="vertical-align:-2px;margin-right:4px;"><path d="M8 3v10M3 8h10"/><circle cx="8" cy="8" r="7"/></svg>
+            申请检查
+          </router-link>
+          <router-link to="/prescription?patientId=1" class="btn btn-primary">开具处方</router-link>
           <router-link to="/patient-list" class="btn btn-secondary">返回列表</router-link>
         </div>
       </div>

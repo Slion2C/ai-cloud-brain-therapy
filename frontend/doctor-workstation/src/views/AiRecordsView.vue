@@ -33,6 +33,11 @@
 
       <div class="ai-records-actions">
         <button type="button" class="btn btn-primary" @click="confirmRecord">确认并签名</button>
+        <router-link to="/prescription?patientId=1" class="btn btn-primary">开具处方</router-link>
+        <router-link to="/orders/exam/create?patientId=1" class="btn btn-outline">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" style="vertical-align:-2px;margin-right:4px;"><path d="M8 3v10M3 8h10"/><circle cx="8" cy="8" r="7"/></svg>
+          申请检查
+        </router-link>
         <router-link to="/consultation-record" class="btn btn-secondary">返回修改</router-link>
       </div>
     </template>

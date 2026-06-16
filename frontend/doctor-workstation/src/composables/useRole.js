@@ -2,8 +2,8 @@ import { ref, computed } from 'vue'
 
 const ROLES = [
   { id: 'doctor', label: '门诊医生' },
+  { id: 'exam', label: '检查医生' },
   { id: 'lab', label: '检验医生' },
-  { id: 'imaging', label: '影像医生' },
   { id: 'pharmacy', label: '药房管理员' },
 ]
 
