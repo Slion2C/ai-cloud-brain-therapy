@@ -2,7 +2,7 @@
   <div>
     <!-- Stat cards -->
     <div class="stat-grid" role="group" aria-label="今日概览">
-      <div v-for="(stat, i) in stats" :key="i" class="stat-card fade-in" :style="{ animationDelay: i * 0.06 + 's' }">
+      <div v-for="(stat, i) in filteredStats" :key="i" class="stat-card fade-in" :style="{ animationDelay: i * 0.06 + 's' }">
         <div class="stat-icon" :class="stat.color" aria-hidden="true" v-html="stat.icon"></div>
         <div class="stat-number" role="status">{{ stat.value }}</div>
         <div class="stat-label">{{ stat.label }}</div>
@@ -80,6 +80,30 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useRole } from '@/composables/useRole'
+import { getOrdersByRole } from '@/data/mockData'
+
+const { currentRole, isRole } = useRole()
+
+// Role-filtered stats
+const filteredStats = computed(() => {
+  if (isRole('lab') || isRole('imaging')) {
+    const pending = getOrdersByRole(currentRole.value).length
+    return [
+      { value: String(pending), label: '待处理申请', trend: '', color: 'accent',
+        icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
+    ]
+  }
+  if (isRole('pharmacy')) {
+    return [
+      { value: '2', label: '待发药处方', trend: '', color: 'warning',
+        icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>' },
+    ]
+  }
+  return stats
+})
+
 const stats = [
   { value: '12', label: '今日待诊人数', trend: '↑ 较昨日 +2', trendClass: 'up', color: 'accent',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
