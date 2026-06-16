@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 
 export const triageSteps = [
-  { id: 'symptom', label: '主要症状', question: '您好，我是 AI 分诊助手 🤖\n\n请描述您最主要的症状或不适，例如：\n\n• 头痛、发烧、咳嗽\n• 腹痛、恶心、腹泻\n• 胸闷、心悸、气短\n• 关节疼痛、皮疹', suggestions: ['头痛', '发烧', '咳嗽', '腹痛', '胸闷', '头晕', '皮疹', '关节痛'] },
+  { id: 'symptom', label: '主要症状', question: '您好，我是 AI 分诊助手。\n\n请描述您最主要的症状或不适，例如：\n\n• 头痛、发烧、咳嗽\n• 腹痛、恶心、腹泻\n• 胸闷、心悸、气短\n• 关节疼痛、皮疹', suggestions: ['头痛', '发烧', '咳嗽', '腹痛', '胸闷', '头晕', '皮疹', '关节痛'] },
   { id: 'duration', label: '持续时间', question: '这些症状持续了多久？\n\n请选择最接近的时间范围：', suggestions: ['1 天以内', '2-3 天', '一周左右', '两周以上', '一个月以上'] },
   { id: 'age', label: '年龄', question: '请问您的年龄范围是？', suggestions: ['0-12 岁', '13-17 岁', '18-35 岁', '36-55 岁', '56-70 岁', '70 岁以上'], freeform: true },
   { id: 'gender', label: '性别', question: '请问您的性别是？', suggestions: ['男', '女'] },

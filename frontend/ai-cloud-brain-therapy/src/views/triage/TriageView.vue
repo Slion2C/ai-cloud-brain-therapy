@@ -1,7 +1,7 @@
 <template>
   <section class="section">
     <div class="container">
-      <div style="margin-bottom: var(--gap-lg);">
+      <div class="triage-header" style="margin-bottom: var(--gap-lg);">
         <p class="eyebrow">AI 智能分诊</p>
         <h1 class="h2">描述您的症状</h1>
         <p class="lead">AI 将通过多轮对话了解您的情况，为您推荐合适的科室和医生。</p>
@@ -12,8 +12,8 @@
         <div class="chat-panel">
           <div class="chat-header">
             <div class="status-dot" :class="aiStatus"></div>
-            <span style="font-size: 14px; font-weight: 500;">AI 分诊助手</span>
-            <span style="font-size: 12px; color: var(--muted); margin-left: auto;">{{ statusText }}</span>
+            <span class="chat-agent-name">AI 分诊助手</span>
+            <span class="chat-status-text">{{ statusText }}</span>
           </div>
           <div class="chat-messages" ref="chatRef">
             <div v-for="msg in messages" :key="msg.id" class="msg" :class="`msg-${msg.type}`">
@@ -26,10 +26,11 @@
                   </button>
                 </div>
                 <div v-if="msg.extras?.painSelector" class="pain-selector">
-                  <div v-for="(label, i) in painLabels" :key="i" class="pain-level" @click="answerFromSuggestion(i)">
-                    <span class="num">{{ i }}</span>
-                    <span class="label">{{ label }}</span>
-                  </div>
+                  <button v-for="(label, i) in painLabels" :key="i" class="pain-btn"
+                    @click="answerFromSuggestion(i)">
+                    <span class="pain-num">{{ i }}</span>
+                    <span class="pain-label">{{ label }}</span>
+                  </button>
                 </div>
                 <div v-if="msg.extras?.statusBadge" class="status-badge" :class="msg.extras.statusBadge.type">
                   <span v-if="msg.extras.statusBadge.type === 'generating'" class="spinner spinner-sm"></span>
@@ -39,6 +40,9 @@
             </div>
           </div>
           <div class="chat-input-area">
+            <button v-if="currentStep > 0 && !isCompleted" class="btn-back" @click="goBack" title="返回上一步">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            </button>
             <input
               type="text"
               v-model="inputText"
@@ -51,57 +55,38 @@
           </div>
         </div>
 
-        <!-- 侧边栏 -->
-        <div class="triage-sidebar">
-          <div class="info-card">
-            <h3>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <!-- 侧边栏 — 简化版 -->
+        <aside class="triage-sidebar">
+          <!-- 分诊阶段 (3 阶段，非 9 步骤) -->
+          <div class="sidebar-card">
+            <h3 class="sidebar-card-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
               </svg>
-              分诊进度
+              分诊阶段
             </h3>
-            <div>
-              <div v-for="(step, i) in triageSteps" :key="step.id" class="progress-step">
-                <div class="dot" :class="stepClass(i)">
-                  <template v-if="i < currentStep">✓</template>
+            <div class="phase-list">
+              <div v-for="(phase, i) in phases" :key="phase.key" :class="['phase-row', phaseStateClass(i)]">
+                <div class="phase-dot">
+                  <template v-if="phaseDone(i)">✓</template>
+                  <template v-else-if="phaseActive(i)">
+                    <span class="phase-pulse"></span>
+                  </template>
                   <template v-else>{{ i + 1 }}</template>
                 </div>
-                <div class="step-text">
-                  <span class="step-label">{{ step.label }}</span>
-                  <br v-if="userAnswers[step.id]" />
-                  <span v-if="userAnswers[step.id]" class="step-value">{{ userAnswers[step.id] }}</span>
-                  <span v-if="i === currentStep && !userAnswers[step.id]" style="font-size:12px;color:var(--muted);"><br/>进行中</span>
+                <div class="phase-text">
+                  <span class="phase-label">{{ phase.label }}</span>
+                  <span class="phase-desc">{{ phase.desc }}</span>
                 </div>
               </div>
             </div>
           </div>
-          <div class="info-card">
-            <h3>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
-              </svg>
-              会话信息
-            </h3>
-            <p style="font-size: 13px; color: var(--muted); line-height: 1.6;">
-              会话 ID：<span class="num" style="color:var(--fg);font-weight:500;">{{ sessionId }}</span>
-            </p>
-            <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.5;">
-              <div><code>POST /api/triage/consult</code></div>
-              <div><code>POST /api/ai/consult/chat</code></div>
-            </div>
+
+          <!-- 温馨提示 -->
+          <div class="sidebar-card sidebar-card--tip">
+            <p class="tip-text">AI 分诊结果仅供参考，不能替代医生诊断。紧急情况请拨打 120。</p>
           </div>
-          <div class="info-card">
-            <h3>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
-              </svg>
-              温馨提示
-            </h3>
-            <p style="font-size: 13px; color: var(--muted); line-height: 1.6;">
-              AI 分诊结果仅供参考，不能替代医生诊断。紧急情况请拨打 120。
-            </p>
-          </div>
-        </div>
+        </aside>
       </div>
     </div>
   </section>
@@ -127,6 +112,43 @@ const painLabels = ['无不适', '极轻微', '轻度', '轻度', '中度', '中
 
 const sessionId = 'tri_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 6)
 
+/* ── 3 阶段映射（替代 9 步骤） ── */
+const phases = [
+  { key: 'symptom',   label: '症状描述', desc: '主要症状与持续时间' },
+  { key: 'history',   label: '病史采集', desc: '个人史与用药情况' },
+  { key: 'assessment',label: '程度评估', desc: '发热与疼痛等级' },
+]
+
+const phaseSteps = [
+  [0, 1],       // symptom: symptom, duration
+  [2, 3, 4, 5, 6], // history: age, gender, medicalHistory, allergies, medications
+  [7, 8],       // assessment: fever, painLevel
+]
+
+function phaseIndex(stepIndex) {
+  for (let i = 0; i < phaseSteps.length; i++) {
+    if (phaseSteps[i].includes(stepIndex)) return i
+  }
+  return -1
+}
+
+function phaseActive(i) {
+  const cur = phaseIndex(currentStep.value)
+  return cur === i
+}
+
+function phaseDone(i) {
+  const cur = phaseIndex(currentStep.value)
+  return cur > i || (cur === i && currentStep.value > Math.max(...phaseSteps[i]))
+}
+
+function phaseStateClass(i) {
+  if (phaseDone(i)) return 'phase-done'
+  if (phaseActive(i)) return 'phase-active'
+  return 'phase-pending'
+}
+
+/* ── 状态与文案 ── */
 const statusText = computed(() => {
   const map = { online: '在线', generating: 'AI 分析中…', error: '响应异常', offline: '模拟模式' }
   return map[aiStatus.value] || '在线'
@@ -144,12 +166,7 @@ function formatText(text) {
   return text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>')
 }
 
-function stepClass(i) {
-  if (i < currentStep.value) return 'dot done'
-  if (i === currentStep.value) return 'dot active'
-  return 'dot pending'
-}
-
+/* ── 对话流程 ── */
 function addMessage(type, content, extras) {
   messages.value.push({ type, content, extras, id: messages.value.length })
 }
@@ -186,7 +203,7 @@ async function recordAnswer(answer) {
 
   if (currentStep.value >= triageSteps.length) {
     isCompleted.value = true
-    addMessage('ai', '✅ 分诊信息收集完成！正在生成分诊报告…', {
+    addMessage('ai', '分诊信息收集完成。正在生成分诊报告…', {
       statusBadge: { type: 'success', text: '分诊完成' }
     })
     setTimeout(() => {
@@ -198,6 +215,17 @@ async function recordAnswer(answer) {
   }
 
   isWaiting.value = false
+}
+
+/* ── 返回上一步 ── */
+function goBack() {
+  if (currentStep.value <= 0 || isWaiting.value || isCompleted.value) return
+  currentStep.value--
+  const prevStep = triageSteps[currentStep.value]
+  delete userAnswers.value[prevStep.id]
+  messages.value.pop() // remove user answer
+  messages.value.pop() // remove follow-up AI question (or completion)
+  aiStatus.value = 'online'
 }
 
 function sendMessage() {
@@ -221,65 +249,447 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.triage-layout { display: grid; grid-template-columns: 1fr 340px; gap: var(--gap-xl); align-items: start; }
-@media (max-width: 900px) { .triage-layout { grid-template-columns: 1fr; } }
+/* ── 布局 ── */
+.triage-layout {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: var(--gap-xl);
+  align-items: start;
+}
 
-.chat-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); display: flex; flex-direction: column; height: calc(100vh - 180px); min-height: 500px; overflow: hidden; box-shadow: var(--shadow-sm); }
-.chat-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: var(--gap-sm); }
-.chat-header .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
-.chat-header .status-dot.generating { background: var(--warn); animation: pulse 1s infinite; }
-.chat-header .status-dot.error { background: var(--danger); }
-.chat-header .status-dot.offline { background: var(--muted); }
-@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+/* ── 聊天面板 ── */
+.chat-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 200px);
+  min-height: 480px;
+  overflow: hidden;
+}
 
-.chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: var(--gap-md); scroll-behavior: smooth; }
-.chat-messages::-webkit-scrollbar { width: 4px; }
-.chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.chat-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+}
 
-.msg { display: flex; gap: var(--gap-sm); max-width: 85%; }
-.msg-ai { align-self: flex-start; }
-.msg-user { align-self: flex-end; flex-direction: row-reverse; }
+.chat-agent-name {
+  font-size: 14px;
+  font-weight: 600;
+}
 
-.msg-avatar { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
-.msg-avatar.ai { background: var(--chat-ai-bg); color: var(--muted); border: 1px solid var(--border); }
-.msg-avatar.user { background: var(--chat-user-bg); color: var(--chat-user-fg); }
+.chat-status-text {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: auto;
+}
 
-.msg-bubble { padding: 12px 16px; border-radius: var(--radius-lg); font-size: 14px; line-height: 1.6; }
-.msg-ai .msg-bubble { background: var(--chat-ai-bg); border-bottom-left-radius: 4px; }
-.msg-user .msg-bubble { background: var(--chat-user-bg); color: var(--chat-user-fg); border-bottom-right-radius: 4px; }
+/* 状态指示点 */
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
 
-.suggestion-chips { display: flex; flex-wrap: wrap; gap: var(--gap-xs); margin-top: var(--gap-sm); }
-.suggestion-chips button { padding: 6px 14px; border: 1px solid var(--accent); border-radius: 999px; background: transparent; color: var(--accent); font-size: 13px; cursor: pointer; transition: all 0.15s; }
-.suggestion-chips button:hover { background: var(--accent-soft); }
+.status-dot.generating {
+  background: var(--warn);
+  animation: dotPulse 1s infinite;
+}
 
-.pain-selector { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: var(--gap-sm); }
-.pain-level { text-align: center; padding: 8px 4px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: all 0.15s; font-size: 13px; }
-.pain-level:hover { border-color: var(--accent); background: var(--accent-soft); }
-.pain-level .num { display: block; font-size: 18px; font-weight: 700; }
-.pain-level .label { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.status-dot.error { background: var(--danger); }
 
-.status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; margin-top: var(--gap-xs); }
+.status-dot.offline { background: var(--muted); }
+
+@keyframes dotPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ── 消息区 ── */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-md);
+  scroll-behavior: smooth;
+}
+
+.chat-messages::-webkit-scrollbar {
+  width: 4px;
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+.msg {
+  display: flex;
+  gap: var(--gap-sm);
+  max-width: 85%;
+}
+
+.msg-ai {
+  align-self: flex-start;
+}
+
+.msg-user {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.msg-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.msg-avatar.ai {
+  background: var(--chat-ai-bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.msg-avatar.user {
+  background: var(--chat-user-bg);
+  color: var(--chat-user-fg);
+}
+
+.msg-bubble {
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.msg-ai .msg-bubble {
+  background: var(--chat-ai-bg);
+  border-bottom-left-radius: 4px;
+}
+
+.msg-user .msg-bubble {
+  background: var(--chat-user-bg);
+  color: var(--chat-user-fg);
+  border-bottom-right-radius: 4px;
+}
+
+/* ── 建议按钮 ── */
+.suggestion-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-xs);
+  margin-top: var(--gap-sm);
+}
+
+.suggestion-chips button {
+  padding: 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.suggestion-chips button:hover {
+  background: var(--accent-soft);
+}
+
+.suggestion-chips button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── 疼痛选择器 (flex 居中) ── */
+.pain-selector {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: var(--gap-sm);
+  max-width: 400px;
+}
+
+.pain-btn {
+  flex: 0 0 calc(20% - 6px);
+  text-align: center;
+  padding: 8px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  background: var(--surface);
+  transition: all 0.15s;
+  font-size: 13px;
+}
+
+.pain-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pain-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pain-num {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.pain-label {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* ── 状态徽章 ── */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  margin-top: var(--gap-xs);
+}
+
 .status-badge.generating { background: var(--warn-soft); color: var(--warn); }
 .status-badge.success { background: var(--success-soft); color: var(--success); }
 .status-badge.error { background: var(--danger-soft); color: var(--danger); }
 .status-badge.mock { background: var(--fg-soft); color: var(--muted); }
 
-.chat-input-area { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: var(--gap-sm); background: var(--bg); }
-.chat-input-area input { flex: 1; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 14px; outline: none; transition: border-color 0.15s; }
-.chat-input-area input:focus { border-color: var(--accent); }
-.chat-input-area input:disabled { background: var(--bg); color: var(--muted); }
-.chat-input-area .btn { flex-shrink: 0; }
+/* ── 输入区 ── */
+.chat-input-area {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: var(--gap-sm);
+  background: var(--bg);
+}
 
-.triage-sidebar { display: flex; flex-direction: column; gap: var(--gap-md); }
-.info-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }
-.info-card h3 { font-size: 14px; font-weight: 600; margin-bottom: var(--gap-sm); display: flex; align-items: center; gap: 6px; }
-.info-card h3 svg { width: 16px; height: 16px; color: var(--muted); }
-.progress-step { display: flex; align-items: flex-start; gap: var(--gap-sm); padding: 6px 0; }
-.progress-step .dot { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 10px; font-weight: 600; margin-top: 2px; }
-.progress-step .dot.done { background: var(--success); color: white; }
-.progress-step .dot.active { background: var(--fg); color: white; box-shadow: 0 0 0 3px var(--fg-soft); }
-.progress-step .dot.pending { background: var(--border); color: var(--muted); }
-.progress-step .step-text { font-size: 13px; }
-.progress-step .step-text .step-label { color: var(--muted); }
-.progress-step .step-text .step-value { color: var(--fg); font-weight: 500; }
+.btn-back {
+  flex-shrink: 0;
+  width: 38px; height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-back:hover {
+  background: var(--fg-soft);
+  color: var(--fg);
+}
+
+.btn-back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.chat-input-area input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.chat-input-area input:focus {
+  border-color: var(--accent);
+}
+
+.chat-input-area input:disabled {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.chat-input-area .btn {
+  flex-shrink: 0;
+}
+
+/* ── 侧边栏 ── */
+.triage-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-md);
+}
+
+/* 通用卡片 */
+.sidebar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+}
+
+.sidebar-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: var(--gap-md);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sidebar-card-title svg {
+  width: 16px; height: 16px;
+  color: var(--muted);
+}
+
+/* 阶段列表 (3 阶段替代 9 步骤) */
+.phase-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.phase-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.phase-row:last-child {
+  border-bottom: none;
+}
+
+.phase-dot {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  transition: all 0.25s;
+  position: relative;
+}
+
+.phase-done .phase-dot {
+  background: var(--success);
+  color: white;
+}
+
+.phase-active .phase-dot {
+  background: var(--accent);
+  color: white;
+}
+
+.phase-pending .phase-dot {
+  background: var(--fg-soft);
+  color: var(--muted);
+}
+
+.phase-pulse {
+  position: absolute;
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: phasePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes phasePulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.1; transform: scale(1.5); }
+}
+
+.phase-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.phase-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.phase-desc {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.phase-pending .phase-label {
+  color: var(--muted);
+}
+
+.phase-pending .phase-desc {
+  color: var(--border);
+}
+
+/* 温馨提示卡片 */
+.sidebar-card--tip {
+  background: color-mix(in oklch, var(--accent) 3%, var(--surface));
+  border-color: color-mix(in oklch, var(--accent) 8%, var(--border));
+}
+
+.tip-text {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ── 响应式 ── */
+@media (max-width: 960px) {
+  .triage-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .triage-sidebar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .chat-panel {
+    height: calc(100dvh - 280px);
+    min-height: 400px;
+  }
+}
+
+@media (max-width: 640px) {
+  .triage-sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-panel {
+    height: calc(100dvh - 240px);
+    min-height: 350px;
+  }
+
+  .pain-btn {
+    flex: 0 0 calc(33.33% - 6px);
+  }
+
+  .msg {
+    max-width: 92%;
+  }
+}
 </style>
