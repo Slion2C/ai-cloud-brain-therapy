@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p \"d:/project/ai-cloud-brain-therapy/frontend/ai-cloud-brain-therapy/src/{router,assets/styles,components,composables,views/{auth,home,triage,registration,records,profile}}\")",
+      "Bash(npx vite *)",
+      "Bash(git checkout *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ],
+    "additionalDirectories": [
+      "d:\\project\\ai-cloud-brain-therapy\\frontend\\ai-cloud-brain-therapy\\src\\{router,assets\\styles,components,composables,views"
+    ]
+  }
+}

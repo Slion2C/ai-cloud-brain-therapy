@@ -1,0 +1,113 @@
+<template>
+  <div>
+    <!-- Patient context -->
+    <div class="section-card mb-md">
+      <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;">
+        <div class="doctor-avatar" style="width:40px;height:40px;background:var(--accent-light);color:var(--accent);">王</div>
+        <div>
+          <div style="font:600 14px/1 var(--font-body);">王建国 <span style="font:400 12px/1 var(--font-body);color:var(--muted);margin-left:8px;">男 · 67 岁 · 排队号 01</span></div>
+          <div style="font:400 12px/1 var(--font-body);color:var(--muted);margin-top:4px;">主诉: 突发性头痛伴呕吐 2 小时</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status bar -->
+    <div class="status-bar" :class="statusClass">
+      <span>{{ statusText }}</span>
+    </div>
+
+    <!-- Form -->
+    <div class="section-card">
+      <div class="section-title">问诊记录</div>
+      <div class="section-body">
+        <div class="form-group">
+          <label class="required">主诉</label>
+          <textarea class="form-control" v-model="complaint" placeholder="患者主要症状、持续时间…" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="required">现病史</label>
+          <textarea class="form-control" v-model="presentHistory" placeholder="起病情况、症状演变、诊疗经过…" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="required">既往史</label>
+          <textarea class="form-control" v-model="pastHistory" placeholder="既往疾病史、手术史、过敏史…" rows="2"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>体格检查</label>
+            <textarea class="form-control" v-model="physicalExam" placeholder="生命体征、神经系统检查…" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="required">初步诊断</label>
+            <textarea class="form-control" v-model="diagnosis" placeholder="初步诊断意见…" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>问诊备注</label>
+          <textarea class="form-control" v-model="notes" placeholder="其他需要记录的信息…" rows="2"></textarea>
+        </div>
+      </div>
+      <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;gap:12px;justify-content:flex-end;">
+        <button class="btn btn-secondary" @click="saveDraft">暂存草稿</button>
+        <button class="btn btn-primary" @click="saveAndGenerate" :disabled="saving">
+          {{ saving ? '保存中…' : '保存并生成 AI 病历' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+const status = ref('editing')
+const saving = ref(false)
+
+const complaint = ref('突发性头痛伴呕吐 2 小时')
+const presentHistory = ref('患者于 2 小时前无明显诱因出现剧烈头痛，呈持续性胀痛，伴恶心呕吐 2 次，呕吐物为胃内容物。无发热、无意识障碍、无肢体抽搐。既往有高血压病史。')
+const pastHistory = ref('高血压病 10 年，2 型糖尿病 3 年，腔隙性脑梗死病史 2 年。青霉素过敏。')
+const physicalExam = ref('T 36.8℃, BP 165/95mmHg, HR 88次/分, R 20次/分。神清，精神差，双侧瞳孔等大等圆，对光反射灵敏。颈抵抗可疑阳性，病理征未引出。')
+const diagnosis = ref('疑似脑出血？蛛网膜下腔出血待排')
+const notes = ref('建议急诊行头颅 CT 检查，监测血压变化。')
+
+const statusClass = computed(() => {
+  const map = { editing: 'editing', saving: 'saving', saved: 'saved', 'ai-triggered': 'ai-triggered' }
+  return map[status.value] || 'editing'
+})
+const statusText = computed(() => {
+  const map = {
+    editing: '编辑中 — 请填写以下问诊项目',
+    saving: '保存中…',
+    saved: '✓ 保存成功，正在触发 AI 病历生成…',
+    'ai-triggered': 'AI 病历生成中…'
+  }
+  return map[status.value] || ''
+})
+
+function saveDraft() {
+  status.value = 'saving'
+  setTimeout(() => { status.value = 'editing' }, 500)
+}
+
+function saveAndGenerate() {
+  status.value = 'saving'
+  saving.value = true
+  setTimeout(() => {
+    status.value = 'saved'
+    setTimeout(() => {
+      status.value = 'ai-triggered'
+      setTimeout(() => { router.push('/ai-records') }, 1500)
+    }, 1000)
+  }, 1200)
+}
+</script>
+
+<style scoped>
+.status-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: var(--radius-sm); font: 500 13px/1 var(--font-body); margin-bottom: 20px; }
+.status-bar.editing { background: var(--info-bg); color: var(--info); }
+.status-bar.saving { background: var(--warning-bg); color: var(--warning); }
+.status-bar.saved { background: var(--success-bg); color: var(--success); }
+.status-bar.ai-triggered { background: #f0f0ff; color: #666; }
+</style>

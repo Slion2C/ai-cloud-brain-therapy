@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 智慧云脑诊疗平台 — 医生端</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .home {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ---- Minimal Hero ---- */
+    .home-hero {
+      padding: 56px 0 40px;
+    }
+    .home-hero h1 {
+      font: 600 26px/1.3 var(--font-display);
+      letter-spacing: -0.02em;
+    }
+    .home-hero p {
+      font: 400 14px/1.5 var(--font-body);
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* ---- Big Feature Cards (4 core) ---- */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      text-decoration: none;
+      color: var(--fg);
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    .feature-card:hover {
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      border-color: var(--muted);
+      text-decoration: none;
+      color: var(--fg);
+    }
+    .feature-card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .feature-card .fc-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .feature-card .fc-icon svg {
+      width: 22px; height: 22px;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .feature-card .fc-body { flex: 1; min-width: 0; }
+    .feature-card .fc-body h3 {
+      font: 600 15px/1.3 var(--font-display);
+      letter-spacing: -0.01em;
+    }
+    .feature-card .fc-body p {
+      font: 400 13px/1.4 var(--font-body);
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .feature-card .fc-arrow {
+      color: var(--border);
+      font-size: 18px;
+      flex-shrink: 0;
+      transition: color 0.2s, transform 0.2s;
+    }
+    .feature-card:hover .fc-arrow {
+      color: var(--accent);
+      transform: translateX(3px);
+    }
+
+    /* ---- Secondary card row ---- */
+    .section-label {
+      font: 500 12px/1 var(--font-body);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .secondary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--fg);
+      transition: box-shadow 0.15s, border-color 0.15s;
+    }
+    .secondary-card:hover {
+      border-color: var(--muted);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      text-decoration: none;
+      color: var(--fg);
+    }
+    .secondary-card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .secondary-card .sc-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .secondary-card .sc-icon svg {
+      width: 16px; height: 16px;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .secondary-card h4 {
+      font: 500 13px/1.3 var(--font-display);
+    }
+    .secondary-card p {
+      font: 400 12px/1.4 var(--font-body);
+      color: var(--muted);
+    }
+
+    /* ---- Responsive ---- */
+    @media (max-width: 768px) {
+      .home { padding: 0 16px; }
+      .home-hero { padding: 40px 0 28px; }
+      .home-hero h1 { font-size: 22px; }
+      .feature-grid { grid-template-columns: 1fr; gap: 10px; }
+      .feature-card { padding: 20px 18px; }
+      .secondary-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .secondary-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="main-content" style="background:var(--bg);min-height:100vh;">
+    <div class="home">
+
+      <!-- Minimal hero -->
+      <div class="home-hero">
+        <h1>AI 智慧云脑诊疗平台</h1>
+        <p>医生工作站 · 教学实训系统</p>
+      </div>
+
+      <!-- 4 Core features (big cards) -->
+      <div class="feature-grid">
+
+        <a href="dashboard.html" class="feature-card">
+          <div class="fc-icon" style="background:var(--info-bg);color:var(--info);">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+          </div>
+          <div class="fc-body">
+            <h3>工作台</h3>
+            <p>今日诊疗概览、待办事项、统计数据</p>
+          </div>
+          <span class="fc-arrow">→</span>
+        </a>
+
+        <a href="patient-list.html" class="feature-card">
+          <div class="fc-icon" style="background:var(--success-bg);color:var(--success);">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/><path d="M7 6h2"/><path d="M12 6h2"/></svg>
+          </div>
+          <div class="fc-body">
+            <h3>患者列表</h3>
+            <p>今日挂号患者队列与快速操作</p>
+          </div>
+          <span class="fc-arrow">→</span>
+        </a>
+
+        <a href="consultation-record.html" class="feature-card">
+          <div class="fc-icon" style="background:var(--accent-light);color:var(--accent);">
+            <svg viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+          </div>
+          <div class="fc-body">
+            <h3>问诊录入</h3>
+            <p>主诉、体格检查、AI 病历生成</p>
+          </div>
+          <span class="fc-arrow">→</span>
+        </a>
+
+        <a href="prescription.html" class="feature-card">
+          <div class="fc-icon" style="background:var(--danger-bg);color:var(--danger);">
+            <svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+          </div>
+          <div class="fc-body">
+            <h3>处方开具</h3>
+            <p>药品录入与 AI 处方审核</p>
+          </div>
+          <span class="fc-arrow">→</span>
+        </a>
+
+      </div>
+
+      <!-- Secondary: 查阅 & 设置 -->
+      <div class="section-label">更多功能</div>
+      <div class="secondary-grid">
+
+        <a href="patient-detail.html" class="secondary-card">
+          <div class="sc-icon" style="background:var(--warning-bg);color:var(--warning);">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-2.8 4-4.5 7-4.5s5.8 1.7 7 4.5"/></svg>
+          </div>
+          <h4>患者详情</h4>
+          <p>病史、处方记录、AI 风险提醒</p>
+        </a>
+
+        <a href="ai-records.html" class="secondary-card">
+          <div class="sc-icon" style="background:#eef0ff;color:#6666dd;">
+            <svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 0 0-4 4v1"/><path d="M16 7V6a4 4 0 0 0-4-4"/><path d="M18 22H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2z"/><path d="M9 12h6"/><path d="M12 15V9"/></svg>
+          </div>
+          <h4>AI 病历生成</h4>
+          <p>结构化病历草稿</p>
+        </a>
+
+        <a href="prescription-review.html" class="secondary-card">
+          <div class="sc-icon" style="background:var(--warning-bg);color:var(--warning);">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16v.5"/></svg>
+          </div>
+          <h4>AI 处方审核</h4>
+          <p>药物相互作用与风险提示</p>
+        </a>
+
+        <a href="medical-history.html" class="secondary-card">
+          <div class="sc-icon" style="background:var(--info-bg);color:var(--info);">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+          </div>
+          <h4>历史病历</h4>
+          <p>患者历史就诊记录</p>
+        </a>
+
+        <a href="profile.html" class="secondary-card">
+          <div class="sc-icon" style="background:var(--border);color:var(--muted);">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-2.8 4-4.5 7-4.5s5.8 1.7 7 4.5"/></svg>
+          </div>
+          <h4>个人中心</h4>
+          <p>医生信息与系统设置</p>
+        </a>
+
+        <a href="login.html" class="secondary-card">
+          <div class="sc-icon" style="background:transparent;color:var(--muted);border:1px solid var(--border);">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-2.8 4-4.5 7-4.5s5.8 1.7 7 4.5"/><path d="M15 3l4 4-4 4"/><path d="M19 7h-8"/></svg>
+          </div>
+          <h4>登录</h4>
+          <p>医生身份验证</p>
+        </a>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Stagger fade-in
+    (function() {
+      var cards = document.querySelectorAll('.feature-card, .secondary-card');
+      var io = new IntersectionObserver(function(entries) {
+        entries.forEach(function(e) {
+          if (e.isIntersecting) {
+            e.target.style.animation = 'fadeIn 0.3s ease-out both';
+            e.target.style.animationDelay = (Array.prototype.indexOf.call(cards, e.target) % 6 * 0.05) + 's';
+            io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      cards.forEach(function(c) { io.observe(c); });
+    })();
+  </script>
+</body>
+</html>
