@@ -1,0 +1,352 @@
+.separatePage {
+    position: relative;
+
+    /* zz改 */
+    width: 1200px;
+    height: 46px;
+    margin: 56px auto 0;
+}
+
+.separatePage .custom-pagination,
+.separatePage.custom-pagination ul,
+.separatePage .custom-pagination ul li,
+.separatePage .custom-pagination .page-to input {
+    -moz-box-sizing: border-box;
+    -webkit-box-sizing: border-box;
+    -o-box-sizing: border-box;
+    -ms-box-sizing: border-box;
+    box-sizing: border-box
+}
+.separatePage input::-webkit-outer-spin-button,
+.separatePage input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+.separatePage input[type="number"]{
+  -moz-appearance: textfield;
+}
+.separatePage .custom-pagination {
+    /* height: 30px; */
+    /* color: #666; */
+    text-align: center;
+    font-size: 14px;
+    position: absolute;
+    top: 0;
+    left: 50%;
+
+    /* zz改 */
+    height:46px;
+    color:#999;
+}
+
+.separatePage .custom-pagination ul {
+    float: left;
+    /* height: 30px; */
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0;
+    overflow: hidden;
+    white-space: no-wrap;
+
+    /* zz改 */
+    height:46px;
+}
+
+.separatePage .custom-pagination ul li {
+    display: inline-block;
+    font-size: 14px;
+    /* min-width: 30px; */
+    /* padding: 0 10px; */
+    /* height: 30px;
+    line-height: 28px; */
+    /* margin-left: 10px; */
+    /* background-color: #fafafa;
+    border: 1px solid #f0f0f0; */
+    cursor: pointer;
+    vertical-align: top;
+
+
+
+    /* zz改 */
+    text-align: center;
+    width: 44px;
+    height: 46px;
+    line-height: 46px;
+    background-color: #f2f2f2;
+    border-radius: 4px;
+    margin-left: 6px;
+}
+
+.separatePage .custom-pagination ul li:first-child {
+    margin-left: 0
+}
+
+.separatePage .custom-pagination ul li.current-page {
+    /* background-color: #4596ce;
+    line-height: 30px; */
+    color: #fff;
+    border: 0;
+
+
+    /* zz改 */
+    line-height: 46px;
+    background-color: #4b997a;
+}
+
+.separatePage .custom-pagination ul li:hover {
+    /* background-color: #4596ce; */
+    color: #fff;
+
+
+    /* zz改 */
+    background-color: #4b997a;
+}
+
+.separatePage .custom-pagination a.prev-page,
+.custom-pagination a.next-page {
+    display: block;
+    float: left;
+    /* width: 80px; */
+    /* height: 30px;
+    line-height: 28px; */
+    /* background-color: #fafafa; */
+    /* border: 1px solid #f0f0f0; */
+    cursor: pointer;
+    /* vertical-align: middle;
+    color: #666; */
+    text-decoration: none;
+
+    /* zz改 */
+    width: 78px;
+    height:46px;
+    line-height:46px;
+    color: #999;
+    background-color: #f2f2f2;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.separatePage .custom-pagination a.prev-page {
+    margin-right: 6px;
+}
+
+.separatePage .custom-pagination a.next-page {
+    margin-left: 6px;
+}
+
+.separatePage .custom-pagination a.prev-page:hover,
+.separatePage .custom-pagination a.next-page:hover {
+    /* background-color: #4596ce; */
+    color: #fff;
+
+    /* zz改 */
+    background-color: #4b997a;
+}
+
+.separatePage .custom-pagination ul li.ellipsis {
+    background-color: transparent;
+    border: 0;
+    cursor: default;
+    /* line-height: 18px; */
+    font-size: 20px;
+
+    /* zz改 */
+    line-height: 40px;
+}
+
+.separatePage .custom-pagination ul li.ellipsis:hover {
+    background-color: transparent;
+    border: 0;
+    cursor: default;
+    /* line-height: 18px; */
+    /* font-size: 20px; */
+    /* color: #666; */
+
+    /* zz改 */
+    color: #999;
+}
+
+.separatePage .custom-pagination .page-to {
+    width: 166px;
+    /* height: 30px;
+    line-height: 30px; */
+    float: left;
+    /* margin-left: 20px; */
+    
+    
+    /* zz改 */
+    height:46px;
+    line-height: 46px;
+    margin-left: 6px;
+}
+
+.separatePage .custom-pagination .page-to input {
+    /* display: inline-block; */
+    /* width: 40px; */
+    /* height: 30px;
+    line-height: 28px; */
+    /* background-color: #fafafa; */
+    /* border: 0; */
+    /* border: 1px solid #f0f0f0; */
+    /* vertical-align: middle; */
+    /* margin: 0 10px; */
+    /* padding: 0 5px; */
+    
+    
+    /* zz改 */
+    width: 78px;
+    height: 46px;
+    line-height: 46px;
+    border: 2px solid #f2f2f2;
+    background-color: transparent;
+    text-align: center;
+    outline: none;
+    display: block;
+    float: left;
+}
+
+.separatePage .custom-pagination .page-to input:focus {
+    outline: 0
+}
+
+.separatePage .custom-pagination .page-to span {
+    /* vertical-align: middle;
+    display: inline-block; */
+    /* width: 40px; */
+    /* height: 30px;
+    line-height: 28px; */
+    /* background-color: #fafafa; */
+    /* border: 1px solid #f0f0f0; */
+    cursor: pointer;
+    /* margin-left: 10px; */
+
+
+    /* zz改 */
+    width: 64px;
+    height: 46px;
+    line-height: 46px;
+    background-color: #f2f2f2;
+    border-radius: 4px;
+    display: block;
+    float: left;
+    margin-left: 6px;
+}
+
+.separatePage .custom-pagination .page-to span:hover {
+    /* background-color: #4596ce; */
+    color: #fff;
+
+    /* zz改 */
+    background-color: #4b997a;
+}
+
+
+.separatePage .custom-pagination .displaycount{
+    width: 78px;
+    height: 46px;
+    line-height: 46px;
+    text-align: center;
+    color:#575757;
+    background-color: #f2f2f2;
+    border-radius: 4px;
+    font-size: 14px;
+    float: left;
+    margin-right: 6px;
+    cursor: default;
+}
+
+
+/*移动端*/
+@media screen and (max-width: 768px){
+    .separatePage {
+        position: relative;
+        width: 100%;
+        height: 2.5rem;
+        margin: 0.5rem auto;
+    }
+    .separatePage .custom-pagination {
+        text-align: center;
+        font-size: 14px;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2rem;
+        margin: 0!important;
+        color: #999;
+    }
+    .separatePage .custom-pagination .displaycount {
+        width: 1.5rem;
+        height: 0.8rem;
+        line-height: 0.8rem;
+        text-align: center;
+        color: #575757;
+        background-color: #fff;
+        border-radius: 4px;
+        font-size: 0.25rem;
+        float: left;
+        margin-right: 0.1rem;
+        cursor: default;
+    }
+    .separatePage .custom-pagination a.prev-page, .custom-pagination a.next-page {
+        display: block;
+        float: left;
+        /* width: 80px; */
+        /* background-color: #fafafa; */
+        /* border: 1px solid #f0f0f0; */
+        cursor: pointer;
+        text-decoration: none;
+        width: 1rem;
+        height: 0.8rem;
+        line-height: 0.8rem;
+        color: #999;
+        background-color: #f2f2f2;
+        border-radius: 4px;
+        font-size: 0.25rem;
+    }
+    .separatePage .custom-pagination a.next-page,.separatePage .custom-pagination a.prev-page  {
+        margin-left: 0;
+        margin-right: 0.2rem;
+    }
+    .separatePage .custom-pagination ul {
+        position: absolute;
+        top: 1rem;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        font-size: 0;
+        overflow: hidden;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        flex-wrap: nowrap;
+        white-space: no-wrap;
+        height: 1rem;
+    }
+    .separatePage .custom-pagination ul li {
+        display: inline-block;
+        font-size: 0.3rem;
+        cursor: pointer;
+        vertical-align: top;
+        text-align: center;
+        width: 0.7rem;
+        height: 0.7rem;
+        line-height: 0.7rem;
+        background-color: #f2f2f2;
+        border-radius: 4px;
+        margin-left: 6px;
+    }
+    .separatePage .custom-pagination ul li:first-child {
+        margin-left: 0rem;
+    }
+    .separatePage .custom-pagination ul li a{
+        font-size: 0.3rem;
+    }
+    .separatePage .custom-pagination ul li.current-page {
+        color: #fff;
+        border: 0;
+        line-height: 0.75rem;
+        background-color: #4b997a;
+    }
+}
+
