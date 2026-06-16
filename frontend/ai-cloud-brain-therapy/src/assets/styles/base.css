@@ -19,7 +19,7 @@ ul, ol { list-style: none; }
 
 /* ═══ Container & Layout ═══ */
 .container { max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
-.section { padding-block: clamp(36px, 5vw, var(--gap-2xl)); }
+.section { padding-block: clamp(16px, 2vw, 32px); }
 .stack { display: flex; flex-direction: column; }
 .stack > * + * { margin-top: var(--gap-md); }
 .row { display: flex; align-items: center; gap: var(--gap-md); flex-wrap: wrap; }
@@ -36,6 +36,33 @@ ul, ol { list-style: none; }
   font-size: var(--fs-sm); font-weight: 600;
   letter-spacing: 0.06em; color: var(--accent);
   margin-bottom: var(--gap-sm);
+}
+
+/* ═══ Breadcrumb ═══ */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: var(--gap-sm);
+}
+.breadcrumb a {
+  color: var(--muted);
+  transition: color 0.15s;
+}
+.breadcrumb a:hover {
+  color: var(--fg);
+}
+.breadcrumb .current {
+  color: var(--accent);
+  font-weight: 600;
+}
+.breadcrumb .sep {
+  color: var(--border);
+  font-size: 11px;
+  user-select: none;
 }
 
 /* ═══ Buttons ═══ */

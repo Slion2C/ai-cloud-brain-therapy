@@ -1,186 +1,235 @@
 <template>
   <section class="section">
     <div class="container">
-      <div style="margin-bottom: var(--gap-md);">
-        <p class="eyebrow">在线挂号</p>
+
+      <!-- Header -->
+      <div class="page-head" v-animate>
+        <nav class="breadcrumb" aria-label="breadcrumb">
+          <a href="/">首页</a>
+          <span class="sep">/</span>
+          <span class="current">在线挂号</span>
+        </nav>
         <h1 class="h1">预约挂号</h1>
-        <p class="lead">选择科室和医生，完成挂号预约。</p>
       </div>
 
-      <!-- 步骤指示器 -->
-      <div class="step-indicator">
-        <div v-for="s in 3" :key="s" class="step-item" :class="stepClass(s)">
-          <div class="circle">{{ s }}</div>
-          <p>{{ ['选择科室', '选择医生', '确认挂号'][s - 1] }}</p>
-        </div>
+      <!-- Loading -->
+      <div v-if="pageLoading" class="loading-shell" v-animate>
+        <div class="sk-item"><div class="sk-line w-60"></div></div>
+        <div class="sk-item"><div class="sk-line w-40"></div></div>
+        <div class="sk-item"><div class="sk-box h-120"></div></div>
+        <div class="sk-item"><div class="sk-line w-30"></div></div>
       </div>
 
-      <!-- Step 1: 科室选择 -->
-      <div v-show="currentStep === 1">
-        <div class="card fade-in">
+      <!-- Error -->
+      <div v-else-if="pageError" class="section-surface state-error" v-animate>
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="1.6">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+        </svg>
+        <h3 class="group-title" style="margin:var(--gap-md) 0 0;color:var(--fg);text-align:center;">加载失败</h3>
+        <p style="color:var(--muted);font-size:14px;text-align:center;margin-bottom:var(--gap-md);">挂号信息获取失败，请检查网络后重试</p>
+        <button class="btn btn-primary" @click="retryLoad">重新加载</button>
+      </div>
+
+      <!-- Steps: minimal text + underline -->
+      <template v-else>
+      <nav class="steps" v-animate>
+        <span
+          v-for="(label, i) in stepLabels"
+          :key="i"
+          class="step"
+          :class="stepClass(i + 1)"
+        >
+          <svg v-if="currentStep > i + 1" class="step-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 12l4 4 8-8"/></svg>
+          {{ label }}
+        </span>
+      </nav>
+
+      <!-- ═══ Step 1: 科室选择 ═══ -->
+      <div v-show="currentStep === 1" v-animate>
+        <div class="section-surface">
           <div class="dept-search">
-            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <svg class="s-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
             </svg>
-            <input type="text" v-model="searchQuery" placeholder="搜索科室名称…" />
+            <input type="text" v-model="searchQuery" placeholder="搜索科室" />
           </div>
-          <div v-for="cat in filteredDepts" :key="cat.name" class="dept-category">
-            <h3>{{ cat.name }}</h3>
+
+          <!-- Popular depts -->
+          <div v-if="!searchQuery" class="quick-depts">
+            <span class="quick-label">常用科室</span>
+            <div class="quick-list">
+              <button
+                v-for="d in popularDepts"
+                :key="d"
+                class="quick-chip"
+                :class="{ selected: selectedDept === d }"
+                @click="selectDept(d)"
+              >{{ d }}</button>
+            </div>
+          </div>
+
+          <!-- Full dept list -->
+          <div v-for="cat in filteredDepts" :key="cat.name" class="dept-group">
+            <h3 class="group-title">{{ cat.name }}</h3>
             <div class="dept-list">
-              <div
+              <button
                 v-for="d in cat.depts"
                 :key="d.name"
-                class="dept-item"
+                class="dept-row"
                 :class="{ selected: selectedDept === d.name }"
                 @click="selectDept(d.name)"
               >
-                {{ d.name }}
-                <span class="sub">{{ d.sub }}</span>
-                <span class="count">{{ d.count }} 位医生</span>
-              </div>
+                <span class="dept-name">{{ d.name }}</span>
+                <span class="dept-sub">{{ d.sub }}</span>
+                <span class="dept-count">{{ d.count }}</span>
+              </button>
             </div>
           </div>
-          <div v-if="filteredDepts.length === 0" class="empty-state">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+
+          <div v-if="filteredDepts.length === 0" class="state-empty">
             <p>未找到匹配的科室</p>
           </div>
         </div>
-        <div class="row" style="justify-content: flex-end; margin-top: var(--gap-md);">
-          <span style="font-size:14px;color:var(--muted);margin-right:auto;">
-            {{ selectedDept ? `已选：${selectedDept}` : '请选择一个科室' }}
-          </span>
+
+        <div class="step-foot">
+          <span class="foot-hint" :class="{ active: selectedDept }">{{ selectedDept ? `已选 ${selectedDept}` : '请选择科室' }}</span>
           <button class="btn btn-primary" :disabled="!selectedDept" @click="goToStep(2)">下一步</button>
         </div>
       </div>
 
-      <!-- Step 2: 医生排班 -->
-      <div v-show="currentStep === 2">
-        <div class="card fade-in">
-          <div class="week-nav">
-            <button class="btn btn-ghost btn-sm" @click="changeWeek(-1)">← 上周</button>
-            <span>{{ weekLabel }}</span>
-            <button class="btn btn-ghost btn-sm" @click="changeWeek(1)">下周 →</button>
+      <!-- ═══ Step 2: 医生排班 ═══ -->
+      <div v-show="currentStep === 2" v-animate>
+        <div class="section-surface">
+          <!-- Week nav -->
+          <div class="week-head">
+            <button class="btn-ghost-sm" @click="changeWeek(-1)">← 上周</button>
+            <span class="week-label">{{ weekLabel }}</span>
+            <button class="btn-ghost-sm" @click="changeWeek(1)">下周 →</button>
           </div>
+
           <div class="week-grid">
-            <div
+            <button
               v-for="(d, i) in weekDates"
               :key="i"
               class="week-day"
-              :class="{
-                today: isToday(d),
-                past: isPast(d),
-                selected: selectedDate === formatDateISO(d)
-              }"
+              :class="{ today: isToday(d), past: isPast(d), selected: selectedDate === formatDateISO(d) }"
+              :disabled="isPast(d)"
               @click="!isPast(d) && selectDate(formatDateISO(d))"
             >
-              <div class="dow">{{ ['一','二','三','四','五','六','日'][i] }}</div>
-              <div class="dom">{{ d.getMonth()+1 }}/{{ d.getDate() }}</div>
-            </div>
+              <span class="dow">{{ ['一','二','三','四','五','六','日'][i] }}</span>
+              <span class="dom">{{ d.getDate() }}</span>
+            </button>
           </div>
 
-          <div v-if="filteredDoctors.length === 0" class="empty-state">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/>
-            </svg>
-            <p>{{ selectedDept ? `${selectedDept}暂无排班信息` : '暂无排班信息' }}</p>
+          <!-- No doctors -->
+          <div v-if="filteredDoctors.length === 0" class="state-empty">
+            <p>{{ selectedDept ? `${selectedDept} 暂无排班` : '暂无排班信息' }}</p>
           </div>
 
-          <div v-else>
-            <div class="row-between" style="margin-bottom: var(--gap-md);">
-              <h3 class="h3">可预约医生</h3>
-              <span class="meta">共 {{ filteredDoctors.length }} 位医生</span>
+          <!-- Doctor list -->
+          <div v-else class="doc-section">
+            <div class="doc-section-head">
+              <h3 class="group-title">可预约医生</h3>
+              <span class="doc-count">{{ filteredDoctors.length }} 位</span>
             </div>
-            <div class="doc-schedule-list">
-              <div v-for="doc in filteredDoctors" :key="doc.name" class="doc-schedule-item">
+            <div class="doc-list">
+              <div v-for="doc in filteredDoctors" :key="doc.name" class="doc-row">
                 <div class="doc-avatar">{{ doc.name[0] }}</div>
-                <div class="doc-info">
-                  <div class="name">{{ doc.name }}</div>
-                  <div class="title">{{ doc.title }} · {{ doc.dept }}</div>
-                  <div class="dept">⭐ {{ doc.rating }} · {{ doc.tags.join('、') }}</div>
+                <div class="doc-head">
+                  <span class="doc-name">{{ doc.name }}</span>
+                  <span class="doc-title">{{ doc.title }} · {{ doc.dept }}</span>
                 </div>
-                <div class="slot-info">
-                  <div class="time-slots">
-                    <span
-                      v-for="slot in getTimeSlots(doc)"
-                      :key="slot"
-                      class="badge badge-neutral time-slot"
-                      :class="{ selected: selectedDoctor?.name === doc.name && selectedDoctor?.time === slot }"
-                      @click="selectDocSlot(doc.name, slot)"
-                    >{{ slot }}</span>
-                  </div>
-                  <span class="time">余 {{ getRemaining(doc) }} 号</span>
+                <div class="doc-side">
+                  <span class="doc-rating">⭐ {{ doc.rating }}</span>
+                  <span class="doc-remain">{{ getRemaining(doc) }} 号</span>
+                </div>
+                <div class="doc-slots">
+                  <button
+                    v-for="slot in getTimeSlots(doc)"
+                    :key="slot"
+                    class="slot-chip"
+                    :class="{ selected: selectedDoctor?.name === doc.name && selectedDoctor?.time === slot }"
+                    @click="selectDocSlot(doc.name, slot)"
+                  >{{ slot }}</button>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        <div class="row-between" style="margin-top: var(--gap-md);">
+
+        <div class="step-foot">
           <button class="btn btn-secondary" @click="goToStep(1)">← 上一步</button>
-          <span style="font-size:14px;color:var(--muted);">
-            {{ selectedDoctor ? `已选：${selectedDoctor.name} · ${selectedDoctor.time}` : '请选择医生' }}
+          <span class="foot-hint" :class="{ active: selectedDoctor }">
+            {{ selectedDoctor ? `已选 ${selectedDoctor.name} · ${selectedDoctor.time}` : '请选择医生和时间' }}
           </span>
           <button class="btn btn-primary" :disabled="!selectedDoctor" @click="goToStep(3)">下一步</button>
         </div>
       </div>
 
-      <!-- Step 3: 确认挂号 -->
-      <div v-show="currentStep === 3">
-        <div class="card fade-in" style="margin-bottom: var(--gap-md);">
-          <h2 class="h3" style="margin-bottom: var(--gap-md);">确认挂号信息</h2>
-          <div class="confirm-summary">
-            <div v-for="(field, i) in confirmFields" :key="i" class="confirm-field">
-              <div class="label">{{ field.label }}</div>
-              <div class="value" :class="{ 'price': field.highlight }">{{ field.value }}</div>
+      <!-- ═══ Step 3: 确认挂号 ═══ -->
+      <div v-show="currentStep === 3" v-animate>
+        <!-- 确认信息 -->
+        <div class="section-surface">
+          <h2 class="group-title">确认挂号信息</h2>
+          <div class="confirm-grid">
+            <div v-for="(f, i) in confirmFields" :key="i" class="confirm-cell">
+              <span class="confirm-label">{{ f.label }}</span>
+              <span class="confirm-value" :class="{ price: f.highlight }">{{ f.value }}</span>
             </div>
           </div>
         </div>
 
-        <div class="card fade-in" style="margin-bottom: var(--gap-md);">
-          <h3 class="h3" style="margin-bottom: var(--gap-md);">排队信息</h3>
-          <div class="queue-preview">
-            <div><div class="qp-num">3</div><div class="qp-label">当前排队</div></div>
-            <div><div class="qp-num">≈25min</div><div class="qp-label">预计等待</div></div>
-            <div><div class="qp-num" style="color: var(--fg);">10:40</div><div class="qp-label">预计就诊</div></div>
+        <!-- 排队信息 -->
+        <div class="section-surface">
+          <h3 class="group-title">排队情况</h3>
+          <div class="queue-line">
+            <span>当前排队 <strong>3</strong> 人</span>
+            <span class="q-sep"></span>
+            <span>预计等待 <strong>≈25 min</strong></span>
+            <span class="q-sep"></span>
+            <span>预计就诊 <strong>10:40</strong></span>
           </div>
         </div>
 
-        <div class="card fade-in" style="margin-bottom: var(--gap-md);">
-          <h3 class="h3" style="margin-bottom: var(--gap-md);">病情描述</h3>
-          <textarea v-model="symptomDesc" class="symptom-input" placeholder="请简要描述您的症状和就诊原因，帮助医生提前了解您的情况（选填）" rows="4"></textarea>
+        <!-- 病情描述 -->
+        <div class="section-surface">
+          <h3 class="group-title">病情描述</h3>
+          <textarea v-model="symptomDesc" class="symptom-input" placeholder="请简要描述症状，帮助医生提前了解（选填）" rows="3"></textarea>
         </div>
 
-        <div class="card fade-in" style="margin-bottom: var(--gap-md);">
-          <h3 class="h3" style="margin-bottom: var(--gap-md);">支付方式</h3>
-          <p style="font-size: 13px; color: var(--muted); margin-bottom: var(--gap-md);">
-            挂号费：<strong style="color:var(--fg);">¥20.00</strong>（本平台不接入真实支付，以下为展示）
-          </p>
-          <div class="payment-options">
-            <div
+        <!-- 支付方式 -->
+        <div class="section-surface">
+          <h3 class="group-title">支付方式</h3>
+          <p class="payment-note">挂号费 <strong>¥20.00</strong>（本平台不接入真实支付）</p>
+          <div class="payment-row">
+            <button
               v-for="p in paymentOptions"
               :key="p"
-              class="payment-option"
+              class="payment-chip"
               :class="{ selected: paymentMethod === p }"
               @click="paymentMethod = p"
-            >{{ p }}</div>
+            >{{ p }}</button>
           </div>
         </div>
 
-        <div v-if="!submitted" class="fade-in" style="text-align: center;">
+        <!-- Submit -->
+        <div v-if="!submitted" class="submit-area">
           <button class="btn btn-primary btn-lg" @click="submitRegistration">确认挂号</button>
-          <div style="margin-top: var(--gap-sm);">
-            <button class="btn btn-ghost" @click="goToStep(2)">← 返回修改</button>
-          </div>
+          <button class="btn btn-ghost" @click="goToStep(2)">← 返回修改</button>
         </div>
 
-        <!-- 提交成功 -->
-        <div v-else style="text-align:center; padding: 60px 0;">
-          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.6">
+        <!-- 成功 -->
+        <div v-else class="success-area" v-animate>
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.6">
             <circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/>
           </svg>
-          <h2 class="h2" style="margin: var(--gap-md) 0;">挂号成功！</h2>
-          <p class="lead" style="max-width:400px;margin:0 auto;">即将跳转到挂号详情页…</p>
+          <h2 class="h2">挂号成功</h2>
+          <p class="lead">即将跳转详情页…</p>
         </div>
       </div>
+
+    </template>
+
     </div>
   </section>
 </template>
@@ -200,8 +249,14 @@ const currentWeekOffset = ref(0)
 const paymentMethod = ref('医保支付')
 const symptomDesc = ref('')
 const submitted = ref(false)
+const pageLoading = ref(true)
+const pageError = ref(false)
+
 const paymentOptions = ['医保支付', '微信支付', '支付宝', '自费']
 const timeSlots = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '14:00', '14:30', '15:00']
+const stepLabels = ['选择科室', '选择医生', '确认挂号']
+
+const popularDepts = ['呼吸内科', '消化内科', '心血管内科', '儿科', '妇科', '骨科']
 
 const filteredDepts = computed(() => {
   if (!searchQuery.value) return deptCategories
@@ -217,23 +272,21 @@ const filteredDoctors = computed(() => {
 })
 
 const weekDates = computed(() => {
-  const now = new Date()
-  const day = now.getDay() || 7
-  const monday = new Date(now)
-  monday.setDate(now.getDate() - (day - 1) + currentWeekOffset.value * 7)
-  const dates = []
-  for (let i = 0; i < 7; i++) {
+  const t = new Date()
+  const day = t.getDay() || 7
+  const monday = new Date(t)
+  monday.setDate(t.getDate() - (day - 1) + currentWeekOffset.value * 7)
+  return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday)
     d.setDate(monday.getDate() + i)
-    dates.push(d)
-  }
-  return dates
+    return d
+  })
 })
 
 const weekLabel = computed(() => {
-  const dates = weekDates.value
-  if (!dates.length) return ''
-  return `${dates[0].getMonth()+1}月${dates[0].getDate()}日 - ${dates[6].getMonth()+1}月${dates[6].getDate()}日`
+  const d = weekDates.value
+  if (!d.length) return ''
+  return `${d[0].getMonth() + 1}/${d[0].getDate()} — ${d[6].getMonth() + 1}/${d[6].getDate()}`
 })
 
 const confirmFields = computed(() => [
@@ -269,8 +322,7 @@ function selectDocSlot(name, time) {
 }
 
 function getTimeSlots(doc) {
-  const count = Math.floor(Math.random() * 5) + 1
-  return timeSlots.slice(0, count)
+  return timeSlots.slice(0, Math.floor(Math.random() * 5) + 1)
 }
 
 function getRemaining(doc) {
@@ -301,95 +353,697 @@ function changeWeek(delta) {
 
 function submitRegistration() {
   submitted.value = true
+  setTimeout(() => router.push('/registration/detail'), 1500)
+}
+
+function retryLoad() {
+  pageError.value = false
+  pageLoading.value = true
   setTimeout(() => {
-    router.push('/registration/detail')
-  }, 1500)
+    pageLoading.value = false
+  }, 600)
 }
 
 onMounted(() => {
-  const storedDoc = sessionStorage.getItem('selectedDoctor')
-  const isDept = sessionStorage.getItem('selectedIsDept') === 'true'
-  if (storedDoc && isDept) {
-    selectedDept.value = storedDoc
-  }
-  sessionStorage.removeItem('selectedDoctor')
-  sessionStorage.removeItem('selectedIsDept')
+  // Simulate async data load
+  setTimeout(() => {
+    if (Math.random() > 0.1) {
+      pageLoading.value = false
+
+      // Read triage pre-selection
+      const triageDept = sessionStorage.getItem('triageDept')
+      const triageDoctor = sessionStorage.getItem('triageDoctor')
+
+      // Backward compat: old sessionStorage keys
+      const oldDept = sessionStorage.getItem('selectedDoctor')
+      const oldIsDept = sessionStorage.getItem('selectedIsDept') === 'true'
+
+      if (triageDept) {
+        selectedDept.value = triageDept
+        currentStep.value = 2 // Skip dept selection, go to doctor/date picking
+      } else if (oldDept && oldIsDept) {
+        selectedDept.value = oldDept
+      }
+
+      // Clean up
+      sessionStorage.removeItem('triageDept')
+      sessionStorage.removeItem('triageDoctor')
+      sessionStorage.removeItem('selectedDoctor')
+      sessionStorage.removeItem('selectedIsDept')
+    } else {
+      pageLoading.value = false
+      pageError.value = true
+    }
+  }, 500)
 })
 </script>
 
 <style scoped>
-/* Step Indicator */
-.step-indicator { display: flex; align-items: flex-start; gap: 0; margin-bottom: var(--gap-xl); }
-.step-item { flex: 1; text-align: center; position: relative; }
-.step-item::after { content: ''; position: absolute; top: 16px; left: 50%; width: 100%; height: 2px; background: var(--border); z-index: 0; }
-.step-item:last-child::after { display: none; }
-.step-item .circle { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-size: 14px; font-weight: 600; position: relative; z-index: 1; background: var(--border); color: var(--muted); transition: all 0.3s; }
-.step-item.active .circle { background: var(--fg); color: white; box-shadow: 0 0 0 4px var(--fg-soft); }
-.step-item.done .circle { background: var(--success); color: white; }
-.step-item.done::after { background: var(--success); }
-.step-item p { font-size: 13px; color: var(--muted); margin: 0; }
-.step-item.active p { color: var(--fg); font-weight: 500; }
-.step-item.done p { color: var(--success); }
+/* ════════════════════════════════════
+   Steps — minimal text + underline
+   ════════════════════════════════════ */
+.steps {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-bottom: var(--gap-xl);
+}
+.step {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 10px 0;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: default;
+}
+.step:hover {
+  color: var(--fg);
+}
+.step.active {
+  color: var(--accent);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+.step.done {
+  color: var(--success);
+  border-bottom-color: var(--success);
+}
+.step-ico {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  margin-right: 2px;
+}
 
-/* Dept search */
-.dept-search { position: relative; margin-bottom: var(--gap-lg); }
-.dept-search input { width: 100%; padding: 12px 16px 12px 40px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 14px; outline: none; transition: border-color 0.15s; }
-.dept-search input:focus { border-color: var(--accent); }
-.dept-search .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 18px; height: 18px; pointer-events: none; }
-.dept-category { margin-bottom: var(--gap-lg); }
-.dept-category h3 { font-size: 13px; color: var(--muted); margin-bottom: var(--gap-sm); font-weight: 500; }
-.dept-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--gap-sm); }
-.dept-item { padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); text-align: center; font-size: 14px; cursor: pointer; transition: all 0.15s; background: var(--surface); }
-.dept-item:hover { border-color: var(--accent); color: var(--accent); }
-.dept-item.selected { border-color: var(--fg); background: var(--fg-soft); color: var(--fg); font-weight: 500; }
-.dept-item .sub { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
-.dept-item .count { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+/* ════════════════════════════════════
+   Surface — shared container
+   ════════════════════════════════════ */
+.section-surface {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--gap-lg);
+  margin-bottom: var(--gap-md);
+}
+.group-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: var(--gap-md);
+  letter-spacing: 0.03em;
+}
 
-/* Week */
-.week-nav { display: flex; align-items: center; justify-content: center; gap: var(--gap-md); margin-bottom: var(--gap-lg); }
-.week-nav span { font-size: 14px; font-weight: 500; }
-.week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: var(--gap-lg); }
-.week-day { text-align: center; padding: 10px 4px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: all 0.15s; font-size: 13px; background: var(--surface); }
-.week-day:hover { border-color: var(--accent); }
-.week-day .dow { font-weight: 500; }
-.week-day .dom { font-size: 11px; color: var(--muted); }
-.week-day.today { background: var(--accent-bg); border-color: var(--accent-soft); }
-.week-day.selected { border-color: var(--fg); background: var(--fg-soft); }
-.week-day.past { opacity: 0.4; cursor: not-allowed; }
+/* ═══ Step foot ═══ */
+.step-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-md);
+  margin-top: var(--gap-md);
+}
+.foot-hint {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+.foot-hint.active {
+  color: var(--accent);
+  font-weight: 500;
+}
 
-/* Doctor schedule */
-.doc-schedule-list { display: flex; flex-direction: column; gap: var(--gap-md); }
-.doc-schedule-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; display: flex; align-items: center; gap: var(--gap-md); transition: box-shadow 0.2s; }
-.doc-schedule-item:hover { box-shadow: var(--shadow-sm); }
-.doc-avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--fg-soft); color: var(--muted); display: grid; place-items: center; font-size: 16px; font-weight: 600; flex-shrink: 0; }
-.doc-info { flex: 1; min-width: 0; }
-.doc-info .name { font-weight: 600; font-size: 15px; }
-.doc-info .title { font-size: 13px; color: var(--muted); }
-.doc-info .dept { font-size: 12px; color: var(--muted); margin-top: 2px; }
-.slot-info { text-align: right; flex-shrink: 0; }
-.time-slots { display: flex; gap: 4px; flex-wrap: wrap; max-width: 200px; justify-content: flex-end; }
-.time-slot { cursor: pointer; }
-.time-slot:hover { outline: 2px solid var(--accent); }
-.time-slot.selected { background: var(--accent-soft); color: var(--accent); outline: 2px solid var(--accent); }
-.time { font-size: 12px; color: var(--muted); display: block; margin-top: 4px; }
+/* ════════════════════════════════════
+   Search
+   ════════════════════════════════════ */
+.dept-search {
+  position: relative;
+  margin-bottom: var(--gap-lg);
+}
+.dept-search input {
+  width: 100%;
+  padding: 10px 14px 10px 38px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.dept-search input:focus {
+  border-color: var(--accent);
+}
+.dept-search .s-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  pointer-events: none;
+}
 
-/* Confirm */
-.confirm-summary { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-md); }
-@media (max-width: 600px) { .confirm-summary { grid-template-columns: 1fr; } }
-.confirm-field { padding: 12px 0; }
-.confirm-field .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-.confirm-field .value { font-size: 15px; font-weight: 500; }
-.confirm-field .value.price { color: var(--accent); font-weight: 700; }
+/* ════════════════════════════════════
+   Quick dept chips
+   ════════════════════════════════════ */
+.quick-depts {
+  margin-bottom: var(--gap-lg);
+}
+.quick-label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: var(--gap-sm);
+}
+.quick-list {
+  display: flex;
+  gap: var(--gap-sm);
+  flex-wrap: wrap;
+}
+.quick-chip {
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.quick-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.quick-chip.selected {
+  border-color: var(--fg);
+  background: var(--fg-soft);
+  color: var(--fg);
+  font-weight: 500;
+}
 
-.queue-preview { background: var(--accent-bg); border-radius: var(--radius-lg); padding: 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-md); text-align: center; }
-.qp-num { font-size: 28px; font-weight: 700; font-family: var(--font-mono); color: var(--fg); }
-.qp-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+/* ════════════════════════════════════
+   Dept list (no cards)
+   ════════════════════════════════════ */
+.dept-group {
+  margin-bottom: var(--gap-lg);
+}
+.dept-group:last-child {
+  margin-bottom: 0;
+}
+.dept-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dept-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.dept-row:hover {
+  background: var(--fg-soft);
+}
+.dept-row.selected {
+  background: var(--accent-light);
+}
+.dept-name {
+  font-weight: 500;
+  color: var(--fg);
+  min-width: 80px;
+}
+.dept-sub {
+  flex: 1;
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dept-count {
+  font-size: 12px;
+  color: var(--muted);
+  font-feature-settings: "tnum";
+  flex-shrink: 0;
+}
 
-.symptom-input { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; outline: none; background: var(--surface); resize: vertical; }
-.symptom-input:focus { border-color: var(--accent); }
+/* ════════════════════════════════════
+   Week nav + grid
+   ════════════════════════════════════ */
+.week-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-md);
+  margin-bottom: var(--gap-md);
+}
+.week-label {
+  font-size: 14px;
+  font-weight: 500;
+  min-width: 150px;
+  text-align: center;
+}
+.btn-ghost-sm {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-ghost-sm:hover {
+  border-color: var(--muted);
+  color: var(--fg);
+}
 
-.payment-options { display: flex; gap: var(--gap-sm); flex-wrap: wrap; }
-.payment-option { padding: 10px 18px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 13px; cursor: pointer; transition: all 0.15s; background: var(--surface); }
-.payment-option:hover { border-color: var(--accent); }
-.payment-option.selected { border-color: var(--fg); background: var(--fg-soft); color: var(--fg); }
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: var(--gap-md);
+}
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  cursor: pointer;
+  transition: all 0.15s;
+  font: inherit;
+}
+.week-day:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.week-day .dow {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.week-day .dom {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.week-day.today {
+  background: var(--accent-bg);
+  border-color: var(--accent-soft);
+}
+.week-day.selected {
+  border-color: var(--fg);
+  background: var(--fg-soft);
+}
+.week-day.past {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.week-day:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ════════════════════════════════════
+   Doctor list — grid layout
+   ════════════════════════════════════ */
+.doc-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--gap-md);
+}
+.doc-section-head .group-title { margin-bottom: 0; }
+.doc-count { font-size: 12px; color: var(--muted); }
+
+.doc-list {
+  display: flex;
+  flex-direction: column;
+}
+.doc-row {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 4px 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.doc-row:last-child { border-bottom: none; }
+.doc-row:hover { background: var(--fg-soft); margin: 0 calc(-1 * var(--gap-md)); padding: 14px var(--gap-md); border-radius: var(--radius); }
+
+.doc-avatar {
+  grid-row: 1 / 3;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.doc-head {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.doc-name {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.doc-title {
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-side {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.doc-rating {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.doc-remain {
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.doc-slots {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 2px;
+}
+.slot-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.slot-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.slot-chip.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* ════════════════════════════════════
+   Confirm
+   ════════════════════════════════════ */
+.confirm-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap-sm) var(--gap-lg);
+}
+.confirm-cell {
+  padding: 8px 0;
+}
+.confirm-label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.confirm-value {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--fg);
+}
+.confirm-value.price {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ═══ Queue — inline text (no hero-metric) ═══ */
+.queue-line {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--muted);
+}
+.queue-line strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+.q-sep {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--border);
+}
+/* ═══ Symptom ═══ */
+.symptom-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.2s;
+}
+.symptom-input:focus {
+  border-color: var(--accent);
+}
+/* ═══ Payment ═══ */
+.payment-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: var(--gap-md);
+}
+.payment-note strong {
+  color: var(--fg);
+}
+.payment-row {
+  display: flex;
+  gap: var(--gap-sm);
+  flex-wrap: wrap;
+}
+.payment-chip {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.payment-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.payment-chip.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* ════════════════════════════════════
+   Submit / Success
+   ════════════════════════════════════ */
+.submit-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-sm);
+  padding: var(--gap-lg) 0;
+}
+.success-area {
+  text-align: center;
+  padding: 60px 0;
+}
+.success-area .h2 {
+  margin: var(--gap-md) 0;
+}
+
+/* ═══ State empty ═══ */
+.state-empty {
+  text-align: center;
+  padding: 32px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ═══ Loading skeleton ═══ */
+.loading-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-lg);
+  padding: var(--gap-lg) 0;
+}
+.sk-item {}
+.sk-line {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--fg-soft) 25%, var(--border) 50%, var(--fg-soft) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.sk-box {
+  border-radius: var(--radius-lg);
+  background: linear-gradient(90deg, var(--fg-soft) 25%, var(--border) 50%, var(--fg-soft) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.w-60 { width: 60%; }
+.w-40 { width: 40%; }
+.w-30 { width: 30%; }
+.h-120 { height: 120px; }
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ═══ State error ═══ */
+.state-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px var(--gap-lg);
+  text-align: center;
+}
+
+/* ════════════════════════════════════
+   Responsive — 4 breakpoints
+   ════════════════════════════════════ */
+@media (max-width: 960px) {
+  .dept-row {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .dept-name {
+    min-width: auto;
+  }
+  .dept-sub {
+    width: 100%;
+    flex: none;
+  }
+  .confirm-grid {
+    grid-template-columns: 1fr;
+  }
+  .doc-row {
+    grid-template-columns: 36px 1fr;
+    gap: 2px 10px;
+    padding: 12px 0;
+  }
+  .doc-row:hover { margin: 0 calc(-1 * var(--gap-md)); padding: 12px var(--gap-md); }
+  .doc-avatar { grid-row: 1 / 4; width: 36px; height: 36px; font-size: 14px; }
+  .doc-side {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .doc-slots {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    padding-top: 4px;
+  }
+}
+
+@media (max-width: 640px) {
+  .section-surface {
+    padding: var(--gap-md);
+  }
+  .steps {
+    gap: 16px;
+  }
+  .step {
+    font-size: 13px;
+  }
+  .week-grid {
+    gap: 4px;
+  }
+  .week-day {
+    padding: 8px 2px;
+  }
+  .week-day .dom {
+    font-size: 13px;
+  }
+  .step-foot {
+    flex-wrap: wrap;
+  }
+  .foot-hint {
+    order: 3;
+    width: 100%;
+    margin-right: 0;
+  }
+  .queue-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .q-sep {
+    display: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .steps {
+    gap: 10px;
+  }
+  .step {
+    font-size: 12px;
+    padding-bottom: 6px;
+  }
+  .quick-chip {
+    font-size: 12px;
+    padding: 5px 12px;
+  }
+  .doc-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+  }
+  .slot-chip {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+}
 </style>

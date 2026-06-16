@@ -1,9 +1,13 @@
 <template>
   <section class="section">
     <div class="container stack" style="gap: var(--gap-lg);">
-      <div class="fade-in">
-        <p class="eyebrow">生活方式</p>
-        <h1 class="h2">生活方式管理</h1>
+      <div class="page-head" v-animate>
+        <nav class="breadcrumb" aria-label="breadcrumb">
+          <a href="/">首页</a>
+          <span class="sep">/</span>
+          <span class="current">生活方式</span>
+        </nav>
+        <h1 class="h1">生活方式管理</h1>
         <p class="lead">记录和管理您的生活习惯，获取个性化健康建议。</p>
       </div>
 
