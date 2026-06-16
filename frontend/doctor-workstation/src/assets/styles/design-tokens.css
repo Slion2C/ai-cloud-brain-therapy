@@ -16,7 +16,7 @@
   --accent-hover: color-mix(in oklch, var(--accent) 85%, black);
   --accent-soft:  color-mix(in oklch, var(--accent) 14%, transparent);
   --accent-light: color-mix(in oklch, var(--accent) 6%, var(--surface));
-  --accent-bg:    color-mix(in oklch, var(--accent) 5%, var(--bg));
+  --accent-bg:    color-mix(in oklch, var(--accent) 10%, var(--bg));
 
   /* ═══ 语义色 ═══ */
   --success: oklch(54% 0.16 145);
@@ -301,6 +301,8 @@ th {
 td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 tr:last-child td { border-bottom: 0; }
 tr:hover td { background: var(--accent-bg); }
+tr:nth-child(even) td { background: var(--accent-light); }
+tr:nth-child(even):hover td { background: var(--accent-bg); }
 
 /* ═══ Badges（与患者端统一语义） ═══ */
 .badge {
@@ -340,6 +342,8 @@ tr:hover td { background: var(--accent-bg); }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-secondary { background: var(--surface); color: var(--fg); border-color: var(--border); }
 .btn-secondary:hover { border-color: var(--muted); text-decoration: none; }
+.btn-outline { background: transparent; color: var(--accent); border-color: var(--accent); }
+.btn-outline:hover { background: var(--accent-soft); text-decoration: none; }
 .btn-ghost { color: var(--muted); background: transparent; border-color: transparent; }
 .btn-ghost:hover { color: var(--fg); background: var(--fg-soft); text-decoration: none; }
 .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
@@ -517,7 +521,7 @@ textarea.form-control { resize: vertical; min-height: 76px; }
 /* ═══ Status tag（医生端表格用） ═══ */
 .status-tag {
   display: inline-block;
-  font: 500 11px/1; padding: 3px 10px; border-radius: 999px;
+  font-weight: 500; font-size: 11px; line-height: 1; padding: 3px 10px; border-radius: 999px;
 }
 .status-tag.wait    { background: var(--warning-soft); color: var(--warning); }
 .status-tag.treating { background: var(--info-soft); color: var(--info); }
