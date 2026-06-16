@@ -2,6 +2,7 @@
   <div class="home-wrap">
     <div class="home">
       <div class="home-hero">
+        <div class="home-hero-badge">诊疗工作流</div>
         <h1>AI 智慧云脑诊疗平台</h1>
         <p>医生工作站 · 教学实训系统</p>
       </div>
@@ -58,6 +59,7 @@ const moreFeatures = [
 .home-wrap { background: var(--bg); min-height: 100vh; padding-top: 20px; }
 .home { max-width: 960px; margin: 0 auto; padding: 0 24px; }
 .home-hero { padding: 48px 0 36px; }
+.home-hero-badge { display: inline-block; font: 500 11px/1 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
 .home-hero h1 { font: 700 26px/1.3 var(--font-display); letter-spacing: -0.02em; }
 .home-hero p { font: 400 14px/1.5 var(--font-body); color: var(--muted); margin-top: 4px; }
 .feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 32px; }
@@ -70,7 +72,7 @@ const moreFeatures = [
 .fc-body p { font: 400 13px/1.4 var(--font-body); color: var(--muted); margin-top: 3px; }
 .fc-arrow { color: var(--border); font-size: 18px; flex-shrink: 0; transition: color 0.2s, transform 0.2s; }
 .feature-card:hover .fc-arrow { color: var(--accent); transform: translateX(3px); }
-.section-label { font: 500 12px/1 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.section-label { font: 500 12px/1 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); padding-top: 12px; border-top: 1px solid var(--border); margin-bottom: 14px; }
 .secondary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 .secondary-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg); transition: box-shadow 0.15s, border-color 0.15s; }
 .secondary-card:hover { border-color: var(--muted); box-shadow: var(--shadow-sm); text-decoration: none; }

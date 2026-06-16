@@ -3,16 +3,16 @@
     <!-- Patient header -->
     <div class="section-card">
       <div class="patient-header">
-        <div class="big-avatar">王</div>
+        <div class="big-avatar" aria-hidden="true">王</div>
         <div class="patient-header-info">
           <h2>王建国 <span class="badge badge-danger">高风险</span></h2>
           <div class="meta">男 · 67 岁 · 门诊号: M20260616001</div>
-          <div class="meta" style="margin-top:6px;">
+          <div class="meta triage-suggestion">
             <span class="risk-indicator high"><span class="dot"></span> AI 分诊建议: 神经内科优先接诊</span>
           </div>
         </div>
         <div class="patient-header-actions">
-          <router-link to="/consultation-record" class="btn btn-primary">开始问诊</router-link>
+          <router-link to="/consultation-record?patientId=1" class="btn btn-primary">开始问诊</router-link>
           <router-link to="/patient-list" class="btn btn-secondary">返回列表</router-link>
         </div>
       </div>
@@ -39,8 +39,8 @@
       <div class="section-card">
         <div class="section-title">主诉</div>
         <div class="section-body">
-          <p style="font:400 15px/1.6 var(--font-body);">突发性头痛伴呕吐 2 小时</p>
-          <p style="font:400 13px/1.5 var(--font-body);color:var(--muted);margin-top:8px;">患者于 2 小时前无明显诱因出现剧烈头痛，呈持续性胀痛，伴恶心呕吐 2 次，呕吐物为胃内容物。无发热、无意识障碍。</p>
+          <p class="chief-complaint-text">突发性头痛伴呕吐 2 小时</p>
+          <p class="chief-complaint-detail">患者于 2 小时前无明显诱因出现剧烈头痛，呈持续性胀痛，伴恶心呕吐 2 次，呕吐物为胃内容物。无发热、无意识障碍。</p>
         </div>
       </div>
       <div class="section-card">
@@ -55,10 +55,10 @@
     </div>
 
     <!-- AI Risk -->
-    <div class="ai-risk-card">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--danger)" stroke-width="1.8" style="flex-shrink:0;margin-top:2px;"><path d="M12 2L2 18h20L12 2z"/><path d="M12 10v4"/><path d="M12 16v.5"/></svg>
+    <div class="ai-risk-card" role="alert">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--danger)" stroke-width="1.8" class="risk-alert-icon" aria-hidden="true"><path d="M12 2L2 18h20L12 2z"/><path d="M12 10v4"/><path d="M12 16v.5"/></svg>
       <div class="ai-risk-content">
-        <h4>AI 风险提醒</h4>
+        <h3 class="risk-alert-heading">AI 风险提醒</h3>
         <p>患者年龄 67 岁，突发剧烈头痛伴呕吐，需排除脑出血/蛛网膜下腔出血可能。建议立即进行头颅 CT 检查。患者有青霉素过敏史，用药时需注意规避。</p>
       </div>
     </div>
@@ -67,7 +67,7 @@
     <div class="grid-2-1">
       <div class="section-card">
         <div class="section-title">历史病历</div>
-        <div class="section-body" style="padding:0 20px;">
+        <div class="section-body card-list-body">
           <div v-for="h in history" :key="h.date" class="history-item" :class="{ 'no-border': h.last }">
             <div class="history-date">{{ h.date }}</div>
             <div class="history-diag">{{ h.diagnosis }}</div>
@@ -77,7 +77,7 @@
       </div>
       <div class="section-card">
         <div class="section-title">历史处方</div>
-        <div class="section-body" style="padding:0 20px;">
+        <div class="section-body card-list-body">
           <div v-for="rx in prescriptions" :key="rx.name" class="prescription-item" :class="{ 'no-border': rx.last }">
             <div>
               <div class="prescription-name">{{ rx.name }}</div>
@@ -134,13 +134,19 @@ const prescriptions = [
 .patient-header-info { flex: 1; }
 .patient-header-info h2 { font: 600 20px/1.3 var(--font-display); display: flex; align-items: center; gap: 8px; }
 .patient-header-info .meta { font: 400 13px/1.5 var(--font-body); color: var(--muted); margin-top: 4px; }
+.triage-suggestion { margin-top: 6px; }
 .patient-header-actions { display: flex; gap: 8px; }
 .text-danger { color: var(--danger); }
 
+.chief-complaint-text { font: 400 15px/1.6 var(--font-body); }
+.chief-complaint-detail { font: 400 13px/1.5 var(--font-body); color: var(--muted); margin-top: 8px; }
+
 .ai-risk-card { background: var(--danger-soft); border: 1px solid color-mix(in oklch, var(--danger) 15%, transparent); border-radius: var(--radius-md); padding: 16px 20px; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 20px; }
-.ai-risk-content h4 { font: 600 14px/1 var(--font-body); color: var(--danger); }
+.risk-alert-icon { flex-shrink: 0; margin-top: 2px; }
+.ai-risk-content h3 { font: 600 14px/1 var(--font-body); color: var(--danger); }
 .ai-risk-content p { font: 400 13px/1.4 var(--font-body); color: var(--fg); margin-top: 4px; }
 
+.card-list-body { padding: 0 20px; }
 .history-item, .prescription-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
 .history-item.no-border, .prescription-item.no-border { border-bottom: 0; }
 .history-date { font: 400 12px/1 var(--font-body); color: var(--muted); }

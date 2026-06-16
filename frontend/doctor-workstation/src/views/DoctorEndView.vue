@@ -76,15 +76,7 @@ const refCards = [
 <style scoped>
 .doctor-end { background: var(--bg); min-height: 100vh; padding-top: 20px; }
 .launcher { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-.launcher-hero { text-align: center; padding: 64px 20px 48px; position: relative; }
-.launcher-hero::before {
-  content: '';
-  position: absolute; top: 20px; left: 50%;
-  transform: translateX(-50%);
-  width: 200px; height: 200px;
-  background: radial-gradient(ellipse, oklch(54% 0.12 160 / 0.08) 0%, transparent 70%);
-  border-radius: 50%; pointer-events: none;
-}
+.launcher-hero { text-align: center; padding: 56px 20px 40px; }
 .launcher-hero .emblem {
   width: 64px; height: 64px; margin: 0 auto 24px;
   background: linear-gradient(135deg, var(--accent), oklch(45% 0.15 160));

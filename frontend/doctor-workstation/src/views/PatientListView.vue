@@ -3,8 +3,9 @@
     <div class="section-card">
       <div class="filter-bar">
         <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-          <input type="text" class="search-input" v-model="searchQuery" placeholder="搜索患者姓名…" />
+          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
+          <label for="patient-search" class="visually-hidden">搜索患者</label>
+          <input id="patient-search" type="text" class="search-input" v-model="searchQuery" placeholder="搜索患者姓名或主诉…" />
         </div>
         <select class="form-control filter-select" v-model="riskFilter">
           <option value="all">全部风险</option>
@@ -39,6 +40,7 @@
       <!-- Table -->
       <div v-else class="table-wrapper">
         <table>
+          <caption class="visually-hidden">今日挂号患者列表</caption>
           <thead>
             <tr>
               <th>排队号</th>
@@ -57,13 +59,13 @@
               <td><strong>{{ p.name }}</strong></td>
               <td>{{ p.age }}</td>
               <td>{{ p.gender }}</td>
-              <td style="max-width:200px;" class="truncate">{{ p.complaint }}</td>
+              <td class="complaint-cell truncate">{{ p.complaint }}</td>
               <td><span :class="['badge', 'risk-' + p.risk]">{{ riskText(p.risk) }}</span></td>
               <td><span class="status-tag" :class="p.status">{{ statusText(p.status) }}</span></td>
               <td>
                 <div class="table-actions">
                   <router-link :to="'/patient-detail?id=' + p.id" class="btn btn-sm btn-ghost">详情</router-link>
-                  <router-link v-if="p.status === 'wait'" to="/consultation-record" class="btn btn-sm btn-primary">开始问诊</router-link>
+                  <router-link v-if="p.status === 'wait'" :to="'/consultation-record?patientId=' + p.id" class="btn btn-sm btn-primary">开始问诊</router-link>
                 </div>
               </td>
             </tr>
@@ -95,7 +97,7 @@ const allPatients = [
 
 const filteredPatients = computed(() => {
   return allPatients.filter(p => {
-    if (searchQuery.value && !p.name.includes(searchQuery.value)) return false
+    if (searchQuery.value && !p.name.includes(searchQuery.value) && !p.complaint.includes(searchQuery.value)) return false
     if (riskFilter.value !== 'all' && p.risk !== riskFilter.value) return false
     if (statusFilter.value !== 'all' && p.status !== statusFilter.value) return false
     return true
@@ -119,4 +121,6 @@ onMounted(() => { setTimeout(() => { loading.value = false }, 600) })
 .patient-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
 .patient-row td { transition: background 0.15s; }
 .table-actions { display: flex; gap: 6px; }
+.complaint-cell { max-width: 200px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 </style>
