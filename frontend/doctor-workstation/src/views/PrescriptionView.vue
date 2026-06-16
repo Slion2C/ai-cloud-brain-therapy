@@ -2,13 +2,15 @@
   <div>
     <!-- Patient info -->
     <div class="section-card mb-md">
-      <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;">
-        <div class="doctor-avatar" style="width:40px;height:40px;background:var(--accent-light);color:var(--accent);">王</div>
-        <div>
-          <div style="font:600 14px/1 var(--font-body);">王建国 <span style="font:400 12px/1 var(--font-body);color:var(--muted);margin-left:8px;">男 · 67 岁 · 门诊号: M20260616001</span></div>
-          <div style="font:400 12px/1 var(--font-body);color:var(--muted);margin-top:4px;">
+      <div class="patient-context-bar">
+        <div class="patient-context-avatar">王</div>
+        <div class="patient-context-info">
+          <div class="patient-context-name">王建国
+            <span class="patient-context-meta">男 · 67 岁 · 门诊号: M20260616001</span>
+          </div>
+          <div class="patient-context-tags">
             诊断: 疑似脑出血 · 高血压病 2 级 · 2 型糖尿病
-            <span class="badge" style="background:var(--danger-bg);color:var(--danger);margin-left:6px;">青霉素过敏</span>
+            <span class="badge badge-danger" style="margin-left:6px;">青霉素过敏</span>
           </div>
         </div>
       </div>
@@ -19,7 +21,7 @@
       <div class="section-title">处方明细</div>
       <div class="section-body" id="drug-list">
         <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
-          <button class="remove-btn" @click="removeDrug(idx)" title="删除此药品">×</button>
+          <button class="drug-remove" @click="removeDrug(idx)" title="删除此药品">×</button>
           <div class="form-row">
             <div class="form-group">
               <label class="required">药品名称</label>
@@ -68,13 +70,13 @@
             </div>
           </div>
         </div>
-        <div style="padding:4px 0;">
+        <div style="padding:2px 0;">
           <button class="btn btn-ghost btn-sm" @click="addDrug">+ 添加药品</button>
         </div>
       </div>
       <div class="rx-footer">
-        <div style="font:400 13px/1 var(--font-body);color:var(--muted);">共 <span>{{ drugs.length }}</span> 种药品</div>
-        <div style="display:flex;gap:8px;">
+        <div class="rx-count">共 <span>{{ drugs.length }}</span> 种药品</div>
+        <div class="rx-actions">
           <button class="btn btn-secondary" @click="showToast('处方已暂存', 'info')">暂存</button>
           <button class="btn btn-primary" @click="submitPrescription" :disabled="submitting">
             {{ submitting ? '提交中…' : '提交并触发 AI 审核' }}
@@ -91,9 +93,9 @@
           <button class="modal-close" @click="showModal = false">×</button>
         </div>
         <div class="modal-body" style="text-align:center;">
-          <div class="spinner" style="margin:20px auto;"></div>
-          <p style="font:500 15px/1.4 var(--font-body);">正在审核处方...</p>
-          <p style="font:400 13px/1.4 var(--font-body);color:var(--muted);margin-top:8px;">AI 正在分析药物相互作用及用药风险</p>
+          <div class="spinner" style="margin:24px auto;"></div>
+          <p style="font:500 14px/1.4 var(--font-body);">正在审核处方...</p>
+          <p style="font:400 12px/1.4 var(--font-body);color:var(--muted);margin-top:6px;">AI 正在分析药物相互作用及用药风险</p>
         </div>
       </div>
     </div>
@@ -143,8 +145,17 @@ function showToast(msg, type) {
 </script>
 
 <style scoped>
-.drug-entry { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 12px; position: relative; }
-.drug-entry .remove-btn { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 50%; display: grid; place-items: center; font-size: 16px; }
-.drug-entry .remove-btn:hover { background: var(--danger-bg); color: var(--danger); }
-.rx-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.patient-context-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
+.patient-context-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 14px/1 var(--font-display); flex-shrink: 0; }
+.patient-context-info { flex: 1; min-width: 0; }
+.patient-context-name { font: 600 14px/1 var(--font-body); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.patient-context-meta { font: 400 12px/1 var(--font-body); color: var(--muted); }
+.patient-context-tags { font: 400 12px/1 var(--font-body); color: var(--muted); margin-top: 3px; }
+
+.drug-entry { background: oklch(98% 0.005 160); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 10px; position: relative; }
+.drug-remove { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 50%; display: grid; place-items: center; font-size: 16px; transition: background 0.15s, color 0.15s; }
+.drug-remove:hover { background: var(--danger-soft); color: var(--danger); }
+.rx-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.rx-count { font: 400 12px/1 var(--font-body); color: var(--muted); }
+.rx-actions { display: flex; gap: 8px; }
 </style>

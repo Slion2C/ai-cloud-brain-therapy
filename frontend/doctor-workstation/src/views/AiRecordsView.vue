@@ -31,7 +31,7 @@
         </div>
       </div>
 
-      <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;">
+      <div class="ai-records-actions">
         <button class="btn btn-primary" @click="confirmRecord">确认并签名</button>
         <router-link to="/consultation-record" class="btn btn-secondary">返回修改</router-link>
       </div>
@@ -54,4 +54,5 @@ onMounted(() => { setTimeout(() => { loading.value = false }, 1500) })
 
 <style scoped>
 .no-border { border-bottom: 0; }
+.ai-records-actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; }
 </style>
