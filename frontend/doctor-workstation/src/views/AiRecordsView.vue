@@ -12,7 +12,7 @@
     </div>
 
     <template v-else>
-      <div class="alert alert-info mb-md">
+      <div class="alert alert-info mb-md" role="alert">
         <span>ℹ</span>
         <span>以下病历由 AI 根据问诊记录自动生成，请医生确认后签名。</span>
       </div>
@@ -32,10 +32,14 @@
       </div>
 
       <div class="ai-records-actions">
-        <button class="btn btn-primary" @click="confirmRecord">确认并签名</button>
+        <button type="button" class="btn btn-primary" @click="confirmRecord">确认并签名</button>
         <router-link to="/consultation-record" class="btn btn-secondary">返回修改</router-link>
       </div>
     </template>
+
+    <Teleport to="body">
+      <div class="toast" :class="[toastClass, toastVisible ? 'show' : '']" role="alert" aria-live="polite">{{ toastMsg }}</div>
+    </Teleport>
   </div>
 </template>
 
@@ -43,10 +47,19 @@
 import { ref, onMounted } from 'vue'
 
 const loading = ref(true)
+const toastVisible = ref(false)
+const toastMsg = ref('')
+const toastClass = ref('info')
+
+function showToastMsg(msg, type) {
+  toastMsg.value = msg
+  toastClass.value = type || 'info'
+  toastVisible.value = true
+  setTimeout(() => { toastVisible.value = false }, 3000)
+}
 
 function confirmRecord() {
-  const t = document.getElementById('toast')
-  if (t) { t.textContent = '✓ 病历已确认并签名'; t.className = 'toast success show'; setTimeout(() => t.classList.remove('show'), 3000) }
+  showToastMsg('病历已确认并签名', 'success')
 }
 
 onMounted(() => { setTimeout(() => { loading.value = false }, 1500) })

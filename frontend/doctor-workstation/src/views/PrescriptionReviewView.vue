@@ -19,8 +19,8 @@
             <div class="detail-row no-border">
               <span class="detail-label">交互风险</span>
               <span class="detail-value">
-                <span v-for="(intx, i) in drug.interactions" :key="i" class="interaction-tag" :class="'intx-' + intx.level">{{ intx.text }}</span>
-                <span v-if="!drug.interactions.length" style="color:var(--success)">无已知相互作用</span>
+                <span v-for="(intx, i) in drug.interactions" :key="i" class="interaction-tag" :class="'intx-' + intx.level" :aria-label="'交互风险: ' + intx.level">{{ intx.text }}</span>
+                <span v-if="!drug.interactions.length" class="no-interaction">无已知相互作用</span>
               </span>
             </div>
           </div>
@@ -32,7 +32,7 @@
           <div class="section-title">AI 审核结论</div>
           <div class="section-body">
             <div class="ai-verdict" :class="'verdict-' + verdict.level">
-              <div class="verdict-icon">{{ verdict.icon }}</div>
+              <div class="verdict-icon" aria-hidden="true">{{ verdict.icon }}</div>
               <div class="verdict-text">
                 <strong>{{ verdict.title }}</strong>
                 <p>{{ verdict.desc }}</p>
@@ -42,15 +42,21 @@
         </div>
         <div class="section-card fade-in">
           <div class="section-title">建议操作</div>
-          <div class="section-body flex-col" style="display:flex;flex-direction:column;gap:8px;">
-            <p style="font:400 13px/1.5 var(--font-body);color:var(--muted);margin-bottom:8px;">根据 AI 审核结果，建议：</p>
-            <button class="btn btn-primary w-full" style="justify-content:center;" @click="confirmRx">确认处方</button>
-            <button class="btn btn-secondary w-full" style="justify-content:center;" @click="backToEdit">返回修改</button>
-            <router-link to="/dashboard" class="btn btn-ghost btn-sm w-full" style="justify-content:center;">暂不处理</router-link>
+          <div class="section-body">
+            <p class="review-hint">根据 AI 审核结果，建议：</p>
+            <div class="review-actions">
+              <button type="button" class="btn btn-primary action-btn" @click="confirmRx">确认处方</button>
+              <button type="button" class="btn btn-secondary action-btn" @click="backToEdit">返回修改</button>
+              <router-link to="/dashboard" class="btn btn-ghost btn-sm action-btn">暂不处理</router-link>
+            </div>
           </div>
         </div>
       </div>
     </div>
+
+    <Teleport to="body">
+      <div class="toast" :class="[toastClass, toastVisible ? 'show' : '']" role="alert" aria-live="polite">{{ toastMsg }}</div>
+    </Teleport>
   </div>
 </template>
 
@@ -59,6 +65,9 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
+const toastVisible = ref(false)
+const toastMsg = ref('')
+const toastClass = ref('info')
 
 function riskLabel(r) { return { high: '高风险', mid: '中风险', low: '低风险' }[r] || '' }
 
@@ -76,9 +85,15 @@ const verdict = ref({
   desc: '处方整体合理。氨甲环酸与甘露醇联用时建议监测肾功能。未检测到严重药物相互作用。'
 })
 
+function showToastMsg(msg, type) {
+  toastMsg.value = msg
+  toastClass.value = type || 'info'
+  toastVisible.value = true
+  setTimeout(() => { toastVisible.value = false }, 3000)
+}
+
 function confirmRx() {
-  const t = document.getElementById('toast')
-  if (t) { t.textContent = '✓ 处方已确认'; t.className = 'toast success show'; setTimeout(() => t.classList.remove('show'), 3000) }
+  showToastMsg('处方已确认', 'success')
 }
 function backToEdit() { router.push('/prescription') }
 </script>
@@ -90,6 +105,8 @@ function backToEdit() { router.push('/prescription') }
 .intx-high { background: var(--danger-soft); color: var(--danger); }
 .intx-low { background: var(--info-soft); color: var(--info); }
 .no-border { border-bottom: 0; }
+.no-interaction { color: var(--success); }
+
 .ai-verdict { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 8px; }
 .verdict-mid { background: var(--warning-soft); }
 .verdict-low { background: var(--success-soft); }
@@ -98,4 +115,8 @@ function backToEdit() { router.push('/prescription') }
 .verdict-text { flex: 1; }
 .verdict-text strong { font: 600 14px/1 var(--font-body); display: block; margin-bottom: 4px; }
 .verdict-text p { font: 400 13px/1.4 var(--font-body); color: var(--fg); }
+
+.review-hint { font: 400 13px/1.5 var(--font-body); color: var(--muted); margin-bottom: 12px; }
+.review-actions { display: flex; flex-direction: column; gap: 8px; }
+.action-btn { justify-content: center; width: 100%; }
 </style>

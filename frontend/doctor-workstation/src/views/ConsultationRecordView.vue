@@ -3,7 +3,7 @@
     <!-- Patient context -->
     <div class="section-card mb-md">
       <div class="patient-context-bar">
-        <div class="patient-context-avatar">王</div>
+        <div class="patient-context-avatar" aria-hidden="true">王</div>
         <div class="patient-context-info">
           <div class="patient-context-name">王建国
             <span class="patient-context-meta">男 · 67 岁 · 排队号 01</span>
@@ -14,8 +14,16 @@
     </div>
 
     <!-- Status bar -->
-    <div class="status-bar" :class="statusClass">
+    <div class="status-bar" :class="statusClass" role="status" aria-live="polite">
       <span>{{ statusText }}</span>
+    </div>
+
+    <!-- Validation error alert -->
+    <div v-if="validationErrors.length" class="alert alert-danger mb-md" role="alert">
+      <span>⚠</span>
+      <div>
+        <div v-for="err in validationErrors" :key="err">{{ err }}</div>
+      </div>
     </div>
 
     <!-- Form -->
@@ -23,36 +31,37 @@
       <div class="section-title">问诊记录</div>
       <div class="section-body">
         <div class="form-group">
-          <label class="required">主诉</label>
-          <textarea class="form-control" v-model="complaint" placeholder="患者主要症状、持续时间…" rows="2"></textarea>
+          <label for="complaint" class="required">主诉</label>
+          <textarea id="complaint" class="form-control" v-model="complaint" placeholder="患者主要症状、持续时间…" rows="2" aria-required="true"></textarea>
         </div>
         <div class="form-group">
-          <label class="required">现病史</label>
-          <textarea class="form-control" v-model="presentHistory" placeholder="起病情况、症状演变、诊疗经过…" rows="4"></textarea>
+          <label for="presentHistory" class="required">现病史</label>
+          <textarea id="presentHistory" class="form-control" v-model="presentHistory" placeholder="起病情况、症状演变、诊疗经过…" rows="4" aria-required="true"></textarea>
         </div>
         <div class="form-group">
-          <label class="required">既往史</label>
-          <textarea class="form-control" v-model="pastHistory" placeholder="既往疾病史、手术史、过敏史…" rows="3"></textarea>
+          <label for="pastHistory" class="required">既往史</label>
+          <textarea id="pastHistory" class="form-control" v-model="pastHistory" placeholder="既往疾病史、手术史、过敏史…" rows="3" aria-required="true"></textarea>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>体格检查</label>
-            <textarea class="form-control" v-model="physicalExam" placeholder="生命体征、神经系统检查…" rows="3"></textarea>
+            <label for="physicalExam">体格检查</label>
+            <textarea id="physicalExam" class="form-control" v-model="physicalExam" placeholder="生命体征、神经系统检查…" rows="3"></textarea>
           </div>
           <div class="form-group">
-            <label class="required">初步诊断</label>
-            <textarea class="form-control" v-model="diagnosis" placeholder="初步诊断意见…" rows="3"></textarea>
+            <label for="diagnosis" class="required">初步诊断</label>
+            <textarea id="diagnosis" class="form-control" v-model="diagnosis" placeholder="初步诊断意见…" rows="3" aria-required="true"></textarea>
           </div>
         </div>
         <div class="form-group">
-          <label>问诊备注</label>
-          <textarea class="form-control" v-model="notes" placeholder="其他需要记录的信息…" rows="2"></textarea>
+          <label for="notes">问诊备注</label>
+          <textarea id="notes" class="form-control" v-model="notes" placeholder="其他需要记录的信息…" rows="2"></textarea>
         </div>
       </div>
       <div class="form-footer">
-        <button class="btn btn-secondary" @click="saveDraft">暂存草稿</button>
-        <button class="btn btn-primary" @click="saveAndGenerate" :disabled="saving">
-          {{ saving ? '保存中…' : '保存并生成 AI 病历' }}
+        <button type="button" class="btn btn-secondary" @click="saveDraft">暂存草稿</button>
+        <button type="button" class="btn btn-primary" @click="saveAndGenerate" :disabled="saving">
+          <span v-if="saving" class="spinner spinner-sm" aria-hidden="true"></span>
+          {{ saving ? '保存中...' : '保存并生成 AI 病历' }}
         </button>
       </div>
     </div>
@@ -66,6 +75,7 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 const status = ref('editing')
 const saving = ref(false)
+const validationErrors = ref([])
 
 const complaint = ref('突发性头痛伴呕吐 2 小时')
 const presentHistory = ref('患者于 2 小时前无明显诱因出现剧烈头痛，呈持续性胀痛，伴恶心呕吐 2 次，呕吐物为胃内容物。无发热、无意识障碍、无肢体抽搐。既往有高血压病史。')
@@ -80,20 +90,32 @@ const statusClass = computed(() => {
 })
 const statusText = computed(() => {
   const map = {
-    editing: '编辑中 — 请填写以下问诊项目',
-    saving: '保存中…',
-    saved: '✓ 保存成功，正在触发 AI 病历生成…',
-    'ai-triggered': 'AI 病历生成中…'
+    editing: '编辑中 - 请填写以下问诊项目',
+    saving: '保存中...',
+    saved: '保存成功，正在触发 AI 病历生成...',
+    'ai-triggered': 'AI 病历生成中...'
   }
   return map[status.value] || ''
 })
 
+function validate() {
+  const errors = []
+  if (!complaint.value.trim()) errors.push('请填写主诉')
+  if (!presentHistory.value.trim()) errors.push('请填写现病史')
+  if (!pastHistory.value.trim()) errors.push('请填写既往史')
+  if (!diagnosis.value.trim()) errors.push('请填写初步诊断')
+  validationErrors.value = errors
+  return errors.length === 0
+}
+
 function saveDraft() {
+  if (!validate()) return
   status.value = 'saving'
   setTimeout(() => { status.value = 'editing' }, 500)
 }
 
 function saveAndGenerate() {
+  if (!validate()) return
   status.value = 'saving'
   saving.value = true
   setTimeout(() => {
@@ -120,5 +142,5 @@ function saveAndGenerate() {
 .status-bar.saved { background: var(--success-soft); color: var(--success); }
 .status-bar.ai-triggered { background: var(--accent-soft); color: var(--accent); }
 
-.form-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+.form-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
 </style>
