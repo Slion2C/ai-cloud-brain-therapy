@@ -1,9 +1,9 @@
 <template>
   <div class="app-shell">
-    <nav class="sidebar" :class="{ collapsed: sidebarCollapsed }" id="sidebar">
+    <nav class="sidebar" :class="{ collapsed: sidebarCollapsed }">
       <div class="sidebar-header">
         <div class="sidebar-logo">+</div>
-        <h1>诊疗平台</h1>
+        <h1>云脑诊疗</h1>
       </div>
       <div class="sidebar-nav">
         <div class="nav-label">导航</div>
@@ -12,7 +12,7 @@
           <span class="nav-text">{{ item.label }}</span>
           <span v-if="item.badge" class="badge-count">{{ item.badge }}</span>
         </router-link>
-        <div class="nav-label" style="margin-top:8px;">工作</div>
+        <div class="nav-label" style="margin-top:6px;">工作</div>
         <router-link v-for="item in workItems" :key="item.id" :to="item.to" class="nav-item" @click="onNavClick">
           <svg v-html="item.icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" />
           <span class="nav-text">{{ item.label }}</span>
@@ -26,16 +26,20 @@
 
     <div class="main-area">
       <header class="top-header">
-        <button class="icon-btn" @click="toggleSidebar" style="display:none;" id="sidebar-toggle">☰</button>
+        <button class="icon-btn" @click="toggleSidebar" style="display:none;" id="sidebar-toggle">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+        </button>
         <span class="page-title">{{ title }}</span>
-        <span class="breadcrumb" v-if="breadcrumb">
-          <router-link v-for="(cr, i) in breadcrumb" :key="i" :to="cr.to">{{ cr.label }}</router-link>
-          <template v-if="i < breadcrumb.length - 1"> / </template>
+        <span class="breadcrumb" v-if="breadcrumb.length">
+          <template v-for="(cr, i) in breadcrumb" :key="i">
+            <router-link :to="cr.to">{{ cr.label }}</router-link>
+            <span v-if="i < breadcrumb.length - 1">/</span>
+          </template>
         </span>
         <div class="header-spacer"></div>
         <div class="header-actions">
-          <button class="icon-btn" @click="showToast('暂无新通知','info')">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20"><path d="M10 2a6 6 0 0 0-6 6v3l-1 2h14l-1-2V8a6 6 0 0 0-6-6zM8 16a2 2 0 1 0 4 0"/></svg>
+          <button class="icon-btn" @click="showToast('暂无新通知','info')" title="通知">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18"><path d="M10 2a6 6 0 0 0-6 6v3l-1 2h14l-1-2V8a6 6 0 0 0-6-6zM8 16a2 2 0 1 0 4 0"/></svg>
             <span class="dot"></span>
           </button>
           <div class="doctor-info">
@@ -52,7 +56,9 @@
       </div>
     </div>
 
-    <div class="toast" :class="[toastClass, toastVisible ? 'show' : '']" id="toast">{{ toastMsg }}</div>
+    <Teleport to="body">
+      <div class="toast" :class="[toastType, toastVisible ? 'show' : '']" id="toast">{{ toastMsg }}</div>
+    </Teleport>
   </div>
 </template>
 
@@ -64,7 +70,7 @@ const route = useRoute()
 const sidebarCollapsed = ref(false)
 const toastVisible = ref(false)
 const toastMsg = ref('')
-const toastClass = ref('info')
+const toastType = ref('info')
 
 const title = computed(() => route.meta?.title || '')
 const breadcrumb = computed(() => route.meta?.breadcrumb || [])
@@ -92,7 +98,7 @@ function onNavClick() {
 
 function showToast(msg, type) {
   toastMsg.value = msg
-  toastClass.value = type || 'info'
+  toastType.value = type || 'info'
   toastVisible.value = true
   setTimeout(() => { toastVisible.value = false }, 3000)
 }

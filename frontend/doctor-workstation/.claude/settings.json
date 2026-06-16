@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node /c/Users/35009/.claude/skills/impeccable/load-context.mjs)",
+      "Bash(ls d:/project/ai-cloud-brain-therapy/frontend/ 2>/dev/null)",
+      "Read(//d/project/ai-cloud-brain-therapy/frontend/**)"
+    ]
+  }
+}

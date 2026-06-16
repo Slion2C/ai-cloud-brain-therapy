@@ -6,7 +6,7 @@
     </div>
 
     <div class="grid-2-1">
-      <div class="stack" style="gap:20px;">
+      <div class="profile-stack">
         <div class="section-card fade-in">
           <div class="section-title">基本信息</div>
           <div class="section-body">
@@ -27,7 +27,7 @@
         </div>
       </div>
 
-      <div class="stack" style="gap:20px;">
+      <div class="profile-stack">
         <div class="section-card fade-in">
           <div class="section-title">今日排班</div>
           <div class="section-body">
@@ -50,9 +50,9 @@
 </script>
 
 <style scoped>
-.stack { display: flex; flex-direction: column; }
+.profile-stack { display: flex; flex-direction: column; gap: 20px; }
 .profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
-.profile-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent-light); color: var(--accent); display: grid; place-items: center; font: 700 22px/1 var(--font-display); flex-shrink: 0; }
+.profile-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 700 22px/1 var(--font-display); flex-shrink: 0; }
 .profile-info h3 { font: 600 18px/1.3 var(--font-display); }
 .profile-info p { font: 400 13px/1.4 var(--font-body); color: var(--muted); margin-top: 2px; }
 .no-border { border-bottom: 0; }

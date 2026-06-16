@@ -6,7 +6,7 @@
     </div>
 
     <div class="grid-2-1">
-      <div class="stack" style="gap:20px;">
+      <div class="review-stack">
         <div v-for="drug in reviewedDrugs" :key="drug.name" class="section-card fade-in">
           <div class="section-title">
             {{ drug.name }}
@@ -27,7 +27,7 @@
         </div>
       </div>
 
-      <div class="stack" style="gap:20px;">
+      <div class="review-stack">
         <div class="section-card fade-in">
           <div class="section-title">AI 审核结论</div>
           <div class="section-body">
@@ -42,7 +42,7 @@
         </div>
         <div class="section-card fade-in">
           <div class="section-title">建议操作</div>
-          <div class="section-body" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="section-body flex-col" style="display:flex;flex-direction:column;gap:8px;">
             <p style="font:400 13px/1.5 var(--font-body);color:var(--muted);margin-bottom:8px;">根据 AI 审核结果，建议：</p>
             <button class="btn btn-primary w-full" style="justify-content:center;" @click="confirmRx">确认处方</button>
             <button class="btn btn-secondary w-full" style="justify-content:center;" @click="backToEdit">返回修改</button>
@@ -84,16 +84,16 @@ function backToEdit() { router.push('/prescription') }
 </script>
 
 <style scoped>
-.stack { display: flex; flex-direction: column; }
+.review-stack { display: flex; flex-direction: column; gap: 20px; }
 .interaction-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font: 500 11px/1 var(--font-body); margin: 2px 4px 2px 0; }
-.intx-mid { background: var(--warning-bg); color: var(--warning); }
-.intx-high { background: var(--danger-bg); color: var(--danger); }
-.intx-low { background: var(--info-bg); color: var(--info); }
+.intx-mid { background: var(--warning-soft); color: var(--warning); }
+.intx-high { background: var(--danger-soft); color: var(--danger); }
+.intx-low { background: var(--info-soft); color: var(--info); }
 .no-border { border-bottom: 0; }
-.ai-verdict { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: var(--radius-sm); }
-.verdict-mid { background: var(--warning-bg); }
-.verdict-low { background: var(--success-bg); }
-.verdict-high { background: var(--danger-bg); }
+.ai-verdict { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 8px; }
+.verdict-mid { background: var(--warning-soft); }
+.verdict-low { background: var(--success-soft); }
+.verdict-high { background: var(--danger-soft); }
 .verdict-icon { font-size: 24px; flex-shrink: 0; }
 .verdict-text { flex: 1; }
 .verdict-text strong { font: 600 14px/1 var(--font-body); display: block; margin-bottom: 4px; }
