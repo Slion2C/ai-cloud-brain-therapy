@@ -1,9 +1,7 @@
 <template>
   <div class="home-root">
-    <!-- Full-screen background -->
     <div class="home-bg" role="img" aria-label="背景图片"></div>
 
-    <!-- Brand mark -->
     <div class="home-brand">
       <div class="home-brand-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
@@ -14,7 +12,6 @@
       <span class="home-brand-name">云脑诊疗</span>
     </div>
 
-    <!-- Left-aligned content -->
     <div class="home-content">
       <div class="home-hero">
         <div class="home-hero-badge">教学实训系统</div>
@@ -28,11 +25,10 @@
 
       <div class="home-cards">
         <router-link
-          v-for="(item, i) in quickEntries"
+          v-for="item in quickEntries"
           :key="item.to"
           :to="item.to"
           class="home-card"
-          :style="{ animationDelay: i * 0.08 + 's' }"
         >
           <div class="home-card-icon" v-html="item.icon"></div>
           <div class="home-card-body">
@@ -43,8 +39,7 @@
       </div>
     </div>
 
-    <!-- Footer -->
-    <p class="home-footer">通过左侧导航栏访问全部功能 · 教学实训版本 v1.0</p>
+    <p class="home-footer">教学实训版本 v1.0</p>
   </div>
 </template>
 
@@ -52,16 +47,20 @@
 const quickEntries = [
   { title: '工作台', desc: '今日概览与待办', to: '/dashboard',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>' },
-  { title: '患者列表', desc: '今日挂号队列', to: '/patient-list',
+  { title: '候诊', desc: '今日挂号队列', to: '/queue',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>' },
-  { title: '问诊录入', desc: 'AI 辅助病历生成', to: '/consultation-record',
+  { title: '病历', desc: '历史与 AI 病历', to: '/records',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>' },
-  { title: '处方开具', desc: 'AI 处方审核', to: '/prescription',
+  { title: '处方', desc: 'AI 处方审核', to: '/prescription',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>' },
 ]
 </script>
 
 <style scoped>
+/*
+  Distilled: removed animated entrance, bgDrift, hover scale, CTA glow,
+  arrow translate. Kept a single static gradient and gentle hover lift.
+*/
 .home-root {
   min-height: 100vh;
   width: 100%;
@@ -71,27 +70,11 @@ const quickEntries = [
   overflow: hidden;
 }
 
-/*
-  Full-screen background.
-  Replace gradient with your image:
-  background: url('/images/hero-clinic.jpg') center/cover no-repeat;
-*/
 .home-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background:
-    radial-gradient(ellipse 70% 55% at 25% 45%, oklch(72% 0.06 160 / 0.25) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 40% at 75% 65%, oklch(65% 0.05 200 / 0.15) 0%, transparent 55%),
-    linear-gradient(170deg, oklch(90% 0.015 160) 0%, oklch(94% 0.01 180) 50%, oklch(92% 0.018 140) 100%);
-  background-size: 200% 200%;
-  animation: bgDrift 24s ease-in-out infinite alternate;
-}
-
-@keyframes bgDrift {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  background: linear-gradient(170deg, oklch(94% 0.012 160) 0%, oklch(96% 0.008 180) 50%, oklch(95% 0.015 140) 100%);
 }
 
 /* Brand */
@@ -103,7 +86,6 @@ const quickEntries = [
   display: flex;
   align-items: center;
   gap: 10px;
-  animation: fadeSlideIn 0.6s ease-out both;
 }
 .home-brand-icon {
   width: 34px;
@@ -132,11 +114,7 @@ const quickEntries = [
   flex-direction: column;
 }
 
-/* Hero entrance */
-.home-hero {
-  margin-bottom: 40px;
-  animation: fadeSlideIn 0.5s ease-out both;
-}
+.home-hero { margin-bottom: 40px; }
 .home-hero-badge {
   display: inline-block;
   font: 500 10px/1 var(--font-body);
@@ -170,26 +148,15 @@ const quickEntries = [
   border-radius: var(--radius-md);
   font: 600 15px/1 var(--font-body);
   text-decoration: none;
-  transition: background 0.2s, transform 0.05s, box-shadow 0.2s;
-  box-shadow: 0 4px 24px oklch(54% 0.12 160 / 0.3);
+  transition: background 0.2s, transform 0.05s;
 }
 .home-hero-cta:hover {
   background: var(--accent-hover);
-  text-decoration: none;
   color: #fff;
-  box-shadow: 0 6px 32px oklch(54% 0.12 160 / 0.35);
 }
-.home-hero-cta:active {
-  transform: translateY(1px);
-}
-.cta-arrow {
-  transition: transform 0.2s var(--ease-out);
-}
-.home-hero-cta:hover .cta-arrow {
-  transform: translateX(4px);
-}
+.home-hero-cta:active { transform: translateY(1px); }
 
-/* Quick cards entrance */
+/* Quick cards */
 .home-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -206,17 +173,11 @@ const quickEntries = [
   border-radius: var(--radius-lg);
   text-decoration: none;
   color: var(--fg);
-  transition: box-shadow 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
-  animation: fadeSlideIn 0.5s ease-out both;
-  animation-fill-mode: both;
+  transition: border-color 0.15s;
 }
 .home-card:hover {
-  box-shadow: var(--shadow-md);
-  border-color: color-mix(in oklch, var(--accent) 30%, var(--border));
+  border-color: var(--accent);
   text-decoration: none;
-}
-.home-card:hover .home-card-icon {
-  transform: scale(1.08);
 }
 .home-card-icon {
   width: 40px;
@@ -227,37 +188,11 @@ const quickEntries = [
   flex-shrink: 0;
   color: var(--accent);
   background: var(--accent-soft);
-  transition: transform 0.25s var(--ease-out);
 }
-.home-card-icon svg {
-  width: 20px;
-  height: 20px;
-}
-.home-card-body {
-  flex: 1;
-  min-width: 0;
-}
-.home-card-title {
-  font: 600 14px/1.3 var(--font-display);
-  letter-spacing: -0.01em;
-}
-.home-card-desc {
-  font: 400 12px/1.3 var(--font-body);
-  color: var(--muted);
-  margin-top: 2px;
-}
-
-/* Entrance keyframes */
-@keyframes fadeSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+.home-card-icon svg { width: 20px; height: 20px; }
+.home-card-body { flex: 1; min-width: 0; }
+.home-card-title { font: 600 14px/1.3 var(--font-display); letter-spacing: -0.01em; }
+.home-card-desc { font: 400 12px/1.3 var(--font-body); color: var(--muted); margin-top: 2px; }
 
 /* Footer */
 .home-footer {
@@ -266,18 +201,11 @@ const quickEntries = [
   left: 48px;
   z-index: 5;
   font: 400 11px/1 var(--font-body);
-  color: oklch(75% 0.008 160);
-  animation: fadeSlideIn 0.6s ease-out 0.5s both;
+  color: var(--muted);
 }
 
-/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .home-bg { animation: none; }
-  .home-brand, .home-hero, .home-card, .home-footer { animation: none; }
-  .home-card-icon { transition: none; }
-  .home-card:hover .home-card-icon { transform: none; }
-  .cta-arrow { transition: none; }
-  .home-hero-cta:hover .cta-arrow { transform: none; }
+  .home-hero-cta, .home-card { transition: none; }
 }
 
 @media (max-width: 480px) {

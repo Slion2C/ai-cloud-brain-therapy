@@ -29,31 +29,26 @@
           <div class="field-group">
             <label for="f-complaint" class="required">主诉</label>
             <textarea id="f-complaint" v-model="local.chiefComplaint" rows="2" :aria-invalid="isInvalid('chiefComplaint')"></textarea>
-            <div v-if="evidence.chiefComplaint.length" class="field-evidence">AI 依据：来源消息 #{{ evidence.chiefComplaint.map(i => i + 1).join(', #') }}</div>
           </div>
 
           <div class="field-group">
             <label for="f-present" class="required">现病史</label>
             <textarea id="f-present" v-model="local.presentHistory" rows="4" :aria-invalid="isInvalid('presentHistory')"></textarea>
-            <div v-if="evidence.presentHistory.length" class="field-evidence">AI 依据：来源消息 #{{ evidence.presentHistory.map(i => i + 1).join(', #') }}</div>
           </div>
 
           <div class="field-group">
             <label for="f-past">既往史</label>
             <textarea id="f-past" v-model="local.pastHistory" rows="3"></textarea>
-            <div v-if="evidence.pastHistory.length" class="field-evidence">AI 依据：来源消息 #{{ evidence.pastHistory.map(i => i + 1).join(', #') }}</div>
           </div>
 
           <div class="field-group">
             <label for="f-physical">体格检查</label>
             <textarea id="f-physical" v-model="local.physicalExam" rows="3"></textarea>
-            <div v-if="evidence.physicalExam.length" class="field-evidence">AI 依据：来源消息 #{{ evidence.physicalExam.map(i => i + 1).join(', #') }}</div>
           </div>
 
           <div class="field-group">
             <label for="f-diagnosis" class="required">初步诊断</label>
             <textarea id="f-diagnosis" v-model="local.diagnosis" rows="3" :aria-invalid="isInvalid('diagnosis')"></textarea>
-            <div v-if="evidence.diagnosis.length" class="field-evidence">AI 依据：综合上述所有字段</div>
           </div>
 
           <footer class="drawer-footer">
@@ -109,31 +104,10 @@ const local = ref({
 const validationErrors = ref([])
 const showCloseConfirm = ref(false)
 
-// 从 draft 提取 value 字段（draft 是 { value, evidence } 结构）
-const getValue = (field) => {
-  const f = props.draft?.[field]
-  if (!f) return ''
-  return typeof f === 'string' ? f : (f.value || '')
-}
-
-const getEvidence = (field) => {
-  const f = props.draft?.[field]
-  if (!f || typeof f === 'string') return []
-  return Array.isArray(f.evidence) ? f.evidence : []
-}
-
-const evidence = computed(() => ({
-  chiefComplaint: getEvidence('chiefComplaint'),
-  presentHistory: getEvidence('presentHistory'),
-  pastHistory: getEvidence('pastHistory'),
-  physicalExam: getEvidence('physicalExam'),
-  diagnosis: getEvidence('diagnosis'),
-}))
-
-// 动态计算是否有未保存修改：与原始 draft.value 对比
+// 动态计算是否有未保存修改：与原始 draft 对比
 const hasUnsavedChanges = computed(() => {
   if (!props.draft) return false
-  return Object.keys(local.value).some(k => (local.value[k] || '') !== getValue(k))
+  return Object.keys(local.value).some(k => (local.value[k] || '') !== (props.draft[k] || ''))
 })
 
 // 每次 drawer 打开或 draft 变化时同步到 local
@@ -142,11 +116,11 @@ watch(
   ([isOpen, d]) => {
     if (isOpen && d) {
       local.value = {
-        chiefComplaint: getValue('chiefComplaint'),
-        presentHistory: getValue('presentHistory'),
-        pastHistory: getValue('pastHistory'),
-        physicalExam: getValue('physicalExam'),
-        diagnosis: getValue('diagnosis'),
+        chiefComplaint: d.chiefComplaint || '',
+        presentHistory: d.presentHistory || '',
+        pastHistory: d.pastHistory || '',
+        physicalExam: d.physicalExam || '',
+        diagnosis: d.diagnosis || '',
       }
       validationErrors.value = []
     }
@@ -220,9 +194,6 @@ function cancelClose() {
 
 .alert { display: flex; gap: 8px; padding: 10px 14px; border-radius: 8px; font: 400 12px/1.5 var(--font-body); }
 .alert-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid color-mix(in oklch, var(--danger) 18%, transparent); }
-
-/* AI 依据来源提示 */
-.field-evidence { font: 400 11px/1.4 var(--font-mono); color: var(--accent); padding: 4px 8px; background: var(--accent-soft); border-radius: 4px; margin-top: 4px; }
 
 /* 自定义关闭确认弹窗（覆盖在抽屉内部） */
 .close-confirm-mask { position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: grid; place-items: center; z-index: 10; }
