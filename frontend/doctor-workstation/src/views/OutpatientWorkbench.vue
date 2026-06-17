@@ -57,6 +57,10 @@
 
     <!-- ═══ 右栏：患者工作区 ═══ -->
     <section class="work-pane">
+      <!-- 快捷键提示 -->
+      <div v-if="currentPatient" class="kb-hint">
+        <kbd>⌘</kbd><kbd>K</kbd> 命令面板 · <kbd>⌘</kbd><kbd>1-4</kbd> 跳段 · <kbd>Esc</kbd> 关闭
+      </div>
       <div v-if="!currentPatient" class="state-box state-empty">
         <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="var(--muted)" stroke-width="1.4"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
         <h3>从左侧选择患者</h3>
@@ -185,6 +189,29 @@
             <section class="consulting-section">
               <h4>2. 开单</h4>
               <p class="section-desc">影像、功能、内镜、专科操作</p>
+              <div class="quick-tools">
+                <button
+                  v-for="tpl in quickOrderTemplates"
+                  :key="tpl.id"
+                  type="button"
+                  class="tpl-btn"
+                  :title="tpl.note"
+                  @click="applyTemplate(tpl)"
+                >
+                  <span class="tpl-icon">{{ tpl.icon }}</span>
+                  <span class="tpl-label">{{ tpl.label }}</span>
+                </button>
+                <button
+                  v-if="hasPreviousOrders"
+                  type="button"
+                  class="tpl-btn copy-last"
+                  title="复制该患者上次的开单"
+                  @click="copyLastOrders"
+                >
+                  <span class="tpl-icon">↻</span>
+                  <span class="tpl-label">复用上次开单</span>
+                </button>
+              </div>
               <div v-for="(group, gKey) in examGroups" :key="gKey" class="order-group">
                 <h5>{{ group.label }} <span class="muted">{{ group.items.length }} 项</span></h5>
                 <div class="order-grid">
@@ -328,11 +355,46 @@
         </div>
       </div>
     </Teleport>
+
+    <!-- 命令面板 Cmd+K -->
+    <Teleport to="body">
+      <div v-if="commandPaletteOpen" class="cmd-palette-mask" @click.self="commandPaletteOpen = false">
+        <div class="cmd-palette" role="dialog" aria-modal="true" aria-label="命令面板">
+          <input
+            v-model="cmdQuery"
+            type="text"
+            class="cmd-input"
+            placeholder="输入命令 (AI 生成 / 开单 / 保存 / 切换 Tab)..."
+            @keydown.enter="runCommand"
+            @keydown.down.prevent="cmdIndex = (cmdIndex + 1) % filteredCommands.length"
+            @keydown.up.prevent="cmdIndex = (cmdIndex - 1 + filteredCommands.length) % filteredCommands.length"
+            ref="cmdInput"
+            autofocus
+          />
+          <ul class="cmd-list">
+            <li
+              v-for="(cmd, i) in filteredCommands"
+              :key="cmd.id"
+              class="cmd-item"
+              :class="{ active: i === cmdIndex }"
+              @click="runCmdById(cmd.id)"
+              @mouseover="cmdIndex = i"
+            >
+              <span class="cmd-shortcut" v-if="cmd.shortcut">{{ cmd.shortcut }}</span>
+              <span v-else class="cmd-shortcut"></span>
+              <span class="cmd-label">{{ cmd.label }}</span>
+              <span class="cmd-desc">{{ cmd.desc }}</span>
+            </li>
+            <li v-if="filteredCommands.length === 0" class="cmd-empty">无匹配命令</li>
+          </ul>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { mockPatients, mockOrders, EXAM_CATEGORIES, getConversationByPatient } from '@/data/mockData'
 import { useAiRecord } from '@/composables/useAiRecord'
@@ -575,6 +637,171 @@ function goLink(path) { router.push(path) }
 onMounted(() => {
   setTimeout(() => { loading.value = false }, 400)
 })
+
+// ═══ 键盘快捷键 (Power User) ═══
+const commandPaletteOpen = ref(false)
+
+function handleKeydown(e) {
+  // Cmd+K / Ctrl+K → 打开命令面板
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault()
+    commandPaletteOpen.value = true
+    return
+  }
+  // Cmd+1-4 / Ctrl+1-4 → 跳到接诊 Tab 的 4 段 (仅当 currentPatient 已选)
+  if ((e.metaKey || e.ctrlKey) && currentPatient.value && activeTab.value === 'consulting' && ['1','2','3','4'].includes(e.key)) {
+    e.preventDefault()
+    const sections = document.querySelectorAll('.consulting-section')
+    const idx = parseInt(e.key) - 1
+    if (sections[idx]) {
+      sections[idx].scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+  // Esc → 关闭命令面板或抽屉
+  if (e.key === 'Escape') {
+    if (commandPaletteOpen.value) {
+      commandPaletteOpen.value = false
+    } else if (drawerOpen.value) {
+      onDrawerClose()
+    }
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleKeydown)
+})
+
+// ═══ 快速开单模板 ═══
+const quickOrderTemplates = [
+  {
+    id: 'headache-ct',
+    label: '头痛急诊',
+    icon: '🧠',
+    orders: ['ct-head', 'cbc', 'bmp', 'coag'],
+    note: '急诊头颅 CT 排查出血',
+  },
+  {
+    id: 'fever-infection',
+    label: '发热感染',
+    icon: '🌡️',
+    orders: ['cbc', 'crp', 'pct', 'bmp'],
+    note: '血常规 + 感染指标',
+  },
+  {
+    id: 'chest-pain',
+    label: '胸痛初筛',
+    icon: '❤️',
+    orders: ['ecg', 'cxr', 'cbc', 'troponin', 'bmp'],
+    note: '心电图 + 胸片 + 心肌酶',
+  },
+  {
+    id: 'neuro-check',
+    label: '神经查体',
+    icon: '⚡',
+    orders: ['ct-head', 'mri-brain', 'eeg', 'ecg'],
+    note: '头颅 CT + MRI + 脑电图',
+  },
+]
+
+function applyTemplate(tpl) {
+  selectedOrders.value = [...tpl.orders]
+  orderNotes.value = tpl.note
+  showToast(`已套用模板: ${tpl.label}`, 'info')
+  // 滚动到开单段
+  nextTick(() => {
+    document.querySelectorAll('.consulting-section')[1]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+
+// ═══ 复用上次开单 ═══
+const hasPreviousOrders = computed(() => {
+  if (!currentPatient.value) return false
+  return mockOrders.some(o => o.patientId === currentPatient.value.id)
+})
+
+function copyLastOrders() {
+  if (!hasPreviousOrders.value) return
+  // 从历史工单中找 category 匹配的 exam id
+  const previous = mockOrders.filter(o => o.patientId === currentPatient.value.id)
+  const ids = []
+  previous.forEach(o => {
+    // 遍历 EXAM_CATEGORIES 找到名字匹配
+    const all = [...EXAM_CATEGORIES.imaging, ...EXAM_CATEGORIES.functional, ...EXAM_CATEGORIES.endoscopy, ...EXAM_CATEGORIES.procedure]
+    const match = all.find(it => it.name === o.category)
+    if (match) ids.push(match.id)
+  })
+  if (ids.length === 0) {
+    showToast('未找到可复用的检查项', 'warning')
+    return
+  }
+  selectedOrders.value = ids
+  orderNotes.value = `复用 ${currentPatient.value.name} 上次开单`
+  showToast(`已复用 ${ids.length} 项上次开单`, 'success')
+}
+
+// ═══ 命令面板 (Cmd+K) ═══
+const cmdQuery = ref('')
+const cmdIndex = ref(0)
+const cmdInput = ref(null)
+
+function scrollToSection(idx) {
+  nextTick(() => {
+    document.querySelectorAll('.consulting-section')[idx]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+
+const commandList = computed(() => {
+  const cmds = [
+    { id: 'go-1', label: '跳到问诊对话', desc: '接诊 Tab 第 1 段', shortcut: '⌘1', action: () => scrollToSection(0) },
+    { id: 'go-2', label: '跳到开单', desc: '接诊 Tab 第 2 段', shortcut: '⌘2', action: () => scrollToSection(1) },
+    { id: 'go-3', label: '跳到处方', desc: '接诊 Tab 第 3 段', shortcut: '⌘3', action: () => scrollToSection(2) },
+    { id: 'go-4', label: '跳到 AI 审核', desc: '接诊 Tab 第 4 段', shortcut: '⌘4', action: () => scrollToSection(3) },
+  ]
+  if (currentPatient.value) {
+    cmds.push(
+      { id: 'ai-generate', label: 'AI 生成病历', desc: '从当前对话生成结构化病历', action: onGenerate },
+      { id: 'complete-visit', label: '完成就诊', desc: '切到完成就诊 Tab', action: () => { activeTab.value = 'confirm' } },
+    )
+    if (hasPreviousOrders.value) {
+      cmds.push({ id: 'copy-last', label: '复用上次开单', desc: '从上次就诊复制开单', action: copyLastOrders })
+    }
+  }
+  return cmds
+})
+
+const filteredCommands = computed(() => {
+  if (!cmdQuery.value) return commandList.value
+  const q = cmdQuery.value.toLowerCase()
+  return commandList.value.filter(c => c.label.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q))
+})
+
+function runCmdById(id) {
+  const cmd = commandList.value.find(c => c.id === id)
+  if (cmd) {
+    cmd.action()
+    commandPaletteOpen.value = false
+    cmdQuery.value = ''
+  }
+}
+
+function runCommand() {
+  if (filteredCommands.value[cmdIndex.value]) {
+    runCmdById(filteredCommands.value[cmdIndex.value].id)
+  }
+}
+
+// 打开面板时自动 focus
+watch(commandPaletteOpen, (open) => {
+  if (open) {
+    cmdIndex.value = 0
+    cmdQuery.value = ''
+    nextTick(() => cmdInput.value?.focus())
+  }
+})
 </script>
 
 <style scoped>
@@ -756,4 +983,27 @@ onMounted(() => {
 .toast.info { border-left: 3px solid var(--info); }
 .toast.warning { border-left: 3px solid var(--warning); }
 .toast.danger { border-left: 3px solid var(--danger); }
+
+/* 快速开单模板 */
+.quick-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tpl-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); font: 500 11px/1 var(--font-body); color: var(--fg); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.tpl-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.tpl-icon { font-size: 13px; line-height: 1; }
+.copy-last { border-color: color-mix(in oklch, var(--accent) 30%, var(--border)); color: var(--accent); }
+
+/* 命令面板 Cmd+K */
+.cmd-palette-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1500; display: flex; justify-content: center; padding-top: 12vh; }
+.cmd-palette { width: 560px; max-width: 90vw; background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); overflow: hidden; }
+.cmd-input { width: 100%; padding: 16px 20px; border: 0; border-bottom: 1px solid var(--border); font: 500 14px/1.4 var(--font-body); color: var(--fg); background: transparent; outline: none; }
+.cmd-list { list-style: none; margin: 0; padding: 6px 0; max-height: 50vh; overflow-y: auto; }
+.cmd-item { display: grid; grid-template-columns: 60px 1fr; gap: 8px; align-items: center; padding: 10px 20px; cursor: pointer; }
+.cmd-item.active { background: var(--accent-soft); }
+.cmd-shortcut { font: 500 11px/1 var(--font-mono); color: var(--accent); padding: 2px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; text-align: center; }
+.cmd-label { font: 500 13px/1.3 var(--font-body); }
+.cmd-desc { grid-column: 2; font: 400 11px/1.3 var(--font-body); color: var(--muted); }
+.cmd-empty { padding: 20px; text-align: center; color: var(--muted); font: 400 12px/1.4 var(--font-body); }
+
+/* 快捷键提示 */
+.kb-hint { padding: 6px 16px; font: 400 11px/1.4 var(--font-mono); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.kb-hint kbd { display: inline-block; padding: 1px 5px; background: var(--surface); border: 1px solid var(--border); border-radius: 3px; font: 500 10px/1 var(--font-mono); color: var(--fg); }
 </style>
