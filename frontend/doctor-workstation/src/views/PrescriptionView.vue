@@ -209,9 +209,9 @@ function showToastMsg(msg, type) {
 <style scoped>
 /* 患者信息 */
 .px-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; flex-wrap: wrap; }
-.px-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 14px/1 var(--font-display); flex-shrink: 0; }
+.px-avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 700 17px/1 var(--font-display); flex-shrink: 0; }
 .px-info { flex: 1; min-width: 0; }
-.px-name { font: 600 14px/1 var(--font-body); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.px-name { font: 600 15px/1.2 var(--font-display); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .px-meta { font: 400 12px/1 var(--font-body); color: var(--muted); }
 .px-allergy { font: 500 11px/1.3 var(--font-body); color: var(--danger); background: var(--danger-soft); padding: 1px 6px; border-radius: 3px; }
 .px-complaint { font: 400 12px/1.5 var(--font-body); color: var(--muted); margin-top: 3px; }
@@ -219,13 +219,13 @@ function showToastMsg(msg, type) {
 .px-select { padding: 5px 24px 5px 8px; border: 1px solid var(--border); border-radius: 6px; font: 500 12px/1.3 var(--font-body); color: var(--fg); background: var(--surface); cursor: pointer; outline: none; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 14 14' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%236b7c7a' stroke-width='1.5'%3E%3Cpath d='M3 5l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 4px center; background-size: 14px 14px; }
 .px-select:focus { border-color: var(--accent); }
 
-/* AI 智能开方 */
-.rx-ai-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--accent-bg); border: 1px solid color-mix(in oklch, var(--accent) 18%, transparent); border-radius: var(--radius-md); margin-bottom: 14px; }
-.rx-ai-btn { white-space: nowrap; flex-shrink: 0; }
-.rx-ai-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); }
+/* AI 智能开方 — hero focal point */
+.rx-ai-bar { display: flex; align-items: center; gap: 16px; padding: 20px 24px; background: color-mix(in oklch, var(--accent) 8%, var(--surface)); border: 2px solid color-mix(in oklch, var(--accent) 50%, transparent); border-radius: var(--radius-lg); margin-bottom: 16px; }
+.rx-ai-btn { font-size: 14px; padding: 10px 28px; white-space: nowrap; flex-shrink: 0; }
+.rx-ai-hint { font: 500 12px/1.4 var(--font-body); color: var(--fg); }
 
 /* AI 审核面板 */
-.rx-review-panel { background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 14px; }
+.rx-review-panel { background: var(--surface); border: 2px solid color-mix(in oklch, var(--accent) 60%, transparent); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 16px; }
 .rx-review-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--accent-soft); border-bottom: 1px solid color-mix(in oklch, var(--accent) 18%, transparent); }
 .rx-review-header h5 { font: 600 14px/1.3 var(--font-display); margin: 0; }
 .rx-review-actions { display: flex; gap: 6px; }
