@@ -665,10 +665,11 @@ onMounted(() => {
 .empty-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); padding: 12px 0; text-align: center; }
 
 /* ═══ Tab ═══ */
-.work-tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 4px; margin-bottom: 12px; }
-.tab { flex: 1; padding: 8px 12px; border: 0; background: transparent; font: 500 13px/1 var(--font-body); color: var(--muted); cursor: pointer; border-radius: 8px; transition: all 0.15s; }
+.work-tabs { display: flex; gap: 0; background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0; margin-bottom: 12px; }
+.tab { flex: 1; padding: 10px 12px 12px; border: 0; background: transparent; font: 500 13px/1 var(--font-body); color: var(--muted); cursor: pointer; border-radius: 0; transition: color 0.15s; position: relative; }
 .tab:hover { color: var(--fg); }
-.tab.active { background: var(--accent); color: #fff; }
+.tab.active { color: var(--accent); font-weight: 600; }
+.tab.active::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--accent); border-radius: 1px; }
 
 .work-tab-pane { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
 .tab-section { display: flex; flex-direction: column; gap: 12px; }
