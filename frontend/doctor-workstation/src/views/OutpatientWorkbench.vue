@@ -203,23 +203,54 @@
             </div>
           </div>
 
-          <!-- 开单 -->
-          <div v-else-if="activeTab === 'orders'" class="tab-section">
-            <p class="section-desc">影像、功能、内镜、专科操作</p>
-            <div v-for="(group, gKey) in examGroups" :key="gKey" class="order-group">
-              <h5>{{ group.label }} <span class="muted">{{ group.items.length }} 项</span></h5>
-              <div class="order-grid">
-                <label v-for="item in group.items" :key="item.id" class="order-checkbox">
-                  <input type="checkbox" :value="item.id" v-model="selectedOrders" />
-                  <span>{{ item.name }}</span>
-                </label>
+          <!-- 开单 — Step 1(检查/检验) → Step 2(选项目) -->
+          <div v-else-if="activeTab === 'orders'" class="tab-section orders-tab">
+            <!-- Step 1: 检查 or 检验 -->
+            <div class="order-type-tabs">
+              <button type="button" class="order-type-btn" :class="{ active: orderType === 'exam' }" @click="orderType = 'exam'">
+                <span class="order-type-name">检查</span>
+                <span class="order-type-count">{{ totalExamItems }} 项</span>
+              </button>
+              <button type="button" class="order-type-btn" :class="{ active: orderType === 'lab' }" @click="orderType = 'lab'">
+                <span class="order-type-name">检验</span>
+                <span class="order-type-count">{{ totalLabItems }} 项</span>
+              </button>
+            </div>
+
+            <!-- 搜索项目 -->
+            <div class="order-search">
+              <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="13" height="13" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
+              <input v-model="orderSearch" type="text" placeholder="搜索{{ orderType === 'exam' ? '检查' : '检验' }}项目…" class="order-search-input" />
+            </div>
+
+            <!-- Step 2: 选项目 -->
+            <div class="order-groups">
+              <div v-for="(g, gKey) in filteredOrderGroups" :key="gKey" class="order-group">
+                <h5>{{ g.label }} <span class="muted">{{ g.items.length }} 项</span></h5>
+                <div class="order-grid">
+                  <label v-for="item in g.items" :key="item.id" class="order-checkbox">
+                    <input type="checkbox" :value="item.id" v-model="selectedOrders" />
+                    <span>{{ item.name }}</span>
+                  </label>
+                </div>
               </div>
+              <div v-if="filteredOrderGroups.length === 0" class="empty-hint">未找到匹配项目，尝试其他关键词</div>
             </div>
-            <div class="form-row">
-              <label>检查目的</label>
-              <input v-model="orderNotes" type="text" placeholder="如：急诊头颅 CT 排除脑出血" />
-            </div>
-            <div class="tab-actions">
+
+            <!-- 已选摘要 + 检查目的 -->
+            <div class="order-summary">
+              <div class="order-summary-top">
+                <div class="form-row">
+                  <label>检查目的</label>
+                  <input v-model="orderNotes" type="text" placeholder="如：急诊头颅 CT 排除脑出血" />
+                </div>
+                <div v-if="selectedOrders.length > 0" class="selected-list">
+                  <span class="selected-label">已选 {{ selectedOrders.length }} 项：</span>
+                  <span v-for="(sid, idx) in selectedOrders" :key="sid" class="selected-chip" @click="selectedOrders = selectedOrders.filter(s => s !== sid)" :title="'点击移除 ' + getItemName(sid)">
+                    {{ getItemName(sid) }} <span class="chip-remove">×</span>
+                  </span>
+                </div>
+              </div>
               <button class="btn btn-secondary" @click="selectedOrders = []">清空</button>
               <button class="btn btn-primary" :disabled="selectedOrders.length === 0" @click="submitOrders">
                 确认开单 ({{ selectedOrders.length }})
@@ -355,7 +386,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { mockPatients, mockOrders, EXAM_CATEGORIES, getConversationByPatient } from '@/data/mockData'
+import { mockPatients, mockOrders, EXAM_CATEGORIES, LAB_CATEGORIES, getConversationByPatient } from '@/data/mockData'
 import { useAiRecord } from '@/composables/useAiRecord'
 import { useMedicalRecord } from '@/composables/useMedicalRecord'
 import ChatPanel from '@/components/consultation/ChatPanel.vue'
@@ -524,18 +555,56 @@ watch(selectedId, (newId) => {
   contextExpanded.value = false
 }, { immediate: true })
 
-// 开单
-const examGroups = computed(() => ({
-  imaging: { label: '一、影像类检查', items: EXAM_CATEGORIES.imaging },
-  functional: { label: '二、功能检查', items: EXAM_CATEGORIES.functional },
-  endoscopy: { label: '三、内镜微创', items: EXAM_CATEGORIES.endoscopy },
-  procedure: { label: '四、专科操作', items: EXAM_CATEGORIES.procedure },
-}))
+// 开单 — Step 1(检查/检验) → Step 2(选项目)
+const orderType = ref('exam')
+const orderSearch = ref('')
 const selectedOrders = ref([])
 const orderNotes = ref('')
+
+const totalExamItems = computed(() =>
+  Object.values(EXAM_CATEGORIES).reduce((n, arr) => n + arr.length, 0)
+)
+const totalLabItems = computed(() =>
+  Object.values(LAB_CATEGORIES).reduce((n, arr) => n + arr.length, 0)
+)
+
+const examGroups = [
+  { key: 'imaging', label: '影像类检查', items: EXAM_CATEGORIES.imaging },
+  { key: 'functional', label: '功能检查', items: EXAM_CATEGORIES.functional },
+  { key: 'endoscopy', label: '内镜微创', items: EXAM_CATEGORIES.endoscopy },
+  { key: 'procedure', label: '专科操作', items: EXAM_CATEGORIES.procedure },
+]
+const labGroups = [
+  { key: 'blood', label: '血液检验', items: LAB_CATEGORIES.blood },
+  { key: 'urine', label: '尿液检验', items: LAB_CATEGORIES.urine },
+  { key: 'stool', label: '粪便检验', items: LAB_CATEGORIES.stool },
+  { key: 'microbiology', label: '微生物检验', items: LAB_CATEGORIES.microbiology },
+  { key: 'pathology', label: '病理检验', items: LAB_CATEGORIES.pathology },
+  { key: 'other', label: '其他检验', items: LAB_CATEGORIES.other },
+]
+
+const filteredOrderGroups = computed(() => {
+  const groups = orderType.value === 'exam' ? examGroups : labGroups
+  if (!orderSearch.value) return groups
+  const q = orderSearch.value.toLowerCase()
+  return groups.map(g => ({
+    ...g,
+    items: g.items.filter(i => i.name.toLowerCase().includes(q) || i.id.includes(q)),
+  })).filter(g => g.items.length > 0)
+})
+
+// 从 exam + lab 全局查 item name（用于 chip 展示）
+const allOrderItems = computed(() => {
+  const map = {}
+  ;[...Object.values(EXAM_CATEGORIES), ...Object.values(LAB_CATEGORIES)].flat().forEach(i => { map[i.id] = i.name })
+  return map
+})
+function getItemName(id) { return allOrderItems.value[id] || id }
+
 function submitOrders() {
   selectedOrders.value = []
   orderNotes.value = ''
+  orderSearch.value = ''
   activeTab.value = 'prescription'
 }
 
@@ -731,6 +800,30 @@ onMounted(() => {
 
 .tab-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
 .tab-actions .muted { margin-right: auto; font: 400 12px/1 var(--font-body); }
+
+/* 开单 — Step 1(检查/检验) → Step 2(选项目) */
+.orders-tab { display: flex; flex-direction: column; gap: 12px; }
+.order-type-tabs { display: flex; gap: 8px; }
+.order-type-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); cursor: pointer; transition: all 0.15s; }
+.order-type-btn:hover { border-color: var(--accent); }
+.order-type-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+.order-type-name { font: 600 14px/1.3 var(--font-display); color: var(--fg); }
+.order-type-count { font: 400 11px/1 var(--font-mono); color: var(--muted); }
+
+.order-search { position: relative; }
+.order-search .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.order-search-input { width: 100%; padding: 7px 10px 7px 30px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
+.order-search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.order-groups { max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+
+.order-summary { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
+.order-summary-top { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.selected-list { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.selected-label { font: 400 11px/1.3 var(--font-mono); color: var(--muted); white-space: nowrap; }
+.selected-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; font: 500 11px/1.3 var(--font-body); cursor: pointer; transition: background 0.1s; }
+.selected-chip:hover { background: var(--danger-soft); color: var(--danger); }
+.chip-remove { font-size: 14px; line-height: 1; opacity: 0.6; }
 
 .order-group h5 { font: 500 12px/1 var(--font-body); margin: 0 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
 .order-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; margin-bottom: 6px; }
