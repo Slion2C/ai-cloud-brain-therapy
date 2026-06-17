@@ -440,7 +440,9 @@ function showToast(msg, type = 'info') {
   toastMsg.value = msg
   toastType.value = type
   toastVisible.value = true
-  setTimeout(() => { toastVisible.value = false }, 3000)
+  // success 类型 5s (病历保存等关键事件)，其他 3s
+  const duration = type === 'success' ? 5000 : 3000
+  setTimeout(() => { toastVisible.value = false }, duration)
 }
 
 function onSendMessage(text) {
