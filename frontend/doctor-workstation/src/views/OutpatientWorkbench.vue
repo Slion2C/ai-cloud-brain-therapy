@@ -259,7 +259,12 @@
                       <option>每日 1 次</option>
                       <option>每日 2 次</option>
                       <option>每日 3 次</option>
+                      <option>每 12 小时</option>
                       <option>每 8 小时</option>
+                      <option>每 6 小时</option>
+                      <option>每 4 小时</option>
+                      <option>餐前 30 分钟</option>
+                      <option>餐后 30 分钟</option>
                       <option>睡前 1 次</option>
                     </select>
                   </div>
@@ -267,7 +272,14 @@
                     <label class="required">用法</label>
                     <select v-model="drug.route">
                       <option>口服</option>
+                      <option>含服</option>
                       <option>静脉滴注</option>
+                      <option>静脉注射</option>
+                      <option>肌肉注射</option>
+                      <option>皮下注射</option>
+                      <option>皮内注射</option>
+                      <option>雾化吸入</option>
+                      <option>肛塞</option>
                       <option>外用</option>
                     </select>
                   </div>
