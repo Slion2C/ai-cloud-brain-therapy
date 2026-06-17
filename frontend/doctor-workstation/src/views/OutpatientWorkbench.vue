@@ -510,7 +510,11 @@ const orderNotes = ref('')
 function submitOrders() {
   selectedOrders.value = []
   orderNotes.value = ''
-  activeTab.value = 'prescription'
+  // 滚动到下一段（处方）让用户看到自己提交的开单
+  nextTick(() => {
+    const sections = document.querySelectorAll('.consulting-section')
+    sections[2]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
 }
 
 // 处方
@@ -543,7 +547,11 @@ function submitPrescription() {
       name: d.name || '未命名',
       interactions: d.name?.includes('甘露醇') ? [{ text: '与利尿剂联用增加肾损伤风险', level: 'mid' }] : [],
     }))
-    activeTab.value = 'review'
+    // 滚动到 AI 审核段
+    nextTick(() => {
+      const sections = document.querySelectorAll('.consulting-section')
+      sections[3]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
   }, 1800)
 }
 
@@ -725,13 +733,6 @@ onMounted(() => {
 .state-box p { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin: 0; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
-
-/* 问诊 Tab — 聊天 + AI 抽屉 */
-.consultation-tab { padding: 0; }
-.consultation-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; min-height: 480px; }
-.consultation-chat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; }
-.consultation-context { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 18px; }
-.consultation-context h5 { font: 600 13px/1 var(--font-body); margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 
 /* 接诊 Tab — 分段流 */
 .consulting-tab { display: flex; flex-direction: column; gap: 28px; }
