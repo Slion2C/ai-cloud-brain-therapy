@@ -13,28 +13,35 @@
           <button type="button" class="btn-link" @click="clearSelection">清除</button>
         </div>
       </div>
-
-      <!-- 患者候选下拉 -->
-      <div v-if="searchQuery && matchedPatients.length > 0 && !selectedPatient" class="patient-suggest">
-        <button
-          v-for="p in matchedPatients.slice(0, 5)"
-          :key="p.id"
-          type="button"
-          class="patient-suggest-item"
-          @click="selectPatient(p)"
-        >
-          <span class="suggest-avatar">{{ p.name[0] }}</span>
-          <span>{{ p.name }}</span>
-          <span class="muted">{{ p.queNo }} 号 · {{ p.gender }}/{{ p.age }}</span>
-        </button>
-      </div>
     </div>
 
-    <!-- 主体：列表 + 详情 -->
-    <div v-if="!selectedPatient" class="state-box">
-      <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><rect x="3" y="2" width="18" height="20" rx="2"/><path d="M9 10h6"/><path d="M9 14h6"/><path d="M9 18h3"/></svg>
-      <h3>请选择患者</h3>
-      <p>在上方搜索框输入姓名、排队号或患者 ID</p>
+    <!-- 主体：患者列表 → 选择后展示病历 -->
+    <div v-if="!selectedPatient" class="patient-pick">
+      <div class="pick-header">候诊患者</div>
+      <div class="pick-list">
+        <button
+          v-for="p in allPatients"
+          :key="p.id"
+          type="button"
+          class="pick-item"
+          :class="'risk-' + p.risk"
+          @click="selectPatient(p)"
+        >
+          <div class="pick-avatar" :class="'risk-' + p.risk">{{ p.name[0] }}</div>
+          <div class="pick-info">
+            <div class="pick-line1">
+              <strong>{{ p.name }}</strong>
+              <span class="pick-no">{{ p.queNo }} 号</span>
+              <span v-if="p.risk === 'high'" class="pick-risk">高风险</span>
+            </div>
+            <div class="pick-line2">{{ p.complaint }}</div>
+          </div>
+          <div class="pick-records" v-if="getByPatient(p.id).length > 0">
+            {{ getByPatient(p.id).length }} 条病历
+          </div>
+          <span class="pick-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
     </div>
 
     <div v-else class="records-grid">
@@ -123,14 +130,13 @@ const searchQuery = ref('')
 const selectedPatientId = ref(null)
 const selectedRecordId = ref(null)
 
-const matchedPatients = computed(() => {
-  if (!searchQuery.value) return []
-  const q = searchQuery.value.trim()
-  return mockPatients.filter(p =>
-    p.name.includes(q) ||
-    p.queNo.includes(q) ||
-    String(p.id).includes(q)
-  )
+const allPatients = computed(() => {
+  const q = (searchQuery.value || '').trim()
+  const riskWeight = { high: 3, mid: 2, low: 1 }
+  const list = q
+    ? mockPatients.filter(p => p.name.includes(q) || p.queNo.includes(q) || String(p.id).includes(q))
+    : [...mockPatients]
+  return list.sort((a, b) => riskWeight[b.risk] - riskWeight[a.risk] || a.queNo.localeCompare(b.queNo))
 })
 
 const selectedPatient = computed(() =>
@@ -190,11 +196,6 @@ function formatDateTime(iso) {
 .btn-link { background: transparent; border: 0; color: var(--accent); cursor: pointer; font: 500 12px/1 var(--font-body); padding: 2px 4px; }
 .btn-link:hover { text-decoration: underline; }
 
-.patient-suggest { display: flex; flex-direction: column; border-top: 1px solid var(--border); padding: 4px 0; }
-.patient-suggest-item { display: flex; align-items: center; gap: 10px; padding: 8px 20px; border: 0; background: transparent; text-align: left; cursor: pointer; font: 400 13px/1.4 var(--font-body); }
-.patient-suggest-item:hover { background: var(--fg-soft); }
-.suggest-avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 11px/1 var(--font-display); }
-
 .records-grid { display: grid; grid-template-columns: 360px 1fr; gap: 14px; min-height: 480px; }
 
 .records-list-pane { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 0; overflow: hidden; display: flex; flex-direction: column; }
@@ -230,5 +231,27 @@ function formatDateTime(iso) {
 .state-box p { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin: 0; }
 
 .empty-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); padding: 24px 18px; text-align: center; }
+/* 患者选择列表 */
+.patient-pick { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.pick-header { font: 500 11px/1 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; padding: 12px 20px 8px; border-bottom: 1px solid var(--border); }
+.pick-list { display: flex; flex-direction: column; }
+.pick-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 20px; border: 0; border-bottom: 1px solid var(--border); background: transparent; text-align: left; cursor: pointer; transition: background 0.12s; font: inherit; color: inherit; }
+.pick-item:last-child { border-bottom: 0; }
+.pick-item:hover { background: var(--fg-soft); }
+.pick-item.risk-high { box-shadow: inset 4px 0 0 var(--danger); }
+.pick-item.risk-mid { box-shadow: inset 4px 0 0 var(--warning); }
+.pick-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--font-display); flex-shrink: 0; }
+.pick-avatar.risk-high { background: var(--danger-soft); color: var(--danger); }
+.pick-avatar.risk-mid { background: var(--warning-soft); color: var(--warning); }
+.pick-avatar.risk-low { background: var(--accent-soft); color: var(--accent); }
+.pick-info { flex: 1; min-width: 0; }
+.pick-line1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pick-line1 strong { font: 600 14px/1.3 var(--font-display); }
+.pick-no { font: 400 11px/1 var(--font-mono); color: var(--muted); }
+.pick-risk { font: 500 10px/1 var(--font-mono); padding: 1px 6px; border-radius: 999px; background: var(--danger-soft); color: var(--danger); }
+.pick-line2 { font: 400 12px/1.5 var(--font-body); color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-records { font: 400 11px/1 var(--font-mono); color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; flex-shrink: 0; }
+.pick-arrow { color: var(--muted); flex-shrink: 0; font-size: 14px; }
+
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 </style>
