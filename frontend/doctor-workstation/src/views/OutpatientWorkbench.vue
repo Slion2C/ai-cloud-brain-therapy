@@ -258,8 +258,47 @@
             </div>
           </div>
 
-          <!-- 处方 -->
-          <div v-else-if="activeTab === 'prescription'" class="tab-section">
+          <!-- 处方 — AI 智能开方 + 人工审核 -->
+          <div v-else-if="activeTab === 'prescription'" class="tab-section rx-tab">
+            <!-- AI 智能开方 -->
+            <div class="rx-ai-bar">
+              <button
+                type="button"
+                class="btn btn-primary rx-ai-btn"
+                :disabled="aiRxGenerating"
+                @click="generateAiPrescription"
+              >
+                <span v-if="aiRxGenerating" class="spinner spinner-sm" aria-hidden="true"></span>
+                {{ aiRxGenerating ? 'AI 分析中…' : 'AI 智能开方' }}
+              </button>
+              <span class="rx-ai-hint">基于患者主诉与诊断智能推荐处方，医生审核后生效</span>
+            </div>
+
+            <!-- AI 处方审核面板 -->
+            <div v-if="aiRxDraft.length > 0" class="rx-review-panel">
+              <div class="rx-review-header">
+                <h5>AI 推荐处方 ({{ aiRxDraft.length }} 种药品)</h5>
+                <div class="rx-review-actions">
+                  <button class="btn btn-ghost btn-sm" @click="acceptAllAiRx">全部接受</button>
+                  <button class="btn btn-ghost btn-sm" @click="rejectAllAiRx">全部拒绝</button>
+                </div>
+              </div>
+              <div v-for="(rx, idx) in aiRxDraft" :key="'ai-' + idx" class="rx-review-item" :class="{ accepted: rx.accepted, rejected: rx.rejected }">
+                <div class="rx-review-main">
+                  <div class="rx-review-name">{{ rx.name }} <span class="rx-review-spec">{{ rx.spec }}</span></div>
+                  <div class="rx-review-meta">{{ rx.dosage }} · {{ rx.frequency }} · {{ rx.route }}</div>
+                  <div v-if="rx.reason" class="rx-review-reason">{{ rx.reason }}</div>
+                </div>
+                <div class="rx-review-btns">
+                  <button v-if="!rx.accepted && !rx.rejected" class="btn btn-sm btn-primary" @click="acceptAiRx(idx)">接受</button>
+                  <button v-if="!rx.accepted && !rx.rejected" class="btn btn-sm btn-secondary" @click="rejectAiRx(idx)">拒绝</button>
+                  <span v-if="rx.accepted" class="rx-status accepted">已接受</span>
+                  <span v-if="rx.rejected" class="rx-status rejected">已拒绝</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 手动处方列表 -->
             <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
               <button v-if="drugs.length > 1" class="drug-remove" @click="removeDrug(idx)" :aria-label="'删除 ' + (drug.name || '药品')">×</button>
               <div class="form-row two-col">
@@ -302,7 +341,7 @@
               <span class="muted">共 {{ drugs.length }} 种</span>
               <button class="btn btn-secondary" @click="savePrescriptionDraft">暂存</button>
               <button class="btn btn-primary" :disabled="submittingRx" @click="submitPrescription">
-                {{ submittingRx ? '提交中…' : '提交并触发 AI 审核' }}
+                {{ submittingRx ? '提交中…' : '提交处方' }}
               </button>
             </div>
           </div>
@@ -576,12 +615,12 @@ function submitOrders() {
   activeTab.value = 'prescription'
 }
 
-// 处方
+// 处方 — AI 智能开方 + 人工审核
 const drugs = ref([{ name: '甘露醇注射液', spec: '250ml:50g', dosage: '250ml', frequency: '每日 2 次', route: '静脉滴注' }])
 const submittingRx = ref(false)
 const showAiModal = ref(false)
-const reviewVerdict = ref(null)
-const reviewDrugs = ref([])
+const aiRxGenerating = ref(false)
+const aiRxDraft = ref([]) // [{name, spec, dosage, frequency, route, reason, accepted, rejected}]
 
 function addDrug() {
   drugs.value.push({ name: '', spec: '', dosage: '', frequency: '每日 1 次', route: '口服' })
@@ -590,22 +629,52 @@ function removeDrug(idx) {
   if (drugs.value.length > 1) drugs.value.splice(idx, 1)
 }
 function savePrescriptionDraft() { /* mock */ }
+
+// AI 智能开方：基于患者主诉 mock 推荐
+function generateAiPrescription() {
+  if (!currentPatient.value) return
+  aiRxGenerating.value = true
+  const p = currentPatient.value
+  const delay = 1500 + Math.random() * 1000
+  setTimeout(() => {
+    aiRxGenerating.value = false
+    // 根据患者主诉 mock 推荐处方
+    const rxMap = {
+      high: [
+        { name: '甘露醇注射液', spec: '250ml:50g', dosage: '250ml', frequency: '每 8 小时', route: '静脉滴注', reason: '基于突发头痛 + 呕吐，建议降颅压脱水治疗' },
+        { name: '氨甲环酸注射液', spec: '5ml:0.5g', dosage: '1g', frequency: '每日 2 次', route: '静脉滴注', reason: '辅助止血，防止出血加重' },
+        { name: '硝苯地平控释片', spec: '30mg', dosage: '30mg', frequency: '每日 1 次', route: '口服', reason: '患者高血压病史，控制血压' },
+      ],
+      mid: [
+        { name: '阿司匹林肠溶片', spec: '100mg', dosage: '100mg', frequency: '每日 1 次', route: '口服', reason: '基于肢体麻木主诉，抗血小板治疗' },
+        { name: '甲钴胺片', spec: '0.5mg', dosage: '0.5mg', frequency: '每日 3 次', route: '口服', reason: '营养神经，辅助恢复' },
+      ],
+      low: [
+        { name: '对乙酰氨基酚片', spec: '500mg', dosage: '500mg', frequency: '必要时', route: '口服', reason: '对症止痛，患者无禁忌' },
+      ],
+    }
+    const base = rxMap[p.risk] || rxMap.low
+    // 规避过敏药
+    const filtered = p.allergy ? base.filter(d => !d.name.includes(p.allergy.replace('过敏', '').trim())) : base
+    aiRxDraft.value = filtered.map(d => ({ ...d, accepted: false, rejected: false }))
+  }, delay)
+}
+
+function acceptAiRx(idx) { aiRxDraft.value[idx].accepted = true; drugs.value.push({ ...aiRxDraft.value[idx] }) }
+function rejectAiRx(idx) { aiRxDraft.value[idx].rejected = true }
+function acceptAllAiRx() {
+  aiRxDraft.value.forEach((d, i) => { if (!d.accepted && !d.rejected) { d.accepted = true; drugs.value.push({ ...d }) } })
+}
+function rejectAllAiRx() {
+  aiRxDraft.value.forEach(d => { d.accepted = false; d.rejected = true })
+}
+
 function submitPrescription() {
   submittingRx.value = true
   showAiModal.value = true
   setTimeout(() => {
     showAiModal.value = false
     submittingRx.value = false
-    reviewVerdict.value = {
-      level: 'mid',
-      icon: '⚠',
-      title: '审核通过，有注意事项',
-      desc: '处方整体合理。AI 提示关注药物相互作用与肾功能监测。',
-    }
-    reviewDrugs.value = drugs.value.map(d => ({
-      name: d.name || '未命名',
-      interactions: d.name?.includes('甘露醇') ? [{ text: '与利尿剂联用增加肾损伤风险', level: 'mid' }] : [],
-    }))
     activeTab.value = 'confirm'
   }, 1800)
 }
@@ -794,6 +863,30 @@ onMounted(() => {
 .order-checkbox { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font: 400 12px/1.3 var(--font-body); cursor: pointer; }
 .order-checkbox:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
 .order-checkbox input { margin: 0; }
+
+/* 处方 — AI 智能开方 + 人工审核 */
+.rx-tab { display: flex; flex-direction: column; gap: 14px; }
+.rx-ai-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--accent-bg); border: 1px solid color-mix(in oklch, var(--accent) 18%, transparent); border-radius: var(--radius-md); }
+.rx-ai-btn { white-space: nowrap; flex-shrink: 0; }
+.rx-ai-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); }
+
+.rx-review-panel { background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius-md); overflow: hidden; }
+.rx-review-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--accent-soft); border-bottom: 1px solid color-mix(in oklch, var(--accent) 18%, transparent); }
+.rx-review-header h5 { font: 600 14px/1.3 var(--font-display); margin: 0; }
+.rx-review-actions { display: flex; gap: 6px; }
+.rx-review-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); transition: background 0.15s; }
+.rx-review-item:last-child { border-bottom: 0; }
+.rx-review-item.accepted { background: var(--success-soft); }
+.rx-review-item.rejected { background: var(--fg-soft); opacity: 0.6; }
+.rx-review-main { flex: 1; min-width: 0; }
+.rx-review-name { font: 600 13px/1.3 var(--font-body); }
+.rx-review-spec { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.rx-review-meta { font: 400 12px/1.3 var(--font-body); color: var(--muted); margin-top: 3px; }
+.rx-review-reason { font: 400 11px/1.4 var(--font-body); color: var(--accent); margin-top: 4px; padding: 4px 8px; background: var(--accent-soft); border-radius: 4px; }
+.rx-review-btns { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.rx-status { font: 500 11px/1 var(--font-mono); padding: 3px 8px; border-radius: 999px; }
+.rx-status.accepted { background: var(--success-soft); color: var(--success); }
+.rx-status.rejected { background: var(--fg-soft); color: var(--muted); }
 
 .drug-entry { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; position: relative; }
 .drug-remove { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 50%; font-size: 16px; }
