@@ -47,7 +47,7 @@
         <div v-if="patientRecords.length === 0" class="empty-hint">该患者尚无病历</div>
         <ul v-else class="record-list" role="listbox" aria-label="病历列表">
           <li
-            v-for="r in patientRecords"
+            v-for="(r, idx) in patientRecords"
             :key="r.id"
             class="record-item"
             :class="{ active: selectedRecordId === r.id }"
@@ -56,7 +56,7 @@
             @click="selectRecord(r.id)"
           >
             <div class="record-item-header">
-              <span class="record-id">{{ r.id }}</span>
+              <span class="record-id">{{ patientRecords.length - idx }} 次就诊</span>
               <span class="record-date">{{ formatDate(r.createdAt) }}</span>
             </div>
             <div class="record-diagnosis">{{ r.fields.diagnosis || '(无诊断)' }}</div>
