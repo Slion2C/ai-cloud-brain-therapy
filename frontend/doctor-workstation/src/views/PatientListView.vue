@@ -38,14 +38,21 @@
     </div>
 
     <!-- 卡片式行列表 -->
-    <div v-else class="queue-cards" role="list" aria-label="候诊患者列表">
+    <div v-else>
+      <div class="queue-header">
+        <span class="qh-date">2026-06-17 周三 · 神经内科门诊</span>
+        <span class="qh-count">{{ filteredPatients.length }} 位候诊</span>
+      </div>
+      <div ref="listRef" class="queue-cards" role="list" aria-label="候诊患者列表" @keydown="onListKeydown">
       <router-link
-        v-for="p in sortedPatients"
+        v-for="(p, idx) in sortedPatients"
         :key="p.id"
         :to="'/dashboard?patientId=' + p.id"
         class="queue-card"
-        :class="['risk-' + p.risk, 'status-' + p.status]"
+        :class="['risk-' + p.risk, 'status-' + p.status, { focused: focusedIndex === idx }]"
         role="listitem"
+        :tabindex="focusedIndex === idx ? 0 : -1"
+        @focus="focusedIndex = idx"
       >
         <div class="qc-avatar" :class="'risk-' + p.risk">{{ p.name[0] }}</div>
         <div class="qc-main">
@@ -66,17 +73,26 @@
         </div>
       </router-link>
     </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { mockPatients } from '@/data/mockData'
 
 const loading = ref(true)
 const searchQuery = ref('')
 const riskFilter = ref('all')
 const statusFilter = ref('all')
+const focusedIndex = ref(-1)
+const listRef = ref(null)
+
+function onListKeydown(e) {
+  const max = filteredPatients.value.length - 1
+  if (e.key === 'ArrowDown') { e.preventDefault(); focusedIndex.value = Math.min(focusedIndex.value + 1, max) }
+  if (e.key === 'ArrowUp') { e.preventDefault(); focusedIndex.value = Math.max(focusedIndex.value - 1, 0) }
+}
 
 const filteredPatients = computed(() =>
   mockPatients.filter(p => {
@@ -99,6 +115,14 @@ function statusText(s) { return { wait: '待诊', treating: '就诊中', done: '
 function resetFilters() { searchQuery.value = ''; riskFilter.value = 'all'; statusFilter.value = 'all' }
 
 onMounted(() => { setTimeout(() => { loading.value = false }, 400) })
+
+watch(focusedIndex, async (idx) => {
+  await nextTick()
+  if (idx >= 0 && listRef.value) {
+    const cards = listRef.value.querySelectorAll('.queue-card')
+    cards[idx]?.focus()
+  }
+})
 </script>
 
 <style scoped>
@@ -112,10 +136,16 @@ onMounted(() => { setTimeout(() => { loading.value = false }, 400) })
 .risk-select:focus { border-color: var(--accent); }
 .queue-count { font: 400 12px/1 var(--font-mono); color: var(--muted); margin-left: auto; white-space: nowrap; }
 
+/* 页面标题 */
+.queue-header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 0 10px; }
+.qh-date { font: 500 12px/1 var(--font-mono); color: var(--muted); }
+.qh-count { font: 400 12px/1 var(--font-mono); color: var(--muted); }
+
 /* 卡片列表 */
 .queue-cards { display: flex; flex-direction: column; gap: 8px; }
 .queue-card { display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); text-decoration: none; color: var(--fg); transition: border-color 0.15s, background 0.15s; }
 .queue-card:hover { border-color: var(--accent); background: var(--accent-bg); }
+.queue-card.focused { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); outline: none; }
 .queue-card.risk-high { border-left: 4px solid var(--danger); }
 .queue-card.risk-mid { border-left: 4px solid var(--warning); }
 .queue-card.risk-low { border-left: 4px solid transparent; }
