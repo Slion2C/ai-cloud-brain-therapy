@@ -187,11 +187,14 @@ function saveDraft() {
   showToastMsg('处方已暂存', 'info')
 }
 function submitPrescription() {
+  // 校验：至少一种药品，药名不为空
+  const emptyIdx = drugs.value.findIndex(d => !d.name.trim())
+  if (emptyIdx >= 0) { showToastMsg('第 ' + (emptyIdx + 1) + ' 项药品名称不能为空', 'warning'); return }
   submitting.value = true
   setTimeout(() => {
     submitting.value = false
     showToastMsg('处方已提交', 'success')
-    setTimeout(() => router.push('/'), 600)
+    setTimeout(() => router.push('/dashboard'), 600)
   }, 1200)
 }
 

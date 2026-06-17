@@ -672,6 +672,8 @@ function rejectAllAiRx() {
 }
 
 function submitPrescription() {
+  const emptyIdx = drugs.value.findIndex(d => !d.name.trim())
+  if (emptyIdx >= 0) { showToast('第 ' + (emptyIdx + 1) + ' 项药品名称不能为空', 'warning'); return }
   submittingRx.value = true
   showAiModal.value = true
   setTimeout(() => {
