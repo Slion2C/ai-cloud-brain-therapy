@@ -1,0 +1,715 @@
+<template>
+  <div class="workbench">
+    <!-- ═══ 左栏：候诊列表 ═══ -->
+    <aside class="queue-pane">
+      <header class="queue-header">
+        <h3>候诊队列</h3>
+        <span class="queue-count">{{ filteredPatients.length }} 位</span>
+      </header>
+
+      <div class="queue-filters">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
+          <label for="wb-search" class="visually-hidden">搜索患者</label>
+          <input id="wb-search" type="text" v-model="searchQuery" placeholder="姓名或主诉…" class="search-input" />
+        </div>
+        <div class="filter-chips">
+          <button
+            v-for="f in riskFilters"
+            :key="f.value"
+            type="button"
+            class="chip"
+            :class="{ active: riskFilter === f.value }"
+            @click="riskFilter = f.value"
+          >{{ f.label }}</button>
+        </div>
+      </div>
+
+      <div v-if="loading" class="state-box">
+        <div class="spinner"></div>
+        <p>加载中…</p>
+      </div>
+      <div v-else-if="filteredPatients.length === 0" class="state-box">
+        <h3>暂无匹配患者</h3>
+        <p>尝试调整筛选条件</p>
+      </div>
+      <ul v-else class="queue-list" role="listbox" aria-label="候诊患者列表">
+        <li
+          v-for="p in sortedPatients"
+          :key="p.id"
+          class="queue-item"
+          :class="{ active: selectedId === p.id, ['risk-' + p.risk]: true }"
+          role="option"
+          :aria-selected="selectedId === p.id"
+          @click="selectPatient(p.id)"
+        >
+          <div class="queue-avatar">{{ p.name[0] }}</div>
+          <div class="queue-info">
+            <div class="queue-name">
+              <span>{{ p.name }}</span>
+              <span class="queue-no">{{ p.queNo }} 号</span>
+            </div>
+            <div class="queue-detail">{{ p.complaint }}</div>
+            <div class="queue-meta">
+              <span class="status-tag" :class="p.status">{{ statusText(p.status) }}</span>
+              <span v-if="p.risk === 'high'" class="risk-pill high">高风险</span>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- ═══ 右栏：患者工作区 ═══ -->
+    <section class="work-pane">
+      <div v-if="!currentPatient" class="state-box state-empty">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="var(--muted)" stroke-width="1.4"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+        <h3>从左侧选择患者</h3>
+        <p>查看候诊队列并选择患者开始接诊</p>
+      </div>
+
+      <template v-else>
+        <!-- 患者概览（始终可见） -->
+        <header class="patient-overview">
+          <div class="overview-main">
+            <div class="overview-avatar" aria-hidden="true">{{ currentPatient.name[0] }}</div>
+            <div class="overview-info">
+              <h2>
+                {{ currentPatient.name }}
+                <span v-if="currentPatient.risk === 'high'" class="badge badge-danger">高风险</span>
+                <span v-else-if="currentPatient.risk === 'mid'" class="badge badge-warning">中风险</span>
+                <span v-else class="badge badge-success">低风险</span>
+              </h2>
+              <div class="overview-meta">
+                {{ currentPatient.gender }} · {{ currentPatient.age }} 岁 · 排队号 {{ currentPatient.queNo }} · {{ currentPatient.queNo }} 号
+              </div>
+              <div v-if="currentPatient.allergy" class="overview-allergy">
+                过敏：<strong>{{ currentPatient.allergy }}</strong>
+              </div>
+            </div>
+          </div>
+          <div class="overview-actions">
+            <button class="btn btn-secondary" @click="goLink('/outpatient-confirm?patientId=' + currentPatient.id)">门诊确认</button>
+            <button class="btn btn-primary" @click="goLink('/prescription?patientId=' + currentPatient.id)">开具处方</button>
+          </div>
+        </header>
+
+        <!-- AI 风险提醒（仅高风险显示） -->
+        <div v-if="aiRiskAlert" class="ai-alert" role="alert">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--danger)" stroke-width="1.8"><path d="M12 2L2 18h20L12 2z"/><path d="M12 10v4"/><path d="M12 16v.5"/></svg>
+          <div>
+            <strong>AI 风险提醒</strong>
+            <p>{{ aiRiskAlert }}</p>
+          </div>
+        </div>
+
+        <!-- 主诉 + 分诊 + 结果 三段式 -->
+        <div class="work-grid">
+          <div class="info-card">
+            <h4>主诉</h4>
+            <p class="chief-complaint">{{ currentPatient.complaint }}</p>
+            <p class="chief-detail">{{ currentPatient.complaintDetail || '患者主诉详细描述（Mock 数据）。' }}</p>
+          </div>
+          <div class="info-card">
+            <h4>AI 分诊</h4>
+            <div class="info-row"><span>分诊科室</span><span>神经内科</span></div>
+            <div class="info-row"><span>推荐医生</span><span>张明远 主任医师</span></div>
+            <div class="info-row"><span>分诊依据</span><span class="muted">突发性剧烈头痛 + 呕吐 + 高龄</span></div>
+          </div>
+        </div>
+
+        <div class="info-card results-card">
+          <h4>检查 / 检验结果 <span class="muted">({{ patientOrders.length }} 项)</span></h4>
+          <div v-if="patientOrders.length === 0" class="empty-hint">本次就诊尚无检查/检验</div>
+          <ul v-else class="order-list">
+            <li v-for="o in patientOrders" :key="o.id" class="order-row">
+              <span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '检查' }}</span>
+              <strong>{{ o.category }}</strong>
+              <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'">{{ o.status === 'completed' ? '已完成' : '待结果' }}</span>
+              <div v-if="o.status === 'completed' && o.result" class="order-result">{{ o.result }}</div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- 工作区 Tab -->
+        <nav class="work-tabs" role="tablist">
+          <button
+            v-for="t in tabs"
+            :key="t.id"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === t.id"
+            class="tab"
+            :class="{ active: activeTab === t.id }"
+            @click="activeTab = t.id"
+          >
+            {{ t.label }}
+          </button>
+        </nav>
+
+        <!-- Tab 内容 -->
+        <div class="work-tab-pane">
+          <!-- 问诊记录 — 聊天 + AI 生成 -->
+          <div v-if="activeTab === 'consultation'" class="consultation-tab">
+            <div class="consultation-grid">
+              <div class="consultation-chat">
+                <ChatPanel
+                  :patient-id="currentPatient?.id"
+                  :patient-name="currentPatient?.name"
+                  :messages="localMessages"
+                  :loading="generating"
+                  @send-message="onSendMessage"
+                  @generate="onGenerate"
+                />
+              </div>
+              <div class="consultation-context">
+                <h5>本患者最近病历</h5>
+                <div v-if="currentPatient && getByPatient(currentPatient.id).length === 0" class="empty-hint">
+                  尚无病历，点击上方「AI 生成病历」开始
+                </div>
+                <ul v-else-if="currentPatient" class="record-list">
+                  <li
+                    v-for="r in getByPatient(currentPatient.id).slice(0, 3)"
+                    :key="r.id"
+                    class="record-item"
+                  >
+                    <div class="record-date">{{ formatDate(r.createdAt) }}</div>
+                    <div class="record-diagnosis">{{ r.fields.diagnosis || '(无诊断)' }}</div>
+                  </li>
+                </ul>
+                <div v-else class="empty-hint">请先选择患者</div>
+              </div>
+            </div>
+
+            <AiRecordDrawer
+              :open="drawerOpen"
+              :loading="generating"
+              :draft="draft"
+              :has-unsaved-changes="drawerHasUnsaved"
+              @close="onDrawerClose"
+              @save="onDrawerSave"
+            />
+
+            <Teleport to="body">
+              <div class="toast" :class="[toastType, toastVisible ? 'show' : '']" role="alert" aria-live="polite">{{ toastMsg }}</div>
+            </Teleport>
+          </div>
+
+          <!-- 开单 -->
+          <div v-else-if="activeTab === 'orders'" class="tab-section">
+            <p class="section-desc">影像、功能、内镜、专科操作</p>
+            <div v-for="(group, gKey) in examGroups" :key="gKey" class="order-group">
+              <h5>{{ group.label }} <span class="muted">{{ group.items.length }} 项</span></h5>
+              <div class="order-grid">
+                <label v-for="item in group.items" :key="item.id" class="order-checkbox">
+                  <input type="checkbox" :value="item.id" v-model="selectedOrders" />
+                  <span>{{ item.name }}</span>
+                </label>
+              </div>
+            </div>
+            <div class="form-row">
+              <label>检查目的</label>
+              <input v-model="orderNotes" type="text" placeholder="如：急诊头颅 CT 排除脑出血" />
+            </div>
+            <div class="tab-actions">
+              <button class="btn btn-secondary" @click="selectedOrders = []">清空</button>
+              <button class="btn btn-primary" :disabled="selectedOrders.length === 0" @click="submitOrders">
+                确认开单 ({{ selectedOrders.length }})
+              </button>
+            </div>
+          </div>
+
+          <!-- 处方 -->
+          <div v-else-if="activeTab === 'prescription'" class="tab-section">
+            <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
+              <button v-if="drugs.length > 1" class="drug-remove" @click="removeDrug(idx)" :aria-label="'删除 ' + (drug.name || '药品')">×</button>
+              <div class="form-row two-col">
+                <div>
+                  <label class="required">药品名称</label>
+                  <input v-model="drug.name" type="text" placeholder="输入药品名称" />
+                </div>
+                <div>
+                  <label class="required">规格</label>
+                  <input v-model="drug.spec" type="text" placeholder="如 250ml:50g" />
+                </div>
+              </div>
+              <div class="form-row three-col">
+                <div>
+                  <label class="required">用量</label>
+                  <input v-model="drug.dosage" type="text" placeholder="如 250ml" />
+                </div>
+                <div>
+                  <label class="required">频次</label>
+                  <select v-model="drug.frequency">
+                    <option>每日 1 次</option>
+                    <option>每日 2 次</option>
+                    <option>每日 3 次</option>
+                    <option>必要时</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="required">用法</label>
+                  <select v-model="drug.route">
+                    <option>口服</option>
+                    <option>静脉滴注</option>
+                    <option>外用</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm" @click="addDrug">+ 添加药品</button>
+            <div class="tab-actions">
+              <span class="muted">共 {{ drugs.length }} 种</span>
+              <button class="btn btn-secondary" @click="savePrescriptionDraft">暂存</button>
+              <button class="btn btn-primary" :disabled="submittingRx" @click="submitPrescription">
+                {{ submittingRx ? '提交中…' : '提交并触发 AI 审核' }}
+              </button>
+            </div>
+          </div>
+
+          <!-- AI 审核 -->
+          <div v-else-if="activeTab === 'review'" class="tab-section">
+            <div v-if="!reviewVerdict" class="state-box">
+              <h3>尚未触发 AI 审核</h3>
+              <p>请先在「处方」中提交处方</p>
+            </div>
+            <div v-else>
+              <div class="verdict" :class="'verdict-' + reviewVerdict.level">
+                <div class="verdict-icon">{{ reviewVerdict.icon }}</div>
+                <div>
+                  <strong>{{ reviewVerdict.title }}</strong>
+                  <p>{{ reviewVerdict.desc }}</p>
+                </div>
+              </div>
+              <h5>药物交互分析</h5>
+              <ul class="interaction-list">
+                <li v-for="(drug, i) in reviewDrugs" :key="i">
+                  <strong>{{ drug.name }}</strong>
+                  <div v-if="drug.interactions.length === 0" class="muted">无已知相互作用</div>
+                  <div v-else class="interaction-tags">
+                    <span v-for="(intx, j) in drug.interactions" :key="j" class="interaction-tag" :class="'intx-' + intx.level">{{ intx.text }}</span>
+                  </div>
+                </li>
+              </ul>
+              <div class="tab-actions">
+                <button class="btn btn-secondary" @click="goLink('/prescription?patientId=' + currentPatient.id)">返回修改</button>
+                <button class="btn btn-primary" @click="confirmReview">确认处方</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 完成就诊 -->
+          <div v-else-if="activeTab === 'confirm'" class="tab-section">
+            <p class="section-desc">确认后患者状态将标记为「已完成」</p>
+            <div class="confirm-summary">
+              <div class="info-row"><span>本次诊断</span><span>{{ summaryDiagnosis }}</span></div>
+              <div class="info-row"><span>已开检查</span><span>{{ patientOrders.filter(o => o.type !== 'lab').length }} 项</span></div>
+              <div class="info-row"><span>已开检验</span><span>{{ patientOrders.filter(o => o.type === 'lab').length }} 项</span></div>
+              <div class="info-row"><span>处方药品</span><span>{{ drugs.length }} 种</span></div>
+            </div>
+            <div class="tab-actions">
+              <button class="btn btn-secondary" @click="goLink('/queue')">返回候诊</button>
+              <button class="btn btn-primary" :disabled="visitConfirmed" @click="confirmVisit">
+                {{ visitConfirmed ? '✓ 已确认' : '确认完成就诊' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </section>
+
+    <!-- AI 审核中提示（保留 Mock 节奏） -->
+    <Teleport to="body">
+      <div v-if="showAiModal" class="ai-modal-mask" role="dialog" aria-modal="true">
+        <div class="ai-modal">
+          <div class="spinner"></div>
+          <p class="ai-modal-title">AI 处方审核中</p>
+          <p class="ai-modal-hint">正在分析药物相互作用及用药风险</p>
+        </div>
+      </div>
+    </Teleport>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { mockPatients, mockOrders, EXAM_CATEGORIES, getConversationByPatient } from '@/data/mockData'
+import { useAiRecord } from '@/composables/useAiRecord'
+import { useMedicalRecord } from '@/composables/useMedicalRecord'
+import ChatPanel from '@/components/consultation/ChatPanel.vue'
+import AiRecordDrawer from '@/components/consultation/AiRecordDrawer.vue'
+
+const router = useRouter()
+
+// ═══ 候诊列表 ═══
+const loading = ref(true)
+const searchQuery = ref('')
+const riskFilter = ref('all')
+const selectedId = ref(null)
+const riskFilters = [
+  { value: 'all', label: '全部' },
+  { value: 'high', label: '高风险' },
+  { value: 'mid', label: '中风险' },
+  { value: 'low', label: '低风险' },
+]
+
+const filteredPatients = computed(() =>
+  mockPatients.filter(p => {
+    if (searchQuery.value && !p.name.includes(searchQuery.value) && !p.complaint.includes(searchQuery.value)) return false
+    if (riskFilter.value !== 'all' && p.risk !== riskFilter.value) return false
+    return true
+  })
+)
+
+const sortedPatients = computed(() => {
+  const list = [...filteredPatients.value]
+  const riskWeight = { high: 3, mid: 2, low: 1 }
+  return list.sort((a, b) => riskWeight[b.risk] - riskWeight[a.risk] || a.queNo.localeCompare(b.queNo))
+})
+
+const currentPatient = computed(() =>
+  selectedId.value ? mockPatients.find(p => p.id === selectedId.value) : null
+)
+
+const patientOrders = computed(() =>
+  currentPatient.value ? mockOrders.filter(o => o.patientId === currentPatient.value.id) : []
+)
+
+const aiRiskAlert = computed(() => {
+  if (!currentPatient.value) return ''
+  if (currentPatient.value.risk === 'high') {
+    return `${currentPatient.value.name} 高风险：年龄 ${currentPatient.value.age} 岁，${currentPatient.value.complaint}，建议优先完成头颅 CT 排查。`
+  }
+  if (currentPatient.value.allergy) {
+    return `用药注意：患者对 ${currentPatient.value.allergy} 过敏，开方时需规避。`
+  }
+  return ''
+})
+
+function statusText(s) { return { wait: '待诊', treating: '就诊中', done: '已完成' }[s] || '' }
+function selectPatient(id) { selectedId.value = id; activeTab.value = 'consultation' }
+
+// ═══ 工作区 Tab ═══
+const activeTab = ref('consultation')
+const tabs = [
+  { id: 'consultation', label: '问诊记录' },
+  { id: 'orders', label: '开单' },
+  { id: 'prescription', label: '处方' },
+  { id: 'review', label: 'AI 审核' },
+  { id: 'confirm', label: '完成就诊' },
+]
+
+// 问诊聊天 + AI 生成 + 抽屉
+const { generating, draft, generate: runGenerate, reset: resetAi } = useAiRecord()
+const { create: createRecord, getByPatient } = useMedicalRecord()
+
+const localMessages = ref([])
+const drawerOpen = ref(false)
+const drawerHasUnsaved = ref(false)
+const toastMsg = ref('')
+const toastVisible = ref(false)
+const toastType = ref('info')
+
+function showToast(msg, type = 'info') {
+  toastMsg.value = msg
+  toastType.value = type
+  toastVisible.value = true
+  setTimeout(() => { toastVisible.value = false }, 3000)
+}
+
+function onSendMessage(text) {
+  localMessages.value.push({
+    id: 'msg-local-' + Date.now(),
+    sender: 'doctor',
+    text,
+    ts: new Date().toISOString(),
+  })
+}
+
+async function onGenerate() {
+  if (!currentPatient.value) return
+  await runGenerate(localMessages.value)
+  drawerOpen.value = true
+  drawerHasUnsaved.value = true
+}
+
+function onDrawerClose() {
+  drawerOpen.value = false
+  drawerHasUnsaved.value = false
+  resetAi()
+}
+
+function onDrawerSave(fields) {
+  if (!currentPatient.value) return
+  const rec = createRecord({
+    patientId: currentPatient.value.id,
+    fields,
+  })
+  drawerOpen.value = false
+  drawerHasUnsaved.value = false
+  resetAi()
+  showToast(`病历已保存 (${rec.id})`, 'success')
+}
+
+function formatDate(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+// 监听选中患者变化，初始化对话
+watch(selectedId, (newId) => {
+  if (newId) {
+    localMessages.value = [...getConversationByPatient(newId)]
+  } else {
+    localMessages.value = []
+  }
+  resetAi()
+  drawerOpen.value = false
+  drawerHasUnsaved.value = false
+}, { immediate: true })
+
+// 开单
+const examGroups = computed(() => ({
+  imaging: { label: '一、影像类检查', items: EXAM_CATEGORIES.imaging },
+  functional: { label: '二、功能检查', items: EXAM_CATEGORIES.functional },
+  endoscopy: { label: '三、内镜微创', items: EXAM_CATEGORIES.endoscopy },
+  procedure: { label: '四、专科操作', items: EXAM_CATEGORIES.procedure },
+}))
+const selectedOrders = ref([])
+const orderNotes = ref('')
+function submitOrders() {
+  selectedOrders.value = []
+  orderNotes.value = ''
+  activeTab.value = 'prescription'
+}
+
+// 处方
+const drugs = ref([{ name: '甘露醇注射液', spec: '250ml:50g', dosage: '250ml', frequency: '每日 2 次', route: '静脉滴注' }])
+const submittingRx = ref(false)
+const showAiModal = ref(false)
+const reviewVerdict = ref(null)
+const reviewDrugs = ref([])
+
+function addDrug() {
+  drugs.value.push({ name: '', spec: '', dosage: '', frequency: '每日 1 次', route: '口服' })
+}
+function removeDrug(idx) {
+  if (drugs.value.length > 1) drugs.value.splice(idx, 1)
+}
+function savePrescriptionDraft() { /* mock */ }
+function submitPrescription() {
+  submittingRx.value = true
+  showAiModal.value = true
+  setTimeout(() => {
+    showAiModal.value = false
+    submittingRx.value = false
+    reviewVerdict.value = {
+      level: 'mid',
+      icon: '⚠',
+      title: '审核通过，有注意事项',
+      desc: '处方整体合理。AI 提示关注药物相互作用与肾功能监测。',
+    }
+    reviewDrugs.value = drugs.value.map(d => ({
+      name: d.name || '未命名',
+      interactions: d.name?.includes('甘露醇') ? [{ text: '与利尿剂联用增加肾损伤风险', level: 'mid' }] : [],
+    }))
+    activeTab.value = 'review'
+  }, 1800)
+}
+
+function confirmReview() {
+  activeTab.value = 'confirm'
+}
+
+// 完成就诊
+const visitConfirmed = ref(false)
+const summaryDiagnosis = computed(() => {
+  const records = currentPatient.value ? getByPatient(currentPatient.value.id) : []
+  return records[0]?.fields?.diagnosis || '待确定'
+})
+function confirmVisit() {
+  visitConfirmed.value = true
+  setTimeout(() => router.push('/queue'), 600)
+}
+
+function goLink(path) { router.push(path) }
+
+onMounted(() => {
+  setTimeout(() => { loading.value = false }, 400)
+})
+</script>
+
+<style scoped>
+/* ═══ 布局：左栏队列 + 右栏工作区 ═══ */
+.workbench {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 16px;
+  height: calc(100vh - var(--header-h) - 32px);
+  min-height: 600px;
+}
+
+/* ═══ 队列侧栏 ═══ */
+.queue-pane {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.queue-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 16px 20px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.queue-header h3 { font: 600 14px/1 var(--font-display); margin: 0; }
+.queue-count { font: 400 12px/1 var(--font-mono); color: var(--muted); }
+
+.queue-filters { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.search-wrap { position: relative; }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search-input { width: 100%; padding: 7px 10px 7px 30px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
+.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.filter-chips { display: flex; gap: 6px; margin-top: 8px; }
+.chip { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; font: 500 11px/1 var(--font-body); color: var(--muted); cursor: pointer; transition: all 0.15s; }
+.chip:hover { color: var(--fg); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.queue-list { list-style: none; padding: 6px 0; margin: 0; flex: 1; overflow-y: auto; }
+.queue-item { display: flex; gap: 10px; padding: 10px 16px; cursor: pointer; border-left: 3px solid transparent; transition: background 0.12s; }
+.queue-item:hover { background: var(--fg-soft); }
+.queue-item.active { background: var(--accent-soft); border-left-color: var(--accent); }
+.queue-item.risk-high { border-left-color: transparent; }
+.queue-item.risk-high.active { border-left-color: var(--danger); }
+.queue-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 13px/1 var(--font-display); flex-shrink: 0; }
+.queue-info { flex: 1; min-width: 0; }
+.queue-name { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.queue-name span:first-child { font: 600 13px/1.3 var(--font-body); }
+.queue-no { font: 400 11px/1 var(--font-mono); color: var(--muted); }
+.queue-detail { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-meta { display: flex; gap: 6px; margin-top: 4px; align-items: center; }
+.risk-pill { padding: 1px 6px; border-radius: 999px; font: 500 10px/1.3 var(--font-body); }
+.risk-pill.high { background: var(--danger-soft); color: var(--danger); }
+
+/* ═══ 工作区（右栏） ═══ */
+.work-pane { overflow-y: auto; padding-right: 4px; }
+.state-empty { padding-top: 80px; }
+
+.patient-overview { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 14px; }
+.overview-main { display: flex; gap: 16px; flex: 1; min-width: 0; }
+.overview-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 700 20px/1 var(--font-display); flex-shrink: 0; }
+.overview-info h2 { font: 600 18px/1.3 var(--font-display); display: flex; align-items: center; gap: 8px; margin: 0; }
+.overview-meta { font: 400 12px/1.5 var(--font-body); color: var(--muted); margin-top: 4px; }
+.overview-allergy { font: 400 12px/1.5 var(--font-body); margin-top: 4px; color: var(--danger); }
+.overview-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+.ai-alert { display: flex; gap: 10px; padding: 12px 16px; background: var(--danger-soft); border: 1px solid color-mix(in oklch, var(--danger) 20%, transparent); border-radius: var(--radius-md); margin-bottom: 14px; align-items: flex-start; }
+.ai-alert strong { font: 600 13px/1.2 var(--font-body); color: var(--danger); display: block; }
+.ai-alert p { font: 400 12px/1.5 var(--font-body); color: var(--fg); margin: 4px 0 0; }
+
+.work-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.info-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 18px; }
+.info-card h4 { font: 600 13px/1 var(--font-body); color: var(--fg); margin: 0 0 8px; }
+.info-row { display: flex; justify-content: space-between; padding: 4px 0; font: 400 12px/1.4 var(--font-body); }
+.info-row > span:first-child { color: var(--muted); }
+.info-row > span:last-child { color: var(--fg); }
+.chief-complaint { font: 500 14px/1.4 var(--font-body); margin: 0 0 4px; }
+.chief-detail { font: 400 12px/1.5 var(--font-body); color: var(--muted); margin: 0; }
+.muted { color: var(--muted); }
+
+.results-card { margin-bottom: 14px; }
+.order-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.order-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.order-row:last-child { border-bottom: 0; }
+.order-row strong { font: 500 13px/1 var(--font-body); flex: 1; }
+.order-row .status-tag { margin-left: auto; }
+.order-result { width: 100%; font: 400 12px/1.4 var(--font-body); color: var(--muted); background: var(--bg); padding: 6px 10px; border-radius: 6px; margin-top: 4px; }
+.empty-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); padding: 12px 0; text-align: center; }
+
+/* ═══ Tab ═══ */
+.work-tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 4px; margin-bottom: 12px; }
+.tab { flex: 1; padding: 8px 12px; border: 0; background: transparent; font: 500 13px/1 var(--font-body); color: var(--muted); cursor: pointer; border-radius: 8px; transition: all 0.15s; }
+.tab:hover { color: var(--fg); }
+.tab.active { background: var(--accent); color: #fff; }
+
+.work-tab-pane { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
+.tab-section { display: flex; flex-direction: column; gap: 12px; }
+.section-desc { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin: 0 0 4px; }
+
+.form-row { display: flex; flex-direction: column; gap: 4px; }
+.form-row.two-col, .form-row.three-col { display: grid; gap: 12px; }
+.form-row.two-col { grid-template-columns: 1fr 1fr; }
+.form-row.three-col { grid-template-columns: 1fr 1fr 1fr; }
+.form-row label, label.required { font: 500 12px/1.3 var(--font-body); color: var(--fg); }
+.form-row input, .form-row textarea, .form-row select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); resize: vertical; }
+.form-row input:focus, .form-row textarea:focus, .form-row select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.form-row textarea { font-family: var(--font-body); }
+
+.tab-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.tab-actions .muted { margin-right: auto; font: 400 12px/1 var(--font-body); }
+
+.order-group h5 { font: 500 12px/1 var(--font-body); margin: 0 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.order-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; margin-bottom: 6px; }
+.order-checkbox { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font: 400 12px/1.3 var(--font-body); cursor: pointer; }
+.order-checkbox:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+.order-checkbox input { margin: 0; }
+
+.drug-entry { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; position: relative; }
+.drug-remove { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 50%; font-size: 16px; }
+.drug-remove:hover { background: var(--danger-soft); color: var(--danger); }
+
+.verdict { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--radius-md); margin-bottom: 12px; align-items: flex-start; }
+.verdict-mid { background: var(--warning-soft); }
+.verdict-icon { font-size: 22px; }
+.verdict strong { font: 600 14px/1.3 var(--font-body); display: block; }
+.verdict p { font: 400 12px/1.5 var(--font-body); margin: 4px 0 0; }
+
+.interaction-list { list-style: none; padding: 0; margin: 0; }
+.interaction-list li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.interaction-list li:last-child { border-bottom: 0; }
+.interaction-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.interaction-tag { padding: 2px 8px; border-radius: 999px; font: 500 11px/1.2 var(--font-body); }
+.intx-mid { background: var(--warning-soft); color: var(--warning); }
+.intx-high { background: var(--danger-soft); color: var(--danger); }
+
+.confirm-summary { display: flex; flex-direction: column; gap: 0; }
+.confirm-summary .info-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.confirm-summary .info-row:last-child { border-bottom: 0; }
+
+/* ═══ AI Modal（保留 Mock 节奏的最小弹窗） ═══ */
+.ai-modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: grid; place-items: center; z-index: 1000; }
+.ai-modal { background: var(--surface); border-radius: var(--radius-lg); padding: 32px 40px; text-align: center; min-width: 280px; }
+.ai-modal-title { font: 600 14px/1.4 var(--font-body); margin: 16px 0 4px; }
+.ai-modal-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin: 0; }
+
+.state-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; gap: 8px; text-align: center; }
+.state-box h3 { font: 600 14px/1.3 var(--font-body); margin: 0; }
+.state-box p { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin: 0; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+/* 问诊 Tab — 聊天 + AI 抽屉 */
+.consultation-tab { padding: 0; }
+.consultation-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; min-height: 480px; }
+.consultation-chat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; }
+.consultation-context { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 18px; }
+.consultation-context h5 { font: 600 13px/1 var(--font-body); margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.record-list { list-style: none; padding: 0; margin: 0; }
+.record-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.record-item:last-child { border-bottom: 0; }
+.record-date { font: 400 11px/1 var(--font-mono); color: var(--muted); }
+.record-diagnosis { font: 500 12px/1.4 var(--font-body); margin-top: 3px; }
+.empty-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); padding: 12px 0; text-align: center; }
+
+/* Toast */
+.toast { position: fixed; top: 80px; right: 24px; z-index: 2000; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font: 500 13px/1.4 var(--font-body); box-shadow: 0 4px 16px rgba(0,0,0,0.1); opacity: 0; transform: translateY(-8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { border-left: 3px solid var(--success); }
+.toast.info { border-left: 3px solid var(--info); }
+.toast.warning { border-left: 3px solid var(--warning); }
+.toast.danger { border-left: 3px solid var(--danger); }
+</style>
