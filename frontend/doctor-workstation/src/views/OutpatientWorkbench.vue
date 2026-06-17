@@ -232,7 +232,8 @@
                       <option>每日 1 次</option>
                       <option>每日 2 次</option>
                       <option>每日 3 次</option>
-                      <option>必要时</option>
+                      <option>每 8 小时</option>
+                      <option>睡前 1 次</option>
                     </select>
                   </div>
                   <div>
