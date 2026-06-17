@@ -61,6 +61,12 @@
               <span class="rec-doctor">{{ rec.doctor }}</span>
             </div>
             <span class="rec-time">{{ rec.month }}/{{ rec.day }} {{ rec.time }}</span>
+            <router-link
+              v-if="rec.status === 'done'"
+              :to="'/records/recommendations'"
+              class="rec-rec-link"
+              @click.stop
+            >查看推荐</router-link>
           </div>
         </div>
 
@@ -243,6 +249,24 @@ onMounted(() => {
   white-space: nowrap;
   font-feature-settings: "tnum";
   flex-shrink: 0;
+}
+
+/* 查看推荐链接 */
+.rec-rec-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.rec-rec-link:hover {
+  background: var(--accent);
+  color: white;
 }
 
 /* ═══ State ═══ */

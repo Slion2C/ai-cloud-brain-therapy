@@ -109,6 +109,15 @@
                 </div>
               </div>
               <div class="feed-list">
+                <h4 class="feed-cat">推荐</h4>
+                <div class="feed-row feed-row--clickable" @click="$router.push('/records/recommendations')">
+                  <span class="feed-date">06/16</span>
+                  <span class="feed-primary">生活与饮食推荐</span>
+                  <span class="feed-secondary">饮食 · 运动 · 用药 · 复诊</span>
+                  <span class="badge badge-success">已生成</span>
+                </div>
+              </div>
+              <div class="feed-list">
                 <h4 class="feed-cat">处方</h4>
                 <div class="feed-row" @click="$router.push('/records/prescriptions')">
                   <span class="feed-date">06/16</span>
@@ -306,6 +315,7 @@ onMounted(() => {
   transition: background 0.12s;
 }
 .feed-row:hover { background: var(--fg-soft); }
+.feed-row--clickable { cursor: pointer; }
 .feed-date {
   font-size: 12px;
   color: var(--muted);

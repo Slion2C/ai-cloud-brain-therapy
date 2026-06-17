@@ -76,6 +76,13 @@ const routes = [
     component: () => import('@/views/records/TestResultsView.vue'),
     meta: { navId: 'records', title: '检查结果' }
   },
+  // Recommendations (under records section)
+  {
+    path: '/records/recommendations',
+    name: 'Recommendations',
+    component: () => import('@/views/records/RecommendationsView.vue'),
+    meta: { navId: 'records', title: '生活与饮食推荐' }
+  },
   // Profile
   {
     path: '/profile',
