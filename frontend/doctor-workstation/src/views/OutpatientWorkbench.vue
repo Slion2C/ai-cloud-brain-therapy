@@ -456,8 +456,11 @@ function onSendMessage(text) {
 
 async function onGenerate() {
   if (!currentPatient.value) return
-  await runGenerate(localMessages.value)
+  // 立即打开抽屉显示加载状态，避免主区静止 1.5-2.5s
   drawerOpen.value = true
+  drawerHasUnsaved.value = false
+  await runGenerate(localMessages.value)
+  // 生成完成后才标记有未保存修改
   drawerHasUnsaved.value = true
 }
 
