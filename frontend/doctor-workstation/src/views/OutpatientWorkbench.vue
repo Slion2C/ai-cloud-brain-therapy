@@ -93,13 +93,10 @@
           </div>
         </header>
 
-        <!-- AI 风险提醒（仅高风险显示） -->
+        <!-- AI 风险提醒（仅高风险显示）— 强色条带，最优先视觉权重 -->
         <div v-if="aiRiskAlert" class="ai-alert" role="alert">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--danger)" stroke-width="1.8"><path d="M12 2L2 18h20L12 2z"/><path d="M12 10v4"/><path d="M12 16v.5"/></svg>
-          <div>
-            <strong>AI 风险提醒</strong>
-            <p>{{ aiRiskAlert }}</p>
-          </div>
+          <span class="ai-alert-label">AI 风险</span>
+          <span class="ai-alert-text">{{ aiRiskAlert }}</span>
         </div>
 
         <!-- 主诉 + 分诊 + 结果 三段式 -->
@@ -643,9 +640,9 @@ onMounted(() => {
 .overview-allergy { font: 400 12px/1.5 var(--font-body); margin-top: 4px; color: var(--danger); }
 .overview-actions { display: flex; gap: 8px; flex-shrink: 0; }
 
-.ai-alert { display: flex; gap: 10px; padding: 12px 16px; background: var(--danger-soft); border: 1px solid color-mix(in oklch, var(--danger) 20%, transparent); border-radius: var(--radius-md); margin-bottom: 14px; align-items: flex-start; }
-.ai-alert strong { font: 600 13px/1.2 var(--font-body); color: var(--danger); display: block; }
-.ai-alert p { font: 400 12px/1.5 var(--font-body); color: var(--fg); margin: 4px 0 0; }
+.ai-alert { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 16px; background: var(--danger-soft); border: none; border-left: 4px solid var(--danger); border-radius: 0 var(--radius-md) var(--radius-md) 0; margin-bottom: 14px; }
+.ai-alert-label { font: 600 11px/1 var(--font-mono); color: var(--danger); letter-spacing: 0.04em; flex-shrink: 0; padding: 2px 8px; background: var(--surface); border: 1px solid color-mix(in oklch, var(--danger) 25%, transparent); border-radius: 999px; }
+.ai-alert-text { font: 500 13px/1.5 var(--font-body); color: var(--fg); }
 
 .work-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 .info-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 18px; }
