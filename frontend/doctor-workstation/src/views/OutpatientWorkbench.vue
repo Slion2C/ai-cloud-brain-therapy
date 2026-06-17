@@ -307,37 +307,6 @@
             </div>
           </div>
 
-          <!-- AI 审核 -->
-          <div v-else-if="activeTab === 'review'" class="tab-section">
-            <div v-if="!reviewVerdict" class="state-box">
-              <h3>尚未触发 AI 审核</h3>
-              <p>请先在「处方」中提交处方</p>
-            </div>
-            <div v-else>
-              <div class="verdict" :class="'verdict-' + reviewVerdict.level">
-                <div class="verdict-icon">{{ reviewVerdict.icon }}</div>
-                <div>
-                  <strong>{{ reviewVerdict.title }}</strong>
-                  <p>{{ reviewVerdict.desc }}</p>
-                </div>
-              </div>
-              <h5>药物交互分析</h5>
-              <ul class="interaction-list">
-                <li v-for="(drug, i) in reviewDrugs" :key="i">
-                  <strong>{{ drug.name }}</strong>
-                  <div v-if="drug.interactions.length === 0" class="muted">无已知相互作用</div>
-                  <div v-else class="interaction-tags">
-                    <span v-for="(intx, j) in drug.interactions" :key="j" class="interaction-tag" :class="'intx-' + intx.level">{{ intx.text }}</span>
-                  </div>
-                </li>
-              </ul>
-              <div class="tab-actions">
-                <button class="btn btn-secondary" @click="goLink('/prescription?patientId=' + currentPatient.id)">返回修改</button>
-                <button class="btn btn-primary" @click="confirmReview">确认处方</button>
-              </div>
-            </div>
-          </div>
-
           <!-- 完成就诊 -->
           <div v-else-if="activeTab === 'confirm'" class="tab-section">
             <p class="section-desc">确认后患者状态将标记为「已完成」</p>
@@ -477,7 +446,6 @@ const tabs = [
   { id: 'consultation', label: '接诊对话' },
   { id: 'orders', label: '开单' },
   { id: 'prescription', label: '处方' },
-  { id: 'review', label: 'AI 审核' },
   { id: 'confirm', label: '完成就诊' },
 ]
 
@@ -638,12 +606,8 @@ function submitPrescription() {
       name: d.name || '未命名',
       interactions: d.name?.includes('甘露醇') ? [{ text: '与利尿剂联用增加肾损伤风险', level: 'mid' }] : [],
     }))
-    activeTab.value = 'review'
+    activeTab.value = 'confirm'
   }, 1800)
-}
-
-function confirmReview() {
-  activeTab.value = 'confirm'
 }
 
 // 完成就诊
@@ -815,7 +779,7 @@ onMounted(() => {
 .order-search-input { width: 100%; padding: 7px 10px 7px 30px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
 .order-search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
-.order-groups { max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+.order-groups { display: flex; flex-direction: column; gap: 12px; }
 
 .order-summary { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
 .order-summary-top { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
