@@ -393,7 +393,7 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { mockPatients, mockOrders, EXAM_CATEGORIES, LAB_CATEGORIES, getConversationByPatient } from '@/data/mockData'
 import { useAiRecord } from '@/composables/useAiRecord'
 import { useMedicalRecord } from '@/composables/useMedicalRecord'
@@ -401,6 +401,7 @@ import ChatPanel from '@/components/consultation/ChatPanel.vue'
 import AiRecordDrawer from '@/components/consultation/AiRecordDrawer.vue'
 
 const router = useRouter()
+const route = useRoute()
 
 // ═══ 候诊列表 ═══
 const loading = ref(true)
@@ -693,6 +694,11 @@ function confirmVisit() {
 function goLink(path) { router.push(path) }
 
 onMounted(() => {
+  // 从候诊页深链接时自动选中患者
+  const pid = Number(route.query.patientId)
+  if (pid && mockPatients.find(p => p.id === pid)) {
+    selectedId.value = pid
+  }
   setTimeout(() => { loading.value = false }, 400)
 })
 </script>

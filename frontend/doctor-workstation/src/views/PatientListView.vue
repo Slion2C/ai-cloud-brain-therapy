@@ -1,75 +1,70 @@
 <template>
   <div>
+    <!-- 筛选 -->
     <div class="section-card">
       <div class="filter-bar">
         <div class="search-wrap">
           <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-          <label for="patient-search" class="visually-hidden">搜索患者</label>
-          <input id="patient-search" type="text" class="search-input" v-model="searchQuery" placeholder="搜索患者姓名或主诉…" />
+          <label for="queue-search" class="visually-hidden">搜索患者</label>
+          <input id="queue-search" type="text" class="search-input" v-model="searchQuery" placeholder="姓名或主诉…" />
         </div>
-        <select class="form-control filter-select" v-model="riskFilter">
+        <select v-model="riskFilter" class="risk-select" aria-label="风险筛选">
           <option value="all">全部风险</option>
           <option value="high">高风险</option>
           <option value="mid">中风险</option>
           <option value="low">低风险</option>
         </select>
-        <select class="form-control filter-select" v-model="statusFilter">
+        <select v-model="statusFilter" class="risk-select" aria-label="状态筛选">
           <option value="all">全部状态</option>
           <option value="wait">待诊</option>
           <option value="treating">就诊中</option>
           <option value="done">已完成</option>
         </select>
-        <span class="patient-count">共 {{ filteredPatients.length }} 位患者</span>
+        <span class="queue-count">共 {{ filteredPatients.length }} 位</span>
       </div>
+    </div>
 
-      <!-- Loading -->
-      <div v-if="loading" class="state-box">
-        <div class="spinner"></div>
-        <h3>加载中...</h3>
-        <p>正在获取今日挂号患者列表</p>
-      </div>
+    <!-- Loading / Empty -->
+    <div v-if="loading" class="state-box">
+      <div class="spinner"></div>
+      <h3>加载中…</h3>
+      <p>正在获取今日挂号患者列表</p>
+    </div>
+    <div v-else-if="filteredPatients.length === 0" class="state-box">
+      <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+      <h3>暂无匹配患者</h3>
+      <p>尝试调整筛选条件</p>
+      <button class="btn btn-primary" @click="resetFilters">重置筛选</button>
+    </div>
 
-      <!-- Empty -->
-      <div v-else-if="filteredPatients.length === 0" class="state-box">
-        <svg class="state-icon" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><rect x="3" y="2" width="18" height="20" rx="2"/><path d="M9 10h6"/><path d="M9 14h6"/><path d="M9 18h3"/></svg>
-        <h3>暂无匹配患者</h3>
-        <p>尝试调整筛选条件</p>
-        <button class="btn btn-primary mt-md" @click="resetFilters">重置筛选</button>
-      </div>
-
-      <!-- Table -->
-      <div v-else class="table-wrapper">
-        <table>
-          <caption class="visually-hidden">今日挂号患者列表</caption>
-          <thead>
-            <tr>
-              <th v-for="col in columns" :key="col.key" class="sortable-th" :class="{ sorted: sortKey === col.key }" @click="toggleSort(col.key)">
-                {{ col.label }}
-                <span v-if="sortKey === col.key" class="sort-arrow">{{ sortDir === 'asc' ? '▲' : '▼' }}</span>
-              </th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="p in sortedPatients" :key="p.id" :class="'patient-row'">
-              <td><strong>{{ p.queNo }}</strong></td>
-              <td><strong>{{ p.name }}</strong></td>
-              <td>{{ p.age }}</td>
-              <td>{{ p.gender }}</td>
-              <td class="complaint-cell truncate" :title="p.complaint">{{ p.complaint }}</td>
-              <td><span :class="['badge', 'risk-' + p.risk]">{{ riskText(p.risk) }}</span></td>
-              <td><span class="status-tag" :class="p.status">{{ statusText(p.status) }}</span></td>
-              <td>
-                <div class="table-actions">
-                  <router-link :to="'/patient-detail?id=' + p.id" class="btn btn-sm btn-ghost">详情</router-link>
-                  <router-link :to="'/medical-records?patientId=' + p.id" class="btn btn-sm btn-ghost">病历首页</router-link>
-                  <router-link v-if="p.status === 'wait'" :to="'/consultation-record?patientId=' + p.id" class="btn btn-sm btn-primary">看诊</router-link>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <!-- 卡片式行列表 -->
+    <div v-else class="queue-cards" role="list" aria-label="候诊患者列表">
+      <router-link
+        v-for="p in sortedPatients"
+        :key="p.id"
+        :to="'/dashboard?patientId=' + p.id"
+        class="queue-card"
+        :class="['risk-' + p.risk, 'status-' + p.status]"
+        role="listitem"
+      >
+        <div class="qc-avatar" :class="'risk-' + p.risk">{{ p.name[0] }}</div>
+        <div class="qc-main">
+          <div class="qc-line1">
+            <strong class="qc-name">{{ p.name }}</strong>
+            <span class="qc-no">{{ p.queNo }} 号</span>
+            <span class="qc-risk-tag" :class="'risk-' + p.risk">{{ riskText(p.risk) }}</span>
+          </div>
+          <div class="qc-line2">{{ p.complaint }}</div>
+          <div class="qc-line3">
+            <span>{{ p.gender }} · {{ p.age }} 岁</span>
+            <span v-if="p.allergy" class="qc-allergy">{{ p.allergy }}</span>
+            <span class="qc-status" :class="p.status">{{ statusText(p.status) }}</span>
+          </div>
+        </div>
+        <div class="qc-arrow" aria-hidden="true">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><path d="M4 2l4 4-4 4"/></svg>
+        </div>
+      </router-link>
     </div>
   </div>
 </template>
@@ -82,88 +77,78 @@ const loading = ref(true)
 const searchQuery = ref('')
 const riskFilter = ref('all')
 const statusFilter = ref('all')
-const sortKey = ref('queNo')
-const sortDir = ref('asc')
 
-const allPatients = mockPatients
-
-const columns = [
-  { key: 'queNo', label: '排队号' },
-  { key: 'name', label: '患者姓名' },
-  { key: 'age', label: '年龄' },
-  { key: 'gender', label: '性别' },
-  { key: 'complaint', label: '主诉摘要' },
-  { key: 'risk', label: '风险等级' },
-  { key: 'status', label: '就诊状态' },
-]
-
-const filteredPatients = computed(() => {
-  return allPatients.filter(p => {
+const filteredPatients = computed(() =>
+  mockPatients.filter(p => {
     if (searchQuery.value && !p.name.includes(searchQuery.value) && !p.complaint.includes(searchQuery.value)) return false
     if (riskFilter.value !== 'all' && p.risk !== riskFilter.value) return false
     if (statusFilter.value !== 'all' && p.status !== statusFilter.value) return false
     return true
   })
-})
-
-const sortWeight = {
-  risk: { high: 3, mid: 2, low: 1 },
-  status: { wait: 1, treating: 2, done: 3 },
-}
+)
 
 const sortedPatients = computed(() => {
-  const list = [...filteredPatients.value]
-  const key = sortKey.value
-  const dir = sortDir.value === 'asc' ? 1 : -1
-  list.sort((a, b) => {
-    const va = a[key], vb = b[key]
-    let cmp
-    if (sortWeight[key]?.[va] !== undefined) {
-      cmp = sortWeight[key][va] - sortWeight[key][vb]
-    } else if (typeof va === 'string') {
-      cmp = va.localeCompare(vb, 'zh-CN')
-    } else {
-      cmp = va - vb
-    }
-    return cmp * dir
-  })
-  return list
+  const riskWeight = { high: 3, mid: 2, low: 1 }
+  return [...filteredPatients.value].sort((a, b) =>
+    riskWeight[b.risk] - riskWeight[a.risk] || a.queNo.localeCompare(b.queNo)
+  )
 })
-
-function toggleSort(key) {
-  if (sortKey.value === key) {
-    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
-  } else {
-    sortKey.value = key
-    sortDir.value = 'asc'
-  }
-}
 
 function riskText(r) { return { high: '高风险', mid: '中风险', low: '低风险' }[r] || '' }
 function statusText(s) { return { wait: '待诊', treating: '就诊中', done: '已完成' }[s] || '' }
 function resetFilters() { searchQuery.value = ''; riskFilter.value = 'all'; statusFilter.value = 'all' }
 
-onMounted(() => { setTimeout(() => { loading.value = false }, 600) })
+onMounted(() => { setTimeout(() => { loading.value = false }, 400) })
 </script>
 
 <style scoped>
-.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+/* 筛选 */
+.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; flex-wrap: wrap; }
 .search-wrap { position: relative; flex: 1; min-width: 180px; }
 .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.search-input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); transition: border-color 0.15s; }
+.search-input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
 .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.filter-select { width: auto; min-width: 100px; padding: 7px 28px 7px 10px; font-size: 13px; }
-.filter-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
-.patient-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
-.patient-row td { transition: background 0.15s; }
-.table-actions { display: flex; gap: 6px; }
+.risk-select { padding: 7px 28px 7px 10px; border: 1px solid var(--border); border-radius: 6px; font: 500 12px/1.3 var(--font-body); color: var(--fg); background: var(--surface); cursor: pointer; outline: none; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 14 14' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%236b7c7a' stroke-width='1.5'%3E%3Cpath d='M3 5l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 6px center; background-size: 14px 14px; }
+.risk-select:focus { border-color: var(--accent); }
+.queue-count { font: 400 12px/1 var(--font-mono); color: var(--muted); margin-left: auto; white-space: nowrap; }
 
-.complaint-cell { max-width: 320px; }
+/* 卡片列表 */
+.queue-cards { display: flex; flex-direction: column; gap: 8px; }
+.queue-card { display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); text-decoration: none; color: var(--fg); transition: border-color 0.15s, background 0.15s; }
+.queue-card:hover { border-color: var(--accent); background: var(--accent-bg); }
+.queue-card.risk-high { border-left: 4px solid var(--danger); }
+.queue-card.risk-mid { border-left: 4px solid var(--warning); }
+.queue-card.risk-low { border-left: 4px solid transparent; }
+.queue-card.status-done { opacity: 0.55; }
 
-.sortable-th { cursor: pointer; user-select: none; white-space: nowrap; }
-.sortable-th:hover { color: var(--accent); }
-.sortable-th.sorted { color: var(--accent); }
-.sort-arrow { font-size: 9px; margin-left: 2px; }
+.qc-avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 700 16px/1 var(--font-display); flex-shrink: 0; }
+.qc-avatar.risk-high { background: var(--danger-soft); color: var(--danger); }
+.qc-avatar.risk-mid { background: var(--warning-soft); color: var(--warning); }
+.qc-avatar.risk-low { background: var(--accent-soft); color: var(--accent); }
 
+.qc-main { flex: 1; min-width: 0; }
+.qc-line1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qc-name { font: 600 15px/1.3 var(--font-display); }
+.qc-no { font: 400 12px/1 var(--font-mono); color: var(--muted); }
+.qc-risk-tag { font: 500 10px/1 var(--font-mono); padding: 2px 7px; border-radius: 999px; }
+.qc-risk-tag.risk-high { background: var(--danger-soft); color: var(--danger); }
+.qc-risk-tag.risk-mid { background: var(--warning-soft); color: var(--warning); }
+.qc-risk-tag.risk-low { display: none; }
+
+.qc-line2 { font: 400 13px/1.5 var(--font-body); color: var(--fg); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qc-line3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; font: 400 11px/1.3 var(--font-body); color: var(--muted); }
+.qc-allergy { color: var(--danger); font-weight: 500; padding: 1px 6px; background: var(--danger-soft); border-radius: 3px; }
+.qc-status { padding: 2px 7px; border-radius: 999px; font: 500 10px/1 var(--font-mono); }
+.qc-status.wait { background: var(--warning-soft); color: var(--warning); }
+.qc-status.treating { background: var(--info-soft); color: var(--info); }
+.qc-status.done { background: var(--success-soft); color: var(--success); }
+
+.qc-arrow { color: var(--muted); flex-shrink: 0; opacity: 0; transition: opacity 0.15s, transform 0.15s; }
+.queue-card:hover .qc-arrow { opacity: 1; transform: translateX(2px); }
+
+/* 共享 */
+.state-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; gap: 8px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.state-box h3 { font: 600 14px/1.3 var(--font-body); margin: 0; }
+.state-box p { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 </style>
