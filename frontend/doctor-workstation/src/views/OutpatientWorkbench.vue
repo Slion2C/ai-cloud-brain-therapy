@@ -84,6 +84,10 @@
             </div>
           </div>
           <div class="overview-actions">
+            <span v-if="currentPatient && getByPatient(currentPatient.id).length > 0" class="overview-record-badge" :title="'该患者有 ' + getByPatient(currentPatient.id).length + ' 条病历'">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M4 2h6l2 2v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M6 7h4M6 10h4M6 13h2"/></svg>
+              最近病历 {{ getByPatient(currentPatient.id).length }} 条
+            </span>
             <button class="btn btn-secondary" @click="goLink('/outpatient-confirm?patientId=' + currentPatient.id)">门诊确认</button>
             <button class="btn btn-primary" @click="goLink('/prescription?patientId=' + currentPatient.id)">开具处方</button>
           </div>
@@ -634,7 +638,8 @@ onMounted(() => {
 .overview-info h2 { font: 600 18px/1.3 var(--font-display); display: flex; align-items: center; gap: 8px; margin: 0; }
 .overview-meta { font: 400 12px/1.5 var(--font-body); color: var(--muted); margin-top: 4px; }
 .overview-allergy { font: 400 12px/1.5 var(--font-body); margin-top: 4px; color: var(--danger); }
-.overview-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.overview-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.overview-record-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font: 500 11px/1.3 var(--font-body); color: var(--accent); background: var(--accent-soft); border-radius: 999px; }
 
 .ai-alert { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 16px; background: var(--danger-soft); border: none; border-left: 4px solid var(--danger); border-radius: 0 var(--radius-md) var(--radius-md) 0; margin-bottom: 14px; }
 .ai-alert-label { font: 600 11px/1 var(--font-mono); color: var(--danger); letter-spacing: 0.04em; flex-shrink: 0; padding: 2px 8px; background: var(--surface); border: 1px solid color-mix(in oklch, var(--danger) 25%, transparent); border-radius: 999px; }
