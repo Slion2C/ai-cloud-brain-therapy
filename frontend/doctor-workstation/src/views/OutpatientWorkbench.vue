@@ -13,15 +13,11 @@
           <label for="wb-search" class="visually-hidden">搜索患者</label>
           <input id="wb-search" type="text" v-model="searchQuery" placeholder="姓名或主诉…" class="search-input" />
         </div>
-        <div class="filter-chips">
-          <button
-            v-for="f in riskFilters"
-            :key="f.value"
-            type="button"
-            class="chip"
-            :class="{ active: riskFilter === f.value }"
-            @click="riskFilter = f.value"
-          >{{ f.label }}</button>
+        <div class="risk-filter">
+          <label for="risk-filter" class="visually-hidden">风险筛选</label>
+          <select id="risk-filter" v-model="riskFilter" class="risk-filter-select">
+            <option v-for="f in riskFilters" :key="f.value" :value="f.value">{{ f.label }}</option>
+          </select>
         </div>
       </div>
 
@@ -605,9 +601,9 @@ onMounted(() => {
 .search-input { width: 100%; padding: 7px 10px 7px 30px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
 .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .filter-chips { display: flex; gap: 6px; margin-top: 8px; }
-.chip { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; font: 500 11px/1 var(--font-body); color: var(--muted); cursor: pointer; transition: all 0.15s; }
-.chip:hover { color: var(--fg); }
-.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.risk-filter { margin-top: 8px; }
+.risk-filter-select { width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font: 500 12px/1.3 var(--font-body); color: var(--fg); background: var(--surface); cursor: pointer; outline: none; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%236b7c7a' stroke-width='1.5'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; background-size: 12px 12px; padding-right: 26px; }
+.risk-filter-select:focus { border-color: var(--accent); }
 
 .queue-list { list-style: none; padding: 6px 0; margin: 0; flex: 1; overflow-y: auto; }
 .queue-item { display: flex; gap: 10px; padding: 10px 16px; cursor: pointer; border-left: 3px solid transparent; transition: background 0.12s; }
