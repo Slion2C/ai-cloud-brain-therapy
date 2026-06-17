@@ -13,75 +13,104 @@ const routes = [
     component: () => import('@/views/HomeView.vue'),
     meta: { layout: 'blank', title: '首页' }
   },
+  // 门诊医生 · 工作台（看板式主面板：候诊 + 患者工作区）
   {
     path: '/dashboard',
     name: 'Dashboard',
-    component: () => import('@/views/DashboardView.vue'),
+    component: () => import('@/views/OutpatientWorkbench.vue'),
     meta: { navId: 'dashboard', title: '工作台' }
   },
-  // 患者查看
+  // 候诊列表（独立访问入口）
   {
-    path: '/patient-list',
-    name: 'PatientList',
+    path: '/queue',
+    name: 'Queue',
     component: () => import('@/views/PatientListView.vue'),
-    meta: { navId: 'patient-list', title: '患者查看' }
+    meta: { navId: 'queue', title: '候诊' }
   },
+  // 病历（合并：原 medical-records + ai-records）
   {
-    path: '/patient-detail',
-    name: 'PatientDetail',
-    component: () => import('@/views/PatientDetailView.vue'),
-    meta: { navId: 'patient-list', title: '患者详情' }
-  },
-  // 病历首页
-  {
-    path: '/medical-records',
-    name: 'MedicalRecords',
+    path: '/records',
+    name: 'Records',
     component: () => import('@/views/MedicalHistoryView.vue'),
-    meta: { navId: 'medical-records', title: '病历首页' }
+    meta: { navId: 'records', title: '病历' }
   },
-  // 检查申请
+  // AI 病历生成（保留为深链）
   {
-    path: '/orders/exam/create',
-    name: 'ExamOrderCreate',
-    component: () => import('@/views/ExamOrderCreateView.vue'),
-    meta: { navId: 'exam-order', title: '检查申请' }
+    path: '/ai-records',
+    name: 'AiRecords',
+    component: () => import('@/views/AiRecordsView.vue'),
+    meta: { navId: 'records', title: 'AI 病历' }
   },
-  // 检验申请
-  {
-    path: '/orders/lab/create',
-    name: 'LabOrderCreate',
-    component: () => import('@/views/LabOrderCreateView.vue'),
-    meta: { navId: 'lab-order', title: '检验申请' }
-  },
-  // 看诊记录
+  // 看诊记录（保留为深链，工作台 Tab 内嵌）
   {
     path: '/consultation-record',
     name: 'ConsultationRecord',
     component: () => import('@/views/ConsultationRecordView.vue'),
-    meta: { navId: 'consultation', title: '看诊记录' }
+    meta: { navId: 'dashboard', title: '看诊记录' }
   },
-  // 检查结果
+  // 处方（保留为深链）
   {
-    path: '/results/exam',
-    name: 'ExamResults',
-    component: () => import('@/views/ExamResultsView.vue'),
-    meta: { navId: 'exam-results', title: '检查结果' }
+    path: '/prescription',
+    name: 'Prescription',
+    component: () => import('@/views/PrescriptionView.vue'),
+    meta: { navId: 'prescription', title: '处方' }
   },
-  // 检验结果
+  // AI 处方审核
   {
-    path: '/results/lab',
-    name: 'LabResults',
-    component: () => import('@/views/LabResultsView.vue'),
-    meta: { navId: 'lab-results', title: '检验结果' }
+    path: '/prescription-review',
+    name: 'PrescriptionReview',
+    component: () => import('@/views/PrescriptionReviewView.vue'),
+    meta: { navId: 'prescription', title: '处方审核' }
   },
-  // 门诊确认
+  // 患者详情（深链）
+  {
+    path: '/patient-detail',
+    name: 'PatientDetail',
+    component: () => import('@/views/PatientDetailView.vue'),
+    meta: { navId: 'queue', title: '患者详情' }
+  },
+  // 检查申请（深链）
+  {
+    path: '/orders/exam/create',
+    name: 'ExamOrderCreate',
+    component: () => import('@/views/ExamOrderCreateView.vue'),
+    meta: { navId: 'dashboard', title: '检查申请' }
+  },
+  // 检验申请（深链）
+  {
+    path: '/orders/lab/create',
+    name: 'LabOrderCreate',
+    component: () => import('@/views/LabOrderCreateView.vue'),
+    meta: { navId: 'dashboard', title: '检验申请' }
+  },
+  // 门诊确认（深链）
   {
     path: '/outpatient-confirm',
     name: 'OutpatientConfirm',
     component: () => import('@/views/OutpatientConfirmView.vue'),
-    meta: { navId: 'outpatient-confirm', title: '门诊确认' }
+    meta: { navId: 'dashboard', title: '门诊确认' }
   },
-  // 检验医生
+  // 检查/检验结果（深链）
+  {
+    path: '/results/exam',
+    name: 'ExamResults',
+    component: () => import('@/views/ExamResultsView.vue'),
+    meta: { navId: 'records', title: '检查结果' }
+  },
+  {
+    path: '/results/lab',
+    name: 'LabResults',
+    component: () => import('@/views/LabResultsView.vue'),
+    meta: { navId: 'records', title: '检验结果' }
+  },
+  // 个人中心
+  {
+    path: '/profile',
+    name: 'Profile',
+    component: () => import('@/views/ProfileView.vue'),
+    meta: { navId: 'profile', title: '个人中心' }
+  },
+  // 角色专属（其他三个角色的入口，不参与门诊 distill）
   {
     path: '/lab-test-detail/:id',
     name: 'LabTestDetail',
@@ -106,7 +135,6 @@ const routes = [
     component: () => import('@/views/LabTestManagementView.vue'),
     meta: { navId: 'lab-test-manage', title: '检验管理' }
   },
-  // 检查医生
   {
     path: '/exam-detail/:id',
     name: 'ExamDetail',
@@ -131,58 +159,6 @@ const routes = [
     component: () => import('@/views/LabManagementView.vue'),
     meta: { navId: 'lab-manage', title: '检查管理' }
   },
-  // 处方
-  {
-    path: '/prescription',
-    name: 'Prescription',
-    component: () => import('@/views/PrescriptionView.vue'),
-    meta: { navId: 'prescription', title: '开始处方' }
-  },
-  {
-    path: '/prescription-review',
-    name: 'PrescriptionReview',
-    component: () => import('@/views/PrescriptionReviewView.vue'),
-    meta: { navId: 'prescription', title: '处方审核' }
-  },
-  {
-    path: '/ai-records',
-    name: 'AiRecords',
-    component: () => import('@/views/AiRecordsView.vue'),
-    meta: { navId: 'consultation', title: 'AI 病历' }
-  },
-  {
-    path: '/profile',
-    name: 'Profile',
-    component: () => import('@/views/ProfileView.vue'),
-    meta: { navId: 'profile', title: '个人中心' }
-  },
-  {
-    path: '/doctor-end',
-    name: 'DoctorEnd',
-    component: () => import('@/views/DoctorEndView.vue'),
-    meta: { layout: 'blank', title: '医生端' }
-  },
-  // 保留旧的订单相关路由（兼容旧链接跳转）
-  {
-    path: '/orders',
-    name: 'OrderList',
-    component: () => import('@/views/OrderListView.vue'),
-    meta: { navId: 'orders', title: '检查/检验' }
-  },
-  {
-    path: '/orders/:id/result',
-    name: 'OrderResult',
-    component: () => import('@/views/OrderResultView.vue'),
-    meta: { navId: 'orders', title: '上传检查结果' }
-  },
-  // 保留旧路由
-  {
-    path: '/medical-history',
-    name: 'MedicalHistory',
-    component: () => import('@/views/MedicalHistoryView.vue'),
-    meta: { navId: 'medical-records', title: '病历首页' }
-  },
-  // 药房
   {
     path: '/pharmacy-dispense',
     name: 'PharmacyDispense',
@@ -207,11 +183,12 @@ const routes = [
     component: () => import('@/views/PharmacyTransactionsView.vue'),
     meta: { navId: 'pharmacy-transactions', title: '交易记录' }
   },
+  // 订单结果录入（深链：/orders/:id/result）
   {
-    path: '/dispense',
-    name: 'Dispense',
-    component: () => import('@/views/DispenseView.vue'),
-    meta: { navId: 'dispense', title: '药房发药' }
+    path: '/orders/:id/result',
+    name: 'OrderResultEntry',
+    component: () => import('@/views/OrderResultEntryView.vue'),
+    meta: { title: '结果录入' }
   },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/NotFoundView.vue') }
 ]
