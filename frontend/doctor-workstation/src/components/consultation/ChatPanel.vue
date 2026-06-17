@@ -43,7 +43,7 @@
         />
         <button
           type="button"
-          class="btn btn-secondary"
+          class="btn btn-ghost"
           :disabled="!draftText.trim() || loading"
           @click="onSend"
         >发送</button>
