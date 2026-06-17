@@ -43,7 +43,7 @@
           :aria-selected="selectedId === p.id"
           @click="selectPatient(p.id)"
         >
-          <div class="queue-avatar">{{ p.name[0] }}</div>
+          <div class="queue-avatar" :class="['risk-' + p.risk]">{{ p.name[0] }}</div>
           <div class="queue-info">
             <div class="queue-name">
               <span>{{ p.name }}</span>
@@ -52,7 +52,6 @@
             <div class="queue-detail">{{ p.complaint }}</div>
             <div class="queue-meta">
               <span class="status-tag" :class="p.status">{{ statusText(p.status) }}</span>
-              <span v-if="p.risk === 'high'" class="risk-pill high">高风险</span>
               <span v-if="draftCache[p.id]" class="draft-pill" :title="'该患者有 ' + (draftCache[p.id].length - getInitialMessages(p.id).length) + ' 条未保存草稿'">草稿</span>
             </div>
           </div>
@@ -620,6 +619,8 @@ onMounted(() => {
 .queue-item.risk-high { border-left-color: transparent; }
 .queue-item.risk-high.active { border-left-color: var(--danger); }
 .queue-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 13px/1 var(--font-display); flex-shrink: 0; }
+.queue-avatar.risk-high { background: var(--danger-soft); color: var(--danger); }
+.queue-avatar.risk-mid { background: var(--warning-soft); color: var(--warning); }
 .queue-info { flex: 1; min-width: 0; }
 .queue-name { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
 .queue-name span:first-child { font: 600 13px/1.3 var(--font-body); }
