@@ -61,6 +61,18 @@
         <div v-else class="drawer-loading">
           <p>暂无草稿</p>
         </div>
+
+        <!-- 关闭确认弹窗（自定义，不用浏览器原生 confirm） -->
+        <div v-if="showCloseConfirm" class="close-confirm-mask" @click.self="cancelClose">
+          <div class="close-confirm" role="alertdialog" aria-modal="true" aria-labelledby="close-confirm-title">
+            <h4 id="close-confirm-title">放弃当前草稿？</h4>
+            <p>当前 AI 生成的病历草稿未保存，关闭后将丢失。</p>
+            <div class="close-confirm-actions">
+              <button type="button" class="btn btn-secondary" @click="cancelClose">继续编辑</button>
+              <button type="button" class="btn btn-danger" @click="confirmClose">放弃草稿</button>
+            </div>
+          </div>
+        </div>
       </aside>
     </div>
   </Teleport>
@@ -91,6 +103,7 @@ const local = ref({
 })
 
 const validationErrors = ref([])
+const showCloseConfirm = ref(false)
 
 // 每次 drawer 打开或 draft 变化时同步到 local
 watch(
@@ -134,9 +147,19 @@ function onSave() {
 
 function onClose() {
   if (props.hasUnsavedChanges) {
-    if (!confirm('当前草稿未保存，确定关闭？')) return
+    showCloseConfirm.value = true
+    return
   }
   emit('close')
+}
+
+function confirmClose() {
+  showCloseConfirm.value = false
+  emit('close')
+}
+
+function cancelClose() {
+  showCloseConfirm.value = false
 }
 </script>
 
@@ -166,4 +189,14 @@ function onClose() {
 
 .alert { display: flex; gap: 8px; padding: 10px 14px; border-radius: 8px; font: 400 12px/1.5 var(--font-body); }
 .alert-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid color-mix(in oklch, var(--danger) 18%, transparent); }
+
+/* 自定义关闭确认弹窗（覆盖在抽屉内部） */
+.close-confirm-mask { position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: grid; place-items: center; z-index: 10; }
+.close-confirm { background: var(--surface); border-radius: var(--radius-md); padding: 24px; min-width: 320px; max-width: 400px; box-shadow: var(--shadow-lg); }
+.close-confirm h4 { font: 600 15px/1.3 var(--font-display); margin: 0 0 8px; }
+.close-confirm p { font: 400 13px/1.5 var(--font-body); color: var(--muted); margin: 0 0 16px; }
+.close-confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+.btn-danger { padding: 8px 18px; background: var(--danger); color: #fff; border: 0; border-radius: var(--radius-md); font: 500 12px/1 var(--font-body); cursor: pointer; transition: background 0.15s; }
+.btn-danger:hover { background: color-mix(in oklch, var(--danger) 85%, black); }
 </style>
