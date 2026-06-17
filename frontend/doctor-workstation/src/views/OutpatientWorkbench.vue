@@ -81,7 +81,7 @@
                 <span v-else class="badge badge-success">低风险</span>
               </h2>
               <div class="overview-meta">
-                {{ currentPatient.gender }} · {{ currentPatient.age }} 岁 · 排队号 {{ currentPatient.queNo }} · {{ currentPatient.queNo }} 号
+                {{ currentPatient.gender }} · {{ currentPatient.age }} 岁 · 排队号 {{ currentPatient.queNo }} 号
               </div>
               <div v-if="currentPatient.allergy" class="overview-allergy">
                 过敏：<strong>{{ currentPatient.allergy }}</strong>
