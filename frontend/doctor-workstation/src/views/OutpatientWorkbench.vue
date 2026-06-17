@@ -289,7 +289,6 @@
               :open="drawerOpen"
               :loading="generating"
               :draft="draft"
-              :has-unsaved-changes="drawerHasUnsaved"
               @close="onDrawerClose"
               @save="onDrawerSave"
             />
@@ -433,7 +432,6 @@ const { create: createRecord, getByPatient } = useMedicalRecord()
 
 const localMessages = ref([])
 const drawerOpen = ref(false)
-const drawerHasUnsaved = ref(false)
 const toastMsg = ref('')
 const toastVisible = ref(false)
 const toastType = ref('info')
@@ -458,15 +456,12 @@ async function onGenerate() {
   if (!currentPatient.value) return
   // 立即打开抽屉显示加载状态，避免主区静止 1.5-2.5s
   drawerOpen.value = true
-  drawerHasUnsaved.value = false
   await runGenerate(localMessages.value)
   // 生成完成后才标记有未保存修改
-  drawerHasUnsaved.value = true
 }
 
 function onDrawerClose() {
   drawerOpen.value = false
-  drawerHasUnsaved.value = false
   resetAi()
 }
 
@@ -477,7 +472,6 @@ function onDrawerSave(fields) {
     fields,
   })
   drawerOpen.value = false
-  drawerHasUnsaved.value = false
   resetAi()
   showToast(`病历已保存 (${rec.id})`, 'success')
 }
@@ -500,7 +494,6 @@ watch(selectedId, (newId) => {
   }
   resetAi()
   drawerOpen.value = false
-  drawerHasUnsaved.value = false
 }, { immediate: true })
 
 // 开单

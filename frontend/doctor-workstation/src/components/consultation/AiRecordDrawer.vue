@@ -79,7 +79,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -89,7 +89,6 @@ const props = defineProps({
     default: null,
     // { chiefComplaint, presentHistory, pastHistory, physicalExam, diagnosis }
   },
-  hasUnsavedChanges: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['close', 'save'])
@@ -104,6 +103,12 @@ const local = ref({
 
 const validationErrors = ref([])
 const showCloseConfirm = ref(false)
+
+// 动态计算是否有未保存修改：与原始 draft 对比
+const hasUnsavedChanges = computed(() => {
+  if (!props.draft) return false
+  return Object.keys(local.value).some(k => (local.value[k] || '') !== (props.draft[k] || ''))
+})
 
 // 每次 drawer 打开或 draft 变化时同步到 local
 watch(
