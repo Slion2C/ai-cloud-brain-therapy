@@ -281,6 +281,7 @@
                 <div class="rx-review-actions">
                   <button class="btn btn-ghost btn-sm" @click="acceptAllAiRx">全部接受</button>
                   <button class="btn btn-ghost btn-sm" @click="rejectAllAiRx">全部拒绝</button>
+                  <button class="btn btn-ghost btn-sm" @click="aiRxDraft = []" title="关闭 AI 推荐">×</button>
                 </div>
               </div>
               <div v-for="(rx, idx) in aiRxDraft" :key="'ai-' + idx" class="rx-review-item" :class="{ accepted: rx.accepted, rejected: rx.rejected }">
@@ -651,7 +652,7 @@ function generateAiPrescription() {
         { name: '甲钴胺片', spec: '0.5mg', dosage: '0.5mg', frequency: '每日 3 次', route: '口服', reason: '营养神经，辅助恢复' },
       ],
       low: [
-        { name: '对乙酰氨基酚片', spec: '500mg', dosage: '500mg', frequency: '必要时', route: '口服', reason: '对症止痛，患者无禁忌' },
+        { name: '对乙酰氨基酚片', spec: '500mg', dosage: '500mg', frequency: '每日 1 次', route: '口服', reason: '对症止痛，患者无禁忌' },
       ],
     }
     const base = rxMap[p.risk] || rxMap.low
