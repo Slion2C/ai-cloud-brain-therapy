@@ -695,8 +695,8 @@ const quickOrderTemplates = [
     id: 'chest-pain',
     label: '胸痛初筛',
     icon: '❤️',
-    orders: ['ecg', 'cxr', 'cbc', 'troponin', 'bmp'],
-    note: '心电图 + 胸片 + 心肌酶',
+    orders: ['ecg', 'cxr', 'echo-cardiac', 'cbc', 'bmp'],
+    note: '心电图 + 胸片 + 心脏彩超',
   },
   {
     id: 'neuro-check',
