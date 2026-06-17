@@ -64,68 +64,93 @@
       </div>
 
       <template v-else>
-        <!-- 患者概览（始终可见） -->
-        <header class="patient-overview">
-          <div class="overview-main">
-            <div class="overview-avatar" aria-hidden="true">{{ currentPatient.name[0] }}</div>
-            <div class="overview-info">
-              <h2>
-                {{ currentPatient.name }}
-                <span v-if="currentPatient.risk === 'high'" class="badge badge-danger">高风险</span>
-                <span v-else-if="currentPatient.risk === 'mid'" class="badge badge-warning">中风险</span>
-                <span v-else class="badge badge-success">低风险</span>
-              </h2>
-              <div class="overview-meta">
-                {{ currentPatient.gender }} · {{ currentPatient.age }} 岁 · 排队号 {{ currentPatient.queNo }} 号
+        <!-- ═══ 1. 患者识别 + 风险 — 最强视觉锚点 ═══ -->
+        <header class="patient-id">
+          <div class="patient-id-main">
+            <div class="overview-avatar" :class="['risk-' + currentPatient.risk]" aria-hidden="true">{{ currentPatient.name[0] }}</div>
+            <div class="patient-id-text">
+              <div class="patient-id-line1">
+                <h2>{{ currentPatient.name }}</h2>
+                <span class="risk-pill" :class="['risk-' + currentPatient.risk]">
+                  <span class="risk-dot"></span>
+                  {{ currentPatient.risk === 'high' ? '高风险' : currentPatient.risk === 'mid' ? '中风险' : '低风险' }}
+                </span>
               </div>
-              <div v-if="currentPatient.allergy" class="overview-allergy">
-                过敏：<strong>{{ currentPatient.allergy }}</strong>
+              <div class="patient-id-line2">
+                <span>{{ currentPatient.gender }} · {{ currentPatient.age }} 岁</span>
+                <span class="dot-sep">·</span>
+                <span>{{ currentPatient.queNo }} 号</span>
+                <span v-if="currentPatient.allergy" class="allergy-chip">
+                  <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" width="10" height="10" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><path d="M6 4v3M6 8.5v.5"/></svg>
+                  过敏：{{ currentPatient.allergy }}
+                </span>
               </div>
             </div>
           </div>
-          <div class="overview-actions">
-            <span v-if="currentPatient && getByPatient(currentPatient.id).length > 0" class="overview-record-badge" :title="'该患者有 ' + getByPatient(currentPatient.id).length + ' 条病历'">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M4 2h6l2 2v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M6 7h4M6 10h4M6 13h2"/></svg>
-              最近病历 {{ getByPatient(currentPatient.id).length }} 条
+          <div class="patient-id-actions">
+            <span v-if="getByPatient(currentPatient.id).length > 0" class="record-pill" :title="'该患者有 ' + getByPatient(currentPatient.id).length + ' 条病历'">
+              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="11" height="11" aria-hidden="true"><path d="M3 1h6l2 2v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z"/><path d="M5 6h4M5 9h3"/></svg>
+              {{ getByPatient(currentPatient.id).length }} 条病历
             </span>
             <button class="btn btn-secondary" @click="goLink('/outpatient-confirm?patientId=' + currentPatient.id)">门诊确认</button>
             <button class="btn btn-primary" @click="goLink('/prescription?patientId=' + currentPatient.id)">开具处方</button>
           </div>
         </header>
 
-        <!-- AI 风险提醒（仅高风险显示）— 强色条带，最优先视觉权重 -->
+        <!-- AI 风险提醒 — 提升为强 label (顶部) -->
         <div v-if="aiRiskAlert" class="ai-alert" role="alert">
           <span class="ai-alert-label">AI 风险</span>
           <span class="ai-alert-text">{{ aiRiskAlert }}</span>
         </div>
 
-        <!-- 主诉 + 分诊 + 结果 三段式 -->
-        <div class="work-grid">
-          <div class="info-card">
-            <h4>主诉</h4>
-            <p class="chief-complaint">{{ currentPatient.complaint }}</p>
-            <p class="chief-detail">{{ currentPatient.complaintDetail || '患者主诉详细描述（Mock 数据）。' }}</p>
+        <!-- ═══ 2. 主诉 — 大字诊断核心, 视觉焦点 ═══ -->
+        <section class="chief-zone">
+          <div class="chief-label">主诉</div>
+          <p class="chief-text">{{ currentPatient.complaint }}</p>
+          <div class="chief-ai">
+            <span class="chief-ai-label">AI 分诊</span>
+            <span class="chief-ai-dept">神经内科</span>
+            <span class="dot-sep">·</span>
+            <span class="chief-ai-reason">突发性剧烈头痛 + 呕吐 + 高龄</span>
           </div>
-          <div class="info-card">
-            <h4>AI 分诊</h4>
-            <div class="info-row"><span>分诊科室</span><span>神经内科</span></div>
-            <div class="info-row"><span>推荐医生</span><span>张明远 主任医师</span></div>
-            <div class="info-row"><span>分诊依据</span><span class="muted">突发性剧烈头痛 + 呕吐 + 高龄</span></div>
-          </div>
-        </div>
+        </section>
 
-        <div class="info-card results-card">
-          <h4>检查 / 检验结果 <span class="muted">({{ patientOrders.length }} 项)</span></h4>
-          <div v-if="patientOrders.length === 0" class="empty-hint">本次就诊尚无检查/检验</div>
-          <ul v-else class="order-list">
-            <li v-for="o in patientOrders" :key="o.id" class="order-row">
-              <span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '检查' }}</span>
-              <strong>{{ o.category }}</strong>
-              <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'">{{ o.status === 'completed' ? '已完成' : '待结果' }}</span>
-              <div v-if="o.status === 'completed' && o.result" class="order-result">{{ o.result }}</div>
-            </li>
-          </ul>
-        </div>
+        <!-- ═══ 3. 上下文 (检查/检验 + 历史病历) — 紧凑, 默认折叠, 按需展开 ═══ -->
+        <section class="context-zone">
+          <button
+            type="button"
+            class="context-toggle"
+            :aria-expanded="contextExpanded"
+            @click="contextExpanded = !contextExpanded"
+          >
+            <svg class="context-chevron" :class="{ open: contextExpanded }" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" width="10" height="10" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>
+            <span class="context-toggle-text">检查/检验与历史</span>
+            <span class="context-count">{{ patientOrders.length + getByPatient(currentPatient.id).length }} 项</span>
+          </button>
+          <div v-if="contextExpanded" class="context-body">
+            <div class="context-col">
+              <h6>本次检查 / 检验</h6>
+              <div v-if="patientOrders.length === 0" class="empty-hint">本次就诊尚无检查/检验</div>
+              <ul v-else class="context-list">
+                <li v-for="o in patientOrders" :key="o.id" class="context-item">
+                  <span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '检查' }}</span>
+                  <span class="context-item-name">{{ o.category }}</span>
+                  <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'">{{ o.status === 'completed' ? '已完成' : '待结果' }}</span>
+                </li>
+              </ul>
+            </div>
+            <div class="context-col">
+              <h6>历史病历</h6>
+              <div v-if="getByPatient(currentPatient.id).length === 0" class="empty-hint">该患者尚无历史病历</div>
+              <ul v-else class="context-list">
+                <li v-for="r in getByPatient(currentPatient.id).slice(0, 3)" :key="r.id" class="context-item">
+                  <span class="context-item-date">{{ formatDate(r.createdAt) }}</span>
+                  <span class="context-item-name">{{ r.fields.diagnosis }}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
 
         <!-- 工作区 Tab -->
         <nav class="work-tabs" role="tablist">
@@ -431,6 +456,7 @@ const { create: createRecord, getByPatient } = useMedicalRecord()
 
 const localMessages = ref([])
 const drawerOpen = ref(false)
+const contextExpanded = ref(false) // 上下文区 (检查/检验 + 历史) 默认折叠
 const toastMsg = ref('')
 const toastVisible = ref(false)
 const toastType = ref('info')
@@ -495,6 +521,7 @@ watch(selectedId, (newId) => {
   }
   resetAi()
   drawerOpen.value = false
+  contextExpanded.value = false
 }, { immediate: true })
 
 // 开单
@@ -630,37 +657,57 @@ onMounted(() => {
 .work-pane { overflow-y: auto; padding-right: 4px; }
 .state-empty { padding-top: 80px; }
 
-.patient-overview { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 14px; }
-.overview-main { display: flex; gap: 16px; flex: 1; min-width: 0; }
-.overview-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 700 20px/1 var(--font-display); flex-shrink: 0; }
-.overview-info h2 { font: 600 18px/1.3 var(--font-display); display: flex; align-items: center; gap: 8px; margin: 0; }
-.overview-meta { font: 400 12px/1.5 var(--font-body); color: var(--muted); margin-top: 4px; }
-.overview-allergy { font: 400 12px/1.5 var(--font-body); margin-top: 4px; color: var(--danger); }
-.overview-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
-.overview-record-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font: 500 11px/1.3 var(--font-body); color: var(--accent); background: var(--accent-soft); border-radius: 999px; }
+/* ═══ 1. 患者识别 + 风险 — 顶部强锚点 ═══ */
+.patient-id { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 12px; }
+.patient-id-main { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; }
+.overview-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 700 20px/1 var(--font-display); flex-shrink: 0; }
+.overview-avatar.risk-high { background: var(--danger-soft); color: var(--danger); }
+.overview-avatar.risk-mid { background: var(--warning-soft); color: var(--warning); }
+.overview-avatar.risk-low { background: var(--success-soft); color: var(--success); }
+.patient-id-text { flex: 1; min-width: 0; }
+.patient-id-line1 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.patient-id-line1 h2 { font: 700 22px/1.2 var(--font-display); color: var(--fg); margin: 0; letter-spacing: -0.01em; }
+.patient-id-line2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font: 400 12px/1.4 var(--font-body); color: var(--muted); }
+.dot-sep { color: var(--border); }
+.risk-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font: 600 11px/1.2 var(--font-mono); letter-spacing: 0.04em; }
+.risk-pill.risk-high { background: var(--danger-soft); color: var(--danger); }
+.risk-pill.risk-mid { background: var(--warning-soft); color: var(--warning); }
+.risk-pill.risk-low { background: var(--success-soft); color: var(--success); }
+.risk-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.allergy-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font: 500 11px/1.3 var(--font-body); color: var(--danger); background: var(--danger-soft); margin-left: 4px; }
+.patient-id-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.record-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font: 500 11px/1.3 var(--font-body); color: var(--accent); background: var(--accent-soft); border-radius: 999px; }
 
-.ai-alert { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 16px; background: var(--danger-soft); border: none; border-left: 4px solid var(--danger); border-radius: 0 var(--radius-md) var(--radius-md) 0; margin-bottom: 14px; }
-.ai-alert-label { font: 600 11px/1 var(--font-mono); color: var(--danger); letter-spacing: 0.04em; flex-shrink: 0; padding: 2px 8px; background: var(--surface); border: 1px solid color-mix(in oklch, var(--danger) 25%, transparent); border-radius: 999px; }
+/* AI 风险提醒 — 强 label */
+.ai-alert { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--danger-soft); border: none; border-left: 4px solid var(--danger); border-radius: 0 var(--radius-md) var(--radius-md) 0; margin-bottom: 16px; }
+.ai-alert-label { font: 600 11px/1 var(--font-mono); color: var(--danger); letter-spacing: 0.04em; flex-shrink: 0; padding: 3px 10px; background: var(--surface); border: 1px solid color-mix(in oklch, var(--danger) 25%, transparent); border-radius: 999px; }
 .ai-alert-text { font: 500 13px/1.5 var(--font-body); color: var(--fg); }
 
-.work-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-.info-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 18px; }
-.info-card h4 { font: 600 13px/1 var(--font-body); color: var(--fg); margin: 0 0 8px; }
-.info-row { display: flex; justify-content: space-between; padding: 4px 0; font: 400 12px/1.4 var(--font-body); }
-.info-row > span:first-child { color: var(--muted); }
-.info-row > span:last-child { color: var(--fg); }
-.chief-complaint { font: 500 14px/1.4 var(--font-body); margin: 0 0 4px; }
-.chief-detail { font: 400 12px/1.5 var(--font-body); color: var(--muted); margin: 0; }
-.muted { color: var(--muted); }
+/* ═══ 2. 主诉 — 大字诊断核心, 视觉焦点 ═══ */
+.chief-zone { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px 28px; margin-bottom: 12px; }
+.chief-label { font: 500 10px/1 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+.chief-text { font: 600 26px/1.35 var(--font-display); color: var(--fg); margin: 0 0 14px; letter-spacing: -0.015em; }
+.chief-ai { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 400 12px/1.5 var(--font-body); color: var(--muted); padding-top: 12px; border-top: 1px solid var(--border); }
+.chief-ai-label { font: 500 10px/1 var(--font-mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; padding: 2px 6px; background: var(--accent-soft); border-radius: 4px; }
+.chief-ai-dept { color: var(--fg); font-weight: 500; }
+.chief-ai-reason { color: var(--muted); }
 
-.results-card { margin-bottom: 14px; }
-.order-list { list-style: none; padding: 0; margin: 8px 0 0; }
-.order-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.order-row:last-child { border-bottom: 0; }
-.order-row strong { font: 500 13px/1 var(--font-body); flex: 1; }
-.order-row .status-tag { margin-left: auto; }
-.order-result { width: 100%; font: 400 12px/1.4 var(--font-body); color: var(--muted); background: var(--bg); padding: 6px 10px; border-radius: 6px; margin-top: 4px; }
-.empty-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); padding: 12px 0; text-align: center; }
+/* ═══ 3. 上下文 (检查/检验 + 历史) — 紧凑 + 折叠 ═══ */
+.context-zone { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 16px; overflow: hidden; }
+.context-toggle { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 0; background: transparent; text-align: left; cursor: pointer; font: 500 12px/1.3 var(--font-body); color: var(--muted); transition: background 0.15s, color 0.15s; }
+.context-toggle:hover { background: var(--fg-soft); color: var(--fg); }
+.context-chevron { transition: transform 0.15s var(--ease-out); flex-shrink: 0; }
+.context-chevron.open { transform: rotate(180deg); }
+.context-toggle-text { flex: 1; }
+.context-count { font: 400 11px/1 var(--font-mono); color: var(--muted); }
+.context-body { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 14px 20px 18px; border-top: 1px solid var(--border); }
+.context-col h6 { font: 500 10px/1 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 8px; }
+.context-list { list-style: none; padding: 0; margin: 0; }
+.context-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; font: 400 12px/1.4 var(--font-body); }
+.context-item-name { flex: 1; color: var(--fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.context-item-date { font: 400 11px/1 var(--font-mono); color: var(--muted); flex-shrink: 0; }
+.empty-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); padding: 8px 0; text-align: center; }
+.muted { color: var(--muted); }
 
 /* ═══ Tab ═══ */
 .work-tabs { display: flex; gap: 0; background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0; margin-bottom: 12px; }
