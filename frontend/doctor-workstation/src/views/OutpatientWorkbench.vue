@@ -53,6 +53,7 @@
             <div class="queue-meta">
               <span class="status-tag" :class="p.status">{{ statusText(p.status) }}</span>
               <span v-if="p.risk === 'high'" class="risk-pill high">高风险</span>
+              <span v-if="draftCache[p.id]" class="draft-pill" :title="'该患者有 ' + (draftCache[p.id].length - getInitialMessages(p.id).length) + ' 条未保存草稿'">草稿</span>
             </div>
           </div>
         </li>
@@ -148,37 +149,144 @@
 
         <!-- Tab 内容 -->
         <div class="work-tab-pane">
-          <!-- 问诊记录 — 聊天 + AI 生成 -->
-          <div v-if="activeTab === 'consultation'" class="consultation-tab">
-            <div class="consultation-grid">
-              <div class="consultation-chat">
-                <ChatPanel
-                  :patient-id="currentPatient?.id"
-                  :patient-name="currentPatient?.name"
-                  :messages="localMessages"
-                  :loading="generating"
-                  @send-message="onSendMessage"
-                  @generate="onGenerate"
-                />
-              </div>
-              <div class="consultation-context">
-                <h5>本患者最近病历</h5>
-                <div v-if="currentPatient && getByPatient(currentPatient.id).length === 0" class="empty-hint">
-                  尚无病历，点击上方「AI 生成病历」开始
+          <!-- 接诊 — 问诊+开单+处方+AI 审核 分段流 -->
+          <div v-if="activeTab === 'consulting'" class="consulting-tab">
+            <!-- 1. 问诊对话 + AI 风险提醒 -->
+            <section class="consulting-section">
+              <h4>1. 问诊对话</h4>
+              <div class="consulting-grid">
+                <div class="consulting-chat">
+                  <ChatPanel
+                    :patient-id="currentPatient?.id"
+                    :patient-name="currentPatient?.name"
+                    :messages="localMessages"
+                    :loading="generating"
+                    @send-message="onSendMessage"
+                    @generate="onGenerate"
+                  />
                 </div>
-                <ul v-else-if="currentPatient" class="record-list">
-                  <li
-                    v-for="r in getByPatient(currentPatient.id).slice(0, 3)"
-                    :key="r.id"
-                    class="record-item"
-                  >
-                    <div class="record-date">{{ formatDate(r.createdAt) }}</div>
-                    <div class="record-diagnosis">{{ r.fields.diagnosis || '(无诊断)' }}</div>
+                <div class="consulting-context">
+                  <h5>本患者最近病历</h5>
+                  <div v-if="currentPatient && getByPatient(currentPatient.id).length === 0" class="empty-hint">
+                    尚无病历，点击上方「AI 生成病历」开始
+                  </div>
+                  <ul v-else-if="currentPatient" class="record-list">
+                    <li
+                      v-for="r in getByPatient(currentPatient.id).slice(0, 3)"
+                      :key="r.id"
+                      class="record-item"
+                    >
+                      <div class="record-date">{{ formatDate(r.createdAt) }}</div>
+                      <div class="record-diagnosis">{{ r.fields.diagnosis || '(无诊断)' }}</div>
+                    </li>
+                  </ul>
+                  <div v-else class="empty-hint">请先选择患者</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. 开单 -->
+            <section class="consulting-section">
+              <h4>2. 开单</h4>
+              <p class="section-desc">影像、功能、内镜、专科操作</p>
+              <div v-for="(group, gKey) in examGroups" :key="gKey" class="order-group">
+                <h5>{{ group.label }} <span class="muted">{{ group.items.length }} 项</span></h5>
+                <div class="order-grid">
+                  <label v-for="item in group.items" :key="item.id" class="order-checkbox">
+                    <input type="checkbox" :value="item.id" v-model="selectedOrders" />
+                    <span>{{ item.name }}</span>
+                  </label>
+                </div>
+              </div>
+              <div class="form-row">
+                <label>检查目的</label>
+                <input v-model="orderNotes" type="text" placeholder="如：急诊头颅 CT 排除脑出血" />
+              </div>
+              <div class="tab-actions">
+                <button class="btn btn-secondary" @click="selectedOrders = []">清空</button>
+                <button class="btn btn-primary" :disabled="selectedOrders.length === 0" @click="submitOrders">
+                  确认开单 ({{ selectedOrders.length }})
+                </button>
+              </div>
+            </section>
+
+            <!-- 3. 处方 -->
+            <section class="consulting-section">
+              <h4>3. 处方</h4>
+              <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
+                <button v-if="drugs.length > 1" class="drug-remove" @click="removeDrug(idx)" :aria-label="'删除 ' + (drug.name || '药品')">×</button>
+                <div class="form-row two-col">
+                  <div>
+                    <label class="required">药品名称</label>
+                    <input v-model="drug.name" type="text" placeholder="输入药品名称" />
+                  </div>
+                  <div>
+                    <label class="required">规格</label>
+                    <input v-model="drug.spec" type="text" placeholder="如 250ml:50g" />
+                  </div>
+                </div>
+                <div class="form-row three-col">
+                  <div>
+                    <label class="required">用量</label>
+                    <input v-model="drug.dosage" type="text" placeholder="如 250ml" />
+                  </div>
+                  <div>
+                    <label class="required">频次</label>
+                    <select v-model="drug.frequency">
+                      <option>每日 1 次</option>
+                      <option>每日 2 次</option>
+                      <option>每日 3 次</option>
+                      <option>必要时</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="required">用法</label>
+                    <select v-model="drug.route">
+                      <option>口服</option>
+                      <option>静脉滴注</option>
+                      <option>外用</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <button class="btn btn-ghost btn-sm" @click="addDrug">+ 添加药品</button>
+              <div class="tab-actions">
+                <span class="muted">共 {{ drugs.length }} 种</span>
+                <button class="btn btn-secondary" @click="savePrescriptionDraft">暂存</button>
+                <button class="btn btn-primary" :disabled="submittingRx" @click="submitPrescription">
+                  {{ submittingRx ? '提交中…' : '提交并触发 AI 审核' }}
+                </button>
+              </div>
+            </section>
+
+            <!-- 4. AI 审核 -->
+            <section class="consulting-section">
+              <h4>4. AI 审核</h4>
+              <div v-if="!reviewVerdict" class="empty-hint">尚未触发 AI 审核 — 提交处方后这里显示结果</div>
+              <div v-else>
+                <div class="verdict" :class="'verdict-' + reviewVerdict.level">
+                  <div class="verdict-icon">{{ reviewVerdict.icon }}</div>
+                  <div>
+                    <strong>{{ reviewVerdict.title }}</strong>
+                    <p>{{ reviewVerdict.desc }}</p>
+                  </div>
+                </div>
+                <h5>药物交互分析</h5>
+                <ul class="interaction-list">
+                  <li v-for="(drug, i) in reviewDrugs" :key="i">
+                    <strong>{{ drug.name }}</strong>
+                    <div v-if="drug.interactions.length === 0" class="muted">无已知相互作用</div>
+                    <div v-else class="interaction-tags">
+                      <span v-for="(intx, j) in drug.interactions" :key="j" class="interaction-tag" :class="'intx-' + intx.level">{{ intx.text }}</span>
+                    </div>
                   </li>
                 </ul>
-                <div v-else class="empty-hint">请先选择患者</div>
+                <div class="tab-actions">
+                  <button class="btn btn-secondary" @click="confirmReview">返回修改处方</button>
+                  <button class="btn btn-primary" @click="confirmReview">确认处方</button>
+                </div>
               </div>
-            </div>
+            </section>
 
             <AiRecordDrawer
               :open="drawerOpen"
@@ -192,109 +300,6 @@
             <Teleport to="body">
               <div class="toast" :class="[toastType, toastVisible ? 'show' : '']" role="alert" aria-live="polite">{{ toastMsg }}</div>
             </Teleport>
-          </div>
-
-          <!-- 开单 -->
-          <div v-else-if="activeTab === 'orders'" class="tab-section">
-            <p class="section-desc">影像、功能、内镜、专科操作</p>
-            <div v-for="(group, gKey) in examGroups" :key="gKey" class="order-group">
-              <h5>{{ group.label }} <span class="muted">{{ group.items.length }} 项</span></h5>
-              <div class="order-grid">
-                <label v-for="item in group.items" :key="item.id" class="order-checkbox">
-                  <input type="checkbox" :value="item.id" v-model="selectedOrders" />
-                  <span>{{ item.name }}</span>
-                </label>
-              </div>
-            </div>
-            <div class="form-row">
-              <label>检查目的</label>
-              <input v-model="orderNotes" type="text" placeholder="如：急诊头颅 CT 排除脑出血" />
-            </div>
-            <div class="tab-actions">
-              <button class="btn btn-secondary" @click="selectedOrders = []">清空</button>
-              <button class="btn btn-primary" :disabled="selectedOrders.length === 0" @click="submitOrders">
-                确认开单 ({{ selectedOrders.length }})
-              </button>
-            </div>
-          </div>
-
-          <!-- 处方 -->
-          <div v-else-if="activeTab === 'prescription'" class="tab-section">
-            <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
-              <button v-if="drugs.length > 1" class="drug-remove" @click="removeDrug(idx)" :aria-label="'删除 ' + (drug.name || '药品')">×</button>
-              <div class="form-row two-col">
-                <div>
-                  <label class="required">药品名称</label>
-                  <input v-model="drug.name" type="text" placeholder="输入药品名称" />
-                </div>
-                <div>
-                  <label class="required">规格</label>
-                  <input v-model="drug.spec" type="text" placeholder="如 250ml:50g" />
-                </div>
-              </div>
-              <div class="form-row three-col">
-                <div>
-                  <label class="required">用量</label>
-                  <input v-model="drug.dosage" type="text" placeholder="如 250ml" />
-                </div>
-                <div>
-                  <label class="required">频次</label>
-                  <select v-model="drug.frequency">
-                    <option>每日 1 次</option>
-                    <option>每日 2 次</option>
-                    <option>每日 3 次</option>
-                    <option>必要时</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="required">用法</label>
-                  <select v-model="drug.route">
-                    <option>口服</option>
-                    <option>静脉滴注</option>
-                    <option>外用</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            <button class="btn btn-ghost btn-sm" @click="addDrug">+ 添加药品</button>
-            <div class="tab-actions">
-              <span class="muted">共 {{ drugs.length }} 种</span>
-              <button class="btn btn-secondary" @click="savePrescriptionDraft">暂存</button>
-              <button class="btn btn-primary" :disabled="submittingRx" @click="submitPrescription">
-                {{ submittingRx ? '提交中…' : '提交并触发 AI 审核' }}
-              </button>
-            </div>
-          </div>
-
-          <!-- AI 审核 -->
-          <div v-else-if="activeTab === 'review'" class="tab-section">
-            <div v-if="!reviewVerdict" class="state-box">
-              <h3>尚未触发 AI 审核</h3>
-              <p>请先在「处方」中提交处方</p>
-            </div>
-            <div v-else>
-              <div class="verdict" :class="'verdict-' + reviewVerdict.level">
-                <div class="verdict-icon">{{ reviewVerdict.icon }}</div>
-                <div>
-                  <strong>{{ reviewVerdict.title }}</strong>
-                  <p>{{ reviewVerdict.desc }}</p>
-                </div>
-              </div>
-              <h5>药物交互分析</h5>
-              <ul class="interaction-list">
-                <li v-for="(drug, i) in reviewDrugs" :key="i">
-                  <strong>{{ drug.name }}</strong>
-                  <div v-if="drug.interactions.length === 0" class="muted">无已知相互作用</div>
-                  <div v-else class="interaction-tags">
-                    <span v-for="(intx, j) in drug.interactions" :key="j" class="interaction-tag" :class="'intx-' + intx.level">{{ intx.text }}</span>
-                  </div>
-                </li>
-              </ul>
-              <div class="tab-actions">
-                <button class="btn btn-secondary" @click="goLink('/prescription?patientId=' + currentPatient.id)">返回修改</button>
-                <button class="btn btn-primary" @click="confirmReview">确认处方</button>
-              </div>
-            </div>
           </div>
 
           <!-- 完成就诊 -->
@@ -387,15 +392,41 @@ const aiRiskAlert = computed(() => {
 })
 
 function statusText(s) { return { wait: '待诊', treating: '就诊中', done: '已完成' }[s] || '' }
-function selectPatient(id) { selectedId.value = id; activeTab.value = 'consultation' }
+
+// 按 patientId 缓存医生补充的草稿消息（不覆盖预存对话）
+const draftCache = ref({})
+
+function getInitialMessages(patientId) {
+  return [...getConversationByPatient(patientId)]
+}
+
+function hasUnsavedDraft(patientId) {
+  const cached = draftCache.value[patientId]
+  if (!cached) return false
+  const baseline = getInitialMessages(patientId)
+  // 草稿比预存对话多出任何消息 → 有未保存内容
+  return cached.length > baseline.length || cached.some((m, i) => {
+    const base = baseline[i]
+    return !base || m.id !== base.id || m.text !== base.text
+  })
+}
+
+function selectPatient(id) {
+  if (id === selectedId.value) return
+  // 检查当前患者是否有未保存草稿
+  if (selectedId.value && hasUnsavedDraft(selectedId.value)) {
+    if (!confirm('当前患者有未保存的问诊草稿，切换后可在原患者卡片上继续。是否继续切换？')) return
+    // 把当前 localMessages 缓存到草稿库
+    draftCache.value[selectedId.value] = [...localMessages.value]
+  }
+  selectedId.value = id
+  activeTab.value = 'consulting'
+}
 
 // ═══ 工作区 Tab ═══
 const activeTab = ref('consultation')
 const tabs = [
-  { id: 'consultation', label: '问诊记录' },
-  { id: 'orders', label: '开单' },
-  { id: 'prescription', label: '处方' },
-  { id: 'review', label: 'AI 审核' },
+  { id: 'consulting', label: '接诊' },
   { id: 'confirm', label: '完成就诊' },
 ]
 
@@ -459,8 +490,11 @@ function formatDate(iso) {
 
 // 监听选中患者变化，初始化对话
 watch(selectedId, (newId) => {
-  if (newId) {
-    localMessages.value = [...getConversationByPatient(newId)]
+  // 如果 selectPatient 已经把草稿缓存了，这里直接从草稿恢复
+  if (newId && draftCache.value[newId]) {
+    localMessages.value = [...draftCache.value[newId]]
+  } else if (newId) {
+    localMessages.value = getInitialMessages(newId)
   } else {
     localMessages.value = []
   }
@@ -594,6 +628,7 @@ onMounted(() => {
 .queue-meta { display: flex; gap: 6px; margin-top: 4px; align-items: center; }
 .risk-pill { padding: 1px 6px; border-radius: 999px; font: 500 10px/1.3 var(--font-body); }
 .risk-pill.high { background: var(--danger-soft); color: var(--danger); }
+.draft-pill { padding: 1px 6px; border-radius: 999px; font: 500 10px/1.3 var(--font-body); background: var(--info-soft); color: var(--info); }
 
 /* ═══ 工作区（右栏） ═══ */
 .work-pane { overflow-y: auto; padding-right: 4px; }
@@ -698,6 +733,15 @@ onMounted(() => {
 .consultation-chat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; }
 .consultation-context { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 18px; }
 .consultation-context h5 { font: 600 13px/1 var(--font-body); margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+/* 接诊 Tab — 分段流 */
+.consulting-tab { display: flex; flex-direction: column; gap: 28px; }
+.consulting-section { display: flex; flex-direction: column; gap: 12px; }
+.consulting-section h4 { font: 600 15px/1.3 var(--font-display); color: var(--fg); margin: 0 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--border); letter-spacing: -0.01em; }
+.consulting-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; min-height: 480px; }
+.consulting-chat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; }
+.consulting-context { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 18px; }
+.consulting-context h5 { font: 600 13px/1 var(--font-body); margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .record-list { list-style: none; padding: 0; margin: 0; }
 .record-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
 .record-item:last-child { border-bottom: 0; }
