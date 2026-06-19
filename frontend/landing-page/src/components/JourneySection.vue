@@ -6,7 +6,7 @@
           一次完整的就诊,由 AI 贯穿始终
         </h2>
         <p class="section-sub">
-          从分诊到复诊,每一步都有 AI 陪伴,而你只需安心。
+          从分诊到复诊,每一步都有 AI 陪伴。
         </p>
       </div>
     </div>
@@ -24,7 +24,7 @@
 
               <span class="scene-badge">01 · AI 智能问诊</span>
               <h3 class="scene-title">说不清挂什么科?<br>AI 对话 1 分钟给你答案</h3>
-              <p class="scene-desc">描述症状、回答追问、获得科室推荐。整个过程像跟一位有经验的导诊医生聊天,不需要医学知识,只需要把感受说出来。</p>
+              <p class="scene-desc">描述症状,AI 自动识别,1 分钟给出科室推荐。</p>
 
               <div class="s-triage-visual">
                 <div class="s-triage-msgs">
@@ -61,7 +61,7 @@
 
               <span class="scene-badge">02 · 一键预约挂号</span>
               <h3 class="scene-title">查排班 · 看医生 · 选时段<br>3 步完成,全程不排队</h3>
-              <p class="scene-desc">实时查看医生排班、剩余号源,预约后自动排队。到号前 30 分钟推送提醒,不再担心过号或白跑一趟。</p>
+              <p class="scene-desc">查排班、看医生、选时段,到号自动提醒。</p>
 
               <div class="s-reg-visual">
                 <div class="s-reg-top">
@@ -108,7 +108,7 @@
             <div class="scene s-consult wrap">
               <span class="scene-badge">03 · AI 辅助诊疗</span>
               <h3 class="scene-title">医生 + AI 双重确认<br>让每一次诊断都更可靠</h3>
-              <p class="scene-desc">AI 实时分析病历与检查数据,提供鉴别诊断建议、处方风险拦截。医生在 AI 辅助下做判断,既保留临床经验,又获得数据支撑。</p>
+              <p class="scene-desc">AI 实时分析病历与检查数据,辅助医生更精准地诊断。</p>
 
               <div class="s-consult-visual">
                 <div class="s-c-card teal">
@@ -121,7 +121,7 @@
                     <span class="s-c-badge">已分析</span>
                   </div>
                   <div class="s-c-body">
-                    <p>临床表现:发热 38.2℃,咽部充血,咳嗽有痰。<br>AI 分析:上呼吸道感染可能性较高(87%),建议血常规+C 反应蛋白检查以排除细菌感染。</p>
+                    <p>AI 分析:上呼吸道感染可能性较高(87%),建议血常规检查排除细菌感染。</p>
                   </div>
                 </div>
                 <div class="s-c-card sage">
@@ -134,7 +134,7 @@
                     <span class="s-c-badge ok">已通过</span>
                   </div>
                   <div class="s-c-body">
-                    <p>硝苯地平缓释片 30mg qd · 阿莫西林 0.5g tid · 氨溴索 30mg tid<br>配伍检测通过,无相互作用风险。患者既往无相关过敏史,用药方案合理。</p>
+                    <p>配伍检测通过,无相互作用风险,用药方案合理。</p>
                   </div>
                 </div>
               </div>
@@ -147,7 +147,7 @@
               <div class="scene-glow g4" aria-hidden="true"></div>
               <span class="scene-badge">04 · 复诊全程陪伴</span>
               <h3 class="scene-title">诊疗结束,关怀才刚刚开始<br>每一个提醒都是为你好</h3>
-              <p class="scene-desc">用药提醒、复诊预约、饮食运动建议——AI 在你离开医院后持续为你服务,直到你完全康复。</p>
+              <p class="scene-desc">用药提醒、复诊预约、生活建议,离院后 AI 持续守护。</p>
 
               <div class="s-review-visual">
                 <div class="s-rev-timeline" aria-hidden="true">
@@ -166,7 +166,7 @@
                     <span class="s-rev-dot blu"></span>
                     <div class="s-rev-body">
                       <span class="s-rev-lbl">饮水 2000ml</span>
-                      <span class="s-rev-meta">已完成 1200ml · 建议睡前再补充 800ml</span>
+                      <span class="s-rev-meta">已完成 1200 / 2000ml</span>
                     </div>
                     <span class="s-rev-badge prog">进行中</span>
                   </div>
@@ -174,7 +174,7 @@
                     <span class="s-rev-dot grn"></span>
                     <div class="s-rev-body">
                       <span class="s-rev-lbl">午间散步 20 分钟</span>
-                      <span class="s-rev-meta">13:00 前完成 · 轻度活动有助恢复</span>
+                      <span class="s-rev-meta">轻度活动有助恢复</span>
                     </div>
                     <span class="s-rev-badge">待完成</span>
                   </div>
