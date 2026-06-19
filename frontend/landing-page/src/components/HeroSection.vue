@@ -1,15 +1,6 @@
 <template>
   <section id="hero" class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-inner">
-      <!-- eyebrow -->
-      <div class="reveal">
-        <span class="eyebrow">
-          <span class="eyebrow-dot"></span>
-          智慧云脑诊疗平台 · 教学原型
-        </span>
-      </div>
-
-      <!-- 主标题:衬线斜体强调"温柔" -->
       <h1 id="hero-title" class="hero-title reveal">
         让每一次就医,都被<span class="serif-italic">温柔</span>以待
       </h1>
@@ -28,21 +19,6 @@
           </svg>
           了解产品详情
         </a>
-      </div>
-
-      <div class="hero-meta reveal">
-        <div class="meta-item">
-          <div class="m-num">6+</div>
-          <div class="m-lbl">教学医院合作</div>
-        </div>
-        <div class="meta-item">
-          <div class="m-num">100%</div>
-          <div class="m-lbl">数据本地</div>
-        </div>
-        <div class="meta-item">
-          <div class="m-num">24h</div>
-          <div class="m-lbl">复诊陪伴</div>
-        </div>
       </div>
     </div>
   </section>
@@ -87,29 +63,6 @@
     oklch(18% 0.015 160 / 0.92) 100%
   );
   pointer-events: none;
-}
-
-/* Eyebrow(基础规则在 global.css) */
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--smart-teal);
-  background: transparent;
-  border: none;
-  padding: 0;
-  border-radius: 0;
-  margin-bottom: 20px;
-}
-.eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--smart-teal);
 }
 
 /* 主标题 */
@@ -182,42 +135,19 @@
   background: oklch(97.5% 0.006 160 / 0.08);
 }
 
-/* 微型指标 */
-.hero-meta {
-  margin-top: 46px;
-  display: flex;
-  gap: 38px;
-  flex-wrap: wrap;
-}
-.hero-meta .m-num {
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--on-dark-fg);
-  line-height: 1;
-}
-.hero-meta .m-lbl {
-  font-size: 0.82rem;
-  color: var(--on-dark-muted);
-  margin-top: 2px;
-}
-
 /* reveal 动画(为避免与全局 .reveal 冲突,这里只控制初始可见性) */
 .hero-title.reveal,
 .hero-sub.reveal,
-.hero-actions.reveal,
-.hero-meta.reveal,
-.eyebrow.reveal {
+.hero-actions.reveal {
   opacity: 0;
   transform: translateY(34px);
   transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
               transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* 外层 reveal 容器:渐入 5 步交错 */
+/* 外层 reveal 容器:渐入 3 步交错 */
 .hero-title.reveal { transition-delay: 0s; }
 .hero-sub.reveal { transition-delay: 0.08s; }
 .hero-actions.reveal { transition-delay: 0.16s; }
-.hero-meta.reveal { transition-delay: 0.24s; }
 
 /* 滚动揭示:进入视口后加 .in(class 由 useReveal 注入) */
 .hero :deep(.reveal.in) {
