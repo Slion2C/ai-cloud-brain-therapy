@@ -1,15 +1,15 @@
 <template>
   <section id="capabilities" class="capabilities" aria-labelledby="capabilities-title">
     <div class="wrap">
-      <div class="cap-head reveal">
-        <span class="cap-label">三件事,支撑每一次诊疗</span>
-        <h2 id="capabilities-title" class="cap-title">
+      <div class="cap-head">
+        <span class="cap-label reveal">三件事,支撑每一次诊疗</span>
+        <h2 id="capabilities-title" class="cap-title reveal" style="transition-delay:0.15s">
           AI 不是魔法,<br>是在诊室里为你工作的系统
         </h2>
       </div>
 
-      <div class="cap-grid reveal">
-        <div class="cap-card">
+      <div class="cap-grid">
+        <div class="cap-card reveal" style="transition-delay:0.3s">
           <div class="cap-card-badge">快</div>
           <div class="cap-card-body">
             <span class="cap-card-heading">1 分钟完成问诊</span>
@@ -17,7 +17,7 @@
           </div>
         </div>
 
-        <div class="cap-card card-em">
+        <div class="cap-card card-em reveal" style="transition-delay:0.45s">
           <div class="cap-card-badge">准</div>
           <div class="cap-card-body">
             <span class="cap-card-heading">多维度交叉分析</span>
@@ -25,7 +25,7 @@
           </div>
         </div>
 
-        <div class="cap-card">
+        <div class="cap-card reveal" style="transition-delay:0.6s">
           <div class="cap-card-badge">稳</div>
           <div class="cap-card-body">
             <span class="cap-card-heading">全天候安全守护</span>
@@ -84,10 +84,27 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  transition: transform 0.4s var(--ease);
+  transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease);
 }
 .cap-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-6px);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.06);
+}
+
+/* 卡片入场动画覆盖全局 .reveal —— 更明显的位置偏移 */
+.cap-card.reveal {
+  transform: translateY(50px);
+  opacity: 0;
+  transition: transform 0.8s var(--ease), opacity 0.8s var(--ease);
+}
+.cap-card.reveal.in {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+/* 中间卡 hover 增强 */
+.cap-card.card-em:hover {
+  box-shadow: 0 12px 40px oklch(54% 0.12 160 / 0.3);
 }
 
 .cap-card.card-em {
@@ -114,6 +131,11 @@
   color: white;
   background: var(--smart-teal);
   flex-shrink: 0;
+  transition: transform 0.4s var(--ease), border-radius 0.4s var(--ease);
+}
+.cap-card:hover .cap-card-badge {
+  transform: scale(1.08);
+  border-radius: 14px;
 }
 .card-em .cap-card-badge {
   background: rgba(255, 255, 255, 0.2);
