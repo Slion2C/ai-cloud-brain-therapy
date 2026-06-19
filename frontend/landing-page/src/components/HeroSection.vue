@@ -40,7 +40,7 @@
   align-items: flex-end;
   padding: 0 0 70px;
   overflow: hidden;
-  background: var(--bg-dark);
+  background: #e8ddd0;
   color: var(--on-dark-fg);
 }
 
@@ -52,7 +52,6 @@
   object-fit: cover;
   object-position: center 30%;
   z-index: 0;
-  opacity: 0.65;
 }
 
 /* 内容容器(覆盖全局 .wrap 的 align-items) */
@@ -71,9 +70,9 @@
   z-index: 1;
   background: linear-gradient(
     180deg,
-    oklch(18% 0.015 160 / 0.55) 0%,
-    oklch(18% 0.015 160 / 0.1) 40%,
-    oklch(18% 0.015 160 / 0.92) 100%
+    rgba(0, 0, 0, 0.08) 0%,
+    rgba(0, 0, 0, 0.02) 40%,
+    rgba(0, 0, 0, 0.45) 100%
   );
   pointer-events: none;
 }
