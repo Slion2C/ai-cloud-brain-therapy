@@ -3,7 +3,6 @@
     <TheNav />
     <main id="main" ref="mainRef" class="main-content">
       <HeroSection />
-      <TrustMarquee />
       <JourneySection />
       <CapabilitiesSection />
       <CtaSection />
@@ -16,7 +15,6 @@
 import { ref } from 'vue'
 import TheNav from '../components/TheNav.vue'
 import HeroSection from '../components/HeroSection.vue'
-import TrustMarquee from '../components/TrustMarquee.vue'
 import JourneySection from '../components/JourneySection.vue'
 import CapabilitiesSection from '../components/CapabilitiesSection.vue'
 import CtaSection from '../components/CtaSection.vue'
