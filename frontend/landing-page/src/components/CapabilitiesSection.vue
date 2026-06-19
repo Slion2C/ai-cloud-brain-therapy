@@ -91,15 +91,15 @@
 }
 
 .cap-card.card-em {
-  background: var(--bg-dark);
-  border-color: var(--bg-dark);
-  color: var(--on-dark-fg);
+  background: var(--smart-teal);
+  border-color: var(--smart-teal);
+  color: white;
 }
 .card-em .cap-card-heading {
-  color: var(--on-dark-fg);
+  color: white;
 }
 .card-em .cap-card-desc {
-  color: var(--on-dark-muted);
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .cap-card-badge {
@@ -116,8 +116,8 @@
   flex-shrink: 0;
 }
 .card-em .cap-card-badge {
-  background: white;
-  color: var(--bg-dark);
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
 }
 
 .cap-card-body {
