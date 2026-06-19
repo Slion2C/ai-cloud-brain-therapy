@@ -1,11 +1,5 @@
 <template>
   <section id="trust" class="trust" aria-label="教学场景合作">
-    <div class="wrap">
-      <p class="trust-label">
-        <span class="dot"></span>
-        教学原型 · 已在多所医学院校教学场景中使用
-      </p>
-    </div>
     <div class="marquee">
       <div class="marquee-track">
         <div v-for="(item, i) in doubled" :key="i" class="logo-item">
@@ -41,25 +35,7 @@ const doubled = [...schools, ...schools]
   background: var(--bg-cream-deep);
   border-top: 1px solid var(--ink-line);
   border-bottom: 1px solid var(--ink-line);
-  padding: 46px 0 50px;
-}
-
-.trust-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  font-size: 0.78rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  margin-bottom: 30px;
-}
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--coral);
+  padding: 30px 0 34px;
 }
 
 .marquee {
