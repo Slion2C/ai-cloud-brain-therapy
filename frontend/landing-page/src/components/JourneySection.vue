@@ -2,16 +2,11 @@
   <section id="journey" class="journey" aria-labelledby="journey-title">
     <div class="wrap">
       <div class="journey-head reveal">
-        <span class="eyebrow">
-          <span class="eyebrow-dot"></span>
-          一次完整的就诊 · 由 AI 贯穿始终
-        </span>
         <h2 id="journey-title" class="section-title">
-          从分诊到复诊,<br />每一步都有人陪伴
+          一次完整的就诊 · 由 AI 贯穿始终
         </h2>
         <p class="section-sub">
-          不是冰冷的功能堆叠,而是一段有温度的诊疗旅程。
-          AI 在每一个节点出现,只为让你更安心。
+          从分诊到复诊,每一步都有 AI 陪伴,而你只需安心。
         </p>
       </div>
 
@@ -19,22 +14,20 @@
         <article
           v-for="(stage, i) in stages"
           :key="i"
-          class="stage reveal"
-          :class="`layout-${i % 2 === 0 ? 'left' : 'right'}`"
+          class="stage"
+          :class="{ 'stage-visible': visibleStage >= i }"
         >
-          <div class="stage-text">
-            <div class="stage-num">{{ String(i + 1).padStart(2, '0') }}</div>
-            <h3 class="stage-title">{{ stage.title }}</h3>
-            <p class="stage-desc">{{ stage.desc }}</p>
-            <ul class="stage-points">
-              <li v-for="(point, j) in stage.points" :key="j">
-                <span class="point-dot" aria-hidden="true"></span>
-                {{ point }}
-              </li>
-            </ul>
-          </div>
-          <div class="stage-mockup">
-            <DeviceMockup :type="stage.type" :scene="stage.scene" />
+          <div class="stage-inner">
+            <div class="stage-text">
+              <h3 class="stage-title">{{ stage.title }}</h3>
+              <p class="stage-desc">{{ stage.desc }}</p>
+              <ul class="stage-points">
+                <li v-for="(point, j) in stage.points" :key="j">{{ point }}</li>
+              </ul>
+            </div>
+            <div class="stage-mockup">
+              <DeviceMockup :type="stage.type" :scene="stage.scene" />
+            </div>
           </div>
         </article>
       </div>
@@ -43,7 +36,11 @@
 </template>
 
 <script setup>
+import { ref, onMounted, onUnmounted } from 'vue'
 import DeviceMockup from './DeviceMockup.vue'
+
+const visibleStage = ref(0)
+let observer = null
 
 const stages = [
   {
@@ -91,128 +88,155 @@ const stages = [
     scene: 'review'
   }
 ]
+
+onMounted(() => {
+  const targets = document.querySelectorAll('.stage')
+  observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const idx = parseInt(entry.target.dataset.index)
+          if (!isNaN(idx) && idx > visibleStage.value) {
+            visibleStage.value = idx
+          }
+        }
+      })
+    },
+    { threshold: 0.4 }
+  )
+  targets.forEach((el, i) => {
+    el.dataset.index = i
+    observer.observe(el)
+  })
+})
+
+onUnmounted(() => {
+  observer?.disconnect()
+})
 </script>
 
 <style scoped>
 .journey {
-  padding: 120px 0;
+  padding: 100px 0 140px;
   background: var(--bg-cream);
 }
 
+/* ── 章节头部 ── */
 .journey-head {
   text-align: center;
-  max-width: 700px;
+  max-width: 640px;
   margin: 0 auto 80px;
 }
 
 .section-title {
-  font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+  font-size: clamp(1.8rem, 3.5vw, 2.8rem);
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--ink);
-  margin-bottom: 18px;
-}
-.section-sub {
-  font-size: 1.1rem;
-  color: var(--ink-soft);
-  line-height: 1.6;
-  max-width: 56ch;
-  margin: 0 auto;
+  margin-bottom: 14px;
 }
 
+.section-sub {
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+  line-height: 1.65;
+}
+
+/* ── 阶段容器 ── */
 .stages {
   display: flex;
   flex-direction: column;
-  gap: 100px;
+  gap: 0;
 }
 
 .stage {
+  min-height: 90vh;
+  display: flex;
+  align-items: center;
+  padding: 60px 0;
+  perspective: 1200px;
+}
+.stage:last-child {
+  min-height: auto;
+}
+
+.stage-inner {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 80px;
   align-items: center;
+  width: 100%;
+  opacity: 0;
+  transform: translateY(60px) scale(0.96);
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.stage-num {
-  font-size: 3.5rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--coral-soft);
-  margin-bottom: 16px;
-  letter-spacing: -0.04em;
+.stage-visible .stage-inner {
+  opacity: 1;
+  transform: none;
 }
 
+/* ── 文字区 ── */
 .stage-title {
   font-size: clamp(1.6rem, 3vw, 2.2rem);
   font-weight: 700;
   color: var(--ink);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   letter-spacing: -0.02em;
 }
 
 .stage-desc {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   color: var(--ink-soft);
-  line-height: 1.65;
-  margin-bottom: 22px;
+  line-height: 1.7;
+  margin-bottom: 28px;
+  max-width: 42ch;
 }
 
 .stage-points {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 .stage-points li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  position: relative;
+  padding-left: 20px;
   font-size: 0.95rem;
   color: var(--ink);
+  line-height: 1.5;
 }
-.point-dot {
-  width: 6px;
-  height: 6px;
+.stage-points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--coral);
-  flex-shrink: 0;
+  background: var(--smart-teal);
 }
 
-/* Zigzag: 奇数阶段(0,2) 文左样机右 */
-.layout-left .stage-mockup {
-  grid-column: 2;
-}
-.layout-left .stage-text {
-  grid-column: 1;
-}
-/* 偶数阶段(1,3) 样机左文右 */
-.layout-right .stage-mockup {
-  grid-column: 1;
-  grid-row: 1;
-}
-.layout-right .stage-text {
-  grid-column: 2;
-  grid-row: 1;
+/* ── 样机区 ── */
+.stage-mockup {
+  display: flex;
+  justify-content: center;
 }
 
-@media (max-width: 980px) {
+/* ── 响应式 ── */
+@media (max-width: 960px) {
   .stage {
+    min-height: auto;
+    padding: 80px 0;
+  }
+  .stage-inner {
     grid-template-columns: 1fr;
     gap: 40px;
   }
-  .layout-left .stage-mockup,
-  .layout-right .stage-mockup {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .layout-left .stage-text,
-  .layout-right .stage-text {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .stages {
-    gap: 80px;
+  .stage-mockup {
+    order: -1;
   }
 }
 </style>
