@@ -382,8 +382,8 @@ defineProps({
   height: 10px;
   border-radius: 50%;
 }
-.bar-dot.red { background: #E8826B; }
-.bar-dot.yellow { background: #F4A988; }
+.bar-dot.red { background: var(--coral); }
+.bar-dot.yellow { background: var(--coral-soft); }
 .bar-dot.green { background: var(--sage); }
 .bar-title {
   margin-left: 12px;
@@ -434,7 +434,7 @@ defineProps({
   font-size: 10px;
   font-weight: 700;
   color: var(--smart-teal);
-  background: oklch(54% 0.12 160 / 0.12);
+  background: var(--smart-teal-tint);
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -455,7 +455,7 @@ defineProps({
 .ws-block {
   margin-top: 4px;
   padding: 10px;
-  background: oklch(54% 0.12 160 / 0.06);
+  background: var(--smart-teal-tint-soft);
   border-left: 2px solid var(--smart-teal);
   border-radius: 4px;
   display: flex;

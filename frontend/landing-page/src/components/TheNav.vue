@@ -77,7 +77,7 @@ onUnmounted(() => {
   left: 16px;
   right: 16px;
   padding: 14px 0;
-  background: rgba(248, 244, 237, 0.78);
+  background: var(--bg-cream-glass);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--ink-line);
@@ -153,7 +153,7 @@ onUnmounted(() => {
   color: var(--bg-white);
 }
 .cta-primary:hover {
-  background: #D26B53;
+  background: var(--coral-deep);
   transform: translateY(-2px);
   box-shadow: 0 10px 30px rgba(232, 130, 107, 0.3);
 }

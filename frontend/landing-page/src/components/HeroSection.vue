@@ -252,9 +252,9 @@
   color: var(--bg-white);
 }
 .btn-primary:hover {
-  background: #D26B53;
+  background: var(--coral-deep);
   transform: translateY(-3px);
-  box-shadow: 0 14px 38px rgba(232, 130, 107, 0.4);
+  box-shadow: var(--shadow-coral);
 }
 .btn-ghost {
   background: transparent;

@@ -97,7 +97,7 @@
 }
 .brand-disclaimer {
   font-size: 0.82rem;
-  color: rgba(243, 240, 231, 0.5);
+  color: var(--ink-on-dark-50);
   line-height: 1.5;
 }
 
@@ -118,7 +118,7 @@
   display: block;
   margin-bottom: 10px;
   font-size: 0.92rem;
-  color: rgba(243, 240, 231, 0.75);
+  color: var(--ink-on-dark-75);
   transition: color 0.3s var(--ease);
 }
 .footer-col a:hover {
@@ -133,7 +133,7 @@
   padding-top: 26px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 0.82rem;
-  color: rgba(243, 240, 231, 0.5);
+  color: var(--ink-on-dark-50);
 }
 
 @media (max-width: 768px) {
