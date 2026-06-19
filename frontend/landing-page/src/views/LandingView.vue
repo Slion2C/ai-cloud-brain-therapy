@@ -1,7 +1,7 @@
 <template>
   <div class="landing-page">
     <TheNav />
-    <main id="main" class="main-content">
+    <main id="main" ref="mainRef" class="main-content">
       <HeroSection />
       <TrustMarquee />
       <JourneySection />
