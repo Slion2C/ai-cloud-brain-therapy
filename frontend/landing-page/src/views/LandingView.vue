@@ -6,7 +6,6 @@
       <TrustMarquee />
       <JourneySection />
       <CapabilitiesSection />
-      <WarmthSection />
       <CtaSection />
     </main>
     <TheFooter />
@@ -20,7 +19,6 @@ import HeroSection from '../components/HeroSection.vue'
 import TrustMarquee from '../components/TrustMarquee.vue'
 import JourneySection from '../components/JourneySection.vue'
 import CapabilitiesSection from '../components/CapabilitiesSection.vue'
-import WarmthSection from '../components/WarmthSection.vue'
 import CtaSection from '../components/CtaSection.vue'
 import TheFooter from '../components/TheFooter.vue'
 import { useReveal } from '../composables/useReveal.js'

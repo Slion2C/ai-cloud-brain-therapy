@@ -27,7 +27,6 @@
         <li><a href="#hero">产品</a></li>
         <li><a href="#journey">旅程</a></li>
         <li><a href="#capabilities">能力</a></li>
-        <li><a href="#warmth">温度</a></li>
         <li><a href="#cta">关于</a></li>
       </ul>
 

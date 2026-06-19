@@ -24,7 +24,6 @@
             <h4>产品</h4>
             <a href="#journey">旅程</a>
             <a href="#capabilities">能力</a>
-            <a href="#warmth">温度</a>
           </div>
           <div class="footer-col">
             <h4>关于</h4>
