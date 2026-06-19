@@ -76,10 +76,10 @@ onUnmounted(() => {
   left: 16px;
   right: 16px;
   padding: 14px 0;
-  background: var(--bg-cream-glass);
+  background: var(--bg-glass);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--ink-line);
+  border: 1px solid var(--neutral-border);
   border-radius: 100px;
 }
 
@@ -98,21 +98,21 @@ onUnmounted(() => {
   font-weight: 800;
   font-size: 1.05rem;
   letter-spacing: -0.02em;
-  color: #f3f0e7;
+  color: var(--on-dark-fg);
   transition: color 0.5s var(--ease);
 }
 .nav.scrolled .brand {
-  color: var(--ink);
+  color: var(--neutral-fg);
 }
 
 .brand .mark {
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--coral), var(--coral-soft));
+  background: var(--smart-teal);
   display: grid;
   place-items: center;
-  color: var(--bg-white);
+  color: oklch(100% 0 0);
 }
 
 .nav-links {
@@ -121,11 +121,11 @@ onUnmounted(() => {
   gap: 30px;
   font-size: 0.92rem;
   font-weight: 500;
-  color: rgba(243, 240, 231, 0.7);
+  color: var(--on-dark-muted);
   transition: color 0.5s var(--ease);
 }
 .nav.scrolled .nav-links {
-  color: var(--ink-soft);
+  color: var(--neutral-muted);
 }
 
 .nav-links a {
@@ -135,12 +135,12 @@ onUnmounted(() => {
 }
 
 .nav-links a:hover {
-  color: #f3f0e7;
-  background: rgba(243, 240, 231, 0.08);
+  color: var(--on-dark-fg);
+  background: oklch(97.5% 0.006 160 / 0.08);
 }
 .nav.scrolled .nav-links a:hover {
-  color: var(--ink);
-  background: rgba(61, 46, 42, 0.05);
+  color: var(--neutral-fg);
+  background: var(--neutral-soft);
 }
 
 .nav-ctas {
@@ -160,40 +160,40 @@ onUnmounted(() => {
 }
 
 .cta-primary {
-  background: #9ec94a;
-  color: #0d120e;
+  background: var(--smart-teal);
+  color: oklch(100% 0 0);
 }
 .cta-primary:hover {
-  background: #b3d763;
+  background: var(--smart-teal-hover);
   transform: translateY(-2px);
-  box-shadow: 0 10px 30px rgba(158, 201, 74, 0.35);
+  box-shadow: var(--shadow-teal);
 }
 .nav.scrolled .cta-primary {
-  background: var(--coral);
-  color: var(--bg-white);
+  background: var(--smart-teal);
+  color: oklch(100% 0 0);
 }
 .nav.scrolled .cta-primary:hover {
-  background: var(--coral-deep);
-  box-shadow: 0 10px 30px rgba(232, 130, 107, 0.3);
+  background: var(--smart-teal-hover);
+  box-shadow: var(--shadow-teal);
 }
 
 .cta-secondary {
   background: transparent;
-  color: #f3f0e7;
-  border: 1px solid rgba(243, 240, 231, 0.3);
+  color: var(--on-dark-fg);
+  border: 1px solid oklch(97.5% 0.006 160 / 0.3);
   transition: all 0.4s var(--ease);
 }
 .cta-secondary:hover {
-  border-color: rgba(243, 240, 231, 0.6);
-  background: rgba(243, 240, 231, 0.08);
+  border-color: oklch(97.5% 0.006 160 / 0.6);
+  background: oklch(97.5% 0.006 160 / 0.08);
 }
 .nav.scrolled .cta-secondary {
-  color: var(--ink);
-  border-color: var(--ink-line);
+  color: var(--neutral-fg);
+  border-color: var(--neutral-border);
 }
 .nav.scrolled .cta-secondary:hover {
-  border-color: var(--ink-soft);
-  background: rgba(61, 46, 42, 0.04);
+  border-color: var(--neutral-muted);
+  background: var(--neutral-soft);
 }
 
 /* 移动端 */
@@ -227,8 +227,8 @@ onUnmounted(() => {
     flex-direction: column;
     gap: 0;
     padding: 12px;
-    background: var(--bg-cream);
-    border: 1px solid var(--ink-line);
+    background: var(--neutral-surface);
+    border: 1px solid var(--neutral-border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     transform: translateY(-20px);

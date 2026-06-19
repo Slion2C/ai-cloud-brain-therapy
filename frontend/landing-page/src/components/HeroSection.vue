@@ -62,8 +62,8 @@
   align-items: flex-end;
   padding: 0 0 70px;
   overflow: hidden;
-  background: #0d120e;
-  color: #f3f0e7;
+  background: var(--bg-dark);
+  color: var(--on-dark-fg);
 }
 
 /* 内容容器(覆盖全局 .wrap 的 align-items) */
@@ -82,9 +82,9 @@
   z-index: 1;
   background: linear-gradient(
     180deg,
-    rgba(13, 18, 14, 0.55) 0%,
-    rgba(13, 18, 14, 0.1) 40%,
-    rgba(13, 18, 14, 0.92) 100%
+    oklch(18% 0.015 160 / 0.55) 0%,
+    oklch(18% 0.015 160 / 0.1) 40%,
+    oklch(18% 0.015 160 / 0.92) 100%
   );
   pointer-events: none;
 }
@@ -98,7 +98,7 @@
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #9ec94a;
+  color: var(--smart-teal);
   background: transparent;
   border: none;
   padding: 0;
@@ -109,7 +109,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #9ec94a;
+  background: var(--smart-teal);
 }
 
 /* 主标题 */
@@ -118,7 +118,7 @@
   line-height: 0.96;
   letter-spacing: -0.03em;
   font-weight: 800;
-  color: #f3f0e7;
+  color: var(--on-dark-fg);
   max-width: 14ch;
   margin: 0;
 }
@@ -128,7 +128,7 @@
   font-style: italic;
   font-weight: 400;
   font-size: 1.05em;
-  color: #9ec94a;
+  color: var(--smart-teal);
 }
 
 /* 副标题 */
@@ -137,7 +137,7 @@
   max-width: 46ch;
   font-size: 1.12rem;
   line-height: 1.55;
-  color: rgba(243, 240, 231, 0.6);
+  color: var(--on-dark-muted);
 }
 
 /* 双 CTA */
@@ -151,8 +151,8 @@
 .btn-primary {
   padding: 16px 30px;
   border-radius: 100px;
-  background: #9ec94a;
-  color: #0d120e;
+  background: var(--smart-teal);
+  color: oklch(100% 0 0);
   font-weight: 700;
   font-size: 1rem;
   transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
@@ -161,16 +161,17 @@
   text-decoration: none;
 }
 .btn-primary:hover {
+  background: var(--smart-teal-hover);
   transform: translateY(-3px);
-  box-shadow: 0 14px 38px rgba(158, 201, 74, 0.4);
+  box-shadow: var(--shadow-teal);
 }
 .btn-ghost {
   padding: 16px 28px;
   border-radius: 100px;
-  border: 1px solid rgba(243, 240, 231, 0.25);
+  border: 1px solid oklch(97.5% 0.006 160 / 0.25);
   font-weight: 600;
   font-size: 1rem;
-  color: #f3f0e7;
+  color: var(--on-dark-fg);
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -178,7 +179,7 @@
   text-decoration: none;
 }
 .btn-ghost:hover {
-  background: rgba(243, 240, 231, 0.08);
+  background: oklch(97.5% 0.006 160 / 0.08);
 }
 
 /* 微型指标 */
@@ -192,12 +193,12 @@
   font-size: 2rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #f3f0e7;
+  color: var(--on-dark-fg);
   line-height: 1;
 }
 .hero-meta .m-lbl {
   font-size: 0.82rem;
-  color: rgba(243, 240, 231, 0.6);
+  color: var(--on-dark-muted);
   margin-top: 2px;
 }
 
