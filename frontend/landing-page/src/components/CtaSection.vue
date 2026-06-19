@@ -89,26 +89,12 @@
 
 .cta-inner > * { position: relative; z-index: 1; }
 
-/* 交错入场 */
-.cta-eyebrow.reveal,
-.cta-title.reveal,
-.cta-sub.reveal,
-.cta-actions.reveal,
-.cta-disclaimer.reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-}
+/* 交错入场(仅控制延迟,opacity/transform 交由全局 .reveal 处理) */
 .cta-eyebrow.reveal { transition-delay: 0s; }
 .cta-title.reveal { transition-delay: 0.1s; }
 .cta-sub.reveal { transition-delay: 0.2s; }
 .cta-actions.reveal { transition-delay: 0.3s; }
 .cta-disclaimer.reveal { transition-delay: 0.4s; }
-.cta-inner :deep(.reveal.in) {
-  opacity: 1;
-  transform: none;
-}
 
 .cta-eyebrow {
   display: inline-block;
@@ -199,14 +185,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cta-orb { animation: none; }
-  .cta-eyebrow.reveal,
-  .cta-title.reveal,
-  .cta-sub.reveal,
-  .cta-actions.reveal,
-  .cta-disclaimer.reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
 }
 </style>
