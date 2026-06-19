@@ -5,6 +5,8 @@
       <HeroSection />
       <TrustMarquee />
       <JourneySection />
+      <CapabilitiesSection />
+      <WarmthSection />
     </main>
   </div>
 </template>
@@ -15,6 +17,8 @@ import TheNav from '../components/TheNav.vue'
 import HeroSection from '../components/HeroSection.vue'
 import TrustMarquee from '../components/TrustMarquee.vue'
 import JourneySection from '../components/JourneySection.vue'
+import CapabilitiesSection from '../components/CapabilitiesSection.vue'
+import WarmthSection from '../components/WarmthSection.vue'
 import { useReveal } from '../composables/useReveal.js'
 
 const mainRef = ref(null)
