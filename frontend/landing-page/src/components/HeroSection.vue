@@ -1,6 +1,6 @@
 <template>
   <section id="hero" class="hero" aria-labelledby="hero-title">
-    <img class="hero-bg-img" src="../assets/hero-bg.png" alt="" aria-hidden="true" />
+    <img class="hero-bg-img" :src="bgImage" alt="" aria-hidden="true" />
     <div class="wrap hero-inner">
       <h1 id="hero-title" class="hero-title reveal">
         让诊疗<span class="serif-italic">简</span>单
@@ -27,7 +27,12 @@
 </template>
 
 <script setup>
-// 纯展示组件
+import { ref } from 'vue'
+import bgImg1 from '../assets/hero-bg.png'
+import bgImg2 from '../assets/hero-bg-warm.png'
+
+const images = [bgImg1, bgImg2]
+const bgImage = ref(images[Math.floor(Math.random() * images.length)])
 </script>
 
 <style scoped>
@@ -71,8 +76,8 @@
   background: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0.08) 0%,
-    rgba(0, 0, 0, 0.02) 40%,
-    rgba(0, 0, 0, 0.45) 100%
+    rgba(0, 0, 0, 0.02) 30%,
+    rgba(0, 0, 0, 0.70) 100%
   );
   pointer-events: none;
 }
