@@ -44,11 +44,6 @@
 
 <script setup>
 import DeviceMockup from './DeviceMockup.vue'
-import { useReveal } from '../composables/useReveal.js'
-import { ref } from 'vue'
-
-const root = ref(null)
-useReveal(root)
 
 const stages = [
   {
