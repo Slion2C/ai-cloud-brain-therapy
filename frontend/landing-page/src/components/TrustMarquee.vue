@@ -1,5 +1,5 @@
 <template>
-  <section class="trust" aria-label="教学场景合作">
+  <section id="trust" class="trust" aria-label="教学场景合作">
     <div class="wrap">
       <p class="trust-label">
         <span class="dot"></span>
