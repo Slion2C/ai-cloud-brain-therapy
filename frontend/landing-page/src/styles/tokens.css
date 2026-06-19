@@ -1,0 +1,56 @@
+/* 暖色基底 design tokens — 落地页专用 */
+:root {
+  /* 背景 */
+  --bg-cream: #F8F4ED;
+  --bg-cream-deep: #EFE7D8;
+  --bg-white: #FFFFFF;
+
+  /* 暖色主调 */
+  --coral: #E8826B;
+  --coral-soft: #F4A988;
+  --coral-tint: #FBE6DD;
+  --sage: #B5C9A4;
+
+  /* 文字与线条 */
+  --ink: #3D2E2A;
+  --ink-soft: rgba(61, 46, 42, 0.65);
+  --ink-faint: rgba(61, 46, 42, 0.45);
+  --ink-line: rgba(61, 46, 42, 0.12);
+
+  /* 品牌延续(10% 辅色) */
+  --smart-teal: oklch(54% 0.12 160);
+
+  /* 圆角 */
+  --radius-sm: 12px;
+  --radius-md: 22px;
+  --radius-lg: 40px;
+  --radius-pill: 999px;
+
+  /* 间距 */
+  --gap-xs: 8px;
+  --gap-sm: 16px;
+  --gap-md: 28px;
+  --gap-lg: 56px;
+  --gap-xl: 96px;
+  --gap-xxl: 140px;
+
+  /* 阴影 */
+  --shadow-sm: 0 1px 4px rgba(61, 46, 42, 0.05);
+  --shadow-md: 0 8px 24px rgba(61, 46, 42, 0.08);
+  --shadow-lg: 0 16px 40px rgba(61, 46, 42, 0.12);
+
+  /* 缓动 */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 容器 */
+  --wrap-max: 1240px;
+  --wrap-pad: 32px;
+}
+
+/* 响应式容器边距 */
+@media (max-width: 620px) {
+  :root {
+    --wrap-pad: 20px;
+  }
+}
