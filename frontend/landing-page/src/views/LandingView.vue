@@ -1,7 +1,7 @@
 <template>
   <div class="landing-page">
     <TheNav />
-    <main id="main" class="main-content">
+    <main id="main" ref="mainRef" class="main-content">
       <!-- 后续章节在此处依次挂载 -->
       <section id="hero" class="hero-placeholder">
         <div class="wrap">
