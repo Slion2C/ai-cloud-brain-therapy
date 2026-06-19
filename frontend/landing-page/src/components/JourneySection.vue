@@ -79,21 +79,23 @@
               <span class="scene-badge">03 · AI 辅助诊疗</span>
               <h3 class="scene-title">医生 + AI 双重确认<br>让每一次诊断都更可靠</h3>
               <div class="scene-visual">
-                <div class="sv-dx">
-                  <div class="sv-dx-h">AI 辅助诊断</div>
-                  <p class="sv-dx-p">急性上呼吸道感染可能性 87%,建议血常规检查排除细菌感染。</p>
-                  <div class="sv-dx-tags">
-                    <span class="sv-tag" style="background:#f3f5f0;color:var(--ink)">已分析</span>
-                    <span class="sv-tag" style="background:#f3f5f0;color:var(--ink)">推荐检查</span>
+                <div class="sv-card">
+                  <div class="sv-dx">
+                    <div class="sv-dx-h">AI 辅助诊断</div>
+                    <p class="sv-dx-p">急性上呼吸道感染可能性 87%,建议血常规检查排除细菌感染。</p>
+                    <div class="sv-dx-tags">
+                      <span class="sv-tag" style="background:#f3f5f0;color:var(--ink)">已分析</span>
+                      <span class="sv-tag" style="background:#f3f5f0;color:var(--ink)">推荐检查</span>
+                    </div>
                   </div>
-                </div>
-                <div class="sv-divider"></div>
-                <div class="sv-dx">
-                  <div class="sv-dx-h">AI 处方审核</div>
-                  <p class="sv-dx-p">配伍检测通过,无相互作用风险,用药方案合理。</p>
-                  <div class="sv-dx-tags">
-                    <span class="sv-tag" style="background:var(--smart-teal-tint);color:var(--smart-teal)">已通过</span>
-                    <span class="sv-tag" style="background:#f3f5f0;color:var(--ink)">无风险</span>
+                  <div class="sv-divider"></div>
+                  <div class="sv-dx">
+                    <div class="sv-dx-h">AI 处方审核</div>
+                    <p class="sv-dx-p">配伍检测通过,无相互作用风险,用药方案合理。</p>
+                    <div class="sv-dx-tags">
+                      <span class="sv-tag" style="background:var(--smart-teal-tint);color:var(--smart-teal)">已通过</span>
+                      <span class="sv-tag" style="background:#f3f5f0;color:var(--ink)">无风险</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -106,34 +108,36 @@
               <span class="scene-badge">04 · 复诊全程陪伴</span>
               <h3 class="scene-title">诊疗结束,关怀才刚刚开始</h3>
               <div class="scene-visual">
-                <div class="sv-tsk">
-                  <div class="sv-tsk-body">
-                    <span class="sv-tsk-lbl">服用阿莫西林胶囊</span>
-                    <span class="sv-tsk-meta">0.5g · 每日三次 · 饭后</span>
+                <div class="sv-card">
+                  <div class="sv-tsk">
+                    <div class="sv-tsk-body">
+                      <span class="sv-tsk-lbl">服用阿莫西林胶囊</span>
+                      <span class="sv-tsk-meta">0.5g · 每日三次 · 饭后</span>
+                    </div>
+                    <span class="sv-badge done">已服</span>
                   </div>
-                  <span class="sv-badge done">已服</span>
-                </div>
-                <div class="sv-tsk">
-                  <div class="sv-tsk-body">
-                    <span class="sv-tsk-lbl">饮水 2000ml</span>
-                    <span class="sv-tsk-meta">已完成 1200ml</span>
+                  <div class="sv-tsk">
+                    <div class="sv-tsk-body">
+                      <span class="sv-tsk-lbl">饮水 2000ml</span>
+                      <span class="sv-tsk-meta">已完成 1200ml</span>
+                    </div>
+                    <span class="sv-badge prog">进行中</span>
                   </div>
-                  <span class="sv-badge prog">进行中</span>
-                </div>
-                <div class="sv-tsk">
-                  <div class="sv-tsk-body">
-                    <span class="sv-tsk-lbl">午间散步 20 分钟</span>
-                    <span class="sv-tsk-meta">轻度活动有助恢复</span>
+                  <div class="sv-tsk">
+                    <div class="sv-tsk-body">
+                      <span class="sv-tsk-lbl">午间散步 20 分钟</span>
+                      <span class="sv-tsk-meta">轻度活动有助恢复</span>
+                    </div>
+                    <span class="sv-badge">待完成</span>
                   </div>
-                  <span class="sv-badge">待完成</span>
-                </div>
-                <div class="sv-divider"></div>
-                <div class="sv-tsk cal">
-                  <div class="sv-tsk-body">
-                    <span class="sv-tsk-lbl">复诊提醒</span>
-                    <span class="sv-tsk-meta" style="color:var(--smart-teal)">呼吸内科 · 李敏医生 · 6 月 24 日</span>
+                  <div class="sv-divider"></div>
+                  <div class="sv-tsk cal">
+                    <div class="sv-tsk-body">
+                      <span class="sv-tsk-lbl">复诊提醒</span>
+                      <span class="sv-tsk-meta" style="color:var(--smart-teal)">呼吸内科 · 李敏医生 · 6 月 24 日</span>
+                    </div>
+                    <span class="sv-arr">→</span>
                   </div>
-                  <span class="sv-arr">→</span>
                 </div>
               </div>
             </div>
@@ -315,7 +319,7 @@ onUnmounted(() => {
   font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
 }
 .sv-divider {
-  height: 1px; background: var(--neutral-border); margin: 0;
+  height: 1px; background: var(--neutral-border); margin: 4px 0;
 }
 
 /* ═══ 04 复诊(去渐变 dot/去多色/纯文字) ═══ */
