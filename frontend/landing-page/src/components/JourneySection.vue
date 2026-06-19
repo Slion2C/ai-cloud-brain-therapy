@@ -248,7 +248,6 @@ onUnmounted(() => {
   border: 1px solid var(--neutral-border);
   border-radius: 14px;
   padding: 20px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.04);
 }
 
 /* ═══ 01 问诊 ═══ */
