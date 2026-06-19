@@ -113,6 +113,11 @@ onUnmounted(() => {
   display: grid;
   place-items: center;
   color: oklch(100% 0 0);
+  transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease);
+}
+.brand:hover .mark {
+  transform: scale(1.06);
+  box-shadow: 0 0 20px oklch(54% 0.12 160 / 0.3);
 }
 
 .nav-links {

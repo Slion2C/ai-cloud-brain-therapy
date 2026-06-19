@@ -88,6 +88,11 @@
   display: grid;
   place-items: center;
   color: var(--bg-white);
+  transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease);
+}
+.brand:hover .mark {
+  transform: scale(1.08);
+  box-shadow: 0 0 24px oklch(54% 0.12 160 / 0.25);
 }
 .brand-tag {
   font-size: 0.95rem;

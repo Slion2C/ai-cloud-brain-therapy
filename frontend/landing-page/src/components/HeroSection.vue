@@ -12,6 +12,7 @@
       <div class="hero-actions reveal">
         <a href="http://localhost:5173" target="_blank" rel="noopener" class="btn-primary">
           立即体验
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
         </a>
         <a href="#journey" class="btn-ghost">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -75,13 +76,19 @@
   max-width: 14ch;
   margin: 0;
 }
-/* 衬线斜体强调(reference .serif italic) */
+/* 衬线斜体强调(reference .serif italic) + 呼吸光晕 */
 .hero-title .serif-italic {
   font-family: Georgia, 'Songti SC', 'STSong', serif;
   font-style: italic;
   font-weight: 400;
   font-size: 1.05em;
   color: var(--smart-teal);
+  text-shadow: 0 0 20px oklch(54% 0.12 160 / 0.3);
+  animation: breathe 4s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { text-shadow: 0 0 20px oklch(54% 0.12 160 / 0.3); }
+  50% { text-shadow: 0 0 40px oklch(54% 0.12 160 / 0.5), 0 0 60px oklch(54% 0.12 160 / 0.15); }
 }
 
 /* 副标题 */
@@ -118,6 +125,12 @@
   transform: translateY(-3px);
   box-shadow: var(--shadow-teal);
 }
+.btn-primary svg {
+  transition: transform 0.4s var(--ease);
+}
+.btn-primary:hover svg {
+  transform: translateX(4px);
+}
 .btn-ghost {
   padding: 16px 28px;
   border-radius: 100px;
@@ -133,6 +146,12 @@
 }
 .btn-ghost:hover {
   background: oklch(97.5% 0.006 160 / 0.08);
+}
+.btn-ghost svg {
+  transition: transform 0.4s var(--ease);
+}
+.btn-ghost:hover svg {
+  transform: translateX(4px);
 }
 
 /* reveal 动画(为避免与全局 .reveal 冲突,这里只控制初始可见性) */
@@ -153,6 +172,13 @@
 .hero :deep(.reveal.in) {
   opacity: 1;
   transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-title .serif-italic {
+    animation: none;
+    text-shadow: 0 0 20px oklch(54% 0.12 160 / 0.3);
+  }
 }
 
 @media (max-width: 768px) {
