@@ -1,5 +1,6 @@
 <template>
   <section id="hero" class="hero" aria-labelledby="hero-title">
+    <img class="hero-bg-img" src="../assets/hero-bg.png" alt="" aria-hidden="true" />
     <div class="wrap hero-inner">
       <h1 id="hero-title" class="hero-title reveal">
         让诊疗<span class="serif-italic">简</span>单
@@ -41,6 +42,17 @@
   overflow: hidden;
   background: var(--bg-dark);
   color: var(--on-dark-fg);
+}
+
+.hero-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  z-index: 0;
+  opacity: 0.65;
 }
 
 /* 内容容器(覆盖全局 .wrap 的 align-items) */
