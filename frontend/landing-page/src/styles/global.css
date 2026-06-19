@@ -82,3 +82,22 @@ h1, h2, h3, h4, h5, h6 {
   outline-offset: 3px;
   border-radius: 4px;
 }
+
+/* 全局 eyebrow 基础规则(段头小标签) */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--coral);
+  margin-bottom: 18px;
+}
+.eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--coral);
+}

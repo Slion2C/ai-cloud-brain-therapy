@@ -110,24 +110,6 @@ const stages = [
   margin: 0 auto 80px;
 }
 
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--coral);
-  margin-bottom: 18px;
-}
-.eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--coral);
-}
-
 .section-title {
   font-size: clamp(2.2rem, 4.5vw, 3.6rem);
   font-weight: 700;

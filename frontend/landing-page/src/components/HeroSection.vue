@@ -199,25 +199,14 @@
   transform: rotate(-10deg);
 }
 
-/* Eyebrow */
+/* Eyebrow(基础规则在 global.css;此处仅保留药丸样式覆盖) */
 .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   padding: 6px 14px;
   background: var(--bg-white);
   border: 1px solid var(--ink-line);
   border-radius: var(--radius-pill);
-  font-size: 0.78rem;
-  font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--ink-soft);
-}
-.eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--coral);
 }
 
 /* 主标 */
