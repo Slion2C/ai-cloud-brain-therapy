@@ -79,22 +79,21 @@
               <span class="scene-badge">03 · AI 辅助诊疗</span>
               <h3 class="scene-title">医生 + AI 双重确认<br>让每一次诊断都更可靠</h3>
               <div class="scene-visual">
-                <div class="sv-card">
-                  <div class="sv-dx">
-                    <div class="sv-dx-h">
-                      <span class="sv-dx-icn"></span>
-                      <span>AI 辅助诊断</span>
-                    </div>
-                    <p>急性上呼吸道感染可能性 87%,建议血常规检查排除细菌感染。</p>
+                <div class="sv-dx">
+                  <div class="sv-dx-h">AI 辅助诊断</div>
+                  <p class="sv-dx-p">急性上呼吸道感染可能性 87%,建议血常规检查排除细菌感染。</p>
+                  <div class="sv-dx-tags">
+                    <span class="sv-tag" style="background:#f3f5f0;color:var(--ink)">已分析</span>
+                    <span class="sv-tag" style="background:#f3f5f0;color:var(--ink)">推荐检查</span>
                   </div>
                 </div>
-                <div class="sv-card" style="margin-top:10px">
-                  <div class="sv-dx">
-                    <div class="sv-dx-h">
-                      <span class="sv-dx-icn grn"></span>
-                      <span>AI 处方审核</span>
-                    </div>
-                    <p>配伍检测通过,无相互作用风险,用药方案合理。</p>
+                <div class="sv-divider"></div>
+                <div class="sv-dx">
+                  <div class="sv-dx-h">AI 处方审核</div>
+                  <p class="sv-dx-p">配伍检测通过,无相互作用风险,用药方案合理。</p>
+                  <div class="sv-dx-tags">
+                    <span class="sv-tag" style="background:var(--smart-teal-tint);color:var(--smart-teal)">已通过</span>
+                    <span class="sv-tag" style="background:#f3f5f0;color:var(--ink)">无风险</span>
                   </div>
                 </div>
               </div>
@@ -107,39 +106,34 @@
               <span class="scene-badge">04 · 复诊全程陪伴</span>
               <h3 class="scene-title">诊疗结束,关怀才刚刚开始</h3>
               <div class="scene-visual">
-                <div class="sv-card">
-                  <div class="sv-tsk">
-                    <span class="sv-tsk-dot"></span>
-                    <div class="sv-tsk-body">
-                      <span class="sv-tsk-lbl">服用阿莫西林胶囊</span>
-                      <span class="sv-tsk-meta">0.5g · 每日三次 · 饭后</span>
-                    </div>
-                    <span class="sv-badge done">已服</span>
+                <div class="sv-tsk">
+                  <div class="sv-tsk-body">
+                    <span class="sv-tsk-lbl">服用阿莫西林胶囊</span>
+                    <span class="sv-tsk-meta">0.5g · 每日三次 · 饭后</span>
                   </div>
-                  <div class="sv-tsk">
-                    <span class="sv-tsk-dot blu"></span>
-                    <div class="sv-tsk-body">
-                      <span class="sv-tsk-lbl">饮水 2000ml</span>
-                      <span class="sv-tsk-meta">已完成 1200ml</span>
-                    </div>
-                    <span class="sv-badge prog">进行中</span>
+                  <span class="sv-badge done">已服</span>
+                </div>
+                <div class="sv-tsk">
+                  <div class="sv-tsk-body">
+                    <span class="sv-tsk-lbl">饮水 2000ml</span>
+                    <span class="sv-tsk-meta">已完成 1200ml</span>
                   </div>
-                  <div class="sv-tsk">
-                    <span class="sv-tsk-dot grn"></span>
-                    <div class="sv-tsk-body">
-                      <span class="sv-tsk-lbl">午间散步 20 分钟</span>
-                      <span class="sv-tsk-meta">轻度活动有助恢复</span>
-                    </div>
-                    <span class="sv-badge">待完成</span>
+                  <span class="sv-badge prog">进行中</span>
+                </div>
+                <div class="sv-tsk">
+                  <div class="sv-tsk-body">
+                    <span class="sv-tsk-lbl">午间散步 20 分钟</span>
+                    <span class="sv-tsk-meta">轻度活动有助恢复</span>
                   </div>
-                  <div class="sv-tsk cal">
-                    <span class="sv-tsk-dot org"></span>
-                    <div class="sv-tsk-body">
-                      <span class="sv-tsk-lbl">复诊提醒</span>
-                      <span class="sv-tsk-meta">呼吸内科 · 李敏医生 · 6 月 24 日</span>
-                    </div>
-                    <span class="sv-arr">→</span>
+                  <span class="sv-badge">待完成</span>
+                </div>
+                <div class="sv-divider"></div>
+                <div class="sv-tsk cal">
+                  <div class="sv-tsk-body">
+                    <span class="sv-tsk-lbl">复诊提醒</span>
+                    <span class="sv-tsk-meta" style="color:var(--smart-teal)">呼吸内科 · 李敏医生 · 6 月 24 日</span>
                   </div>
+                  <span class="sv-arr">→</span>
                 </div>
               </div>
             </div>
@@ -306,38 +300,44 @@ onUnmounted(() => {
 .sv-reg-act span:first-child { font-size: 14px; font-weight: 700; color: var(--smart-teal); }
 .sv-reg-act span:last-child { font-size: 11px; color: var(--neutral-muted); }
 
-/* ═══ 03 诊疗 ═══ */
-.sv-dx-h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
-.sv-dx-icn { width: 14px; height: 14px; border-radius: 4px; background: var(--smart-teal); display: inline-block; }
-.sv-dx-icn.grn { background: var(--sage); }
-.sv-dx p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--neutral-muted); }
-.sv-dx { padding: 0; }
-
-/* ═══ 04 复诊 ═══ */
-.sv-tsk { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--neutral-border); }
-.sv-tsk:last-child { border-bottom: none; padding-bottom: 0; }
-.sv-tsk:first-child { padding-top: 0; }
-.sv-tsk.cal { background: transparent; border: none; margin-top: 4px; padding-top: 14px; padding-bottom: 0; }
-
-.sv-tsk-dot {
-  width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
-  background: linear-gradient(135deg, var(--smart-teal), oklch(70% 0.08 160));
+/* ═══ 03 诊疗(去卡片化/去色块/内联排版) ═══ */
+.sv-dx { padding: 16px 0; }
+.sv-dx:first-child { padding-top: 0; }
+.sv-dx-h {
+  font-size: 13px; font-weight: 700; color: var(--ink);
+  margin-bottom: 6px;
 }
-.sv-tsk-dot.blu { background: linear-gradient(135deg, #6bb8e8, #8ac9f0); }
-.sv-tsk-dot.grn { background: linear-gradient(135deg, var(--sage), oklch(75% 0.06 145)); }
-.sv-tsk-dot.org { background: linear-gradient(135deg, #e8b86b, #f0d48a); }
+.sv-dx-p {
+  margin: 0 0 10px 0; font-size: 13px; line-height: 1.6; color: var(--neutral-muted);
+}
+.sv-dx-tags { display: flex; gap: 6px; }
+.sv-tag {
+  font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+}
+.sv-divider {
+  height: 1px; background: var(--neutral-border); margin: 0;
+}
+
+/* ═══ 04 复诊(去渐变 dot/去多色/纯文字) ═══ */
+.sv-tsk {
+  display: flex; align-items: center;
+  padding: 12px 0; border-bottom: 1px solid var(--neutral-border);
+}
+.sv-tsk:last-of-type { border-bottom: none; padding-bottom: 0; }
+.sv-tsk:first-of-type { padding-top: 0; }
 
 .sv-tsk-body { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.sv-tsk-lbl { font-size: 13px; font-weight: 600; color: var(--ink); }
-.sv-tsk-meta { font-size: 11px; color: var(--neutral-muted); }
+.sv-tsk-lbl { font-size: 14px; font-weight: 600; color: var(--ink); }
+.sv-tsk-meta { font-size: 12px; color: var(--neutral-muted); }
 
 .sv-badge {
-  font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 999px;
-  color: var(--neutral-muted); background: var(--neutral-soft);
+  font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  flex-shrink: 0;
+  color: var(--neutral-muted);
 }
-.sv-badge.done { color: white; background: var(--smart-teal); }
-.sv-badge.prog { color: #e88b3a; background: #f5e0c8; }
-.sv-arr { font-size: 18px; color: var(--smart-teal); }
+.sv-badge.done { background: var(--smart-teal-tint); color: var(--smart-teal); }
+.sv-badge.prog { background: #f3f5f0; color: #b8863a; }
+.sv-arr { font-size: 18px; color: var(--smart-teal); flex-shrink: 0; }
 
 @media (max-width: 768px) {
   .scene-title { font-size: 1.6rem; margin-bottom: 28px; }
