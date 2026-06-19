@@ -2,7 +2,7 @@
   <section id="hero" class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-inner">
       <h1 id="hero-title" class="hero-title reveal">
-        让每一次就医,都被<span class="serif-italic">温柔</span>以待
+        让诊疗<span class="serif-italic">简</span>单
       </h1>
 
       <p class="hero-sub reveal">
