@@ -4,6 +4,7 @@
     <main id="main" ref="mainRef" class="main-content">
       <HeroSection />
       <TrustMarquee />
+      <JourneySection />
     </main>
   </div>
 </template>
@@ -13,6 +14,7 @@ import { ref } from 'vue'
 import TheNav from '../components/TheNav.vue'
 import HeroSection from '../components/HeroSection.vue'
 import TrustMarquee from '../components/TrustMarquee.vue'
+import JourneySection from '../components/JourneySection.vue'
 import { useReveal } from '../composables/useReveal.js'
 
 const mainRef = ref(null)
