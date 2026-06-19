@@ -98,6 +98,10 @@ onUnmounted(() => {
   font-weight: 800;
   font-size: 1.05rem;
   letter-spacing: -0.02em;
+  color: #f3f0e7;
+  transition: color 0.5s var(--ease);
+}
+.nav.scrolled .brand {
   color: var(--ink);
 }
 
@@ -117,6 +121,10 @@ onUnmounted(() => {
   gap: 30px;
   font-size: 0.92rem;
   font-weight: 500;
+  color: rgba(243, 240, 231, 0.7);
+  transition: color 0.5s var(--ease);
+}
+.nav.scrolled .nav-links {
   color: var(--ink-soft);
 }
 
@@ -127,6 +135,10 @@ onUnmounted(() => {
 }
 
 .nav-links a:hover {
+  color: #f3f0e7;
+  background: rgba(243, 240, 231, 0.08);
+}
+.nav.scrolled .nav-links a:hover {
   color: var(--ink);
   background: rgba(61, 46, 42, 0.05);
 }
@@ -148,21 +160,38 @@ onUnmounted(() => {
 }
 
 .cta-primary {
+  background: #9ec94a;
+  color: #0d120e;
+}
+.cta-primary:hover {
+  background: #b3d763;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(158, 201, 74, 0.35);
+}
+.nav.scrolled .cta-primary {
   background: var(--coral);
   color: var(--bg-white);
 }
-.cta-primary:hover {
+.nav.scrolled .cta-primary:hover {
   background: var(--coral-deep);
-  transform: translateY(-2px);
   box-shadow: 0 10px 30px rgba(232, 130, 107, 0.3);
 }
 
 .cta-secondary {
   background: transparent;
-  color: var(--ink);
-  border: 1px solid var(--ink-line);
+  color: #f3f0e7;
+  border: 1px solid rgba(243, 240, 231, 0.3);
+  transition: all 0.4s var(--ease);
 }
 .cta-secondary:hover {
+  border-color: rgba(243, 240, 231, 0.6);
+  background: rgba(243, 240, 231, 0.08);
+}
+.nav.scrolled .cta-secondary {
+  color: var(--ink);
+  border-color: var(--ink-line);
+}
+.nav.scrolled .cta-secondary:hover {
   border-color: var(--ink-soft);
   background: rgba(61, 46, 42, 0.04);
 }
