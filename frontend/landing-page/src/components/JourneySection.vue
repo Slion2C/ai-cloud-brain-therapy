@@ -129,7 +129,7 @@ onUnmounted(() => {
 /* ── 容器：撑开足够的滚动空间 ── */
 .journey {
   position: relative;
-  height: calc(160px + 400vh);
+  height: calc(160px + 250vh);
   max-height: none;
   background: var(--bg-cream);
 }
