@@ -1,7 +1,7 @@
 <template>
-  <section id="journey" class="journey" aria-labelledby="journey-title">
-    <div class="wrap">
-      <div class="journey-head reveal">
+  <section id="journey" ref="sectionRef" class="journey" aria-labelledby="journey-title">
+    <div class="journey-head">
+      <div class="wrap">
         <h2 id="journey-title" class="section-title">
           一次完整的就诊 · 由 AI 贯穿始终
         </h2>
@@ -9,38 +9,49 @@
           从分诊到复诊,每一步都有 AI 陪伴,而你只需安心。
         </p>
       </div>
+    </div>
 
-      <div class="stages">
-        <article
-          v-for="(stage, i) in stages"
-          :key="i"
-          class="stage"
-          :class="{ 'stage-visible': visibleStage >= i }"
+    <div class="journey-sticky">
+      <div class="journey-stage-wrapper">
+        <div
+          class="journey-slider"
+          :class="{ snapping }"
+          :style="{ transform: `translateY(-${currentIndex * 100}vh)` }"
         >
-          <div class="stage-inner">
-            <div class="stage-text">
-              <h3 class="stage-title">{{ stage.title }}</h3>
-              <p class="stage-desc">{{ stage.desc }}</p>
-              <ul class="stage-points">
-                <li v-for="(point, j) in stage.points" :key="j">{{ point }}</li>
-              </ul>
-            </div>
-            <div class="stage-mockup">
-              <DeviceMockup :type="stage.type" :scene="stage.scene" />
+          <div
+            v-for="(stage, i) in stages"
+            :key="i"
+            class="stage"
+            :class="{ active: currentIndex === i }"
+          >
+            <div class="stage-inner wrap">
+              <div class="stage-text">
+                <h3 class="stage-title">{{ stage.title }}</h3>
+                <p class="stage-desc">{{ stage.desc }}</p>
+                <ul class="stage-points">
+                  <li v-for="(point, j) in stage.points" :key="j">{{ point }}</li>
+                </ul>
+              </div>
+              <div class="stage-mockup">
+                <DeviceMockup :type="stage.type" :scene="stage.scene" />
+              </div>
             </div>
           </div>
-        </article>
+        </div>
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import DeviceMockup from './DeviceMockup.vue'
 
-const visibleStage = ref(0)
-let observer = null
+const sectionRef = ref(null)
+const currentIndex = ref(0)
+const isSnapping = ref(false)
+let ticking = false
+let scrollTimer = null
 
 const stages = [
   {
@@ -89,43 +100,67 @@ const stages = [
   }
 ]
 
+function handleScroll() {
+  if (!sectionRef.value) return
+  if (!ticking) {
+    requestAnimationFrame(() => {
+      const rect = sectionRef.value.getBoundingClientRect()
+      const sectionHeight = sectionRef.value.offsetHeight
+      const scrollRange = sectionHeight - window.innerHeight
+
+      if (scrollRange <= 0) {
+        ticking = false
+        return
+      }
+
+      // rect.top: 正数(在视口下方) → 0(到达视口顶) → 负数(滚出视口)
+      // 当 rect.top <= 0 且没有完全滚出 section 时计算进度
+      const rawProgress = -rect.top / scrollRange
+      const progress = Math.max(0, Math.min(1, rawProgress))
+      const idx = Math.round(progress * (stages.length - 1))
+      currentIndex.value = idx
+
+      // 停止滚动后短暂启用 snap 过渡
+      isSnapping.value = true
+      clearTimeout(scrollTimer)
+      scrollTimer = setTimeout(() => { isSnapping.value = false }, 100)
+
+      ticking = false
+    })
+    ticking = true
+  }
+}
+
 onMounted(() => {
-  const targets = document.querySelectorAll('.stage')
-  observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const idx = parseInt(entry.target.dataset.index)
-          if (!isNaN(idx) && idx > visibleStage.value) {
-            visibleStage.value = idx
-          }
-        }
-      })
-    },
-    { threshold: 0.4 }
-  )
-  targets.forEach((el, i) => {
-    el.dataset.index = i
-    observer.observe(el)
-  })
+  window.addEventListener('scroll', handleScroll, { passive: true })
+  handleScroll()
 })
 
 onUnmounted(() => {
-  observer?.disconnect()
+  window.removeEventListener('scroll', handleScroll)
+  clearTimeout(scrollTimer)
 })
 </script>
 
 <style scoped>
+/* ── 容器：撑开足够的滚动空间(头部 + 4 个 stage × 100vh) ── */
 .journey {
-  padding: 100px 0 140px;
+  position: relative;
+  height: calc(160px + 400vh);
+  max-height: none;
   background: var(--bg-cream);
+}
+
+@media (max-width: 640px) {
+  .journey {
+    height: auto;
+  }
 }
 
 /* ── 章节头部 ── */
 .journey-head {
   text-align: center;
-  max-width: 640px;
-  margin: 0 auto 80px;
+  padding: 100px 0 60px;
 }
 
 .section-title {
@@ -141,24 +176,39 @@ onUnmounted(() => {
   font-size: 1.05rem;
   color: var(--ink-soft);
   line-height: 1.65;
+  max-width: 640px;
+  margin: 0 auto;
 }
 
-/* ── 阶段容器 ── */
-.stages {
+/* ── sticky 容器 ── */
+.journey-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.journey-stage-wrapper {
+  height: 100vh;
+  position: relative;
+}
+
+.journey-slider {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  will-change: transform;
 }
 
+.journey-slider.snapping {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── 每个 stage 占满视口 ── */
 .stage {
-  min-height: 90vh;
+  height: 100vh;
   display: flex;
   align-items: center;
-  padding: 60px 0;
-  perspective: 1200px;
-}
-.stage:last-child {
-  min-height: auto;
+  justify-content: center;
 }
 
 .stage-inner {
@@ -167,18 +217,9 @@ onUnmounted(() => {
   gap: 80px;
   align-items: center;
   width: 100%;
-  opacity: 0;
-  transform: translateY(60px) scale(0.96);
-  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.stage-visible .stage-inner {
-  opacity: 1;
-  transform: none;
-}
-
-/* ── 文字区 ── */
+/* ── 文字 ── */
 .stage-title {
   font-size: clamp(1.6rem, 3vw, 2.2rem);
   font-weight: 700;
@@ -219,7 +260,7 @@ onUnmounted(() => {
   background: var(--smart-teal);
 }
 
-/* ── 样机区 ── */
+/* ── 样机 ── */
 .stage-mockup {
   display: flex;
   justify-content: center;
@@ -227,16 +268,37 @@ onUnmounted(() => {
 
 /* ── 响应式 ── */
 @media (max-width: 960px) {
-  .stage {
-    min-height: auto;
-    padding: 80px 0;
+  .journey-head {
+    padding: 80px 0 40px;
   }
+
   .stage-inner {
     grid-template-columns: 1fr;
     gap: 40px;
   }
   .stage-mockup {
     order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .journey-sticky {
+    height: auto;
+    position: relative;
+    overflow: visible;
+  }
+  .journey-slider {
+    flex-direction: column;
+    transform: none !important;
+    transition: none !important;
+  }
+  .stage {
+    height: auto;
+    min-height: 90vh;
+    padding: 60px 0;
+  }
+  .stage-title {
+    font-size: 1.5rem;
   }
 }
 </style>
