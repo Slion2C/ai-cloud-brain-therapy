@@ -2,13 +2,13 @@
   <div class="landing-page">
     <TheNav />
     <main id="main" ref="mainRef" class="main-content">
-      <!-- 后续章节在此处依次挂载 -->
-      <section id="hero" class="hero-placeholder">
+      <HeroSection />
+      <!-- TrustMarquee 将于 Task 5 挂载 -->
+      <div id="trust" class="trust-placeholder">
         <div class="wrap">
-          <h1>让每一次就医,都被温柔以待</h1>
-          <p>Hero 区占位,Task 4 实现。</p>
+          <p>信任带占位,Task 5 实现。</p>
         </div>
-      </section>
+      </div>
     </main>
   </div>
 </template>
@@ -16,6 +16,7 @@
 <script setup>
 import { ref } from 'vue'
 import TheNav from '../components/TheNav.vue'
+import HeroSection from '../components/HeroSection.vue'
 import { useReveal } from '../composables/useReveal.js'
 
 const mainRef = ref(null)
@@ -31,20 +32,14 @@ useReveal(mainRef)
   padding-top: 80px; /* 给 fixed nav 留位 */
 }
 
-.hero-placeholder {
-  min-height: 80vh;
+.trust-placeholder {
+  min-height: 40vh;
   display: grid;
   place-items: center;
   background: var(--bg-cream);
   text-align: center;
 }
-.hero-placeholder h1 {
-  font-size: clamp(2.4rem, 5vw, 4rem);
-  font-weight: 800;
-  color: var(--ink);
-  margin-bottom: 16px;
-}
-.hero-placeholder p {
+.trust-placeholder p {
   color: var(--ink-soft);
 }
 </style>
