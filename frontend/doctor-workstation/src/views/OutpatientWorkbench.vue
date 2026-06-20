@@ -392,7 +392,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { mockPatients, mockOrders, EXAM_CATEGORIES, LAB_CATEGORIES, getConversationByPatient } from '@/data/mockData'

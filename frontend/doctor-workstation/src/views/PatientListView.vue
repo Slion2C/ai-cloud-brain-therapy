@@ -88,7 +88,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchDoctorPatientQueue, saveCurrentPatientContext } from '@/api/client'

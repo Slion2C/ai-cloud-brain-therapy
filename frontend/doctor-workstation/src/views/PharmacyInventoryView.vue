@@ -50,7 +50,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { computed, onMounted, reactive, ref } from 'vue'
 import { fetchPharmacyInventory, updatePharmacyInventory } from '@/api/client'
 

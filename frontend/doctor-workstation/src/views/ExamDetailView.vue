@@ -107,7 +107,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { mockOrders, mockPatients } from '@/data/mockData'

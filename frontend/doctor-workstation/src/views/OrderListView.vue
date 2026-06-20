@@ -45,7 +45,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { ref, computed } from 'vue'
 import { useRole } from '@/composables/useRole'
 import { mockOrders } from '@/data/mockData'

@@ -59,7 +59,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { onMounted, reactive, ref } from 'vue'
 import { confirmPharmacyReturn, fetchPharmacyReturnList } from '@/api/client'
 
