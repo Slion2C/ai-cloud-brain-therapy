@@ -138,7 +138,7 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getJson } from '@/api/client.js'

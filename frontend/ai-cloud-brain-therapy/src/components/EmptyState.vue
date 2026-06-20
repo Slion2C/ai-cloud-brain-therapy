@@ -6,7 +6,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 defineProps({
   text: { type: String, required: true },
   icon: { type: String, default: '' }

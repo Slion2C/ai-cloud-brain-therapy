@@ -100,7 +100,7 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { computed, ref, onMounted } from 'vue'
 import { getJson, postJson } from '@/api/client'
 

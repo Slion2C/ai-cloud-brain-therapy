@@ -1,19 +1,20 @@
 import { ref } from 'vue'
-import { clearPatientSession, getPatientToken } from '@/api/client.js'
+import type { PatientInfo } from '@/types'
+import { clearPatientSession, getPatientToken } from '@/api/client'
 
 const isLoggedIn = ref(Boolean(getPatientToken()))
-const currentUser = ref(loadUser())
+const currentUser = ref<PatientInfo | null>(loadUser())
 
-function loadUser() {
+function loadUser(): PatientInfo | null {
   const raw = localStorage.getItem('patientInfo')
   if (!raw) return null
   try {
-    const patient = JSON.parse(raw)
+    const patient = JSON.parse(raw) as PatientInfo
     return {
       ...patient,
-      avatar: patient.name?.slice(0, 1) || '患'
+      avatar: patient.name?.slice(0, 1) || '患',
     }
-  } catch (error) {
+  } catch {
     return null
   }
 }
@@ -37,6 +38,6 @@ export function useAuth() {
     isLoggedIn,
     currentUser,
     refreshAuthState,
-    logout
+    logout,
   }
 }

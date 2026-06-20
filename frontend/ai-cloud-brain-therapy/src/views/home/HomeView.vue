@@ -196,7 +196,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { ref, onMounted } from 'vue'
 
 const apptState = ref('loading')

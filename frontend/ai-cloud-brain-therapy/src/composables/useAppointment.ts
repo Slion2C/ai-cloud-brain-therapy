@@ -1,6 +1,7 @@
 import { ref } from 'vue'
+import type { DeptCategory, DoctorSelection } from '@/types'
 
-export const deptCategories = [
+export const deptCategories: DeptCategory[] = [
   { name: '内科系统', depts: [
     { name: '呼吸内科', sub: '呼吸道感染、哮喘、慢阻肺', count: 8 },
     { name: '消化内科', sub: '胃肠疾病、肝胆疾病', count: 6 },
@@ -42,38 +43,38 @@ export const mockDoctorList = [
 
 export function useAppointment() {
   const currentStep = ref(1)
-  const selectedDept = ref(null)
-  const selectedDoctor = ref(null)
-  const selectedDate = ref(null)
-  const selectedTime = ref(null)
+  const selectedDept = ref<string | null>(null)
+  const selectedDoctor = ref<DoctorSelection | null>(null)
+  const selectedDate = ref<string | null>(null)
+  const selectedTime = ref<string | null>(null)
   const currentWeekOffset = ref(0)
   const paymentMethod = ref('医保支付')
   const symptomDesc = ref('')
 
-  function goToStep(n) {
+  function goToStep(n: number) {
     currentStep.value = n
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function selectDept(name) {
+  function selectDept(name: string) {
     selectedDept.value = name
   }
 
-  function selectDoctor(name, time) {
+  function selectDoctor(name: string, time: string) {
     selectedDoctor.value = { name, time }
     selectedTime.value = time
   }
 
-  function selectDate(dateStr) {
+  function selectDate(dateStr: string) {
     selectedDate.value = dateStr
   }
 
-  function getWeekDates(offset) {
+  function getWeekDates(offset: number): Date[] {
     const now = new Date()
     const day = now.getDay() || 7
     const monday = new Date(now)
     monday.setDate(now.getDate() - (day - 1) + offset * 7)
-    const dates = []
+    const dates: Date[] = []
     for (let i = 0; i < 7; i++) {
       const d = new Date(monday)
       d.setDate(monday.getDate() + i)
@@ -82,22 +83,22 @@ export function useAppointment() {
     return dates
   }
 
-  function formatDateISO(d) {
+  function formatDateISO(d: Date): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   }
 
-  function isToday(d) {
+  function isToday(d: Date): boolean {
     const t = new Date()
     return d.getDate() === t.getDate() && d.getMonth() === t.getMonth() && d.getFullYear() === t.getFullYear()
   }
 
-  function isPast(d) {
+  function isPast(d: Date): boolean {
     const t = new Date()
     t.setHours(0, 0, 0, 0)
     return d < t
   }
 
-  function changeWeek(delta) {
+  function changeWeek(delta: number) {
     currentWeekOffset.value += delta
     selectedDate.value = null
     selectedDoctor.value = null
@@ -105,22 +106,9 @@ export function useAppointment() {
   }
 
   return {
-    currentStep,
-    selectedDept,
-    selectedDoctor,
-    selectedDate,
-    selectedTime,
-    currentWeekOffset,
-    paymentMethod,
-    symptomDesc,
-    goToStep,
-    selectDept,
-    selectDoctor,
-    selectDate,
-    getWeekDates,
-    formatDateISO,
-    isToday,
-    isPast,
-    changeWeek
+    currentStep, selectedDept, selectedDoctor, selectedDate, selectedTime,
+    currentWeekOffset, paymentMethod, symptomDesc,
+    goToStep, selectDept, selectDoctor, selectDate,
+    getWeekDates, formatDateISO, isToday, isPast, changeWeek,
   }
 }

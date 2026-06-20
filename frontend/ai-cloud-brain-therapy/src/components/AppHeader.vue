@@ -52,12 +52,12 @@
   </header>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuth } from '@/composables/useAuth.js'
-import { fetchNotifications, getPatientToken, markNotificationRead } from '@/api/client.js'
-import { createNotificationSocket } from '@/api/notificationSocket.js'
+import { useAuth } from '@/composables/useAuth'
+import { fetchNotifications, getPatientToken, markNotificationRead } from '@/api/client'
+import { createNotificationSocket } from '@/api/notificationSocket'
 
 const route = useRoute()
 const router = useRouter()
