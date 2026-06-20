@@ -48,37 +48,42 @@
             </label>
           </div>
 
-          <div class="form-grid">
-            <div class="form-group">
-              <label>临床诊断</label>
-              <input class="form-control" v-model="form.clinicalDiagnosis" placeholder="如：感染指标待查" />
-            </div>
-            <div class="form-group">
-              <label>申请目的</label>
-              <input class="form-control" v-model="form.purpose" placeholder="如：评估感染和炎症状态" />
-            </div>
-          </div>
-          <div class="form-group">
-            <label>备注</label>
-            <textarea class="form-control" v-model="form.remark" rows="3" placeholder="如：空腹抽血，注意样本采集时间"></textarea>
-          </div>
+          <el-form label-position="top">
+            <el-row :gutter="16">
+              <el-col :span="12">
+                <el-form-item label="临床诊断">
+                  <el-input v-model="form.clinicalDiagnosis" placeholder="如：感染指标待查" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="申请目的">
+                  <el-input v-model="form.purpose" placeholder="如：评估感染和炎症状态" />
+                </el-form-item>
+              </el-col>
+            </el-row>
+            <el-form-item label="备注">
+              <el-input v-model="form.remark" type="textarea" :rows="3" placeholder="如：空腹抽血，注意样本采集时间" />
+            </el-form-item>
+          </el-form>
 
-          <div v-if="successOrders.length" class="success-box">
-            <strong>检验申请已创建</strong>
-            <p>共创建 {{ successOrders.length }} 条申请：</p>
-            <span v-for="order in successOrders" :key="order.orderId" class="order-chip">{{ order.orderNo }} · {{ order.itemName }}</span>
-            <div class="next-actions">
-              <router-link class="btn btn-sm btn-primary" :to="labResultsPath">查看检验结果回流</router-link>
-              <router-link class="btn btn-sm" :to="patientDetailPath">返回患者详情</router-link>
-            </div>
-          </div>
-          <div v-if="submitError" class="error-box">{{ submitError }}</div>
+          <el-alert v-if="successOrders.length" type="success" show-icon class="mb-md">
+            <template #title>
+              <strong>检验申请已创建</strong>
+              <p>共创建 {{ successOrders.length }} 条申请：</p>
+              <span v-for="order in successOrders" :key="order.orderId" class="order-chip">{{ order.orderNo }} · {{ order.itemName }}</span>
+              <div class="next-actions" style="margin-top:12px">
+                <el-button type="primary" size="small" @click="$router.push(labResultsPath)">查看检验结果回流</el-button>
+                <el-button size="small" @click="$router.push(patientDetailPath)">返回患者详情</el-button>
+              </div>
+            </template>
+          </el-alert>
+          <el-alert v-if="submitError" type="error" :title="submitError" show-icon closable />
         </div>
-        <div class="form-footer">
-          <button class="btn btn-secondary" @click="$router.back()">取消</button>
-          <button class="btn btn-primary" @click="submitOrder" :disabled="orderCreated || submitting || selectedItemIds.length === 0">
-            {{ orderCreated ? '已开单' : (submitting ? '提交中...' : '确认开单') }}
-          </button>
+        <div class="form-footer" style="display:flex;gap:10px;justify-content:flex-end">
+          <el-button @click="$router.back()">取消</el-button>
+          <el-button type="primary" @click="submitOrder" :disabled="orderCreated || submitting || selectedItemIds.length === 0" :loading="submitting">
+            {{ orderCreated ? '已开单' : '确认开单' }}
+          </el-button>
         </div>
       </div>
     </template>

@@ -23,12 +23,10 @@
     <template v-else>
       <div class="section-card mb-md">
         <div class="patient-select-bar">
-          <label for="patient-select" class="select-label">选择患者：</label>
-          <select id="patient-select" class="form-control patient-select" v-model="selectedRegistrationId" @change="onPatientChange">
-            <option v-for="p in confirmablePatients" :key="p.registrationId" :value="String(p.registrationId)">
-              {{ p.queueNo || '-' }} {{ p.patientName }}（{{ p.gender || '-' }} · {{ p.age || '-' }} 岁 · {{ shortComplaint(p.chiefComplaint) }}）
-            </option>
-          </select>
+          <label class="select-label">选择患者：</label>
+          <el-select v-model="selectedRegistrationId" @change="onPatientChange" placeholder="请选择患者" style="flex:1;max-width:600px">
+            <el-option v-for="p in confirmablePatients" :key="p.registrationId" :value="String(p.registrationId)" :label="`${p.queueNo || '-'} ${p.patientName}（${p.gender || '-'} · ${p.age || '-'} 岁 · ${shortComplaint(p.chiefComplaint)}）`" />
+          </el-select>
         </div>
       </div>
 
@@ -59,25 +57,21 @@
           <span>确认后患者会从门诊确认列表移除，并在患者列表显示为已完成。</span>
         </div>
         <div class="confirm-actions">
-          <router-link :to="`/patient-detail?registrationId=${currentPatient.registrationId}`" class="btn btn-secondary">患者详情</router-link>
-          <router-link to="/patient-list" class="btn btn-secondary">返回患者列表</router-link>
-          <button class="btn btn-primary" @click="confirmVisit" :disabled="submitting">
-            <span v-if="submitting" class="spinner spinner-sm"></span>
+          <el-button @click="$router.push('/patient-detail?registrationId=' + currentPatient.registrationId)">患者详情</el-button>
+          <el-button @click="$router.push('/patient-list')">返回患者列表</el-button>
+          <el-button type="primary" @click="confirmVisit" :loading="submitting">
             {{ submitting ? '确认中...' : '确认完成门诊' }}
-          </button>
+          </el-button>
         </div>
       </div>
     </template>
-
-    <Teleport to="body">
-      <div class="toast" :class="[toastClass, toastVisible ? 'show' : '']" role="alert">{{ toastMsg }}</div>
-    </Teleport>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { completeDoctorVisit, fetchDoctorPatientQueue, saveCurrentPatientContext } from '@/api/client'
 
 const route = useRoute()
@@ -87,10 +81,6 @@ const submitting = ref(false)
 const errorMsg = ref('')
 const patients = ref([])
 const selectedRegistrationId = ref('')
-const toastVisible = ref(false)
-const toastMsg = ref('')
-const toastClass = ref('info')
-
 const confirmablePatients = computed(() => patients.value.filter(patient => patient.status === 'IN_PROGRESS'))
 const currentPatient = computed(() => confirmablePatients.value.find(patient => String(patient.registrationId) === String(selectedRegistrationId.value)))
 
@@ -132,20 +122,13 @@ function shortComplaint(value) {
   return value.length > 14 ? `${value.slice(0, 14)}...` : value
 }
 
-function showToast(msg, type) {
-  toastMsg.value = msg
-  toastClass.value = type || 'info'
-  toastVisible.value = true
-  setTimeout(() => { toastVisible.value = false }, 3000)
-}
-
 async function confirmVisit() {
   if (!currentPatient.value || submitting.value) return
   submitting.value = true
   errorMsg.value = ''
   try {
     await completeDoctorVisit(currentPatient.value.registrationId)
-    showToast('门诊已确认完成，患者状态已更新', 'success')
+    ElMessage.success('门诊已确认完成，患者状态已更新')
     await loadPatients()
     if (!currentPatient.value) {
       router.push('/patient-list')

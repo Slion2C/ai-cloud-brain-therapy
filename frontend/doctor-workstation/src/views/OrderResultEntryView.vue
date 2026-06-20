@@ -66,15 +66,13 @@
       </div>
     </div>
 
-    <Teleport to="body">
-      <div class="toast" :class="[toastClass, toastVisible ? 'show' : '']" role="alert" aria-live="polite">{{ toastMsg }}</div>
-    </Teleport>
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { mockOrders, mockPatients } from '@/data/mockData'
 
 const route = useRoute()
@@ -96,9 +94,6 @@ function typeLabel(t) { return TYPE_LABELS[t] || t }
 const resultText = ref(order.value.result || '')
 const fileName = ref(order.value.resultFile || '')
 const submitting = ref(false)
-const toastVisible = ref(false)
-const toastMsg = ref('')
-const toastClass = ref('info')
 
 function onFileChange(e) {
   const f = e.target.files?.[0]
@@ -106,7 +101,7 @@ function onFileChange(e) {
 }
 
 function saveDraft() {
-  showToast('结果已暂存', 'info')
+  ElMessage.info('结果已暂存')
 }
 
 function submitResult() {
@@ -122,16 +117,9 @@ function submitResult() {
       o.status = 'completed'
       o.completedAt = new Date().toISOString()
     }
-    showToast('结果已提交', 'success')
+    ElMessage.success('结果已提交')
     setTimeout(() => router.back(), 800)
   }, 1000)
-}
-
-function showToast(msg, type) {
-  toastMsg.value = msg
-  toastClass.value = type || 'info'
-  toastVisible.value = true
-  setTimeout(() => { toastVisible.value = false }, 4000)
 }
 
 function formatDateTime(iso) {
@@ -169,8 +157,4 @@ function formatDateTime(iso) {
 .field-label { font: 500 12px/1.3 var(--font-body); color: var(--muted); }
 .field-value { font: 400 13px/1.6 var(--font-body); color: var(--fg); white-space: pre-wrap; }
 
-.toast { position: fixed; top: 80px; right: 24px; z-index: 2000; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font: 500 13px/1.4 var(--font-body); box-shadow: 0 4px 16px rgba(0,0,0,0.1); opacity: 0; transform: translateY(-8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
-.toast.show { opacity: 1; transform: translateY(0); }
-.toast.success { border-left: 3px solid var(--success); }
-.toast.info { border-left: 3px solid var(--info); }
 </style>
