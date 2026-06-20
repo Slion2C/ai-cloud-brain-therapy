@@ -1,66 +1,85 @@
 <template>
   <div class="login-page">
-    <div class="login-card fade-in">
-      <div class="login-logo">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/>
-          <path d="M12 8v8M8 12h8"/>
+    <form class="login-card fade-in" @submit.prevent="handleLogin">
+      <div class="login-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v8M8 12h8" />
         </svg>
       </div>
       <h2>医生登录</h2>
-      <p class="login-sub">AI 智慧云脑诊疗平台 · 医生工作站</p>
+      <p class="login-sub">智慧云脑诊疗平台 · 医生工作站</p>
 
       <div v-if="errorMsg" class="alert alert-danger mb-md" role="alert">
-        <span>⚠</span><span>{{ errorMsg }}</span>
+        <span>!</span><span>{{ errorMsg }}</span>
       </div>
 
       <div class="form-group">
-        <label for="username">工号 / 用户名</label>
-        <input type="text" id="username" v-model="username" class="form-control" placeholder="请输入工号" aria-required="true" @keydown.enter="handleLogin" />
+        <label for="username">账号</label>
+        <input
+          id="username"
+          v-model.trim="username"
+          type="text"
+          class="form-control"
+          placeholder="请输入医生账号"
+          autocomplete="username"
+          aria-required="true"
+        />
       </div>
       <div class="form-group">
         <label for="password">密码</label>
-        <input type="password" id="password" v-model="password" class="form-control" placeholder="请输入密码" aria-required="true" @keydown.enter="handleLogin" />
+        <input
+          id="password"
+          v-model.trim="password"
+          type="password"
+          class="form-control"
+          placeholder="请输入密码"
+          autocomplete="current-password"
+          aria-required="true"
+        />
       </div>
-      <div class="login-options">
-        <label class="login-remember">
-          <input type="checkbox" v-model="remember" /> 记住登录
-        </label>
-      </div>
-      <button type="button" class="btn btn-primary w-full btn-lg" :disabled="loggingIn" @click="handleLogin">
+
+      <button type="submit" class="btn btn-primary w-full btn-lg" :disabled="loggingIn">
         <span v-if="loggingIn" class="spinner spinner-sm" aria-hidden="true"></span>
-        {{ loggingIn ? '登录中...' : '登 录' }}
+        {{ loggingIn ? '登录中...' : '登录' }}
       </button>
-      <p class="login-hint">
-        演示账号: admin / 密码任填
-      </p>
-    </div>
+    </form>
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { doctorLogin, saveDoctorSession } from '@/api/client'
+import { setRole } from '@/composables/useRole'
 
 const router = useRouter()
 const username = ref('')
 const password = ref('')
-const remember = ref(true)
 const loggingIn = ref(false)
 const errorMsg = ref('')
 
-function handleLogin() {
-  if (!username.value.trim()) {
-    errorMsg.value = '请输入工号'
+async function handleLogin() {
+  if (!username.value) {
+    errorMsg.value = '请输入账号'
     return
   }
-  if (!password.value.trim()) {
+  if (!password.value) {
     errorMsg.value = '请输入密码'
     return
   }
   errorMsg.value = ''
   loggingIn.value = true
-  setTimeout(() => { router.push('/dashboard') }, 800)
+  try {
+    const result = await doctorLogin(username.value, password.value)
+    saveDoctorSession(result)
+    setRole(result.doctor.roleId)
+    router.push('/dashboard')
+  } catch (error) {
+    errorMsg.value = error.message || '登录失败'
+  } finally {
+    loggingIn.value = false
+  }
 }
 </script>
 
@@ -70,7 +89,4 @@ function handleLogin() {
 .login-logo { width: 48px; height: 48px; background: var(--accent); border-radius: 12px; display: grid; place-items: center; color: #fff; margin-bottom: 24px; }
 .login-card h2 { font: 600 22px/1.3 var(--font-display); margin-bottom: 4px; }
 .login-sub { font: 400 14px/1.4 var(--font-body); color: var(--muted); margin-bottom: 28px; }
-.login-options { display: flex; align-items: center; justify-content: flex-end; margin-bottom: 20px; }
-.login-remember { display: flex; align-items: center; gap: 6px; cursor: pointer; font: 400 13px/1 var(--font-body); color: var(--muted); }
-.login-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); text-align: center; margin-top: 24px; }
 </style>

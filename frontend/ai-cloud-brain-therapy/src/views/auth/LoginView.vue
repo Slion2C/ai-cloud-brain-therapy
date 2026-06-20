@@ -27,12 +27,14 @@
           <label for="code">验证码</label>
           <div class="input-row">
             <input type="text" v-model="code" placeholder="请输入验证码" maxlength="6" />
-            <button class="btn-code" :disabled="codeCountdown > 0" @click="sendVerificationCode">
+            <button class="btn-code" :disabled="codeCountdown > 0 || loading" @click="sendVerificationCode">
               {{ codeCountdown > 0 ? `${codeCountdown}s` : '获取验证码' }}
             </button>
           </div>
         </div>
-        <button class="btn-login" @click="handleLogin">登录</button>
+        <button class="btn-login" :disabled="loading" @click="handleLogin">
+          {{ loading ? '登录中…' : '登录' }}
+        </button>
       </div>
 
       <!-- 账号密码登录 -->
@@ -45,7 +47,13 @@
           <label for="password">密码</label>
           <input type="password" id="password" v-model="password" placeholder="请输入密码" />
         </div>
-        <button class="btn-login" @click="handleLogin">登录</button>
+        <label class="remember-row">
+          <input type="checkbox" v-model="rememberPassword" />
+          <span>记住密码</span>
+        </label>
+        <button class="btn-login" :disabled="loading" @click="handleLogin">
+          {{ loading ? '登录中…' : '登录' }}
+        </button>
       </div>
 
       <div class="login-footer">
@@ -56,17 +64,21 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { apiRequest, postJson, savePatientSession } from '@/api/client.js'
 
 const router = useRouter()
-const tab = ref('phone')
-const phone = ref('')
-const code = ref('')
-const username = ref('')
-const password = ref('')
+const tab = ref('account')
+const phone = ref('13812345678')
+const code = ref('123456')
+const username = ref('patient001')
+const password = ref('123456')
 const codeCountdown = ref(0)
 const errorMsg = ref('')
+const loading = ref(false)
+const captchaToken = ref('')
+const rememberPassword = ref(false)
 let codeTimer = null
 
 function switchTab(t) {
@@ -74,12 +86,20 @@ function switchTab(t) {
   errorMsg.value = ''
 }
 
-function sendVerificationCode() {
+async function sendVerificationCode() {
   if (!/^1\d{10}$/.test(phone.value)) {
     errorMsg.value = '请输入正确的手机号'
     return
   }
   errorMsg.value = ''
+  try {
+    const response = await postJson('/api/auth/captcha/send', { phone: phone.value })
+    captchaToken.value = response.captchaToken
+    code.value = '123456'
+  } catch (error) {
+    errorMsg.value = error.message || '验证码发送失败'
+    return
+  }
   codeCountdown.value = 60
   codeTimer = setInterval(() => {
     codeCountdown.value--
@@ -89,9 +109,70 @@ function sendVerificationCode() {
   }, 1000)
 }
 
-function handleLogin() {
-  router.push('/')
+async function ensureCaptchaToken() {
+  if (captchaToken.value) return captchaToken.value
+  const response = await postJson('/api/auth/captcha/send', { phone: phone.value || '13812345678' })
+  captchaToken.value = response.captchaToken
+  return captchaToken.value
 }
+
+async function handleLogin() {
+  errorMsg.value = ''
+  loading.value = true
+  try {
+    const loginUsername = tab.value === 'account' ? username.value.trim() : phone.value.trim()
+    const loginPassword = password.value.trim() || '123456'
+    if (!loginUsername) {
+      throw new Error(tab.value === 'account' ? '请输入账号' : '请输入手机号')
+    }
+    if (!loginPassword) {
+      throw new Error('请输入密码')
+    }
+    const token = await ensureCaptchaToken()
+    const loginData = await postJson('/api/patient/login', {
+      username: loginUsername,
+      password: loginPassword,
+      captchaCode: code.value.trim() || '123456',
+      captchaToken: token,
+      rememberPassword: rememberPassword.value,
+      deviceId: getDeviceId()
+    })
+    savePatientSession(loginData)
+    router.push('/')
+  } catch (error) {
+    errorMsg.value = error.message || '登录失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+function createDeviceId() {
+  const deviceId = `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  localStorage.setItem('patientDeviceId', deviceId)
+  return deviceId
+}
+
+function getDeviceId() {
+  return localStorage.getItem('patientDeviceId') || createDeviceId()
+}
+
+async function loadRememberedPassword() {
+  try {
+    const data = await apiRequest(`/api/patient/remember-password?deviceId=${encodeURIComponent(getDeviceId())}`, {
+      method: 'GET'
+    })
+    if (data?.remembered) {
+      tab.value = 'account'
+      username.value = data.username || username.value
+      password.value = data.password || ''
+      rememberPassword.value = true
+    }
+  } catch (error) {
+    // 记住密码失败不阻断正常登录。
+  }
+}
+
+onMounted(loadRememberedPassword)
 </script>
 
 <style scoped>
@@ -114,7 +195,10 @@ function handleLogin() {
 .tab-bar .tab { padding: 10px 0; flex: 1; text-align: center; font-size: 14px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
 .tab-bar .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 .btn-login { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 500; cursor: pointer; margin-top: 8px; }
-.btn-login:hover { background: color-mix(in oklch, var(--accent) 88%, black); }
+.btn-login:hover:not(:disabled) { background: color-mix(in oklch, var(--accent) 88%, black); }
+.btn-login:disabled { opacity: 0.65; cursor: not-allowed; }
+.remember-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: -4px 0 12px; cursor: pointer; }
+.remember-row input { width: 14px; height: 14px; accent-color: var(--accent); }
 .login-footer { text-align: center; margin-top: 20px; font-size: 13px; color: var(--muted); }
 .login-footer a { color: var(--accent); }
 .error-msg { background: var(--danger-soft); color: var(--danger); padding: 10px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: var(--gap-md); }

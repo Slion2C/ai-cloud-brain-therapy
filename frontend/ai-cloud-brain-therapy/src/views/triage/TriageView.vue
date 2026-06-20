@@ -110,6 +110,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { postJson } from '@/api/client.js'
 import { triageSteps } from '@/composables/useTriage.js'
 
 const router = useRouter()
@@ -122,10 +123,11 @@ const isCompleted = ref(false)
 const aiStatus = ref('online')
 const messages = ref([])
 const inputText = ref('')
+const backendSessionId = ref(null)
+const draftTriageId = ref(null)
+const activeQuestionKey = ref('symptomDescription')
 
-const painLabels = ['无不适', '极轻微', '轻度', '轻度', '中度', '中等', '较强', '剧烈', '非常剧烈', '极其剧烈', '无法忍受']
-
-const sessionId = 'tri_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 6)
+const painLabels = ['0 无不适', '1 极轻微', '2 轻度', '3 轻度', '4 中度', '5 中等', '6 较强', '7 剧烈', '8 非常剧烈', '9 极其剧烈', '10 无法忍受']
 
 /* ── 3 阶段映射（替代 9 步骤） ── */
 const phases = [
@@ -165,15 +167,14 @@ function phaseStateClass(i) {
 
 /* ── 状态与文案 ── */
 const statusText = computed(() => {
-  const map = { online: '在线', generating: 'AI 分析中…', error: '响应异常', offline: '模拟模式' }
+  const map = { online: '在线', generating: 'AI 分析中…', error: '响应异常', offline: 'Mock 降级可用' }
   return map[aiStatus.value] || '在线'
 })
 
 const inputPlaceholder = computed(() => {
   if (isCompleted.value) return '分诊已完成'
-  const step = triageSteps[currentStep.value]
-  if (!step) return ''
-  return step.freeform ? '输入您的回答，或点击上方选项…' : '点击上方选项快速回答…'
+  if (activeQuestionKey.value === 'painLevel') return '请选择 0-10，0 为无不适，10 为无法忍受'
+  return '输入您的回答，或点击上方选项…'
 })
 
 function formatText(text) {
@@ -204,43 +205,68 @@ async function answerFromSuggestion(answer) {
 }
 
 async function recordAnswer(answer) {
-  const step = triageSteps[currentStep.value]
-  userAnswers.value[step.id] = String(answer)
-  addMessage('user', String(answer))
+  const displayText = String(answer)
+  const submitText = normalizeAnswerForBackend(activeQuestionKey.value, displayText)
+  userAnswers.value[activeQuestionKey.value || `step${currentStep.value}`] = displayText
+  addMessage('user', displayText)
 
   isWaiting.value = true
   aiStatus.value = 'generating'
 
-  await new Promise(resolve => setTimeout(resolve, 800 + Math.random() * 800))
-
-  currentStep.value++
-  aiStatus.value = 'online'
-
-  if (currentStep.value >= triageSteps.length) {
-    isCompleted.value = true
-    addMessage('ai', '分诊信息收集完成。正在生成分诊报告…', {
-      statusBadge: { type: 'success', text: '分诊完成' }
+  try {
+    const response = await postJson('/api/ai/consult/chat', {
+      sessionId: backendSessionId.value,
+      message: submitText
     })
-    setTimeout(() => {
-      sessionStorage.setItem('triageAnswers', JSON.stringify(userAnswers.value))
-      router.push('/triage/result')
-    }, 1500)
-  } else {
-    askQuestion(currentStep.value)
-  }
+    backendSessionId.value = response.sessionId
+    activeQuestionKey.value = response.questionKey
+    draftTriageId.value = response.draftTriageId
+    syncStep(response.questionKey, response.completed)
 
-  isWaiting.value = false
+    if (response.reply) {
+      addMessage('ai', response.reply, response.completed
+        ? { statusBadge: { type: 'generating', text: '正在确认正式分诊结果' } }
+        : extrasForQuestion(response.questionKey))
+    }
+
+    if (response.completed && response.draftTriageId) {
+      isCompleted.value = true
+      await confirmTriage(response.draftTriageId)
+    } else {
+      aiStatus.value = 'online'
+    }
+  } catch (error) {
+    aiStatus.value = 'error'
+    addMessage('ai', error.message || 'AI 分诊接口调用失败，请稍后重试。', {
+      statusBadge: { type: 'error', text: '生成失败' }
+    })
+  } finally {
+    isWaiting.value = false
+  }
+}
+
+function normalizeAnswerForBackend(questionKey, answer) {
+  if (questionKey === 'age') {
+    const ageMap = {
+      '0-12 岁': '8',
+      '13-17 岁': '15',
+      '18-35 岁': '22',
+      '36-55 岁': '45',
+      '56-70 岁': '63',
+      '70 岁以上': '75'
+    }
+    return ageMap[answer] || answer
+  }
+  if (questionKey === 'fever') {
+    if (answer.includes('正常') || answer.includes('未测量')) return '否'
+    if (answer.includes('低热') || answer.includes('中等发热') || answer.includes('高热')) return '是'
+  }
+  return answer
 }
 
 /* ── 返回上一步 ── */
 function goBack() {
-  if (currentStep.value <= 0 || isWaiting.value || isCompleted.value) return
-  currentStep.value--
-  const prevStep = triageSteps[currentStep.value]
-  delete userAnswers.value[prevStep.id]
-  messages.value.pop() // remove user answer
-  messages.value.pop() // remove follow-up AI question (or completion)
-  aiStatus.value = 'online'
+  addMessage('ai', '当前已接入后端多轮问诊，会话内容已保存，暂不支持撤回上一步。您可以继续回答，或重新进入智能分诊。')
 }
 
 function sendMessage() {
@@ -259,8 +285,74 @@ watch(messages, async () => {
 }, { deep: true })
 
 onMounted(() => {
-  setTimeout(() => askQuestion(0), 300)
+  addMessage('ai', triageSteps[0].question, extrasForQuestion('symptomDescription'))
 })
+
+function syncStep(questionKey, completed) {
+  if (completed) {
+    currentStep.value = triageSteps.length
+    return
+  }
+  const keyMap = {
+    symptomDescription: 0,
+    duration: 1,
+    age: 2,
+    gender: 3,
+    pastHistory: 4,
+    allergyHistory: 5,
+    currentMedication: 6,
+    fever: 7,
+    painLevel: 8
+  }
+  currentStep.value = keyMap[questionKey] ?? currentStep.value
+}
+
+function extrasForQuestion(questionKey) {
+  const stepIndex = {
+    symptomDescription: 0,
+    duration: 1,
+    age: 2,
+    gender: 3,
+    pastHistory: 4,
+    allergyHistory: 5,
+    currentMedication: 6,
+    fever: 7,
+    painLevel: 8
+  }[questionKey]
+  const step = triageSteps[stepIndex]
+  if (!step) return undefined
+  const extras = {}
+  if (questionKey === 'painLevel') {
+    extras.painSelector = true
+  } else if (step.suggestions) {
+    extras.suggestions = step.suggestions
+  }
+  return extras
+}
+
+async function confirmTriage(id) {
+  try {
+    const result = await postJson('/api/triage/consult', { draftTriageId: id })
+    aiStatus.value = result.mockUsed ? 'offline' : 'online'
+    sessionStorage.setItem('latestTriageId', String(result.triageId))
+    sessionStorage.setItem('latestTriageResult', JSON.stringify(result))
+    addMessage('ai', `正式分诊结果已生成：推荐 ${result.recommendedDepartment?.name || '全科医学科'}，风险等级 ${result.riskLevel}。`, {
+      statusBadge: {
+        type: result.mockUsed ? 'warning' : 'success',
+        text: result.mockUsed ? 'Mock 降级结果' : '真实 AI 结果'
+      }
+    })
+    setTimeout(() => {
+      router.push(`/triage/result?triageId=${result.triageId}`)
+    }, 1000)
+  } catch (error) {
+    isCompleted.value = false
+    aiStatus.value = 'error'
+    addMessage('ai', error.message || '分诊结果确认失败，请稍后重试。', {
+      statusBadge: { type: 'error', text: '确认失败' }
+    })
+  }
+}
 </script>
 
 <style scoped>
@@ -552,6 +644,7 @@ onMounted(() => {
 .status-badge.generating { background: var(--warn-soft); color: var(--warn); }
 .status-badge.success { background: var(--success-soft); color: var(--success); }
 .status-badge.error { background: var(--danger-soft); color: var(--danger); }
+.status-badge.warning { background: var(--warn-soft); color: var(--warn); }
 .status-badge.mock { background: var(--fg-soft); color: var(--muted); }
 
 /* ── 输入区 ── */

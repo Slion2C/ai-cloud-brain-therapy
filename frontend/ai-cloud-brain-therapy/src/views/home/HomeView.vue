@@ -85,9 +85,8 @@
     <!-- ═══════════════════ 主体：两栏布局 ═══════════════════ -->
     <div class="home-body container">
 
-      <!-- 左栏：就诊动态 + 微生活 -->
-      <div class="home-left" v-animate>
-      <section class="activity-section">
+      <!-- 左栏：就诊动态 -->
+      <section class="activity-section" v-animate>
         <h2 class="section-heading">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
@@ -132,24 +131,6 @@
             <svg class="activity-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
           </div>
 
-          <!-- 生活与饮食推荐 -->
-          <div class="activity-item" @click="$router.push('/records/recommendations')" role="button" tabindex="0"
-               @keydown.enter="$router.push('/records/recommendations')">
-            <div class="activity-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
-              </svg>
-            </div>
-            <div class="activity-body">
-              <div class="activity-row">
-                <span class="activity-title">生活与饮食推荐</span>
-                <span class="badge badge-success">已生成</span>
-              </div>
-              <div class="activity-meta">基于最近就诊 · 饮食 · 运动 · 用药 · 复诊</div>
-            </div>
-            <svg class="activity-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-          </div>
-
           <!-- 检查结果 (加重视觉权重) -->
           <div class="activity-item activity-item--urgent" @click="$router.push('/records/test-results')" role="button" tabindex="0"
                @keydown.enter="$router.push('/records/test-results')">
@@ -174,37 +155,6 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </router-link>
       </section>
-
-      <!-- 微生活 — 每日健康卡片 -->
-      <section class="microlife-section">
-        <h2 class="section-heading">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
-          </svg>
-          微生活
-        </h2>
-        <div class="microlife-body">
-          <div class="microlife-tip">
-            <span class="microlife-emoji">{{ dailyTip.emoji }}</span>
-            <div class="microlife-tip-text">
-              <span class="microlife-tip-label">{{ dailyTip.label }}</span>
-              <p class="microlife-tip-desc">{{ dailyTip.desc }}</p>
-            </div>
-          </div>
-          <div class="microlife-habits">
-            <div v-for="h in habits" :key="h.label" class="microlife-habit" :class="{ done: h.done }">
-              <span class="microlife-check">{{ h.done ? '✓' : '○' }}</span>
-              <span class="microlife-habit-label">{{ h.label }}</span>
-            </div>
-          </div>
-          <router-link to="/records/recommendations" class="microlife-foot">
-            查看完整推荐
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </router-link>
-        </div>
-      </section>
-
-      </div><!-- /home-left -->
 
       <!-- 右栏 -->
       <aside class="home-sidebar">
@@ -258,30 +208,6 @@ const healthMetrics = [
   { value: '0',     label: '异常指标', colorClass: '' },
 ]
 
-// 微生活数据
-const tips = [
-  { emoji: '💧', label: '今日饮水', desc: '多喝温水，每日不少于 2000ml，促进新陈代谢' },
-  { emoji: '🚶', label: '今日活动', desc: '饭后散步 20 分钟，有助消化和血糖稳定' },
-  { emoji: '😴', label: '今日睡眠', desc: '建议 23:00 前入睡，保证 7-8 小时优质睡眠' },
-  { emoji: '🧘', label: '今日正念', desc: '花 5 分钟深呼吸，缓解焦虑，让身心放松' },
-  { emoji: '🥗', label: '今日饮食', desc: '多吃彩色蔬菜，每餐保证 3-5 种食材搭配' },
-  { emoji: '💊', label: '今日用药', desc: '按时服药，不要自行增减剂量或停药' },
-]
-
-function pickDailyTip() {
-  const today = new Date()
-  const idx = (today.getFullYear() + today.getMonth() + today.getDate()) % tips.length
-  return tips[idx]
-}
-
-const dailyTip = ref(pickDailyTip())
-
-const habits = ref([
-  { label: '起床后喝一杯温水', done: true },
-  { label: '午间户外散步 15 分钟', done: false },
-  { label: '23:00 前入睡', done: false },
-])
-
 const quickLinks = [
   { title: '在线挂号', to: '/registration',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/><path d="M8 2v4M16 2v4"/></svg>' },
@@ -293,6 +219,8 @@ const quickLinks = [
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>' },
   { title: '健康趋势', to: '/profile/health-trends',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>' },
+  { title: '健康建议', to: '/profile/lifestyle',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"/><path d="M9 12h6M12 9v6"/></svg>' },
 ]
 
 onMounted(() => {
@@ -582,12 +510,6 @@ onMounted(() => {
   align-items: start;
 }
 
-.home-left {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-lg);
-}
-
 /* ── Section 标题 ── */
 .section-heading {
   display: flex;
@@ -787,124 +709,6 @@ onMounted(() => {
   font-weight: 600;
   color: var(--fg);
   font-variant-numeric: tabular-nums;
-}
-
-/* ── 微生活 — 每日健康卡片 ── */
-.microlife-section {
-  background: linear-gradient(135deg, var(--accent-light), var(--accent-bg));
-  border: 1px solid var(--accent-soft);
-  border-radius: var(--radius-lg);
-  padding: 20px;
-}
-
-.microlife-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.microlife-tip {
-  display: flex;
-  gap: var(--gap-sm);
-  align-items: flex-start;
-}
-
-.microlife-emoji {
-  font-size: 28px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.microlife-tip-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.microlife-tip-label {
-  display: block;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent);
-  margin-bottom: 2px;
-}
-
-.microlife-tip-desc {
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.5;
-  margin: 0;
-}
-
-.microlife-habits {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 10px;
-  border-top: 1px solid var(--accent-soft);
-}
-
-.microlife-habit {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-}
-
-.microlife-check {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  flex-shrink: 0;
-  border: 2px solid var(--accent-soft);
-  color: var(--accent-soft);
-  transition: all 0.2s;
-}
-
-.microlife-habit.done .microlife-check {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: white;
-}
-
-.microlife-habit-label {
-  font-size: 13px;
-  color: var(--fg);
-  transition: color 0.2s;
-}
-
-.microlife-habit.done .microlife-habit-label {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-
-.microlife-foot {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
-  text-decoration: none;
-  padding-top: 8px;
-  border-top: 1px solid var(--accent-soft);
-  transition: gap 0.2s, opacity 0.15s;
-}
-
-.microlife-foot:hover {
-  gap: 6px;
-  opacity: 0.7;
-}
-
-.microlife-foot svg {
-  transition: transform 0.2s;
-}
-
-.microlife-foot:hover svg {
-  transform: translateX(2px);
 }
 
 /* 快捷服务 — 无卡片容器，纯文字布局 */

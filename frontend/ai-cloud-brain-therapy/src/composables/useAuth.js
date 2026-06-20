@@ -1,32 +1,42 @@
 import { ref } from 'vue'
+import { clearPatientSession, getPatientToken } from '@/api/client.js'
 
-const isLoggedIn = ref(true) // mock
-const currentUser = ref({
-  name: '王小明',
-  cardNo: '202405150023',
-  avatar: '王',
-  phone: '138****5678',
-  gender: '男',
-  age: 32,
-  bloodType: 'A 型',
-  allergies: '青霉素过敏',
-  createdDate: '2024-05-15'
-})
+const isLoggedIn = ref(Boolean(getPatientToken()))
+const currentUser = ref(loadUser())
+
+function loadUser() {
+  const raw = localStorage.getItem('patientInfo')
+  if (!raw) return null
+  try {
+    const patient = JSON.parse(raw)
+    return {
+      ...patient,
+      avatar: patient.name?.slice(0, 1) || '患'
+    }
+  } catch (error) {
+    return null
+  }
+}
+
+function refreshAuthState() {
+  isLoggedIn.value = Boolean(getPatientToken())
+  currentUser.value = loadUser()
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('patient-session-changed', refreshAuthState)
+}
 
 export function useAuth() {
-  function login(credentials) {
-    // mock login
-    isLoggedIn.value = true
-  }
-
   function logout() {
-    isLoggedIn.value = false
+    clearPatientSession()
+    refreshAuthState()
   }
 
   return {
     isLoggedIn,
     currentUser,
-    login,
+    refreshAuthState,
     logout
   }
 }

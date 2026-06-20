@@ -13,7 +13,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <h2 class="h3" style="margin:16px 0">加载失败</h2>
-        <p class="lead" style="max-width:400px;margin:0 auto 20px;">获取挂号详情时出错，请重试。</p>
+        <p class="lead" style="max-width:400px;margin:0 auto 20px;">{{ errorMessage }}</p>
         <button class="btn btn-primary" @click="retry">重新加载</button>
       </div>
 
@@ -27,19 +27,19 @@
             <span class="sep">/</span>
             <span class="current">挂号详情</span>
           </nav>
-          <h1 class="h1">挂号成功</h1>
+          <h1 class="h1">挂号详情</h1>
         </div>
 
         <!-- 状态 -->
         <div class="card fade-in">
           <div class="status-hero">
-            <div class="queue-badge num">A023</div>
+            <div class="queue-badge num">{{ detail.queueNo }}</div>
             <div>
-              <h2 class="h3" style="margin-bottom:4px">呼吸内科 · 李敏医生</h2>
+              <h2 class="h3" style="margin-bottom:4px">{{ detail.departmentName }} · {{ detail.doctorName }}医生</h2>
               <p style="color:var(--muted);font-size:14px">
-                挂号编号：<span class="num">REG202606160023</span>
+                挂号编号：<span class="num">{{ detail.registrationNo }}</span>
               </p>
-              <span class="badge badge-accent" style="margin-top:6px">待就诊</span>
+              <span class="badge badge-accent" style="margin-top:6px">{{ detail.statusLabel }}</span>
             </div>
           </div>
         </div>
@@ -72,6 +72,7 @@
         <!-- 操作 -->
         <div class="fade-in actions-row">
           <router-link to="/records" class="btn btn-secondary">查看全部挂号</router-link>
+          <button class="btn btn-secondary" type="button">地图导航</button>
           <router-link to="/" class="btn btn-ghost">返回首页</router-link>
         </div>
       </template>
@@ -80,38 +81,91 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { getJson } from '@/api/client.js'
 
+const route = useRoute()
 const loading = ref(true)
 const error = ref(false)
+const errorMessage = ref('获取挂号详情时出错，请重试。')
+const detail = ref(null)
 
-const detailFields = [
-  { label: '就诊日期', value: '2026 年 6 月 16 日' },
-  { label: '就诊时间', value: '10:00 - 10:30' },
-  { label: '就诊科室', value: '呼吸内科' },
-  { label: '就诊医生', value: '李敏 副主任医师' },
-  { label: '就诊楼层', value: '门诊楼 3 层 · 呼吸内科诊区' },
-  { label: '诊室', value: '3 楼 305 诊室' },
-  { label: '挂号费', value: '¥20.00', highlight: true },
-  { label: '支付状态', value: '已支付', badge: true },
-]
+const detailFields = computed(() => {
+  if (!detail.value) return []
+  return [
+    { label: '就诊日期', value: detail.value.visitDate },
+    { label: '就诊时间', value: detail.value.timeSlot },
+    { label: '就诊科室', value: detail.value.departmentName },
+    { label: '就诊医生', value: `${detail.value.doctorName} ${detail.value.doctorTitle}` },
+    { label: '预计等待', value: `${detail.value.estimatedWaitMinutes} 分钟` },
+    { label: '预计开始', value: formatDateTime(detail.value.estimatedStartTime) },
+    { label: '就诊楼层', value: detail.value.floor },
+    { label: '诊室', value: detail.value.room },
+    { label: '挂号费', value: `¥${Number(detail.value.feeAmount || 0).toFixed(2)}`, highlight: true },
+    { label: '支付状态', value: paymentStatusText(detail.value.paymentStatus), badge: true },
+  ]
+})
 
-const timeline = [
-  { status: 'done', label: '挂号提交', time: '09:15' },
-  { status: 'done', label: '支付完成', time: '09:16' },
-  { status: 'active', label: '排队候诊 · 当前前面还有 3 位', time: '预计等待 25 分钟' },
-  { status: '', label: '就诊中', time: '' },
-  { status: '', label: '就诊完成', time: '' },
-]
+const timeline = computed(() => {
+  if (!detail.value) return []
+  const isCancelled = detail.value.status === 'CANCELLED'
+  const isInProgress = detail.value.status === 'IN_PROGRESS'
+  const isCompleted = detail.value.status === 'COMPLETED'
+  return [
+    { status: 'done', label: '挂号提交', time: formatDateTime(detail.value.createdAt) },
+    { status: isCancelled ? '' : 'done', label: '模拟支付完成', time: paymentStatusText(detail.value.paymentStatus) },
+    {
+      status: detail.value.status === 'PENDING' ? 'active' : (isCancelled ? '' : 'done'),
+      label: `排队候诊 · 当前前面还有 ${detail.value.queueAheadCount} 位`,
+      time: `预计等待 ${detail.value.estimatedWaitMinutes} 分钟`
+    },
+    { status: isInProgress ? 'active' : (isCompleted ? 'done' : ''), label: '就诊中', time: '' },
+    { status: isCompleted ? 'done' : '', label: isCancelled ? '已取消' : '就诊完成', time: '' },
+  ]
+})
 
-function retry() {
-  loading.value = true
-  error.value = false
-  setTimeout(() => { loading.value = false }, 800)
+function formatDateTime(value) {
+  if (!value) return '—'
+  return String(value).replace('T', ' ').slice(0, 16)
 }
 
-onMounted(() => {
-  setTimeout(() => { loading.value = false }, 800)
+function paymentStatusText(value) {
+  if (value === 'PAID') return '已支付'
+  if (value === 'UNPAID') return '未支付'
+  return value || '—'
+}
+
+async function loadDetail() {
+  const id = route.query.registrationId || sessionStorage.getItem('latestRegistrationId')
+  if (!id) {
+    throw new Error('缺少挂号记录编号，请从挂号记录页重新进入。')
+  }
+  detail.value = await getJson(`/api/registration/detail/${id}`)
+}
+
+async function retry() {
+  loading.value = true
+  error.value = false
+  try {
+    await loadDetail()
+    loading.value = false
+  } catch (err) {
+    errorMessage.value = err.message || '获取挂号详情时出错，请重试。'
+    loading.value = false
+    error.value = true
+  }
+}
+
+onMounted(async () => {
+  try {
+    await loadDetail()
+    loading.value = false
+  } catch (err) {
+    errorMessage.value = err.message || '获取挂号详情时出错，请重试。'
+    loading.value = false
+    error.value = true
+  }
 })
 </script>
 

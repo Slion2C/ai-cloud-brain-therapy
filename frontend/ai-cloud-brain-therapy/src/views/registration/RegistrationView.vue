@@ -133,7 +133,7 @@
               <span class="doc-count">{{ filteredDoctors.length }} 位</span>
             </div>
             <div class="doc-list">
-              <div v-for="doc in filteredDoctors" :key="doc.name" class="doc-row">
+              <div v-for="doc in filteredDoctors" :key="doc.doctorId" class="doc-row">
                 <div class="doc-avatar">{{ doc.name[0] }}</div>
                 <div class="doc-head">
                   <span class="doc-name">{{ doc.name }}</span>
@@ -148,8 +148,8 @@
                     v-for="slot in getTimeSlots(doc)"
                     :key="slot"
                     class="slot-chip"
-                    :class="{ selected: selectedDoctor?.name === doc.name && selectedDoctor?.time === slot }"
-                    @click="selectDocSlot(doc.name, slot)"
+                    :class="{ selected: selectedDoctor?.doctorId === doc.doctorId && selectedDoctor?.time === slot }"
+                    @click="selectDocSlot(doc, slot)"
                   >{{ slot }}</button>
                 </div>
               </div>
@@ -183,11 +183,11 @@
         <div class="section-surface">
           <h3 class="group-title">排队情况</h3>
           <div class="queue-line">
-            <span>当前排队 <strong>3</strong> 人</span>
+            <span>当前排队 <strong>{{ queueEstimate?.queueAheadCount ?? 0 }}</strong> 人</span>
             <span class="q-sep"></span>
-            <span>预计等待 <strong>≈25 min</strong></span>
+            <span>预计等待 <strong>≈{{ queueEstimate?.estimatedWaitMinutes ?? 0 }} min</strong></span>
             <span class="q-sep"></span>
-            <span>预计就诊 <strong>10:40</strong></span>
+            <span>预计就诊 <strong>{{ formatTime(queueEstimate?.estimatedStartTime) }}</strong></span>
           </div>
         </div>
 
@@ -214,7 +214,10 @@
 
         <!-- Submit -->
         <div v-if="!submitted" class="submit-area">
-          <button class="btn btn-primary btn-lg" @click="submitRegistration">确认挂号</button>
+          <p v-if="submitError" style="color:var(--danger);font-size:14px;margin:0;">{{ submitError }}</p>
+          <button class="btn btn-primary btn-lg" :disabled="submitting" @click="submitRegistration">
+            {{ submitting ? '提交中…' : '确认挂号' }}
+          </button>
           <button class="btn btn-ghost" @click="goToStep(2)">← 返回修改</button>
         </div>
 
@@ -237,11 +240,12 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { deptCategories, mockDoctorList } from '@/composables/useAppointment.js'
+import { getJson, postJson } from '@/api/client.js'
 
 const router = useRouter()
 const currentStep = ref(1)
 const selectedDept = ref(null)
+const selectedDepartmentId = ref(null)
 const selectedDoctor = ref(null)
 const selectedDate = ref(null)
 const searchQuery = ref('')
@@ -249,26 +253,34 @@ const currentWeekOffset = ref(0)
 const paymentMethod = ref('医保支付')
 const symptomDesc = ref('')
 const submitted = ref(false)
+const submitting = ref(false)
+const submitError = ref('')
 const pageLoading = ref(true)
 const pageError = ref(false)
+const departments = ref([])
+const doctors = ref([])
+const queueEstimate = ref(null)
 
 const paymentOptions = ['医保支付', '微信支付', '支付宝', '自费']
 const timeSlots = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '14:00', '14:30', '15:00']
 const stepLabels = ['选择科室', '选择医生', '确认挂号']
 
-const popularDepts = ['呼吸内科', '消化内科', '心血管内科', '儿科', '妇科', '骨科']
+const popularDepts = computed(() => departments.value.slice(0, 6).map(d => d.name))
 
 const filteredDepts = computed(() => {
-  if (!searchQuery.value) return deptCategories
+  const source = departments.value.map(d => ({
+    name: d.name,
+    sub: d.description || '可预约门诊科室',
+    count: '可预约'
+  }))
+  if (!searchQuery.value) return [{ name: '可预约科室', depts: source }]
   const q = searchQuery.value.toLowerCase()
-  return deptCategories.map(cat => ({
-    ...cat,
-    depts: cat.depts.filter(d => d.name.toLowerCase().includes(q))
-  })).filter(cat => cat.depts.length > 0)
+  const matched = source.filter(d => d.name.toLowerCase().includes(q))
+  return matched.length ? [{ name: '搜索结果', depts: matched }] : []
 })
 
 const filteredDoctors = computed(() => {
-  return mockDoctorList.filter(d => !selectedDept.value || d.dept === selectedDept.value)
+  return doctors.value
 })
 
 const weekDates = computed(() => {
@@ -291,11 +303,11 @@ const weekLabel = computed(() => {
 
 const confirmFields = computed(() => [
   { label: '就诊科室', value: selectedDept.value || '—' },
-  { label: '就诊医生', value: selectedDoctor.value?.name || '—' },
+  { label: '就诊医生', value: selectedDoctor.value ? `${selectedDoctor.value.name} ${selectedDoctor.value.title}` : '—' },
   { label: '就诊日期', value: selectedDate.value || '—' },
   { label: '就诊时间', value: selectedDoctor.value?.time || '—' },
   { label: '挂号费', value: '¥20.00', highlight: true },
-  { label: '就诊地点', value: `门诊楼 3 层 · ${selectedDept.value || ''}` },
+  { label: '就诊地点', value: queueEstimate.value ? '以详情页就诊指引为准' : `门诊楼 · ${selectedDept.value || ''}` },
 ])
 
 function stepClass(s) {
@@ -304,29 +316,52 @@ function stepClass(s) {
   return ''
 }
 
-function goToStep(n) {
+async function goToStep(n) {
+  if (n === 2 && selectedDepartmentId.value) {
+    await loadDoctors()
+    if (!selectedDate.value) {
+      const firstAvailable = weekDates.value.find(d => !isPast(d))
+      selectedDate.value = firstAvailable ? formatDateISO(firstAvailable) : formatDateISO(new Date())
+    }
+  }
+  if (n === 3) {
+    await loadQueueEstimate()
+  }
   currentStep.value = n
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-function selectDept(name) {
-  selectedDept.value = name
+async function selectDept(name) {
+  const department = departments.value.find(d => d.name === name)
+  selectedDept.value = department?.name || name
+  selectedDepartmentId.value = department?.departmentId || null
+  selectedDoctor.value = null
+  queueEstimate.value = null
+  doctors.value = []
+  if (selectedDepartmentId.value && currentStep.value >= 2) {
+    await loadDoctors()
+  }
 }
 
-function selectDate(dateStr) {
+async function selectDate(dateStr) {
   selectedDate.value = dateStr
+  await loadQueueEstimate()
 }
 
-function selectDocSlot(name, time) {
-  selectedDoctor.value = { name, time }
+async function selectDocSlot(doc, time) {
+  selectedDoctor.value = { ...doc, time }
+  await loadQueueEstimate()
 }
 
 function getTimeSlots(doc) {
-  return timeSlots.slice(0, Math.floor(Math.random() * 5) + 1)
+  return timeSlots
 }
 
 function getRemaining(doc) {
-  return Math.floor(Math.random() * 8) + 1
+  if (selectedDoctor.value?.doctorId === doc.doctorId && queueEstimate.value) {
+    return Math.max(1, 20 - queueEstimate.value.queueAheadCount)
+  }
+  return '可约'
 }
 
 function formatDateISO(d) {
@@ -349,52 +384,94 @@ function changeWeek(delta) {
   currentWeekOffset.value += delta
   selectedDate.value = null
   selectedDoctor.value = null
+  queueEstimate.value = null
 }
 
-function submitRegistration() {
-  submitted.value = true
-  setTimeout(() => router.push('/registration/detail'), 1500)
+async function loadDepartments() {
+  departments.value = await getJson('/api/department/list')
 }
 
-function retryLoad() {
+async function loadDoctors() {
+  if (!selectedDepartmentId.value) return
+  const list = await getJson(`/api/doctor/list?departmentId=${selectedDepartmentId.value}`)
+  doctors.value = list.map(doc => ({
+    ...doc,
+    dept: doc.departmentName,
+    rating: '4.8'
+  }))
+}
+
+async function loadQueueEstimate() {
+  if (!selectedDoctor.value || !selectedDate.value) return
+  queueEstimate.value = await getJson(
+    `/api/registration/queue-estimate?doctorId=${selectedDoctor.value.doctorId}&visitDate=${selectedDate.value}&timeSlot=${selectedDoctor.value.time}`
+  )
+}
+
+function formatTime(value) {
+  if (!value) return '—'
+  return String(value).slice(11, 16)
+}
+
+async function submitRegistration() {
+  if (!selectedDepartmentId.value || !selectedDoctor.value || !selectedDate.value) return
+  submitting.value = true
+  submitError.value = ''
+  try {
+    const registration = await postJson('/api/registration/create', {
+      departmentId: selectedDepartmentId.value,
+      doctorId: selectedDoctor.value.doctorId,
+      visitDate: selectedDate.value,
+      timeSlot: selectedDoctor.value.time,
+      symptomDescription: symptomDesc.value,
+      paymentMethod: paymentMethod.value
+    })
+    submitted.value = true
+    sessionStorage.setItem('latestRegistrationId', String(registration.registrationId))
+    setTimeout(() => router.push(`/registration/detail?registrationId=${registration.registrationId}`), 800)
+  } catch (error) {
+    submitError.value = error.message || '挂号提交失败'
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function retryLoad() {
   pageError.value = false
   pageLoading.value = true
-  setTimeout(() => {
+  try {
+    await loadDepartments()
     pageLoading.value = false
-  }, 600)
+  } catch (error) {
+    pageLoading.value = false
+    pageError.value = true
+  }
 }
 
-onMounted(() => {
-  // Simulate async data load
-  setTimeout(() => {
-    if (Math.random() > 0.1) {
-      pageLoading.value = false
+onMounted(async () => {
+  try {
+    await loadDepartments()
+    pageLoading.value = false
 
-      // Read triage pre-selection
-      const triageDept = sessionStorage.getItem('triageDept')
-      const triageDoctor = sessionStorage.getItem('triageDoctor')
+    const triageDept = sessionStorage.getItem('triageDept')
+    const oldDept = sessionStorage.getItem('selectedDoctor')
+    const oldIsDept = sessionStorage.getItem('selectedIsDept') === 'true'
 
-      // Backward compat: old sessionStorage keys
-      const oldDept = sessionStorage.getItem('selectedDoctor')
-      const oldIsDept = sessionStorage.getItem('selectedIsDept') === 'true'
-
-      if (triageDept) {
-        selectedDept.value = triageDept
-        currentStep.value = 2 // Skip dept selection, go to doctor/date picking
-      } else if (oldDept && oldIsDept) {
-        selectedDept.value = oldDept
-      }
-
-      // Clean up
-      sessionStorage.removeItem('triageDept')
-      sessionStorage.removeItem('triageDoctor')
-      sessionStorage.removeItem('selectedDoctor')
-      sessionStorage.removeItem('selectedIsDept')
-    } else {
-      pageLoading.value = false
-      pageError.value = true
+    if (triageDept) {
+      await selectDept(triageDept)
+      await goToStep(2)
+    } else if (oldDept && oldIsDept) {
+      await selectDept(oldDept)
     }
-  }, 500)
+
+    sessionStorage.removeItem('triageDept')
+    sessionStorage.removeItem('triageDoctor')
+    sessionStorage.removeItem('selectedDoctor')
+    sessionStorage.removeItem('selectedIsDept')
+  } catch (error) {
+    pageLoading.value = false
+    pageError.value = true
+  }
 })
 </script>
 

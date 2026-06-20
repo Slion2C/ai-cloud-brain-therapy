@@ -61,12 +61,12 @@
               <span class="rec-doctor">{{ rec.doctor }}</span>
             </div>
             <span class="rec-time">{{ rec.month }}/{{ rec.day }} {{ rec.time }}</span>
-            <router-link
-              v-if="rec.status === 'done'"
-              :to="'/records/recommendations'"
-              class="rec-rec-link"
-              @click.stop
-            >查看推荐</router-link>
+            <button
+              v-if="rec.status === 'pending'"
+              class="cancel-btn"
+              type="button"
+              @click.stop="cancelRegistration(rec)"
+            >取消</button>
           </div>
         </div>
 
@@ -79,6 +79,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { getJson, postJson } from '@/api/client.js'
 
 const router = useRouter()
 const loading = ref(true)
@@ -88,17 +89,12 @@ const activeTab = ref('all')
 const tabs = [
   { key: 'all', label: '全部' },
   { key: 'pending', label: '待就诊' },
+  { key: 'active', label: '就诊中' },
   { key: 'done', label: '已完成' },
   { key: 'cancelled', label: '已取消' },
 ]
 
-const records = ref([
-  { id: 1, dept: '呼吸内科', doctor: '李敏 副主任医师', day: '16', month: '06', time: '10:00', location: '3 楼 305', status: 'pending', statusLabel: '待就诊' },
-  { id: 2, dept: '消化内科', doctor: '陈建国 主任医师', day: '10', month: '06', time: '09:30', location: '2 楼 208', status: 'done', statusLabel: '已完成' },
-  { id: 3, dept: '心血管内科', doctor: '赵强 主治医师', day: '03', month: '06', time: '14:00', location: '3 楼 310', status: 'done', statusLabel: '已完成' },
-  { id: 4, dept: '呼吸内科', doctor: '张明华 主任医师', day: '25', month: '05', time: '08:30', location: '3 楼 302', status: 'done', statusLabel: '已完成' },
-  { id: 5, dept: '神经内科', doctor: '周伟 主治医师', day: '15', month: '05', time: '10:00', location: '4 楼 405', status: 'cancelled', statusLabel: '已取消' },
-])
+const records = ref([])
 
 const filteredRecords = computed(() => {
   if (activeTab.value === 'all') return records.value
@@ -106,26 +102,66 @@ const filteredRecords = computed(() => {
 })
 
 function goDetail(rec) {
-  if (rec.status === 'pending') {
-    router.push('/registration/detail')
+  router.push(`/registration/detail?registrationId=${rec.id}`)
+}
+
+function mapStatus(status) {
+  if (status === 'PENDING') return 'pending'
+  if (status === 'IN_PROGRESS') return 'active'
+  if (status === 'COMPLETED') return 'done'
+  if (status === 'CANCELLED') return 'cancelled'
+  return 'pending'
+}
+
+function mapRecord(item) {
+  const [year, month, day] = String(item.visitDate || '').split('-')
+  return {
+    id: item.registrationId,
+    dept: item.departmentName,
+    doctor: `${item.doctorName} ${item.doctorTitle}`,
+    day: day || '--',
+    month: month || '--',
+    time: item.timeSlot,
+    location: `${item.floor || ''} ${item.room || ''}`,
+    status: mapStatus(item.status),
+    statusLabel: item.statusLabel,
   }
 }
 
-function retryLoad() {
-  error.value = false
-  loading.value = true
-  setTimeout(() => { loading.value = false }, 500)
+async function loadRecords() {
+  const list = await getJson('/api/registration/list')
+  records.value = list.map(mapRecord)
 }
 
-onMounted(() => {
-  setTimeout(() => {
-    if (Math.random() > 0.1) {
-      loading.value = false
-    } else {
-      loading.value = false
-      error.value = true
-    }
-  }, 400)
+async function cancelRegistration(rec) {
+  try {
+    await postJson('/api/registration/cancel', { registrationId: rec.id })
+    await loadRecords()
+  } catch (err) {
+    alert(err.message || '取消挂号失败')
+  }
+}
+
+async function retryLoad() {
+  error.value = false
+  loading.value = true
+  try {
+    await loadRecords()
+    loading.value = false
+  } catch (err) {
+    loading.value = false
+    error.value = true
+  }
+}
+
+onMounted(async () => {
+  try {
+    await loadRecords()
+    loading.value = false
+  } catch (err) {
+    loading.value = false
+    error.value = true
+  }
 })
 </script>
 
@@ -206,6 +242,10 @@ onMounted(() => {
   background: var(--success-soft);
   color: var(--success);
 }
+.status-pill.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .status-pill.cancelled {
   background: var(--fg-soft);
   color: var(--muted);
@@ -218,6 +258,7 @@ onMounted(() => {
   flex-shrink: 0;
 }
 .pill-dot.pending { background: var(--accent); }
+.pill-dot.active { background: var(--accent); }
 .pill-dot.done { background: var(--success); }
 .pill-dot.cancelled { background: var(--muted); }
 
@@ -251,22 +292,20 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
-/* 查看推荐链接 */
-.rec-rec-link {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
-  text-decoration: none;
-  padding: 4px 10px;
+.cancel-btn {
+  padding: 5px 12px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  white-space: nowrap;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.15s, color 0.15s;
 }
-.rec-rec-link:hover {
-  background: var(--accent);
-  color: white;
+.cancel-btn:hover {
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 /* ═══ State ═══ */

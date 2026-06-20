@@ -65,7 +65,10 @@
             <div class="trend-block">
               <div class="trend-head">
                 <h3 class="sec-label" style="color:var(--accent);">健康变化趋势</h3>
-                <router-link to="/profile/health-trends" class="link-more">详情</router-link>
+                <div class="trend-links">
+                  <router-link to="/profile/lifestyle" class="link-more">生活建议</router-link>
+                  <router-link to="/profile/health-trends" class="link-more">详情</router-link>
+                </div>
               </div>
               <p class="trend-summary">近 3 个月关键指标趋于稳定，建议继续当前治疗方案。</p>
               <div class="trend-row">
@@ -93,37 +96,37 @@
               </div>
               <div class="feed-list">
                 <h4 class="feed-cat">挂号</h4>
-                <div v-for="v in recentVisits" :key="v.id" class="feed-row">
+                <div v-for="v in recentVisits" :key="v.id" class="feed-row" @click="$router.push(`/registration/detail?registrationId=${v.id}`)">
                   <span class="feed-date">{{ v.month }}/{{ v.day }}</span>
                   <span class="feed-primary">{{ v.dept }} · {{ v.doctor }}</span>
-                  <span class="badge" :class="v.status === '待就诊' ? 'badge-accent' : 'badge-success'">{{ v.status }}</span>
+                  <span class="badge" :class="v.status === '待就诊' || v.status === '就诊中' ? 'badge-accent' : 'badge-success'">{{ v.status }}</span>
+                </div>
+                <div v-if="!recentVisits.length" class="feed-row">
+                  <span class="feed-primary">暂无挂号记录</span>
                 </div>
               </div>
               <div class="feed-list">
                 <h4 class="feed-cat">病历</h4>
-                <div class="feed-row" @click="$router.push('/records/medical')">
-                  <span class="feed-date">06/16</span>
-                  <span class="feed-primary">呼吸内科</span>
-                  <span class="feed-secondary">咳嗽、发热 3 天</span>
-                  <span class="badge badge-success">已确认</span>
+                <div v-for="record in recentMedicalRecords" :key="record.id" class="feed-row" @click="$router.push('/records/medical')">
+                  <span class="feed-date">{{ record.month }}/{{ record.day }}</span>
+                  <span class="feed-primary">{{ record.dept }}</span>
+                  <span class="feed-secondary">{{ record.summary }}</span>
+                  <span class="badge" :class="record.confirmed ? 'badge-success' : 'badge-accent'">{{ record.confirmed ? '已确认' : '待确认' }}</span>
                 </div>
-              </div>
-              <div class="feed-list">
-                <h4 class="feed-cat">推荐</h4>
-                <div class="feed-row feed-row--clickable" @click="$router.push('/records/recommendations')">
-                  <span class="feed-date">06/16</span>
-                  <span class="feed-primary">生活与饮食推荐</span>
-                  <span class="feed-secondary">饮食 · 运动 · 用药 · 复诊</span>
-                  <span class="badge badge-success">已生成</span>
+                <div v-if="!recentMedicalRecords.length" class="feed-row">
+                  <span class="feed-primary">暂无病历记录</span>
                 </div>
               </div>
               <div class="feed-list">
                 <h4 class="feed-cat">处方</h4>
-                <div class="feed-row" @click="$router.push('/records/prescriptions')">
-                  <span class="feed-date">06/16</span>
-                  <span class="feed-primary">处方 #RX20260616001</span>
-                  <span class="feed-secondary">硝苯地平缓释片 · 阿莫西林 · 氨溴索</span>
-                  <span class="badge badge-accent">待取药</span>
+                <div v-for="prescription in recentPrescriptions" :key="prescription.id" class="feed-row" @click="$router.push('/records/prescriptions')">
+                  <span class="feed-date">{{ prescription.month }}/{{ prescription.day }}</span>
+                  <span class="feed-primary">处方 #{{ prescription.no }}</span>
+                  <span class="feed-secondary">{{ prescription.summary }}</span>
+                  <span class="badge" :class="prescription.status === '待取药' ? 'badge-accent' : 'badge-success'">{{ prescription.status }}</span>
+                </div>
+                <div v-if="!recentPrescriptions.length" class="feed-row">
+                  <span class="feed-primary">暂无处方记录</span>
                 </div>
               </div>
             </div>
@@ -152,9 +155,13 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { getJson } from '@/api/client'
 
 const loading = ref(true)
 const error = ref(false)
+const recentVisits = ref([])
+const recentMedicalRecords = ref([])
+const recentPrescriptions = ref([])
 
 const basicInfo = [
   { label: '性别', value: '男' },
@@ -171,32 +178,91 @@ const historyTags = [
   { name: '无手术史', neutral: true },
 ]
 
-const recentVisits = [
-  { id: 1, dept: '呼吸内科', doctor: '李敏 副主任医师', day: '16', month: '06', status: '待就诊' },
-  { id: 2, dept: '消化内科', doctor: '陈建国 主任医师', day: '10', month: '06', status: '已完成' },
-  { id: 3, dept: '心血管内科', doctor: '赵强 主治医师', day: '03', month: '06', status: '已完成' },
-]
-
 const currentMeds = [
   { name: '硝苯地平缓释片', detail: '30mg · 每日一次 · 口服', type: '服用中' },
   { name: '阿莫西林胶囊', detail: '0.5g · 每日三次 · 口服 · 剩余 2 天', type: '按需服用' },
 ]
 
-function retry() {
-  loading.value = true
-  error.value = false
-  setTimeout(() => { loading.value = false }, 600)
+function formatMonthDay(value) {
+  if (!value) return { month: '--', day: '--' }
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return { month: '--', day: '--' }
+  return {
+    month: String(date.getMonth() + 1).padStart(2, '0'),
+    day: String(date.getDate()).padStart(2, '0')
+  }
 }
 
-onMounted(() => {
-  setTimeout(() => {
-    if (Math.random() > 0.1) {
-      loading.value = false
-    } else {
-      loading.value = false
-      error.value = true
-    }
-  }, 600)
+function mapVisit(item) {
+  const { month, day } = formatMonthDay(item.visitDate)
+  return {
+    id: item.registrationId,
+    dept: item.departmentName || '未知科室',
+    doctor: [item.doctorName, item.doctorTitle].filter(Boolean).join(' ') || '未分配医生',
+    month,
+    day,
+    status: item.statusLabel || item.status || '未知'
+  }
+}
+
+function mapMedicalRecord(item) {
+  const { month, day } = formatMonthDay(item.visitTime || item.createdAt)
+  return {
+    id: item.recordId,
+    dept: item.departmentName || '未知科室',
+    summary: item.chiefComplaint || item.diagnosis || '病历记录',
+    month,
+    day,
+    confirmed: Boolean(item.doctorConfirmed)
+  }
+}
+
+function mapPrescription(item) {
+  const { month, day } = formatMonthDay(item.createdAt)
+  const drugNames = Array.isArray(item.items) && item.items.length
+    ? item.items.map(drug => drug.drugName).filter(Boolean).join(' · ')
+    : item.diagnosis || '处方记录'
+  return {
+    id: item.prescriptionId,
+    no: item.prescriptionNo,
+    summary: drugNames,
+    month,
+    day,
+    status: item.statusLabel || '已开具'
+  }
+}
+
+async function loadVisitFeed() {
+  const [visits, records, prescriptions] = await Promise.all([
+    getJson('/api/registration/list'),
+    getJson('/api/medical-record/list'),
+    getJson('/api/prescription/list')
+  ])
+  recentVisits.value = visits.slice(0, 3).map(mapVisit)
+  recentMedicalRecords.value = records.slice(0, 2).map(mapMedicalRecord)
+  recentPrescriptions.value = prescriptions.slice(0, 2).map(mapPrescription)
+}
+
+async function retry() {
+  loading.value = true
+  error.value = false
+  try {
+    await loadVisitFeed()
+    loading.value = false
+  } catch (e) {
+    loading.value = false
+    error.value = true
+  }
+}
+
+onMounted(async () => {
+  try {
+    await loadVisitFeed()
+    loading.value = false
+  } catch (e) {
+    loading.value = false
+    error.value = true
+  }
 })
 </script>
 
@@ -216,6 +282,7 @@ onMounted(() => {
   transition: color 0.15s;
 }
 .link-more:hover { color: var(--fg); }
+.trend-links { display: flex; align-items: center; gap: var(--gap-sm); }
 
 /* ═══ User banner — 无边框 ═══ */
 .user-banner {
@@ -315,7 +382,6 @@ onMounted(() => {
   transition: background 0.12s;
 }
 .feed-row:hover { background: var(--fg-soft); }
-.feed-row--clickable { cursor: pointer; }
 .feed-date {
   font-size: 12px;
   color: var(--muted);

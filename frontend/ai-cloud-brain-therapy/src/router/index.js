@@ -46,6 +46,10 @@ const routes = [
     redirect: '/registration'
   },
   {
+    path: '/registration/create',
+    redirect: '/registration'
+  },
+  {
     path: '/registration/detail',
     name: 'RegistrationDetail',
     component: () => import('@/views/registration/RegistrationDetailView.vue'),
@@ -75,13 +79,6 @@ const routes = [
     name: 'TestResults',
     component: () => import('@/views/records/TestResultsView.vue'),
     meta: { navId: 'records', title: '检查结果' }
-  },
-  // Recommendations (under records section)
-  {
-    path: '/records/recommendations',
-    name: 'Recommendations',
-    component: () => import('@/views/records/RecommendationsView.vue'),
-    meta: { navId: 'records', title: '生活与饮食推荐' }
   },
   // Profile
   {

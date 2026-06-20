@@ -8,8 +8,13 @@
           <span class="sep">/</span>
           <span class="current">健康趋势</span>
         </nav>
-        <h1 class="h1">健康趋势</h1>
-        <p class="lead">关注关键健康指标的长期变化趋势。</p>
+        <div class="page-head-row">
+          <div>
+            <h1 class="h1">健康趋势</h1>
+            <p class="lead">关注关键健康指标的长期变化趋势。</p>
+          </div>
+          <router-link to="/profile/lifestyle" class="btn btn-primary">生活与 Diet 推荐</router-link>
+        </div>
       </div>
 
       <!-- Loading -->
@@ -139,6 +144,12 @@ onMounted(() => {
   border-radius: var(--radius-lg);
   padding: var(--gap-lg);
   margin-bottom: var(--gap-md);
+}
+.page-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-md);
 }
 
 /* ═══ Overview ═══ */
@@ -304,6 +315,7 @@ onMounted(() => {
 @media (max-width: 640px) {
   .section-surface { padding: var(--gap-md); }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .page-head-row { flex-direction: column; }
 }
 @media (max-width: 400px) {
   .kpi-grid { grid-template-columns: 1fr; }

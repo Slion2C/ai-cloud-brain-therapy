@@ -46,21 +46,48 @@
           </div>
         </div>
 
+        <div v-if="error" class="card fade-in error-card">
+          <h3 class="h3" style="font-size:15px;margin-bottom:6px;">建议加载失败</h3>
+          <p style="font-size:14px;color:var(--muted);line-height:1.6;">{{ error }}</p>
+          <button class="btn btn-secondary btn-sm" style="margin-top:12px;" @click="loadAdvice">重试</button>
+        </div>
+
         <!-- AI 建议 -->
         <div class="card fade-in" style="background: var(--accent-bg);">
           <div style="display:flex;align-items:flex-start;gap:var(--gap-sm);">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" style="flex-shrink:0;margin-top:2px;">
               <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
             </svg>
-            <div>
-              <h3 class="h3" style="font-size:15px;margin-bottom:6px;">AI 健康建议</h3>
-              <p style="font-size:14px;color:var(--muted);line-height:1.6;">
-                基于您的健康数据和生活方式，建议：<br/>
-                ① 保持每日 30 分钟有氧运动<br/>
-                ② 饮食减少盐分摄入，增加膳食纤维<br/>
-                ③ 睡眠时间建议提前至 23:00 前<br/>
-                ④ 每周测量血压 2-3 次
-              </p>
+            <div class="advice-content">
+              <div class="advice-head">
+                <div>
+                  <h3 class="h3" style="font-size:15px;margin-bottom:6px;">AI 健康建议</h3>
+                  <p class="advice-basis">{{ advice?.basisSummary || '正在根据近期诊疗数据生成建议。' }}</p>
+                </div>
+                <span v-if="advice" class="badge" :class="advice.modelUsed ? 'badge-success' : 'badge-accent'">
+                  {{ advice.modelUsed ? 'AI 生成' : '基础建议' }}
+                </span>
+              </div>
+
+              <div v-if="advice" class="advice-grid">
+                <section v-for="group in adviceGroups" :key="group.title" class="advice-group">
+                  <h4>{{ group.title }}</h4>
+                  <ul>
+                    <li v-for="item in group.items" :key="item">{{ item }}</li>
+                  </ul>
+                </section>
+                <section class="advice-group advice-group--wide">
+                  <h4>复诊提醒</h4>
+                  <p>{{ advice.followUpReminder }}</p>
+                </section>
+              </div>
+
+              <div class="advice-actions">
+                <button class="btn btn-primary btn-sm" :disabled="generating" @click="generateAdvice">
+                  {{ generating ? '生成中…' : '重新生成建议' }}
+                </button>
+                <span v-if="advice?.mockUsed" class="advice-tip">当前为 Mock / 规则库降级结果。</span>
+              </div>
             </div>
           </div>
         </div>
@@ -74,9 +101,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
+import { getJson, postJson } from '@/api/client'
 
 const loading = ref(true)
+const generating = ref(false)
+const error = ref('')
+const advice = ref(null)
 
 const todayStats = [
   { label: '步数', value: '6,842', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/></svg>' },
@@ -92,7 +123,41 @@ const habits = [
   { name: '用药', desc: '按时用药率', percent: 95, color: 'var(--success)' },
 ]
 
-onMounted(() => { setTimeout(() => { loading.value = false }, 600) })
+const adviceGroups = computed(() => {
+  if (!advice.value) return []
+  return [
+    { title: '饮食建议', items: advice.value.dietAdvice || [] },
+    { title: '生活方式建议', items: advice.value.lifestyleAdvice || [] },
+    { title: '运动建议', items: advice.value.exerciseAdvice || [] },
+    { title: '用药注意事项', items: advice.value.medicationNotes || [] }
+  ]
+})
+
+async function loadAdvice() {
+  loading.value = true
+  error.value = ''
+  try {
+    advice.value = await getJson('/api/health-advice/latest')
+  } catch (e) {
+    error.value = e.message || '健康建议加载失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function generateAdvice() {
+  generating.value = true
+  error.value = ''
+  try {
+    advice.value = await postJson('/api/ai/health-advice/generate', {})
+  } catch (e) {
+    error.value = e.message || '健康建议生成失败'
+  } finally {
+    generating.value = false
+  }
+}
+
+onMounted(loadAdvice)
 </script>
 
 <style scoped>
@@ -115,5 +180,22 @@ onMounted(() => { setTimeout(() => { loading.value = false }, 600) })
 .progress-fill { height: 100%; border-radius: 999px; transition: width 0.5s; }
 .habit-percent { font-size: 13px; font-weight: 600; min-width: 36px; text-align: right; font-family: var(--font-mono); }
 
-@media (max-width: 600px) { .today-grid { grid-template-columns: repeat(2, 1fr); } }
+.error-card { border-color: color-mix(in oklch, var(--danger) 30%, var(--border)); }
+.advice-content { flex: 1; min-width: 0; }
+.advice-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gap-md); margin-bottom: var(--gap-md); }
+.advice-basis { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0; }
+.advice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-md); }
+.advice-group { background: color-mix(in oklch, var(--bg) 80%, transparent); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.advice-group--wide { grid-column: 1 / -1; }
+.advice-group h4 { font-size: 13px; font-weight: 700; margin: 0 0 8px; color: var(--fg); }
+.advice-group ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.advice-group p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.advice-actions { display: flex; align-items: center; gap: var(--gap-sm); flex-wrap: wrap; margin-top: var(--gap-md); }
+.advice-tip { font-size: 12px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .today-grid { grid-template-columns: repeat(2, 1fr); }
+  .advice-grid { grid-template-columns: 1fr; }
+  .advice-head { flex-direction: column; }
+}
 </style>

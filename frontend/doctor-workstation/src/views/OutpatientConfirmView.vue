@@ -1,77 +1,69 @@
-<template>
+﻿<template>
   <div>
     <div class="content-header fade-in">
       <h2>门诊确认</h2>
-      <p>确认就诊完成，总结诊疗</p>
+      <p>确认本次门诊已完成，患者状态将更新为已完成。</p>
     </div>
 
-    <!-- Patient selector -->
-    <div class="section-card mb-md">
-      <div class="patient-select-bar">
-        <label for="patient-select" class="select-label">选择患者：</label>
-        <select id="patient-select" class="form-control patient-select" v-model="selectedPatientId" @change="onPatientChange">
-          <option v-for="p in activePatients" :key="p.id" :value="p.id">
-            {{ p.queNo }} {{ p.name }} ({{ p.gender }} · {{ p.age }}岁) — {{ p.complaint.slice(0, 12) }}…
-          </option>
-        </select>
+    <div v-if="errorMsg" class="alert alert-danger mb-md" role="alert">
+      <span>!</span><span>{{ errorMsg }}</span>
+    </div>
+
+    <div v-if="loading" class="section-card state-card">
+      <div class="spinner"></div>
+      <span>正在加载待确认患者...</span>
+    </div>
+
+    <div v-else-if="confirmablePatients.length === 0" class="section-card empty-card">
+      <h3>暂无待确认门诊患者</h3>
+      <p>门诊确认只显示已开始问诊、状态为“就诊中”的患者。</p>
+      <router-link to="/patient-list" class="btn btn-primary">返回患者列表</router-link>
+    </div>
+
+    <template v-else>
+      <div class="section-card mb-md">
+        <div class="patient-select-bar">
+          <label for="patient-select" class="select-label">选择患者：</label>
+          <select id="patient-select" class="form-control patient-select" v-model="selectedRegistrationId" @change="onPatientChange">
+            <option v-for="p in confirmablePatients" :key="p.registrationId" :value="String(p.registrationId)">
+              {{ p.queueNo || '-' }} {{ p.patientName }}（{{ p.gender || '-' }} · {{ p.age || '-' }} 岁 · {{ shortComplaint(p.chiefComplaint) }}）
+            </option>
+          </select>
+        </div>
       </div>
-    </div>
 
-    <template v-if="currentPatient">
-      <!-- Visit summary -->
-      <div class="grid-2 mb-md">
+      <div v-if="currentPatient" class="grid-2 mb-md">
         <div class="section-card">
           <div class="section-title">患者信息</div>
           <div class="section-body">
-            <div class="detail-row"><span class="detail-label">姓名</span><span class="detail-value">{{ currentPatient.name }}</span></div>
-            <div class="detail-row"><span class="detail-label">性别/年龄</span><span class="detail-value">{{ currentPatient.gender }} · {{ currentPatient.age }} 岁</span></div>
-            <div class="detail-row"><span class="detail-label">主诉</span><span class="detail-value">{{ currentPatient.complaint }}</span></div>
-            <div v-if="currentPatient.allergy" class="detail-row no-border">
-              <span class="detail-label">过敏史</span>
-              <span class="detail-value text-danger">{{ currentPatient.allergy }}</span>
-            </div>
+            <div class="detail-row"><span class="detail-label">姓名</span><span class="detail-value">{{ currentPatient.patientName }}</span></div>
+            <div class="detail-row"><span class="detail-label">性别/年龄</span><span class="detail-value">{{ currentPatient.gender || '-' }} · {{ currentPatient.age || '-' }} 岁</span></div>
+            <div class="detail-row"><span class="detail-label">排队号</span><span class="detail-value">{{ currentPatient.queueNo || '-' }}</span></div>
+            <div class="detail-row no-border"><span class="detail-label">主诉</span><span class="detail-value">{{ currentPatient.chiefComplaint || '-' }}</span></div>
           </div>
         </div>
+
         <div class="section-card">
           <div class="section-title">就诊摘要</div>
           <div class="section-body">
-            <div class="detail-row"><span class="detail-label">诊断</span><span class="detail-value">{{ diagnosis }}</span></div>
-            <div class="detail-row"><span class="detail-label">已开检查</span><span class="detail-value">{{ patientOrders.filter(o => o.type === 'imaging').length }} 项</span></div>
-            <div class="detail-row"><span class="detail-label">已开检验</span><span class="detail-value">{{ patientOrders.filter(o => o.type === 'lab').length }} 项</span></div>
-            <div class="detail-row no-border"><span class="detail-label">就诊状态</span><span class="detail-value"><span class="badge badge-warning">{{ statusText }}</span></span></div>
+            <div class="detail-row"><span class="detail-label">风险等级</span><span class="detail-value">{{ currentPatient.riskLevel || '未评估' }}</span></div>
+            <div class="detail-row"><span class="detail-label">当前状态</span><span class="detail-value"><span class="badge badge-warning">{{ currentPatient.statusLabel || currentPatient.status }}</span></span></div>
+            <div class="detail-row no-border"><span class="detail-label">说明</span><span class="detail-value">确认后本次挂号将标记为已完成。</span></div>
           </div>
         </div>
       </div>
 
-      <!-- Orders placed this visit -->
-      <div class="section-card mb-md">
-        <div class="section-title">本次开单记录</div>
-        <div class="section-body card-list-body">
-          <div v-for="o in patientOrders" :key="o.id" class="order-row" :class="{'no-border': o === patientOrders[patientOrders.length-1]}">
-            <div class="order-row-header">
-              <span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '检查' }}</span>
-              <strong>{{ o.category }}</strong>
-              <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'" style="margin-left:auto;">
-                {{ o.status === 'completed' ? '已完成' : '待结果' }}
-              </span>
-            </div>
-            <div class="order-row-date">{{ o.createdAt }}</div>
-          </div>
-          <div v-if="patientOrders.length === 0" class="empty-hint">本次就诊尚未开单</div>
-        </div>
-      </div>
-
-      <!-- Confirm action -->
-      <div class="confirm-bar">
+      <div v-if="currentPatient" class="confirm-bar">
         <div class="confirm-info">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><circle cx="10" cy="10" r="7"/><path d="M7 10l2 2 4-4"/></svg>
-          <span>确认后患者状态将标记为"已完成"</span>
+          <span>确认后患者会从门诊确认列表移除，并在患者列表显示为已完成。</span>
         </div>
         <div class="confirm-actions">
-          <button class="btn btn-secondary" @click="$router.push('/patient-list')">返回患者列表</button>
-          <button class="btn btn-primary" @click="confirmVisit" :disabled="confirmed">
-            <span v-if="confirmed">✓ 已确认</span>
-            <span v-else>确认完成就诊</span>
+          <router-link :to="`/patient-detail?registrationId=${currentPatient.registrationId}`" class="btn btn-secondary">患者详情</router-link>
+          <router-link to="/patient-list" class="btn btn-secondary">返回患者列表</router-link>
+          <button class="btn btn-primary" @click="confirmVisit" :disabled="submitting">
+            <span v-if="submitting" class="spinner spinner-sm"></span>
+            {{ submitting ? '确认中...' : '确认完成门诊' }}
           </button>
         </div>
       </div>
@@ -84,48 +76,60 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { mockPatients, mockOrders } from '@/data/mockData'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { completeDoctorVisit, fetchDoctorPatientQueue, saveCurrentPatientContext } from '@/api/client'
 
-const selectedPatientId = ref(1)
-const confirmed = ref(false)
+const route = useRoute()
+const router = useRouter()
+const loading = ref(true)
+const submitting = ref(false)
+const errorMsg = ref('')
+const patients = ref([])
+const selectedRegistrationId = ref('')
 const toastVisible = ref(false)
 const toastMsg = ref('')
 const toastClass = ref('info')
 
-const activePatients = computed(() =>
-  mockPatients.filter(p => p.status === 'wait' || p.status === 'treating')
-)
+const confirmablePatients = computed(() => patients.value.filter(patient => patient.status === 'IN_PROGRESS'))
+const currentPatient = computed(() => confirmablePatients.value.find(patient => String(patient.registrationId) === String(selectedRegistrationId.value)))
 
-const currentPatient = computed(() =>
-  mockPatients.find(p => p.id === selectedPatientId.value)
-)
+onMounted(loadPatients)
 
-const statusText = computed(() => {
-  if (!currentPatient.value) return ''
-  const map = { wait: '待诊', treating: '就诊中', done: '已完成' }
-  return map[currentPatient.value.status] || ''
-})
-
-const patientOrders = computed(() =>
-  mockOrders.filter(o => o.patientId === selectedPatientId.value)
-)
-
-const diagnosis = computed(() => {
-  const orders = patientOrders.value
-  if (orders.length === 0) return '—'
-  // Mock diagnosis based on patient
-  const diagnoses = {
-    1: '疑似脑出血？蛛网膜下腔出血待排',
-    2: '右侧肢体麻木待查',
-    5: '脑梗死急性期？',
-    7: '行走不稳原因待查',
+async function loadPatients() {
+  loading.value = true
+  errorMsg.value = ''
+  try {
+    patients.value = await fetchDoctorPatientQueue()
+    const preferred = route.query.registrationId
+    const matched = confirmablePatients.value.find(patient => String(patient.registrationId) === String(preferred))
+    selectedRegistrationId.value = String((matched || confirmablePatients.value[0])?.registrationId || '')
+    rememberCurrentPatient()
+  } catch (error) {
+    errorMsg.value = error.message || '门诊确认列表加载失败'
+    patients.value = []
+  } finally {
+    loading.value = false
   }
-  return diagnoses[selectedPatientId.value] || '待确定'
-})
+}
 
 function onPatientChange() {
-  confirmed.value = false
+  rememberCurrentPatient()
+}
+
+function rememberCurrentPatient() {
+  if (!currentPatient.value) return
+  saveCurrentPatientContext({
+    registrationId: currentPatient.value.registrationId,
+    patientId: currentPatient.value.patientId,
+    patientName: currentPatient.value.patientName,
+    registrationNo: currentPatient.value.registrationNo,
+  })
+}
+
+function shortComplaint(value) {
+  if (!value) return '暂无主诉'
+  return value.length > 14 ? `${value.slice(0, 14)}...` : value
 }
 
 function showToast(msg, type) {
@@ -135,15 +139,29 @@ function showToast(msg, type) {
   setTimeout(() => { toastVisible.value = false }, 3000)
 }
 
-function confirmVisit() {
-  if (confirmed.value) return
-  // In real app: update patient status to 'done'
-  confirmed.value = true
-  showToast('就诊已完成！患者状态已更新', 'success')
+async function confirmVisit() {
+  if (!currentPatient.value || submitting.value) return
+  submitting.value = true
+  errorMsg.value = ''
+  try {
+    await completeDoctorVisit(currentPatient.value.registrationId)
+    showToast('门诊已确认完成，患者状态已更新', 'success')
+    await loadPatients()
+    if (!currentPatient.value) {
+      router.push('/patient-list')
+    }
+  } catch (error) {
+    errorMsg.value = error.message || '门诊确认失败'
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
 <style scoped>
+.state-card { padding: 24px; display: flex; align-items: center; gap: 12px; }
+.empty-card { padding: 32px; text-align: center; }
+.empty-card p { color: var(--muted); margin: 8px 0 16px; }
 .patient-select-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
 .select-label { font: 500 13px/1 var(--font-body); color: var(--fg); white-space: nowrap; }
 .patient-select { flex: 1; padding: 8px 12px; font-size: 13px; }
@@ -153,14 +171,7 @@ function confirmVisit() {
 .detail-row.no-border { border-bottom: 0; }
 .detail-label { width: 80px; font: 400 12px/1.4 var(--font-body); color: var(--muted); flex-shrink: 0; }
 .detail-value { font: 400 13px/1.4 var(--font-body); color: var(--fg); }
-.text-danger { color: var(--danger); }
-.card-list-body { padding: 0 20px; }
-.order-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
-.order-row.no-border { border-bottom: 0; }
-.order-row-header { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.order-row-date { font: 400 11px/1 var(--font-body); color: var(--muted); margin-top: 4px; }
-.empty-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); padding: 16px 0; text-align: center; }
 .confirm-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-.confirm-info { display: flex; align-items: center; gap: 8px; font: 400 13px/1 var(--font-body); color: var(--muted); }
-.confirm-actions { display: flex; gap: 8px; }
+.confirm-info { display: flex; align-items: center; gap: 8px; font: 400 13px/1.4 var(--font-body); color: var(--muted); }
+.confirm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>
