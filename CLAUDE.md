@@ -1,0 +1,124 @@
+# AI 智慧云脑诊疗平台 — CLAUDE.md
+
+> 本文件是开发 Agent 的入口指令。在开始写代码之前，必须完整阅读。
+
+## 项目结构
+
+```
+d:/project/ai-cloud-brain-therapy/
+├── docs/
+│   ├── PRODUCT.md          # 产品定义、品牌调性、设计原则（**每次必读**）
+│   └── ...                  # 其他设计/架构文档
+├── frontend/
+│   ├── doctor-workstation/  # 医生工作站（Vue 3 + Vite + JS） ← 当前主要工作区
+│   ├── admin-management/    # 后台管理（Vue 3 + Vite + JS）
+│   ├── landing-page/        # 落地页（Vue 3 + Vite + JS）
+│   └── ai-cloud-brain-therapy/ # 患者端（Vue 3 + Vite + JS）
+├── CLAUDE.md                # ← 本文件
+├── feature_list.json        # 功能状态跟踪
+├── progress.md              # 会话进度日志
+├── session-handoff.md       # 会话交接文档
+└── init.sh                  # 启动和环境验证
+```
+
+**当前分支**: `prototype-doctor-admin-optimization`  
+**主分支**: `master`  
+**当前焦点**: 医生工作站 + 后台管理 → TypeScript + Element Plus 技术迁移
+
+---
+
+## Startup Workflow（启动工作流）
+
+Before writing code / 每次开始写代码前：
+
+1. **确认工作目录** — `pwd` 确保在项目根目录
+2. **读取本文件** — 完全读完
+3. **读取产品文档** — `docs/PRODUCT.md`（必须阅读，获取品牌/设计/业务约束）
+4. **运行 `./init.sh`** — 验证环境健康
+5. **读取 `feature_list.json`** — 查看当前功能状态，确认当前活跃功能
+6. **查看最近提交** — `git log --oneline -5`
+7. **检查现有类型/库状态** — 确认当前 TypeScript 和 Element Plus 迁移进度
+
+如果基线验证失败，必须先修复再添加新范围。
+
+---
+
+## 技术栈
+
+### 通用
+- **语言**: JavaScript（当前）→ **TypeScript**（迁移目标）
+- **运行时**: Node.js 18+
+- **包管理**: npm
+
+### 前端（每个子应用独立）
+- **框架**: Vue 3 (`<script setup>` + Composition API)
+- **构建工具**: Vite 5
+- **路由**: Vue Router 4
+- **UI 库**: 无（当前）→ **Element Plus**（迁移目标）
+- **样式**: 自定义 OKLCH 设计令牌系统（design-tokens.css）
+
+---
+
+## 工作规则
+
+- **One feature at a time**: 从 `feature_list.json` 选择恰好一个未完成的功能
+- **验证前置**: 不运行验证命令就不能声称完成
+- **更新产物**: 会话结束前更新 `progress.md` 和 `feature_list.json`
+- **Stay in scope**: 不修改与当前功能无关的文件（scope boundary）
+- **干净退出 (clean restart)**: 下一个会话必须能立即运行 `./init.sh`
+- **产品文档优先**: 任何视觉/文案决策必须先查 `docs/PRODUCT.md`
+
+### TypeScript 迁移规则
+- `.js` → `.ts` 文件重命名要求：同时更新所有引用该文件的 import 路径
+- Composable 优先迁移，其次是 mock 数据模型，最后是视图
+- 核心领域类型定义在 `src/types/` 下（如不存在则创建）
+- 允许逐步通过 `// @ts-expect-error` 过渡，在任务完成时统一清理
+
+### Element Plus 迁移规则
+- 不替换自定义 AppShell/Sidebar 布局
+- 不替换自定义仪表盘统计卡
+- 先替换高频基础组件（表格/输入框/按钮/弹窗/徽章）
+- 主题变量映射到现有 OKLCH 设计令牌系统
+
+---
+
+## Definition of Done
+
+A feature is **done only when** ALL conditions are met:
+
+- [ ] 目标行为已实现（Target behavior is implemented）
+- [ ] 验证命令实际运行（lint / type-check / dev build）
+- [ ] 证据记录在 `feature_list.json` 或 `progress.md`
+- [ ] 仓库可重新从标准启动路径恢复（restartable）
+
+---
+
+## End of Session（Before ending — 会话结束前）
+
+1. 更新 `progress.md` 记录当前状态
+2. 更新 `feature_list.json` 标记功能状态
+3. 记录未解决的阻塞项或风险
+4. 当工作状态安全时提交（按规范提交）
+5. 确保下一个会话能立即运行 `./init.sh`（clean restart）
+
+## 验证命令
+
+```bash
+# 完整验证
+./init.sh
+
+# 各子应用独立验证（从根目录执行）
+cd frontend/doctor-workstation && npm run build
+cd frontend/admin-management && npm run build
+
+# 类型检查（迁移后）
+cd frontend/doctor-workstation && npx vue-tsc --noEmit
+```
+
+## 升级路径
+
+如果遇到：
+- **架构决策** → 查阅 `docs/PRODUCT.md` 和现有代码模式，如有疑问询问用户
+- **需求不清** → 首先检查 `docs/PRODUCT.md` 和 `feature_list.json` 完成定义
+- **构建失败** → 更新 `progress.md`，标记阻塞项，提请人工审查
+- **范围模糊** → 重新阅读 `feature_list.json` 完成定义，避免过度设计

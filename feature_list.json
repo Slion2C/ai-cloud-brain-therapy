@@ -1,0 +1,103 @@
+{
+  "features": [
+    {
+      "id": "feat-ts-setup",
+      "name": "TypeScript 基础设施搭建",
+      "description": "安装 typescript、vue-tsc、@types/node；创建 tsconfig.json（strict: true）；配置 vite.config.ts 支持路径别名",
+      "dependencies": [],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation / admin-management"
+    },
+    {
+      "id": "feat-ts-composables",
+      "name": "Composables 类型化",
+      "description": "将 useRole、useAiRecord、useMedicalRecord 迁移为 .ts，定义核心领域类型（UserRole, Patient, Prescription, MedicationItem 等）到 src/types/",
+      "dependencies": ["feat-ts-setup"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-ts-mock-data",
+      "name": "Mock 数据模型类型化",
+      "description": "为 mockData.js 中的所有数据结构定义 TypeScript interface，导出类型化 mock 数据工厂",
+      "dependencies": ["feat-ts-setup"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation / admin-management"
+    },
+    {
+      "id": "feat-ts-router",
+      "name": "Router 类型化",
+      "description": "将 router/index.js 迁移为 .ts，定义 RouteMeta 接口（navId, title 等）增强路由类型安全",
+      "dependencies": ["feat-ts-setup"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation / admin-management"
+    },
+    {
+      "id": "feat-ep-install",
+      "name": "Element Plus 引入与主题覆盖",
+      "description": "安装 element-plus、@element-plus/icons-vue；创建 element-overrides.scss 将 OKLCH 色彩令牌映射到 Element Plus 变量；在 main.ts 中注册",
+      "dependencies": ["feat-ts-setup"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-ep-tables",
+      "name": "Element Plus 表格替换",
+      "description": "将各视图中手写 table/th/td 替换为 ElTable/ElTableColumn（约 8 个视图含表格）",
+      "dependencies": ["feat-ep-install"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-ep-forms",
+      "name": "Element Plus 表单控件替换",
+      "description": "替换手写 form-control 输入框、下拉框为 ElInput/ElSelect/ElDatePicker；替换 ElForm 表单验证",
+      "dependencies": ["feat-ep-install"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-ep-dialogs",
+      "name": "Element Plus 弹窗与消息替换",
+      "description": "替换手写 modal-overlay/modal 为 ElDialog；替换手写 toast 为 ElMessage/ElNotification；替换手写 spinner 为 ElIcon loading",
+      "dependencies": ["feat-ep-install"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-ts-views",
+      "name": "视图组件 TypeScript 化",
+      "description": "逐个视图添加 <script setup lang=\"ts\">，定义 Props/Emits 类型，导入类型化 composables",
+      "dependencies": ["feat-ts-composables", "feat-ts-mock-data"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-admin-migration",
+      "name": "admin-management 技术迁移",
+      "description": "对后台管理项目重复 TS 和 Element Plus 迁移流程（安装、主题、表格、表单、路由）",
+      "dependencies": ["feat-ep-dialogs", "feat-ts-views"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "admin-management"
+    },
+    {
+      "id": "feat-cleanup",
+      "name": "最终整理与验证",
+      "description": "统一清理 @ts-expect-error 遗留；验证所有构建通过、类型检查通过；更新 README、progress.md",
+      "dependencies": ["feat-admin-migration"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation / admin-management"
+    }
+  ]
+}
