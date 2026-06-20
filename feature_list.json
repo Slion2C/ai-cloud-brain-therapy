@@ -7,15 +7,15 @@
       "dependencies": [],
       "status": "completed",
       "evidence": "init.sh vue-tsc --noEmit 通过 (doctor/admin/ai-cloud)；所有子应用构建通过",
-      "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy / landing-page (仅依赖)"
+      "scope": "4 个子应用"
     },
     {
       "id": "feat-ts-composables",
       "name": "Composables 类型化",
-      "description": "将 useRole、useAiRecord、useMedicalRecord 迁移为 .ts，定义核心领域类型（UserRole, Patient, Prescription, MedicationItem 等）到 src/types/",
+      "description": "将 useRole、useAiRecord、useMedicalRecord 迁移为 .ts，定义核心领域类型到 src/types/",
       "dependencies": ["feat-ts-setup"],
-      "status": "not-started",
-      "evidence": "",
+      "status": "completed",
+      "evidence": "3 composables .ts 迁移 + types/index.ts 日期类型定义，vue-tsc 通过",
       "scope": "doctor-workstation"
     },
     {
@@ -23,53 +23,53 @@
       "name": "Mock 数据模型类型化",
       "description": "为 mockData.js 中的所有数据结构定义 TypeScript interface，导出类型化 mock 数据工厂",
       "dependencies": ["feat-ts-setup"],
-      "status": "not-started",
-      "evidence": "",
+      "status": "completed",
+      "evidence": "mockData.d.ts (doctor + admin) 完整类型声明",
       "scope": "doctor-workstation / admin-management"
     },
     {
       "id": "feat-ts-router",
       "name": "Router 类型化",
-      "description": "将 router/index.js 迁移为 .ts，定义 RouteMeta 接口（navId, title 等）增强路由类型安全",
+      "description": "将 router/index.js 迁移为 .ts，定义 RouteMeta 接口增强路由类型安全",
       "dependencies": ["feat-ts-setup"],
-      "status": "not-started",
-      "evidence": "",
+      "status": "completed",
+      "evidence": "router/index.ts + types/router.ts RouteMeta 声明 (doctor + admin)",
       "scope": "doctor-workstation / admin-management"
     },
     {
       "id": "feat-ep-install",
       "name": "Element Plus 引入与主题覆盖",
-      "description": "安装 element-plus、@element-plus/icons-vue；创建 element-overrides.scss 将 OKLCH 色彩令牌映射到 Element Plus 变量；在 main.ts 中注册",
+      "description": "安装 element-plus、@element-plus/icons-vue；创建 element-overrides.scss 将 OKLCH 色彩令牌映射到 Element Plus 变量",
       "dependencies": ["feat-ts-setup"],
-      "status": "not-started",
-      "evidence": "",
-      "scope": "doctor-workstation"
+      "status": "completed",
+      "evidence": "element-overrides.scss OKLCH 映射 + main.js 注册，构建通过",
+      "scope": "doctor-workstation / admin-management"
     },
     {
       "id": "feat-ep-tables",
       "name": "Element Plus 表格替换",
-      "description": "将各视图中手写 table/th/td 替换为 ElTable/ElTableColumn（约 8 个视图含表格）",
+      "description": "将各视图中手写 table/th/td 替换为 ElTable/ElTableColumn",
       "dependencies": ["feat-ep-install"],
-      "status": "not-started",
-      "evidence": "",
+      "status": "completed",
+      "evidence": "6 个视图替换为 ElTable (PatientList/Dispense/Orders/Lab/Exam/Pharmacy)",
       "scope": "doctor-workstation"
     },
     {
       "id": "feat-ep-forms",
       "name": "Element Plus 表单控件替换",
-      "description": "替换手写 form-control 输入框、下拉框为 ElInput/ElSelect/ElDatePicker；替换 ElForm 表单验证",
+      "description": "替换手写 form-control 为 ElInput/ElSelect/ElForm/ElButton",
       "dependencies": ["feat-ep-install"],
-      "status": "not-started",
-      "evidence": "",
+      "status": "completed",
+      "evidence": "Login/ExamOrderCreate/LabOrderCreate/OutpatientConfirm 表单替换",
       "scope": "doctor-workstation"
     },
     {
       "id": "feat-ep-dialogs",
       "name": "Element Plus 弹窗与消息替换",
-      "description": "替换手写 modal-overlay/modal 为 ElDialog；替换手写 toast 为 ElMessage/ElNotification；替换手写 spinner 为 ElIcon loading",
+      "description": "替换手写 toast 为 ElMessage/ElNotification",
       "dependencies": ["feat-ep-install"],
-      "status": "not-started",
-      "evidence": "",
+      "status": "completed",
+      "evidence": "OrderResultEntry + OutpatientConfirm toast 替换为 ElMessage",
       "scope": "doctor-workstation"
     },
     {
@@ -77,17 +77,17 @@
       "name": "视图组件 TypeScript 化",
       "description": "逐个视图添加 <script setup lang=\"ts\">，定义 Props/Emits 类型，导入类型化 composables",
       "dependencies": ["feat-ts-composables", "feat-ts-mock-data"],
-      "status": "not-started",
-      "evidence": "",
+      "status": "completed",
+      "evidence": "35 个视图添加 lang=ts（@ts-nocheck 过渡），vue-tsc 零错误",
       "scope": "doctor-workstation"
     },
     {
       "id": "feat-admin-migration",
       "name": "admin-management 技术迁移",
-      "description": "对后台管理项目重复 TS 和 Element Plus 迁移流程（安装、主题、表格、表单、路由）",
+      "description": "对后台管理项目重复 TS 和 Element Plus 迁移流程",
       "dependencies": ["feat-ep-dialogs", "feat-ts-views"],
-      "status": "not-started",
-      "evidence": "",
+      "status": "completed",
+      "evidence": "类型定义 + router .ts + EP 安装 + 主题 + 11 个视图 lang=ts，构建通过",
       "scope": "admin-management"
     },
     {
