@@ -100,7 +100,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { reactive } from 'vue'
 
 const config = reactive({

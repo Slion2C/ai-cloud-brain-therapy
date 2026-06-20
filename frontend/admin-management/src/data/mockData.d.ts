@@ -1,0 +1,10 @@
+import type { AdminUser, Doctor, Department, Schedule, Drug, KnowledgeEntry, AiLog, SystemConfig } from '@/types'
+
+export const mockUsers: AdminUser[]
+export const mockDoctors: Doctor[]
+export const mockDepartments: Department[]
+export const mockSchedules: Schedule[]
+export const mockDrugs: Drug[]
+export const mockKnowledge: KnowledgeEntry[]
+export const mockAiLogs: AiLog[]
+export const mockSystemConfigs: SystemConfig[]

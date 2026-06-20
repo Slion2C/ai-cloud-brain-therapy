@@ -1,0 +1,26 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
+
+import '@/types/router'
+
+const routes: RouteRecordRaw[] = [
+  { path: '/login', name: 'Login', component: () => import('@/views/LoginView.vue'), meta: { layout: 'blank', title: '管理员登录' } },
+  { path: '/', name: 'Home', component: () => import('@/views/HomeView.vue'), meta: { navId: 'home', title: '首页概览' } },
+  { path: '/users', name: 'UserManagement', component: () => import('@/views/UserManagementView.vue'), meta: { navId: 'users', title: '用户管理' } },
+  { path: '/doctors', name: 'DoctorManagement', component: () => import('@/views/DoctorManagementView.vue'), meta: { navId: 'doctors', title: '医生管理' } },
+  { path: '/departments', name: 'DepartmentManagement', component: () => import('@/views/DepartmentManagementView.vue'), meta: { navId: 'depts', title: '科室管理' } },
+  { path: '/schedules', name: 'ScheduleManagement', component: () => import('@/views/ScheduleManagementView.vue'), meta: { navId: 'schedules', title: '排班管理' } },
+  { path: '/drugs', name: 'DrugManagement', component: () => import('@/views/DrugManagementView.vue'), meta: { navId: 'drugs', title: '药品管理' } },
+  { path: '/knowledge-base', name: 'KnowledgeBase', component: () => import('@/views/KnowledgeBaseView.vue'), meta: { navId: 'knowledge', title: '知识库管理' } },
+  { path: '/ai-logs', name: 'AiLogs', component: () => import('@/views/AiLogsView.vue'), meta: { navId: 'ai-logs', title: 'AI 调用日志' } },
+  { path: '/system-config', name: 'SystemConfig', component: () => import('@/views/SystemConfigView.vue'), meta: { navId: 'system-config', title: '系统配置' } },
+  { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/NotFoundView.vue') },
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior() { return { top: 0 } },
+})
+
+export default router

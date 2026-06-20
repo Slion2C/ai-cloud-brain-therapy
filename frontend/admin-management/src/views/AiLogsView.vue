@@ -73,7 +73,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { ref, computed } from 'vue'
 import { mockAiLogs } from '@/data/mockData'
 

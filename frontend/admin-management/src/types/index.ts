@@ -1,0 +1,84 @@
+// 用户
+export interface AdminUser {
+  id: number
+  name: string
+  account: string
+  role: string
+  phone: string
+  status: 'active' | 'inactive'
+  createdAt: string
+}
+
+// 医生
+export interface Doctor {
+  id: string
+  name: string
+  dept: string
+  title: string
+  specialty: string
+  status: 'active' | 'inactive'
+}
+
+// 科室
+export interface Department {
+  id: string
+  name: string
+  parent: string
+  intro: string
+  status: 'active' | 'inactive'
+}
+
+// 排班
+export interface Schedule {
+  id: string
+  dept: string
+  doctor: string
+  date: string
+  timeSlot: string
+  maxCount: number
+  booked?: number
+  status: 'active' | 'inactive'
+}
+
+// 药品
+export interface Drug {
+  id: string
+  name: string
+  category: string
+  spec: string
+  manufacturer: string
+  price: number
+  stock: number
+  status: 'active' | 'inactive'
+}
+
+// 知识库条目
+export interface KnowledgeEntry {
+  id: string
+  title: string
+  category: string
+  summary: string
+  updatedAt: string
+  status: 'published' | 'draft'
+}
+
+// AI 日志
+export interface AiLog {
+  id: string
+  user: string
+  action: string
+  model: string
+  tokens: number
+  duration: number
+  status: 'success' | 'failed'
+  createdAt: string
+}
+
+// 系统配置
+export interface SystemConfig {
+  id: string
+  key: string
+  value: string
+  description: string
+  updatedAt: string
+}

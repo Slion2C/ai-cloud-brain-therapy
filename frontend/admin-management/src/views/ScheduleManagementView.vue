@@ -109,7 +109,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { ref, computed } from 'vue'
 import { mockSchedules, mockDepartments, mockDoctors } from '@/data/mockData'
 

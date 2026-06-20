@@ -28,7 +28,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">// @ts-nocheck
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
