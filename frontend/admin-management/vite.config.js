@@ -13,4 +13,14 @@ export default defineConfig({
     port: 4000,
     open: true,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/element-plus')) return 'vendor-ep'
+          if (id.includes('node_modules/vue')) return 'vendor-vue'
+        }
+      }
+    }
+  },
 })

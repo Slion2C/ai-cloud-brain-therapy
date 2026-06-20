@@ -109,7 +109,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { mockSchedules, mockDepartments, mockDoctors } from '@/data/mockData'
 
@@ -119,13 +119,13 @@ const doctorFilter = ref('all')
 const modalOpen = ref(false)
 const editingSchedule = ref(null)
 
-const departments = computed(() => [...new Set(mockDepartments.map(d => d.name))])
-const doctors = computed(() => mockDoctors.filter(d => d.status === 'active'))
+const departments = computed(() => [...new Set(mockDepartments.map((d: any) => d.name))])
+const doctors = computed(() => mockDoctors.filter((d: any) => d.status === 'active'))
 
 const form = ref({ dept: '神经内科', doctor: '', date: '', timeSlot: '08:00-12:00', maxCount: 20 })
 
 const filteredSchedules = computed(() => {
-  return mockSchedules.filter(s => {
+  return mockSchedules.filter((s: any) => {
     if (dateFilter.value && s.date !== dateFilter.value) return false
     if (deptFilter.value !== 'all' && s.dept !== deptFilter.value) return false
     if (doctorFilter.value !== 'all' && s.doctor !== doctorFilter.value) return false
@@ -139,7 +139,7 @@ function openAddModal() {
   modalOpen.value = true
 }
 
-function openEditModal(sch) {
+function openEditModal(sch: any) {
   editingSchedule.value = sch
   form.value = { dept: sch.dept, doctor: sch.doctor, date: sch.date, timeSlot: sch.timeSlot, maxCount: sch.maxCount }
   modalOpen.value = true
@@ -164,7 +164,7 @@ function saveSchedule() {
   closeModal()
 }
 
-function deleteSchedule(sch) {
+function deleteSchedule(sch: any) {
   const idx = mockSchedules.indexOf(sch)
   if (idx > -1) mockSchedules.splice(idx, 1)
 }

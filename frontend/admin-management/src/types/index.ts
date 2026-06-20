@@ -50,6 +50,10 @@ export interface Drug {
   price: number
   stock: number
   status: 'active' | 'inactive'
+  usage?: string
+  taboo?: string
+  note?: string
+  unit?: string
 }
 
 // 知识库条目
@@ -72,6 +76,12 @@ export interface AiLog {
   duration: number
   status: 'success' | 'failed'
   createdAt: string
+  module?: string
+  role?: string
+  summary?: string
+  isMock?: boolean
+  error?: string
+  time?: string
 }
 
 // 系统配置

@@ -46,9 +46,9 @@
           <tbody>
             <tr v-for="log in filteredLogs" :key="log.id">
               <td>{{ log.id }}</td>
-              <td><span class="badge badge-info">{{ log.module }}</span></td>
+              <td><span class="badge badge-info">{{ log.module || '-' }}</span></td>
               <td>{{ log.role }}</td>
-              <td class="truncate" :title="log.summary" style="max-width:240px;">{{ log.summary }}</td>
+              <td class="truncate" :title="log.summary || ''" style="max-width:240px;">{{ log.summary || '' }}</td>
               <td>
                 <span class="status-tag" :class="log.status === 'success' ? 'active' : 'disabled'">
                   {{ log.status === 'success' ? '成功' : '失败' }}
@@ -73,7 +73,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { mockAiLogs } from '@/data/mockData'
 
@@ -86,8 +86,8 @@ const modules = computed(() => [...new Set(mockAiLogs.map(l => l.module))])
 
 const filteredLogs = computed(() => {
   return mockAiLogs.filter(log => {
-    if (searchQuery.value && !log.summary.includes(searchQuery.value)) return false
-    if (moduleFilter.value !== 'all' && log.module !== moduleFilter.value) return false
+    if (searchQuery.value && !(log.summary || '').includes(searchQuery.value)) return false
+    if (moduleFilter.value !== 'all' && (log.module || '') !== moduleFilter.value) return false
     if (statusFilter.value !== 'all' && log.status !== statusFilter.value) return false
     if (mockFilter.value !== 'all' && String(log.isMock) !== mockFilter.value) return false
     return true

@@ -64,7 +64,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { mockDocuments } from '@/data/mockData'
 
@@ -72,29 +72,30 @@ const searchQuery = ref('')
 const catFilter = ref('all')
 const fileInput = ref(null)
 
-const categories = computed(() => [...new Set(mockDocuments.map(d => d.category))])
+const categories = computed(() => [...new Set(mockDocuments.map((d: any) => d.category))])
 
 const filteredDocs = computed(() => {
-  return mockDocuments.filter(d => {
+  return mockDocuments.filter((d: any) => {
     if (searchQuery.value && !d.name.includes(searchQuery.value)) return false
     if (catFilter.value !== 'all' && d.category !== catFilter.value) return false
     return true
   })
 })
 
-function statusClass(s) {
-  return { completed: 'active', processing: 'pending', pending: 'inactive', failed: 'disabled' }[s] || 'inactive'
+function statusClass(s: any) {
+  return ({ completed: 'active', processing: 'pending', pending: 'inactive', failed: 'disabled' } as Record<string, string>)[s] || 'inactive'
 }
 
-function statusLabel(s) {
-  return { completed: '已完成', processing: '处理中', pending: '待处理', failed: '失败' }[s] || s
+function statusLabel(s: any) {
+  return ({ completed: '已完成', processing: '处理中', pending: '待处理', failed: '失败' } as Record<string, string>)[s] || s
 }
 
 function triggerUpload() {
+  // @ts-expect-error fileInput ref
   fileInput.value?.click()
 }
 
-function handleUpload(e) {
+function handleUpload(e: any) {
   const files = e.target.files
   if (!files?.length) return
   for (const file of files) {
@@ -111,7 +112,7 @@ function handleUpload(e) {
   e.target.value = ''
 }
 
-function deleteDoc(doc) {
+function deleteDoc(doc: any) {
   const idx = mockDocuments.indexOf(doc)
   if (idx > -1) mockDocuments.splice(idx, 1)
 }

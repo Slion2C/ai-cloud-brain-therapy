@@ -100,7 +100,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
 import { reactive } from 'vue'
 
 const config = reactive({
@@ -120,7 +120,7 @@ function saveConfig() {
   showToast('配置已保存', 'success')
 }
 
-function showToast(msg, type) {
+function showToast(msg: string, type?: string) {
   const toast = document.getElementById('toast')
   if (toast) {
     toast.textContent = msg

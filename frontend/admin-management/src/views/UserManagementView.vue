@@ -102,7 +102,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { mockUsers } from '@/data/mockData'
 
@@ -125,7 +125,7 @@ const columns = [
 const form = ref({ name: '', account: '', phone: '', role: '运营管理员', password: '' })
 
 const filteredUsers = computed(() => {
-  return mockUsers.filter(u => {
+  return mockUsers.filter((u: any) => {
     if (searchQuery.value && !u.name.includes(searchQuery.value) && !u.account.includes(searchQuery.value)) return false
     if (roleFilter.value !== 'all' && u.role !== roleFilter.value) return false
     if (statusFilter.value !== 'all' && u.status !== statusFilter.value) return false
@@ -139,7 +139,7 @@ function openAddModal() {
   modalOpen.value = true
 }
 
-function openEditModal(user) {
+function openEditModal(user: any) {
   editingUser.value = user
   form.value = { name: user.name, account: user.account, phone: user.phone, role: user.role, password: '' }
   modalOpen.value = true
@@ -168,7 +168,7 @@ function saveUser() {
   closeModal()
 }
 
-function toggleUserStatus(user) {
+function toggleUserStatus(user: any) {
   user.status = user.status === 'active' ? 'inactive' : 'active'
 }
 </script>

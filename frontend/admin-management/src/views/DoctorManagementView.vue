@@ -104,7 +104,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { mockDoctors, mockDepartments } from '@/data/mockData'
 
@@ -114,12 +114,12 @@ const titleFilter = ref('all')
 const modalOpen = ref(false)
 const editingDoctor = ref(null)
 
-const departments = computed(() => [...new Set(mockDepartments.map(d => d.name))])
+const departments = computed(() => [...new Set(mockDepartments.map((d: any) => d.name))])
 
 const form = ref({ name: '', dept: '神经内科', title: '主治医师', specialty: '' })
 
 const filteredDoctors = computed(() => {
-  return mockDoctors.filter(d => {
+  return mockDoctors.filter((d: any) => {
     if (searchQuery.value && !d.name.includes(searchQuery.value)) return false
     if (deptFilter.value !== 'all' && d.dept !== deptFilter.value) return false
     if (titleFilter.value !== 'all' && d.title !== titleFilter.value) return false
@@ -133,7 +133,7 @@ function openAddModal() {
   modalOpen.value = true
 }
 
-function openEditModal(doc) {
+function openEditModal(doc: any) {
   editingDoctor.value = doc
   form.value = { name: doc.name, dept: doc.dept, title: doc.title, specialty: doc.specialty }
   modalOpen.value = true
@@ -161,7 +161,7 @@ function saveDoctor() {
   closeModal()
 }
 
-function toggleDoctorStatus(doc) {
+function toggleDoctorStatus(doc: any) {
   doc.status = doc.status === 'active' ? 'inactive' : 'active'
 }
 </script>

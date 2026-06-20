@@ -123,7 +123,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { mockDrugs } from '@/data/mockData'
 
@@ -135,16 +135,16 @@ const editingDrug = ref(null)
 
 const form = ref({ name: '', spec: '', usage: '', taboo: '', note: '', stock: 0, unit: '盒' })
 
-function stockStatusClass(stock) {
+function stockStatusClass(stock: any) {
   return stock <= LOW_STOCK_THRESHOLD ? 'low' : 'normal'
 }
 
-function stockStatusLabel(stock) {
+function stockStatusLabel(stock: any) {
   return stock <= LOW_STOCK_THRESHOLD ? '库存不足' : '库存正常'
 }
 
 const filteredDrugs = computed(() => {
-  return mockDrugs.filter(d => {
+  return mockDrugs.filter((d: any) => {
     if (searchQuery.value && !d.name.includes(searchQuery.value)) return false
     if (stockFilter.value === 'normal' && d.stock <= LOW_STOCK_THRESHOLD) return false
     if (stockFilter.value === 'low' && d.stock > LOW_STOCK_THRESHOLD) return false
@@ -158,7 +158,7 @@ function openAddModal() {
   modalOpen.value = true
 }
 
-function openEditModal(drug) {
+function openEditModal(drug: any) {
   editingDrug.value = drug
   form.value = {
     name: drug.name, spec: drug.spec, usage: drug.usage,
@@ -177,6 +177,7 @@ function saveDrug() {
   if (editingDrug.value) {
     Object.assign(editingDrug.value, form.value)
   } else {
+    // @ts-expect-error spread type mismatch
     mockDrugs.unshift({
       id: 'drug-' + String(mockDrugs.length + 1).padStart(3, '0'),
       ...form.value,

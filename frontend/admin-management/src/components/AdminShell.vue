@@ -63,25 +63,25 @@
       </div>
     </div>
 
-    <Teleport to="body">
-      <div class="toast" :class="[toastType, toastVisible ? 'show' : '']" id="toast">{{ toastMsg }}</div>
-    </Teleport>
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
-import { ref, computed } from 'vue'
+<script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+
+interface BreadcrumbItem {
+  to: string
+  label: string
+}
 
 const route = useRoute()
 const router = useRouter()
 const sidebarCollapsed = ref(false)
-const toastVisible = ref(false)
-const toastMsg = ref('')
-const toastType = ref('info')
 
 const title = computed(() => route.meta?.title || '')
-const breadcrumb = computed(() => route.meta?.breadcrumb || [])
+const breadcrumb = computed<BreadcrumbItem[]>(() => (route.meta?.breadcrumb as BreadcrumbItem[]) || [])
 
 const navItems = [
   { id: 'home', label: '首页概览', to: '/', badge: 0,
@@ -112,11 +112,10 @@ function handleLogout() {
   router.push('/login')
 }
 
-function showToast(msg, type) {
-  toastMsg.value = msg
-  toastType.value = type || 'info'
-  toastVisible.value = true
-  setTimeout(() => { toastVisible.value = false }, 3000)
+function showToast(msg: string, type: string = 'info') {
+  if (type === 'success') ElMessage.success(msg)
+  else if (type === 'error') ElMessage.error(msg)
+  else ElMessage.info(msg)
 }
 
 defineExpose({ showToast })

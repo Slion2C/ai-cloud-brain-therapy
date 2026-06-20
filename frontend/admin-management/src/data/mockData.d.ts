@@ -8,3 +8,5 @@ export const mockDrugs: Drug[]
 export const mockKnowledge: KnowledgeEntry[]
 export const mockAiLogs: AiLog[]
 export const mockSystemConfigs: SystemConfig[]
+export const mockDocuments: Record<string, any>[]
+export const mockDashboardStats: Record<string, any>

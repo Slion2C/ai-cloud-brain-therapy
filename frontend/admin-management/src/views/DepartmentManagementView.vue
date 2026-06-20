@@ -87,7 +87,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { mockDepartments } from '@/data/mockData'
 
@@ -99,7 +99,7 @@ const editingDept = ref(null)
 const form = ref({ name: '', parent: '内科', intro: '' })
 
 const filteredDepts = computed(() => {
-  return mockDepartments.filter(d => {
+  return mockDepartments.filter((d: any) => {
     if (searchQuery.value && !d.name.includes(searchQuery.value)) return false
     if (statusFilter.value !== 'all' && d.status !== statusFilter.value) return false
     return true
@@ -112,7 +112,7 @@ function openAddModal() {
   modalOpen.value = true
 }
 
-function openEditModal(dept) {
+function openEditModal(dept: any) {
   editingDept.value = dept
   form.value = { name: dept.name, parent: dept.parent, intro: dept.intro }
   modalOpen.value = true
@@ -139,7 +139,7 @@ function saveDept() {
   closeModal()
 }
 
-function toggleDeptStatus(dept) {
+function toggleDeptStatus(dept: any) {
   dept.status = dept.status === 'active' ? 'inactive' : 'active'
 }
 </script>
