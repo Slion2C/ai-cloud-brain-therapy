@@ -48,6 +48,12 @@ if command -v npx &>/dev/null; then
     (cd frontend/admin-management && npx vue-tsc --noEmit 2>&1) && echo "  [OK] 通过" || echo "  [WARN] 有类型错误"
     echo ""
   fi
+
+  if [ -f "frontend/ai-cloud-brain-therapy/tsconfig.json" ]; then
+    echo "=== TypeScript 类型检查 (ai-cloud-brain-therapy) ==="
+    (cd frontend/ai-cloud-brain-therapy && npx vue-tsc --noEmit 2>&1) && echo "  [OK] 通过" || echo "  [WARN] 有类型错误"
+    echo ""
+  fi
 fi
 
 # 验证构建

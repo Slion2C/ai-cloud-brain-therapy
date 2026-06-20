@@ -1,6 +1,6 @@
 # AI 智慧云脑诊疗平台 · 迁移进度
 
-**最后更新**: 2026-06-19
+**最后更新**: 2026-06-20
 **当前分支**: `prototype-doctor-admin-optimization`
 **活跃功能**: —（初始化）
 
@@ -8,22 +8,28 @@
 
 | 子项目 | 当前语言 | 当前 UI | TypeScript | Element Plus |
 |--------|---------|---------|------------|-------------|
-| doctor-workstation | JS | 自定义 CSS | ❌ 未开始 | ❌ 未开始 |
-| admin-management | JS | 自定义 CSS | ❌ 未开始 | ❌ 未开始 |
-| landing-page | JS | 自定义 CSS | — 暂不迁移 | — 暂不迁移 |
-| ai-cloud-brain-therapy | JS | 自定义 CSS | — 暂不迁移 | — 暂不迁移 |
+| doctor-workstation | JS | 自定义 CSS | ✅ 基础设施就绪 | ❌ 未开始 |
+| admin-management | JS | 自定义 CSS | ✅ 基础设施就绪 | ❌ 未开始 |
+| landing-page | JS | 自定义 CSS | ⏳ 仅安装依赖 | — 暂不迁移 |
+| ai-cloud-brain-therapy | JS | 自定义 CSS | ✅ 基础设施就绪 | — 暂不迁移 |
 
 ## 当前状态 (Current State)
 
 ### What's Done
 - [x] 技术迁移评估报告（TypeScript + Element Plus 分阶段方案）
 - [x] Harness 初始化（CLAUDE.md / feature_list.json / progress.md / session-handoff.md / init.sh）
+- [x] **feat-ts-setup**: TypeScript 基础设施搭建完成
+  - 4 个子应用安装 typescript / vue-tsc / @types/node
+  - 3 个主力应用（doctor / admin / ai-cloud）创建 tsconfig.json (strict) + env.d.ts
+  - 统一 vite.config.js（修复 admin-management __dirname bug，为 landing-page 添加 @ 别名）
+  - vue-tsc --noEmit 全部通过（零错误）
+  - 所有子应用构建通过
 
 ### What's In Progress
-—（等待首次迁移任务启动）
+—（等待下一个迁移任务启动）
 
 ### What's Next
-1. 按 feature_list.json 顺序，从 feat-ts-setup（TypeScript 基础设施）开始
+1. `feat-ts-composables`: Composables 类型化（doctor-workstation 优先）
 
 ## 阻塞项 / 风险
 —（暂无）

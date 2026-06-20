@@ -10,10 +10,10 @@ d:/project/ai-cloud-brain-therapy/
 │   ├── PRODUCT.md          # 产品定义、品牌调性、设计原则（**每次必读**）
 │   └── ...                  # 其他设计/架构文档
 ├── frontend/
-│   ├── doctor-workstation/  # 医生工作站（Vue 3 + Vite + JS） ← 当前主要工作区
-│   ├── admin-management/    # 后台管理（Vue 3 + Vite + JS）
-│   ├── landing-page/        # 落地页（Vue 3 + Vite + JS）
-│   └── ai-cloud-brain-therapy/ # 患者端（Vue 3 + Vite + JS）
+│   ├── doctor-workstation/  # 医生工作站（Vue 3 + Vite + JS）← 迁移主战场
+│   ├── admin-management/    # 后台管理（Vue 3 + Vite + JS）← 迁移第二优先
+│   ├── landing-page/        # 落地页（Vue 3 + Vite + JS）← 仅装依赖，暂不迁移
+│   └── ai-cloud-brain-therapy/ # 患者端（Vue 3 + Vite + JS）← 仅 TS 基础，暂不 EP
 ├── CLAUDE.md                # ← 本文件
 ├── feature_list.json        # 功能状态跟踪
 ├── progress.md              # 会话进度日志

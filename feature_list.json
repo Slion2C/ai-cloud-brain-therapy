@@ -5,9 +5,9 @@
       "name": "TypeScript 基础设施搭建",
       "description": "安装 typescript、vue-tsc、@types/node；创建 tsconfig.json（strict: true）；配置 vite.config.ts 支持路径别名",
       "dependencies": [],
-      "status": "not-started",
-      "evidence": "",
-      "scope": "doctor-workstation / admin-management"
+      "status": "completed",
+      "evidence": "init.sh vue-tsc --noEmit 通过 (doctor/admin/ai-cloud)；所有子应用构建通过",
+      "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy / landing-page (仅依赖)"
     },
     {
       "id": "feat-ts-composables",
