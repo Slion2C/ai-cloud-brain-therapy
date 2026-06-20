@@ -1,0 +1,60 @@
+/* Element Plus 主题覆盖：将 OKLCH 设计令牌映射到 EP 变量 */
+
+:root {
+  /* 主色 — 智慧青 */
+  --el-color-primary: oklch(54% 0.12 160);
+  --el-color-primary-light-3: oklch(64% 0.10 160);
+  --el-color-primary-light-5: oklch(74% 0.08 160);
+  --el-color-primary-light-7: oklch(84% 0.06 160);
+  --el-color-primary-light-8: oklch(89% 0.04 160);
+  --el-color-primary-light-9: oklch(94% 0.02 160);
+  --el-color-primary-dark-2: oklch(44% 0.12 160);
+
+  /* 语义色 */
+  --el-color-success: oklch(55% 0.15 150);
+  --el-color-warning: oklch(65% 0.14 85);
+  --el-color-danger: oklch(55% 0.18 30);
+  --el-color-info: oklch(55% 0.02 160);
+
+  /* 背景 & 表面 */
+  --el-bg-color: oklch(97.5% 0.006 160);
+  --el-bg-color-overlay: oklch(99% 0.004 160);
+  --el-fill-color: oklch(93% 0.008 160);
+  --el-fill-color-light: oklch(95% 0.006 160);
+  --el-fill-color-lighter: oklch(97% 0.004 160);
+
+  /* 文字 */
+  --el-text-color-primary: oklch(18% 0.015 160);
+  --el-text-color-regular: oklch(30% 0.012 160);
+  --el-text-color-secondary: oklch(50% 0.008 160);
+  --el-text-color-placeholder: oklch(65% 0.006 160);
+
+  /* 边框 */
+  --el-border-color: oklch(89% 0.007 160);
+  --el-border-color-light: oklch(92% 0.006 160);
+  --el-border-color-lighter: oklch(94% 0.005 160);
+  --el-border-color-extra-light: oklch(96% 0.004 160);
+
+  /* 边框半径 — 沿用系统风格 */
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+  --el-border-radius-round: 20px;
+
+  /* 字体 */
+  --el-font-size-base: 14px;
+  --el-font-size-small: 13px;
+  --el-font-size-large: 16px;
+
+  /* 阴影 */
+  --el-box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --el-box-shadow-light: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+/* 暗色模式兼容 — 通过系统类名切换 */
+.dark {
+  --el-bg-color: oklch(12% 0.01 160);
+  --el-bg-color-overlay: oklch(16% 0.012 160);
+  --el-text-color-primary: oklch(90% 0.008 160);
+  --el-text-color-regular: oklch(80% 0.006 160);
+  --el-border-color: oklch(25% 0.01 160);
+}

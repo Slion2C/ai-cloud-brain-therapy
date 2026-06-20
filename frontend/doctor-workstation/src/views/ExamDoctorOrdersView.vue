@@ -47,58 +47,35 @@
       </div>
 
       <div v-else class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>患者</th>
-              <th>检查项目</th>
-              <th>申请科室</th>
-              <th>临床诊断</th>
-              <th>申请目的</th>
-              <th>状态</th>
-              <th>开单时间</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="order in orders" :key="order.orderId">
-              <td>
-                <strong>{{ order.patientName }}</strong>
-                <div class="subtle">申请单 {{ order.orderNo }}</div>
-              </td>
-              <td>{{ order.itemName }}</td>
-              <td>{{ order.category || '-' }}</td>
-              <td>{{ order.clinicalDiagnosis || '-' }}</td>
-              <td class="purpose-cell">{{ order.purpose || '-' }}</td>
-              <td><span class="status-tag" :class="statusClass(order.status)">{{ statusLabel(order.status) }}</span></td>
-              <td class="time-cell">{{ formatTime(order.createdAt) }}</td>
-              <td class="action-cell">
-                <button
-                  v-if="order.status === 'PENDING'"
-                  class="btn btn-sm btn-primary"
-                  :disabled="submittingId === order.orderId"
-                  @click="startOrder(order)"
-                >
-                  {{ submittingId === order.orderId ? '处理中...' : '开始检查' }}
-                </button>
-                <router-link
-                  v-else-if="order.status === 'PROCESSING'"
-                  class="btn btn-sm btn-primary"
-                  :to="`/result-entry?orderId=${order.orderId}`"
-                >
-                  录入结果
-                </router-link>
-                <router-link
-                  v-else
-                  class="btn btn-sm btn-secondary"
-                  :to="`/result-entry?orderId=${order.orderId}`"
-                >
-                  查看详情
-                </router-link>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <el-table :data="orders" stripe style="width: 100%">
+          <el-table-column label="患者" width="140">
+            <template #default="{ row }">
+              <strong>{{ row.patientName }}</strong>
+              <div class="subtle">申请单 {{ row.orderNo }}</div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="itemName" label="检查项目" min-width="160" />
+          <el-table-column prop="category" label="申请科室" width="100" />
+          <el-table-column prop="clinicalDiagnosis" label="临床诊断" width="140" />
+          <el-table-column prop="purpose" label="申请目的" width="120" />
+          <el-table-column label="状态" width="100">
+            <template #default="{ row }">
+              <el-tag :type="examStatusTagType(row.status)" size="small" effect="plain">{{ statusLabel(row.status) }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="开单时间" width="150">
+            <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
+          </el-table-column>
+          <el-table-column label="操作" width="140" fixed="right">
+            <template #default="{ row }">
+              <el-button v-if="row.status === 'PENDING'" type="primary" size="small" :disabled="submittingId === row.orderId" @click="startOrder(row)">
+                {{ submittingId === row.orderId ? '处理中...' : '开始检查' }}
+              </el-button>
+              <el-button v-else-if="row.status === 'PROCESSING'" type="primary" size="small" @click="$router.push('/result-entry?orderId=' + row.orderId)">录入结果</el-button>
+              <el-button v-else size="small" @click="$router.push('/result-entry?orderId=' + row.orderId)">查看详情</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
     </div>
   </div>
@@ -168,13 +145,11 @@ function statusLabel(status) {
   }[status] || status || '-'
 }
 
-function statusClass(status) {
-  return {
-    PENDING: 'wait',
-    PROCESSING: 'doing',
-    COMPLETED: 'done',
-    CANCELLED: 'cancelled',
-  }[status] || 'wait'
+function examStatusTagType(status) {
+  if (status === 'PENDING') return 'warning'
+  if (status === 'PROCESSING') return 'primary'
+  if (status === 'COMPLETED') return 'success'
+  return 'info'
 }
 
 function formatTime(value) {

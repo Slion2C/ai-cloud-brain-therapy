@@ -1,25 +1,20 @@
 import { ref } from 'vue'
-import { mockPatients, mockMedicalRecords } from '@/data/mockData'
+import type { MedicalRecord, MedicalRecordFields, CreateMedicalRecordPayload } from '@/types'
+import { mockPatients } from '@/data/mockData'
 
 /**
  * 模块级共享状态。
  * 同一进程多次调用 useMedicalRecord() 都引用同一份 records。
  */
-const records = ref([...mockMedicalRecords])
+const records = ref<MedicalRecord[]>([])
 
 /**
  * 病历 CRUD composable
- * @returns {{
- *   records: import('vue').Ref<Array>,
- *   create: (payload: object) => object,
- *   getByPatient: (patientId: number) => Array,
- *   getById: (id: string) => object | undefined,
- * }}
  */
 export function useMedicalRecord() {
-  function create(payload) {
+  function create(payload: CreateMedicalRecordPayload): MedicalRecord {
     const patient = mockPatients.find(p => p.id === Number(payload.patientId))
-    const record = {
+    const record: MedicalRecord = {
       id: 'rec-' + Date.now(),
       patientId: Number(payload.patientId),
       patientName: patient?.name || '未知患者',
@@ -40,13 +35,13 @@ export function useMedicalRecord() {
     return record
   }
 
-  function getByPatient(patientId) {
+  function getByPatient(patientId: number): MedicalRecord[] {
     return records.value
       .filter(r => r.patientId === Number(patientId))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   }
 
-  function getById(id) {
+  function getById(id: string): MedicalRecord | undefined {
     return records.value.find(r => r.id === id)
   }
 

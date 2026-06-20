@@ -16,31 +16,23 @@
       </div>
 
       <div v-else class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>患者</th>
-              <th>药品</th>
-              <th>开单医生</th>
-              <th>开单时间</th>
-              <th>状态</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="rx in filteredRx" :key="rx.id">
-              <td><strong>{{ rx.patient }}</strong></td>
-              <td>{{ rx.drug }}</td>
-              <td>{{ rx.doctor }}</td>
-              <td>{{ rx.date }}</td>
-              <td><span class="status-tag" :class="statusClass(rx)">{{ statusLabel(rx) }}</span></td>
-              <td>
-                <button v-if="rx.status === 'approved'" class="btn btn-sm btn-primary" @click="dispenseRx(rx.id)">确认发药</button>
-                <span v-else class="btn btn-sm btn-ghost" style="color:var(--muted);cursor:default;">{{ rx.status === 'dispensed' ? '已发药' : '待审核' }}</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <el-table :data="filteredRx" stripe style="width: 100%">
+          <el-table-column prop="patient" label="患者" width="120" />
+          <el-table-column prop="drug" label="药品" min-width="200" />
+          <el-table-column prop="doctor" label="开单医生" width="100" />
+          <el-table-column prop="date" label="开单时间" width="120" />
+          <el-table-column label="状态" width="100">
+            <template #default="{ row }">
+              <el-tag :type="rxStatusTagType(row)" size="small" effect="plain">{{ statusLabel(row) }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="120" fixed="right">
+            <template #default="{ row }">
+              <el-button v-if="row.status === 'approved'" type="primary" size="small" @click="dispenseRx(row.id)">确认发药</el-button>
+              <span v-else style="color:var(--muted);font-size:13px;">{{ row.status === 'dispensed' ? '已发药' : '待审核' }}</span>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
     </div>
   </div>
@@ -67,12 +59,15 @@ const filteredRx = computed(() => {
   return allRx.value.filter(r => r.status === activeTab.value)
 })
 
-function statusClass(rx) {
-  return rx.status === 'dispensed' ? 'done' : (rx.status === 'approved' ? 'wait' : '')
-}
 function statusLabel(rx) {
   const map = { approved: '待发药', dispensed: '已发药', created: '待审核' }
   return map[rx.status] || rx.status
+}
+
+function rxStatusTagType(rx) {
+  if (rx.status === 'approved') return 'warning'
+  if (rx.status === 'dispensed') return 'success'
+  return 'info'
 }
 
 function dispenseRx(id) {

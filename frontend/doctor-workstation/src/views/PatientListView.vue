@@ -50,39 +50,39 @@
       </div>
 
       <div v-else class="table-wrapper">
-        <table>
-          <caption class="visually-hidden">今日挂号患者列表</caption>
-          <thead>
-            <tr>
-              <th v-for="col in columns" :key="col.key" class="sortable-th" :class="{ sorted: sortKey === col.key }" @click="toggleSort(col.key)">
-                {{ col.label }}
-                <span v-if="sortKey === col.key" class="sort-arrow">{{ sortDir === 'asc' ? '▲' : '▼' }}</span>
-              </th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="patient in sortedPatients" :key="patient.registrationId" class="patient-row" :class="{ high: isHighRisk(patient.riskLevel) }">
-              <td><strong>{{ patient.queueNo || '-' }}</strong></td>
-              <td>
-                <strong>{{ patient.patientName }}</strong>
-                <span v-if="isHighRisk(patient.riskLevel)" class="high-dot" title="高风险"></span>
-              </td>
-              <td>{{ patient.age || '-' }}</td>
-              <td>{{ patient.gender || '-' }}</td>
-              <td class="complaint-cell truncate" :title="patient.chiefComplaint">{{ patient.chiefComplaint }}</td>
-              <td><span :class="['badge', riskBadgeClass(patient.riskLevel)]">{{ patient.riskLevel || '未评估' }}</span></td>
-              <td><span class="status-tag" :class="statusClass(patient.status)">{{ patient.statusLabel || patient.status }}</span></td>
-              <td>
-                <div class="table-actions">
-                  <router-link :to="`/patient-detail?registrationId=${patient.registrationId}`" class="btn btn-sm btn-ghost" @click="rememberPatient(patient)">详情</router-link>
-                  <router-link :to="`/medical-records?registrationId=${patient.registrationId}&patientId=${patient.patientId}`" class="btn btn-sm btn-ghost" @click="rememberPatient(patient)">病历</router-link>
-                  <router-link v-if="patient.status === 'PENDING'" :to="`/consultation-record?registrationId=${patient.registrationId}&patientId=${patient.patientId}`" class="btn btn-sm btn-primary" @click="rememberPatient(patient)">问诊</router-link>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <el-table :data="sortedPatients" stripe style="width: 100%" @row-click="(row) => rememberPatient(row)" empty-text="暂无匹配患者">
+          <el-table-column prop="queueNo" label="排队号" width="90" sortable />
+          <el-table-column label="患者姓名" width="140" sortable>
+            <template #default="{ row }">
+              <strong>{{ row.patientName || '-' }}</strong>
+              <span v-if="isHighRisk(row.riskLevel)" class="high-dot" title="高风险"></span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="age" label="年龄" width="70" sortable />
+          <el-table-column prop="gender" label="性别" width="70" sortable />
+          <el-table-column label="主诉摘要" min-width="200">
+            <template #default="{ row }">
+              <span class="truncate" :title="row.chiefComplaint">{{ row.chiefComplaint }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="风险等级" width="100" sortable prop="riskLevel">
+            <template #default="{ row }">
+              <el-tag :type="riskTagType(row.riskLevel)" size="small">{{ row.riskLevel || '未评估' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="就诊状态" width="100" sortable prop="status">
+            <template #default="{ row }">
+              <el-tag :type="statusTagType(row.status)" size="small" effect="plain">{{ row.statusLabel || row.status }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="200" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" @click="navigateTo(`/patient-detail?registrationId=${row.registrationId}`, row)">详情</el-button>
+              <el-button size="small" @click="navigateTo(`/medical-records?registrationId=${row.registrationId}&patientId=${row.patientId}`, row)">病历</el-button>
+              <el-button v-if="row.status === 'PENDING'" type="primary" size="small" @click="navigateTo(`/consultation-record?registrationId=${row.registrationId}&patientId=${row.patientId}`, row)">问诊</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
     </div>
   </div>
@@ -90,26 +90,16 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { fetchDoctorPatientQueue, saveCurrentPatientContext } from '@/api/client'
 
+const router = useRouter()
 const loading = ref(true)
 const errorMsg = ref('')
 const searchQuery = ref('')
 const riskFilter = ref('all')
 const statusFilter = ref('all')
-const sortKey = ref('queueNo')
-const sortDir = ref('asc')
 const allPatients = ref([])
-
-const columns = [
-  { key: 'queueNo', label: '排队号' },
-  { key: 'patientName', label: '患者姓名' },
-  { key: 'age', label: '年龄' },
-  { key: 'gender', label: '性别' },
-  { key: 'chiefComplaint', label: '主诉摘要' },
-  { key: 'riskLevel', label: '风险等级' },
-  { key: 'status', label: '就诊状态' },
-]
 
 const filteredPatients = computed(() => {
   const keyword = searchQuery.value.trim()
@@ -122,33 +112,8 @@ const filteredPatients = computed(() => {
 })
 
 const sortedPatients = computed(() => {
-  const list = [...filteredPatients.value]
-  const key = sortKey.value
-  const direction = sortDir.value === 'asc' ? 1 : -1
-  list.sort((a, b) => {
-    let cmp
-    if (key === 'riskLevel') {
-      cmp = riskWeight(a.riskLevel) - riskWeight(b.riskLevel)
-    } else if (key === 'status') {
-      cmp = statusWeight(a.status) - statusWeight(b.status)
-    } else {
-      const va = a[key] ?? ''
-      const vb = b[key] ?? ''
-      cmp = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'zh-CN')
-    }
-    return cmp * direction
-  })
-  return list
+  return filteredPatients.value
 })
-
-function toggleSort(key) {
-  if (sortKey.value === key) {
-    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
-  } else {
-    sortKey.value = key
-    sortDir.value = 'asc'
-  }
-}
 
 function riskCategory(riskLevel) {
   if (!riskLevel) return 'unknown'
@@ -158,33 +123,30 @@ function riskCategory(riskLevel) {
   return 'unknown'
 }
 
-function riskWeight(riskLevel) {
-  return { high: 3, mid: 2, low: 1, unknown: 0 }[riskCategory(riskLevel)]
-}
-
-function statusWeight(status) {
-  return { PENDING: 1, IN_PROGRESS: 2, COMPLETED: 3, CANCELLED: 4 }[status] || 9
-}
-
 function isHighRisk(riskLevel) {
   return riskCategory(riskLevel) === 'high'
 }
 
-function riskBadgeClass(riskLevel) {
+function riskTagType(riskLevel) {
   const category = riskCategory(riskLevel)
-  if (category === 'high') return 'badge-danger'
-  if (category === 'mid') return 'badge-warning'
-  if (category === 'low') return 'badge-success'
-  return 'badge-info'
+  if (category === 'high') return 'danger'
+  if (category === 'mid') return 'warning'
+  if (category === 'low') return 'success'
+  return 'info'
 }
 
-function statusClass(status) {
+function statusTagType(status) {
   return {
-    PENDING: 'wait',
-    IN_PROGRESS: 'treating',
-    COMPLETED: 'done',
-    CANCELLED: 'cancelled',
-  }[status] || 'wait'
+    PENDING: 'info',
+    IN_PROGRESS: 'primary',
+    COMPLETED: 'success',
+    CANCELLED: 'info',
+  }[status] || 'info'
+}
+
+function navigateTo(path, patient) {
+  rememberPatient(patient)
+  router.push(path)
 }
 
 function resetFilters() {
@@ -226,14 +188,5 @@ onMounted(loadPatients)
 .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .filter-select { width: auto; min-width: 100px; padding: 7px 28px 7px 10px; font-size: 13px; }
 .patient-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
-.state-alert { margin: 14px 20px 0; }
-.patient-row.high td { background: color-mix(in oklch, var(--danger) 5%, transparent); }
-.table-actions { display: flex; gap: 6px; }
-.complaint-cell { max-width: 320px; }
-.sortable-th { cursor: pointer; user-select: none; white-space: nowrap; }
-.sortable-th:hover, .sortable-th.sorted { color: var(--accent); }
-.sort-arrow { font-size: 9px; margin-left: 2px; }
 .high-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); margin-left: 6px; vertical-align: middle; }
-.status-tag.cancelled { background: var(--border); color: var(--muted); }
-.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 </style>

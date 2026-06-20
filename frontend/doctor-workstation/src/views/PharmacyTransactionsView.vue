@@ -31,32 +31,26 @@
       </div>
 
       <div v-else class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>时间</th>
-              <th>类型</th>
-              <th>药品</th>
-              <th>数量</th>
-              <th>库存变化</th>
-              <th>患者</th>
-              <th>操作人</th>
-              <th>备注</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="tx in transactions" :key="tx.transactionId">
-              <td class="time-cell">{{ formatTime(tx.createdAt) }}</td>
-              <td><span class="badge" :class="txClass(tx.transactionType)">{{ txLabel(tx.transactionType) }}</span></td>
-              <td>{{ tx.drugName }} · {{ tx.specification }}</td>
-              <td>{{ tx.quantity }}</td>
-              <td>{{ tx.beforeStock }} -> {{ tx.afterStock }}</td>
-              <td>{{ tx.patientName || '-' }}</td>
-              <td>{{ tx.operatorName }}</td>
-              <td>{{ tx.remark || '-' }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <el-table :data="transactions" stripe style="width: 100%">
+          <el-table-column label="时间" width="150">
+            <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
+          </el-table-column>
+          <el-table-column label="类型" width="100">
+            <template #default="{ row }">
+              <el-tag :type="txTagType(row.transactionType)" size="small">{{ txLabel(row.transactionType) }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="药品" min-width="200">
+            <template #default="{ row }">{{ row.drugName }} · {{ row.specification }}</template>
+          </el-table-column>
+          <el-table-column prop="quantity" label="数量" width="70" />
+          <el-table-column label="库存变化" width="140">
+            <template #default="{ row }">{{ row.beforeStock }} → {{ row.afterStock }}</template>
+          </el-table-column>
+          <el-table-column prop="patientName" label="患者" width="100" />
+          <el-table-column prop="operatorName" label="操作人" width="100" />
+          <el-table-column prop="remark" label="备注" min-width="120" />
+        </el-table>
       </div>
     </div>
   </div>
@@ -91,8 +85,8 @@ function changeTab(type) {
   loadTransactions()
 }
 
-function txClass(type) {
-  return { DISPENSE: 'badge-success', RETURN: 'badge-warning', ADJUST: 'badge-info' }[type] || ''
+function txTagType(type) {
+  return { DISPENSE: 'success', RETURN: 'warning', ADJUST: 'info' }[type] || 'info'
 }
 
 function txLabel(type) {

@@ -1,10 +1,11 @@
 import { ref } from 'vue'
+import type { AiExtractResult, Message } from '@/types'
 
 /**
  * Mock AI 提取：基于关键词从对话中提取结构化字段。
  * 1.5-2.5s 随机延迟模拟网络/推理。
  */
-function extract(messages) {
+function extract(messages: Message[]): AiExtractResult {
   const patientTexts = messages.filter(m => m.sender === 'patient').map(m => m.text)
   const allTexts = messages.map(m => m.text)
 
@@ -25,11 +26,11 @@ function extract(messages) {
 }
 
 const generating = ref(false)
-const draft = ref(null)
-const error = ref(null)
+const draft = ref<AiExtractResult | null>(null)
+const error = ref<string | null>(null)
 
 export function useAiRecord() {
-  async function generate(messages) {
+  async function generate(messages: Message[]): Promise<AiExtractResult | null> {
     generating.value = true
     error.value = null
     draft.value = null
@@ -40,7 +41,7 @@ export function useAiRecord() {
     try {
       draft.value = extract(messages)
     } catch (e) {
-      error.value = '提取失败：' + e.message
+      error.value = '提取失败：' + (e as Error).message
       console.warn('[useAiRecord] extract failed', e)
     } finally {
       generating.value = false
@@ -48,7 +49,7 @@ export function useAiRecord() {
     return draft.value
   }
 
-  function reset() {
+  function reset(): void {
     generating.value = false
     draft.value = null
     error.value = null
