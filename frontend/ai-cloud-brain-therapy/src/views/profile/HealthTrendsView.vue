@@ -13,7 +13,7 @@
             <h1 class="h1">健康趋势</h1>
             <p class="lead">关注关键健康指标的长期变化趋势。</p>
           </div>
-          <router-link to="/profile/lifestyle" class="btn btn-primary">生活与 Diet 推荐</router-link>
+          <router-link to="/profile/lifestyle" type="primary" size="small">生活与 Diet 推荐</router-link>
         </div>
       </div>
 
@@ -32,7 +32,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载健康数据失败</p>
-        <button class="btn btn-primary" @click="retryLoad">重新加载</button>
+        <button type="primary" size="small" @click="retryLoad">重新加载</button>
       </div>
 
       <template v-else>

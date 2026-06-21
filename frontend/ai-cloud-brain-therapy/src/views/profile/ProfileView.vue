@@ -23,7 +23,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载个人信息失败</p>
-        <button class="btn btn-primary" @click="retry">重新加载</button>
+        <button type="primary" size="small" @click="retry">重新加载</button>
       </div>
 
       <template v-else>

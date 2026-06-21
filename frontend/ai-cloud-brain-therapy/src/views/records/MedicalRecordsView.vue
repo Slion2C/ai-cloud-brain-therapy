@@ -26,7 +26,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载病历记录失败，请重试</p>
-        <button class="btn btn-primary" @click="retryLoad">重新加载</button>
+        <button type="primary" size="small" @click="retryLoad">重新加载</button>
       </div>
 
       <!-- Empty -->

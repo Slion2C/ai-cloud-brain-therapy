@@ -14,7 +14,7 @@
         </svg>
         <h2 class="h3" style="margin:16px 0">加载失败</h2>
         <p class="lead" style="max-width:400px;margin:0 auto 20px;">{{ errorMessage }}</p>
-        <button class="btn btn-primary" @click="retry">重新加载</button>
+        <button type="primary" size="small" @click="retry">重新加载</button>
       </div>
 
       <!-- 详情内容 -->

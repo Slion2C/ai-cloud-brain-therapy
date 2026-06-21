@@ -23,7 +23,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载检查 / 检验结果失败</p>
-        <button class="btn btn-primary" @click="retryLoad">重新加载</button>
+        <button type="primary" size="small" @click="retryLoad">重新加载</button>
       </div>
 
       <div v-else-if="reports.length === 0" class="state-empty" v-animate>

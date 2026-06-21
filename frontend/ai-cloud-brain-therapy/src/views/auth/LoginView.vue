@@ -10,51 +10,48 @@
       <h1>患者登录</h1>
       <p class="sub">登录后即可使用智能分诊、在线挂号等服务</p>
 
-      <div class="error-msg" v-if="errorMsg">{{ errorMsg }}</div>
+      <el-alert v-if="errorMsg" type="error" :title="errorMsg" show-icon closable class="mb-md" />
 
-      <div class="tab-bar">
-        <div class="tab" :class="{ active: tab === 'phone' }" @click="switchTab('phone')">手机号登录</div>
-        <div class="tab" :class="{ active: tab === 'account' }" @click="switchTab('account')">账号密码</div>
-      </div>
-
-      <!-- 手机号登录 -->
-      <div v-show="tab === 'phone'">
-        <div class="field">
-          <label for="phone">手机号</label>
-          <input type="tel" id="phone" v-model="phone" placeholder="请输入手机号" maxlength="11" />
-        </div>
-        <div class="field">
-          <label for="code">验证码</label>
-          <div class="input-row">
-            <input type="text" v-model="code" placeholder="请输入验证码" maxlength="6" />
-            <button class="btn-code" :disabled="codeCountdown > 0 || loading" @click="sendVerificationCode">
-              {{ codeCountdown > 0 ? `${codeCountdown}s` : '获取验证码' }}
-            </button>
-          </div>
-        </div>
-        <button class="btn-login" :disabled="loading" @click="handleLogin">
-          {{ loading ? '登录中…' : '登录' }}
-        </button>
-      </div>
-
-      <!-- 账号密码登录 -->
-      <div v-show="tab === 'account'">
-        <div class="field">
-          <label for="username">账号</label>
-          <input type="text" id="username" v-model="username" placeholder="就诊卡号或身份证号" />
-        </div>
-        <div class="field">
-          <label for="password">密码</label>
-          <input type="password" id="password" v-model="password" placeholder="请输入密码" />
-        </div>
-        <label class="remember-row">
-          <input type="checkbox" v-model="rememberPassword" />
-          <span>记住密码</span>
-        </label>
-        <button class="btn-login" :disabled="loading" @click="handleLogin">
-          {{ loading ? '登录中…' : '登录' }}
-        </button>
-      </div>
+      <el-tabs v-model="tab" class="mb-md">
+        <el-tab-pane label="手机号登录" name="phone">
+          <el-form>
+            <el-form-item label="手机号">
+              <el-input v-model="phone" placeholder="请输入手机号" maxlength="11" />
+            </el-form-item>
+            <el-form-item label="验证码">
+              <el-row :gutter="8">
+                <el-col :span="14">
+                  <el-input v-model="code" placeholder="请输入验证码" maxlength="6" />
+                </el-col>
+                <el-col :span="10">
+                  <el-button :disabled="codeCountdown > 0 || loading" @click="sendVerificationCode" style="width:100%">
+                    {{ codeCountdown > 0 ? `${codeCountdown}s` : '获取验证码' }}
+                  </el-button>
+                </el-col>
+              </el-row>
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="loading" @click="handleLogin" style="width:100%">登录</el-button>
+            </el-form-item>
+          </el-form>
+        </el-tab-pane>
+        <el-tab-pane label="账号密码" name="account">
+          <el-form>
+            <el-form-item label="账号">
+              <el-input v-model="username" placeholder="就诊卡号或身份证号" />
+            </el-form-item>
+            <el-form-item label="密码">
+              <el-input v-model="password" type="password" placeholder="请输入密码" show-password />
+            </el-form-item>
+            <el-form-item>
+              <el-checkbox v-model="rememberPassword">记住密码</el-checkbox>
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="loading" @click="handleLogin" style="width:100%">登录</el-button>
+            </el-form-item>
+          </el-form>
+        </el-tab-pane>
+      </el-tabs>
 
       <div class="login-footer">
         还没有账号？<router-link to="/register">立即注册</router-link>
