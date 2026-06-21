@@ -19,7 +19,7 @@ import JourneySection from '../components/JourneySection.vue'
 import CapabilitiesSection from '../components/CapabilitiesSection.vue'
 import CtaSection from '../components/CtaSection.vue'
 import TheFooter from '../components/TheFooter.vue'
-import { useReveal } from '../composables/useReveal.js'
+import { useReveal } from '../composables/useReveal'
 
 const mainRef = ref(null)
 useReveal(mainRef)
