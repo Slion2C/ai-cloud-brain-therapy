@@ -2,124 +2,82 @@
   <div>
     <div class="content-header fade-in">
       <h2>药品管理</h2>
-      <p>管理全院药品信息、用法用量与库存数量</p>
+      <p>管理医院药品目录与库存信息</p>
     </div>
 
     <div class="section-card">
       <div class="filter-bar">
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-          <input type="text" class="search-input" v-model="searchQuery" placeholder="搜索药品名称…" />
-        </div>
-        <select class="form-control filter-select" v-model="stockFilter">
-          <option value="all">全部库存</option>
-          <option value="normal">库存正常（&gt;10）</option>
-          <option value="low">库存不足（≤10）</option>
-        </select>
+        <el-input v-model="searchQuery" placeholder="搜索药品名称…" clearable style="width:240px" />
+        <el-select v-model="statusFilter" style="width:130px">
+          <el-option value="all" label="全部状态" />
+          <el-option value="active" label="在售" />
+          <el-option value="inactive" label="停用" />
+        </el-select>
         <span class="record-count">共 {{ filteredDrugs.length }} 种药品</span>
-        <button class="btn btn-primary btn-sm" @click="openAddModal">+ 新增药品</button>
+        <el-button type="primary" size="small" @click="openAddModal">+ 新增药品</el-button>
       </div>
 
       <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>药品 ID</th>
-              <th>药品名称</th>
-              <th>规格</th>
-              <th>用法</th>
-              <th>禁忌</th>
-              <th>注意事项</th>
-              <th>库存数量</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="drug in filteredDrugs" :key="drug.id">
-              <td>{{ drug.id }}</td>
-              <td><strong>{{ drug.name }}</strong></td>
-              <td>{{ drug.spec }}</td>
-              <td class="truncate" :title="drug.usage" style="max-width:160px;">{{ drug.usage }}</td>
-              <td class="truncate" :title="drug.taboo" style="max-width:130px;">{{ drug.taboo }}</td>
-              <td class="truncate" :title="drug.note" style="max-width:130px;">{{ drug.note }}</td>
-              <td>
-                <div class="stock-cell" :class="stockStatusClass(drug.stock)">
-                  <span class="stock-num">{{ drug.stock }}</span>
-                  <span class="stock-unit">{{ drug.unit }}</span>
-                  <span class="stock-label">{{ stockStatusLabel(drug.stock) }}</span>
-                </div>
-              </td>
-              <td>
-                <div class="table-actions">
-                  <button class="btn btn-sm btn-ghost" @click="openEditModal(drug)">编辑</button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <el-table :data="filteredDrugs" stripe style="width:100%">
+          <el-table-column prop="name" label="药品名称" width="200">
+            <template #default="{ row }"><strong>{{ row.name }}</strong></template>
+          </el-table-column>
+          <el-table-column prop="category" label="分类" width="120" />
+          <el-table-column prop="spec" label="规格" width="140" />
+          <el-table-column label="价格" width="80">
+            <template #default="{ row }">￥{{ row.price }}</template>
+          </el-table-column>
+          <el-table-column prop="stock" label="库存" width="70" />
+          <el-table-column prop="manufacturer" label="生产商" min-width="160" />
+          <el-table-column label="状态" width="80">
+            <template #default="{ row }">
+              <el-tag :type="row.status !== 'inactive' ? 'success' : 'info'" size="small">{{ row.status !== 'inactive' ? '在售' : '停用' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="120" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" @click="openEditModal(row)">编辑</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
     </div>
 
-    <!-- Add/Edit Modal -->
-    <div class="modal-overlay" :class="modalOpen ? 'open' : ''" @click.self="closeModal">
-      <div class="modal">
-        <div class="modal-header">
-          <h3>{{ editingDrug ? '编辑药品' : '新增药品' }}</h3>
-          <button class="modal-close" @click="closeModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div class="form-group">
-            <label class="required">药品名称</label>
-            <input type="text" class="form-control" v-model="form.name" placeholder="如：甘露醇注射液" />
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>规格</label>
-              <input type="text" class="form-control" v-model="form.spec" placeholder="如：250ml:50g" />
-            </div>
-            <div class="form-group">
-              <label>库存数量</label>
-              <input type="number" class="form-control" v-model.number="form.stock" min="0" placeholder="当前库存量" />
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>计量单位</label>
-              <select class="form-control" v-model="form.unit">
-                <option value="瓶">瓶</option>
-                <option value="支">支</option>
-                <option value="盒">盒</option>
-                <option value="袋">袋</option>
-                <option value="片">片</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>&nbsp;</label>
-              <div class="stock-hint">
-                <span class="badge badge-success">＞10 库存正常</span>
-                <span class="badge badge-danger">≤10 库存不足</span>
-              </div>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>用法</label>
-            <textarea class="form-control" v-model="form.usage" placeholder="如：静脉滴注，按病情调整剂量" rows="2"></textarea>
-          </div>
-          <div class="form-group">
-            <label>禁忌</label>
-            <textarea class="form-control" v-model="form.taboo" placeholder="禁忌症" rows="2"></textarea>
-          </div>
-          <div class="form-group">
-            <label>注意事项</label>
-            <textarea class="form-control" v-model="form.note" placeholder="注意事项" rows="2"></textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary" @click="closeModal">取消</button>
-          <button class="btn btn-primary" @click="saveDrug">{{ editingDrug ? '保存' : '创建' }}</button>
-        </div>
-      </div>
-    </div>
+    <el-dialog v-model="modalOpen" :title="editingDrug ? '编辑药品' : '新增药品'" width="600px">
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="药品名称" required>
+              <el-input v-model="form.name" placeholder="药品名称" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="分类">
+              <el-input v-model="form.category" placeholder="如：抗生素" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="规格">
+              <el-input v-model="form.spec" placeholder="如：0.25g*12片" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="价格">
+              <el-input-number v-model="form.price" :min="0" :precision="2" style="width:100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="生产商">
+          <el-input v-model="form.manufacturer" placeholder="生产厂家" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="closeModal">取消</el-button>
+        <el-button type="primary" @click="saveDrug">{{ editingDrug ? '保存' : '创建' }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -127,43 +85,30 @@
 import { ref, computed } from 'vue'
 import { mockDrugs } from '@/data/mockData'
 
-const LOW_STOCK_THRESHOLD = 10
 const searchQuery = ref('')
-const stockFilter = ref('all')
+const statusFilter = ref('all')
 const modalOpen = ref(false)
-const editingDrug = ref(null)
+const editingDrug = ref<any>(null)
 
-const form = ref({ name: '', spec: '', usage: '', taboo: '', note: '', stock: 0, unit: '盒' })
-
-function stockStatusClass(stock: any) {
-  return stock <= LOW_STOCK_THRESHOLD ? 'low' : 'normal'
-}
-
-function stockStatusLabel(stock: any) {
-  return stock <= LOW_STOCK_THRESHOLD ? '库存不足' : '库存正常'
-}
+const form = ref({ name: '', category: '', spec: '', manufacturer: '', price: 0 })
 
 const filteredDrugs = computed(() => {
   return mockDrugs.filter((d: any) => {
     if (searchQuery.value && !d.name.includes(searchQuery.value)) return false
-    if (stockFilter.value === 'normal' && d.stock <= LOW_STOCK_THRESHOLD) return false
-    if (stockFilter.value === 'low' && d.stock > LOW_STOCK_THRESHOLD) return false
+    if (statusFilter.value !== 'all' && d.status !== statusFilter.value) return false
     return true
   })
 })
 
 function openAddModal() {
   editingDrug.value = null
-  form.value = { name: '', spec: '', usage: '', taboo: '', note: '', stock: 0, unit: '盒' }
+  form.value = { name: '', category: '', spec: '', manufacturer: '', price: 0 }
   modalOpen.value = true
 }
 
 function openEditModal(drug: any) {
   editingDrug.value = drug
-  form.value = {
-    name: drug.name, spec: drug.spec, usage: drug.usage,
-    taboo: drug.taboo, note: drug.note, stock: drug.stock, unit: drug.unit,
-  }
+  form.value = { name: drug.name, category: drug.category, spec: drug.spec, manufacturer: drug.manufacturer, price: drug.price }
   modalOpen.value = true
 }
 
@@ -177,11 +122,7 @@ function saveDrug() {
   if (editingDrug.value) {
     Object.assign(editingDrug.value, form.value)
   } else {
-    // @ts-expect-error spread type mismatch
-    mockDrugs.unshift({
-      id: 'drug-' + String(mockDrugs.length + 1).padStart(3, '0'),
-      ...form.value,
-    })
+    mockDrugs.unshift({ id: 'drug-' + Date.now(), ...form.value, stock: 0, status: 'active' })
   }
   closeModal()
 }
@@ -189,23 +130,5 @@ function saveDrug() {
 
 <style scoped>
 .filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.search-wrap { position: relative; flex: 1; min-width: 180px; }
-.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.search-input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
-.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.filter-select { width: auto; min-width: 130px; padding: 7px 28px 7px 10px; font-size: 13px; }
 .record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
-.table-actions { display: flex; gap: 4px; }
-
-/* Stock cell */
-.stock-cell { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
-.stock-num { font: 700 16px/1 var(--font-display); }
-.stock-unit { font: 400 11px/1 var(--font-body); color: var(--muted); }
-.stock-label { font: 500 11px/1; padding: 2px 6px; border-radius: 4px; }
-.stock-cell.normal .stock-num { color: var(--success); }
-.stock-cell.normal .stock-label { color: var(--success); background: var(--success-soft); }
-.stock-cell.low .stock-num { color: var(--danger); }
-.stock-cell.low .stock-label { color: var(--danger); background: var(--danger-soft); }
-
-.stock-hint { display: flex; gap: 6px; align-items: center; padding-top: 4px; }
 </style>

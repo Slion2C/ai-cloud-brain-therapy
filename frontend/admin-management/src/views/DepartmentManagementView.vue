@@ -7,83 +7,64 @@
 
     <div class="section-card">
       <div class="filter-bar">
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-          <input type="text" class="search-input" v-model="searchQuery" placeholder="搜索科室名称…" />
-        </div>
-        <select class="form-control filter-select" v-model="statusFilter">
-          <option value="all">全部状态</option>
-          <option value="active">启用</option>
-          <option value="inactive">禁用</option>
-        </select>
+        <el-input v-model="searchQuery" placeholder="搜索科室名称…" clearable style="width:240px" />
+        <el-select v-model="statusFilter" style="width:130px">
+          <el-option value="all" label="全部状态" />
+          <el-option value="active" label="启用" />
+          <el-option value="inactive" label="禁用" />
+        </el-select>
         <span class="record-count">共 {{ filteredDepts.length }} 个科室</span>
-        <button class="btn btn-primary btn-sm" @click="openAddModal">+ 新增科室</button>
+        <el-button type="primary" size="small" @click="openAddModal">+ 新增科室</el-button>
       </div>
 
       <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>科室 ID</th>
-              <th>科室名称</th>
-              <th>上级科室</th>
-              <th>科室介绍</th>
-              <th>状态</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="dept in filteredDepts" :key="dept.id">
-              <td>{{ dept.id }}</td>
-              <td><strong>{{ dept.name }}</strong></td>
-              <td>{{ dept.parent }}</td>
-              <td class="truncate" :title="dept.intro" style="max-width:300px;">{{ dept.intro }}</td>
-              <td><span class="status-tag" :class="dept.status === 'active' ? 'active' : 'inactive'">{{ dept.status === 'active' ? '启用' : '禁用' }}</span></td>
-              <td>
-                <div class="table-actions">
-                  <button class="btn btn-sm btn-ghost" @click="openEditModal(dept)">编辑</button>
-                  <button v-if="dept.status === 'active'" class="btn btn-sm btn-ghost" style="color:var(--warning);" @click="toggleDeptStatus(dept)">禁用</button>
-                  <button v-else class="btn btn-sm btn-ghost" style="color:var(--success);" @click="toggleDeptStatus(dept)">启用</button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <el-table :data="filteredDepts" stripe style="width:100%">
+          <el-table-column prop="id" label="科室 ID" width="100" />
+          <el-table-column prop="name" label="科室名称" width="140">
+            <template #default="{ row }"><strong>{{ row.name }}</strong></template>
+          </el-table-column>
+          <el-table-column prop="parent" label="上级科室" width="120" />
+          <el-table-column label="科室介绍" min-width="250">
+            <template #default="{ row }"><span :title="row.intro" class="truncate">{{ row.intro }}</span></template>
+          </el-table-column>
+          <el-table-column label="状态" width="80">
+            <template #default="{ row }">
+              <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">{{ row.status === 'active' ? '启用' : '禁用' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="160" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" @click="openEditModal(row)">编辑</el-button>
+              <el-button v-if="row.status === 'active'" size="small" type="warning" plain @click="toggleDeptStatus(row)">禁用</el-button>
+              <el-button v-else size="small" type="success" plain @click="toggleDeptStatus(row)">启用</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
     </div>
 
-    <!-- Add/Edit Modal -->
-    <div class="modal-overlay" :class="modalOpen ? 'open' : ''" @click.self="closeModal">
-      <div class="modal">
-        <div class="modal-header">
-          <h3>{{ editingDept ? '编辑科室' : '新增科室' }}</h3>
-          <button class="modal-close" @click="closeModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div class="form-group">
-            <label class="required">科室名称</label>
-            <input type="text" class="form-control" v-model="form.name" placeholder="如：神经内科" />
-          </div>
-          <div class="form-group">
-            <label>上级科室分类</label>
-            <select class="form-control" v-model="form.parent">
-              <option value="内科">内科</option>
-              <option value="外科">外科</option>
-              <option value="临床科室">临床科室</option>
-              <option value="医技科室">医技科室</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>科室介绍</label>
-            <textarea class="form-control" v-model="form.intro" placeholder="简要介绍科室职能和诊疗范围" rows="3"></textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary" @click="closeModal">取消</button>
-          <button class="btn btn-primary" @click="saveDept">{{ editingDept ? '保存' : '创建' }}</button>
-        </div>
-      </div>
-    </div>
+    <el-dialog v-model="modalOpen" :title="editingDept ? '编辑科室' : '新增科室'" width="500px">
+      <el-form label-position="top">
+        <el-form-item label="科室名称" required>
+          <el-input v-model="form.name" placeholder="如：神经内科" />
+        </el-form-item>
+        <el-form-item label="上级科室分类">
+          <el-select v-model="form.parent" style="width:100%">
+            <el-option value="内科" label="内科" />
+            <el-option value="外科" label="外科" />
+            <el-option value="临床科室" label="临床科室" />
+            <el-option value="医技科室" label="医技科室" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="科室介绍">
+          <el-input v-model="form.intro" type="textarea" :rows="3" placeholder="简要介绍科室职能和诊疗范围" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="closeModal">取消</el-button>
+        <el-button type="primary" @click="saveDept">{{ editingDept ? '保存' : '创建' }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -94,7 +75,7 @@ import { mockDepartments } from '@/data/mockData'
 const searchQuery = ref('')
 const statusFilter = ref('all')
 const modalOpen = ref(false)
-const editingDept = ref(null)
+const editingDept = ref<any>(null)
 
 const form = ref({ name: '', parent: '内科', intro: '' })
 
@@ -146,11 +127,5 @@ function toggleDeptStatus(dept: any) {
 
 <style scoped>
 .filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.search-wrap { position: relative; flex: 1; min-width: 180px; }
-.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.search-input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
-.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.filter-select { width: auto; min-width: 110px; padding: 7px 28px 7px 10px; font-size: 13px; }
 .record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
-.table-actions { display: flex; gap: 4px; }
 </style>

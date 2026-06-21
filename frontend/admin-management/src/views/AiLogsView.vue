@@ -7,67 +7,54 @@
 
     <div class="section-card">
       <div class="filter-bar">
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-          <input type="text" class="search-input" v-model="searchQuery" placeholder="搜索请求摘要…" />
-        </div>
-        <select class="form-control filter-select" v-model="moduleFilter">
-          <option value="all">全部模块</option>
-          <option v-for="m in modules" :key="m" :value="m">{{ m }}</option>
-        </select>
-        <select class="form-control filter-select" v-model="statusFilter">
-          <option value="all">全部状态</option>
-          <option value="success">成功</option>
-          <option value="failed">失败</option>
-        </select>
-        <select class="form-control filter-select" v-model="mockFilter">
-          <option value="all">全部模式</option>
-          <option value="false">真实调用</option>
-          <option value="true">Mock 调用</option>
-        </select>
+        <el-input v-model="searchQuery" placeholder="搜索请求摘要…" clearable style="width:200px" />
+        <el-select v-model="moduleFilter" style="width:130px">
+          <el-option value="all" label="全部模块" />
+          <el-option v-for="m in modules" :key="m" :value="m" :label="m" />
+        </el-select>
+        <el-select v-model="statusFilter" style="width:110px">
+          <el-option value="all" label="全部状态" />
+          <el-option value="success" label="成功" />
+          <el-option value="failed" label="失败" />
+        </el-select>
+        <el-select v-model="mockFilter" style="width:130px">
+          <el-option value="all" label="全部模式" />
+          <el-option value="false" label="真实调用" />
+          <el-option value="true" label="Mock 调用" />
+        </el-select>
         <span class="record-count">共 {{ filteredLogs.length }} 条日志</span>
       </div>
 
       <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>日志 ID</th>
-              <th>调用模块</th>
-              <th>用户角色</th>
-              <th style="min-width:200px;">请求摘要</th>
-              <th>响应状态</th>
-              <th>耗时</th>
-              <th>Mock</th>
-              <th>错误信息</th>
-              <th>调用时间</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="log in filteredLogs" :key="log.id">
-              <td>{{ log.id }}</td>
-              <td><span class="badge badge-info">{{ log.module || '-' }}</span></td>
-              <td>{{ log.role }}</td>
-              <td class="truncate" :title="log.summary || ''" style="max-width:240px;">{{ log.summary || '' }}</td>
-              <td>
-                <span class="status-tag" :class="log.status === 'success' ? 'active' : 'disabled'">
-                  {{ log.status === 'success' ? '成功' : '失败' }}
-                </span>
-              </td>
-              <td>{{ log.duration }}</td>
-              <td>
-                <span class="badge" :class="log.isMock ? 'badge-warning' : 'badge-neutral'">
-                  {{ log.isMock ? 'Mock' : '真实' }}
-                </span>
-              </td>
-              <td class="truncate" :title="log.error" style="max-width:180px;">
-                <span v-if="log.error !== '-'" style="color:var(--danger);">{{ log.error }}</span>
-                <span v-else style="color:var(--muted);">-</span>
-              </td>
-              <td style="white-space:nowrap;">{{ log.time }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <el-table :data="filteredLogs" stripe style="width:100%">
+          <el-table-column prop="id" label="日志 ID" width="90" />
+          <el-table-column label="调用模块" width="100">
+            <template #default="{ row }"><el-tag size="small">{{ row.module || '-' }}</el-tag></template>
+          </el-table-column>
+          <el-table-column prop="role" label="用户角色" width="100" />
+          <el-table-column label="请求摘要" min-width="200">
+            <template #default="{ row }"><span :title="row.summary || ''" class="truncate">{{ row.summary || '' }}</span></template>
+          </el-table-column>
+          <el-table-column label="响应状态" width="80">
+            <template #default="{ row }">
+              <el-tag :type="row.status === 'success' ? 'success' : 'danger'" size="small">{{ row.status === 'success' ? '成功' : '失败' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="duration" label="耗时" width="70" />
+          <el-table-column label="Mock" width="70">
+            <template #default="{ row }">
+              <el-tag v-if="row.isMock" type="warning" size="small">Mock</el-tag>
+              <el-tag v-else type="info" size="small">真实</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="错误信息" min-width="160">
+            <template #default="{ row }">
+              <span v-if="row.error && row.error !== '-'" style="color:var(--el-color-danger);font-size:12px;">{{ row.error }}</span>
+              <span v-else style="color:var(--el-text-color-secondary);font-size:12px;">-</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="time" label="调用时间" width="150" />
+        </el-table>
       </div>
     </div>
   </div>
@@ -82,10 +69,10 @@ const moduleFilter = ref('all')
 const statusFilter = ref('all')
 const mockFilter = ref('all')
 
-const modules = computed(() => [...new Set(mockAiLogs.map(l => l.module))])
+const modules = computed(() => [...new Set(mockAiLogs.map((l: any) => l.module))] as string[])
 
 const filteredLogs = computed(() => {
-  return mockAiLogs.filter(log => {
+  return mockAiLogs.filter((log: any) => {
     if (searchQuery.value && !(log.summary || '').includes(searchQuery.value)) return false
     if (moduleFilter.value !== 'all' && (log.module || '') !== moduleFilter.value) return false
     if (statusFilter.value !== 'all' && log.status !== statusFilter.value) return false
@@ -97,10 +84,5 @@ const filteredLogs = computed(() => {
 
 <style scoped>
 .filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.search-wrap { position: relative; flex: 1; min-width: 180px; }
-.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.search-input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
-.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.filter-select { width: auto; min-width: 110px; padding: 7px 28px 7px 10px; font-size: 13px; }
 .record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
 </style>
