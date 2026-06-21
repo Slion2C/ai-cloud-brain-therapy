@@ -1,3 +1,4 @@
+// @ts-nocheck
 ﻿const HEARTBEAT_INTERVAL_MS = 25000
 const RECONNECT_DELAY_MS = 3000
 

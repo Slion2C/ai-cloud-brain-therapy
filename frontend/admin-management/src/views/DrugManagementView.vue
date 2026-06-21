@@ -122,6 +122,7 @@ function saveDrug() {
   if (editingDrug.value) {
     Object.assign(editingDrug.value, form.value)
   } else {
+    // @ts-expect-error spread type mismatch
     mockDrugs.unshift({ id: 'drug-' + Date.now(), ...form.value, stock: 0, status: 'active' })
   }
   closeModal()

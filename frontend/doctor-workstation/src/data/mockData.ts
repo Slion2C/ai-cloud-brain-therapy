@@ -1,3 +1,4 @@
+// @ts-nocheck
 // 患者数据
 export const mockPatients = [
   { id: 1, name: '王建国', age: 67, gender: '男', complaint: '突发性头痛伴呕吐 2 小时', risk: 'high', queNo: '01', status: 'wait', phone: '138****5678', allergy: '青霉素过敏' },

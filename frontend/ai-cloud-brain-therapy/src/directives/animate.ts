@@ -1,27 +1,22 @@
+import type { Directive, DirectiveBinding } from 'vue'
+
 /* ═══════════════════════════════════════════════════════════════
    v-animate — 滚动进入视口时触发入场动画
    用法: <div v-animate>...</div>
    可选修饰符: v-animate:left, v-animate:right, v-animate:scale
    ═══════════════════════════════════════════════════════════════ */
-export default {
-  mounted(el, binding) {
-    /* 入场方向 */
+const animate: Directive<HTMLElement, void> = {
+  mounted(el: HTMLElement, binding: DirectiveBinding) {
     const dir = binding.modifiers?.left ? 'left'
               : binding.modifiers?.right ? 'right'
               : binding.modifiers?.scale ? 'scale'
               : 'up'
 
     el.style.opacity = '0'
-
-    if (dir === 'up') {
-      el.style.transform = 'translateY(28px)'
-    } else if (dir === 'left') {
-      el.style.transform = 'translateX(-28px)'
-    } else if (dir === 'right') {
-      el.style.transform = 'translateX(28px)'
-    } else if (dir === 'scale') {
-      el.style.transform = 'scale(0.96)'
-    }
+    if (dir === 'up') el.style.transform = 'translateY(28px)'
+    else if (dir === 'left') el.style.transform = 'translateX(-28px)'
+    else if (dir === 'right') el.style.transform = 'translateX(28px)'
+    else if (dir === 'scale') el.style.transform = 'scale(0.96)'
 
     el.style.transition =
       'opacity 0.55s cubic-bezier(0.25, 0.75, 0.5, 1), transform 0.55s cubic-bezier(0.25, 0.75, 0.5, 1)'
@@ -34,16 +29,18 @@ export default {
           observer.unobserve(el)
         }
       },
-      { threshold: 0.08 }
+      { threshold: 0.08 },
     )
 
     observer.observe(el)
-    el.__animateObserver = observer
+    ;(el as any).__animateObserver = observer
   },
 
-  unmounted(el) {
-    if (el.__animateObserver) {
-      el.__animateObserver.unobserve(el)
+  unmounted(el: HTMLElement) {
+    if ((el as any).__animateObserver) {
+      ;(el as any).__animateObserver.unobserve(el)
     }
-  }
+  },
 }
+
+export default animate
