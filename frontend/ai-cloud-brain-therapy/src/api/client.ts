@@ -1,25 +1,25 @@
-﻿const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8080'
 
-export function getPatientToken() {
+export function getPatientToken(): string | null {
   return localStorage.getItem('patientToken')
 }
 
-export function savePatientSession(loginData) {
+export function savePatientSession(loginData: Record<string, any>): void {
   localStorage.setItem('patientToken', loginData.token)
   localStorage.setItem('patientInfo', JSON.stringify(loginData.patient))
   window.dispatchEvent(new Event('patient-session-changed'))
 }
 
-export function clearPatientSession() {
+export function clearPatientSession(): void {
   localStorage.removeItem('patientToken')
   localStorage.removeItem('patientInfo')
   window.dispatchEvent(new Event('patient-session-changed'))
 }
 
-export async function apiRequest(path, options = {}) {
-  const headers = {
+export async function apiRequest(path: string, options: Record<string, any> = {}): Promise<any> {
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(options.headers || {})
+    ...(options.headers || {}),
   }
   const token = getPatientToken()
   if (token) {
@@ -28,13 +28,13 @@ export async function apiRequest(path, options = {}) {
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    headers
+    headers,
   })
 
-  let payload
+  let payload: any
   try {
     payload = await response.json()
-  } catch (error) {
+  } catch {
     throw new Error('后端响应格式异常')
   }
 
@@ -53,25 +53,23 @@ export async function apiRequest(path, options = {}) {
   return payload.data
 }
 
-export function postJson(path, body) {
+export function postJson(path: string, body?: Record<string, any>): Promise<any> {
   return apiRequest(path, {
     method: 'POST',
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
   })
 }
 
-export function getJson(path) {
+export function getJson(path: string): Promise<any> {
   return apiRequest(path, { method: 'GET' })
 }
 
-
-
-export function fetchNotifications() {
+export function fetchNotifications(): Promise<any> {
   return apiRequest('/api/notifications')
 }
 
-export function markNotificationRead(notificationId) {
+export function markNotificationRead(notificationId: string | number): Promise<any> {
   return apiRequest(`/api/notifications/${encodeURIComponent(notificationId)}/read`, {
-    method: 'POST'
+    method: 'POST',
   })
 }
