@@ -34,7 +34,9 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
       const mockResult = await handler(body)
       return mockResult.data
     }
-    // 无匹配 handler 时走真实请求
+    // 无匹配 handler 时返回空数据，避免连接不上后端导致页面崩溃
+    console.warn(`[Mock] 未注册处理器: ${method} ${path}，返回空数据`)
+    return null
   }
 
   // 真实 HTTP 请求

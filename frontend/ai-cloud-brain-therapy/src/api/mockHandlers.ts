@@ -81,6 +81,26 @@ const handlers: Record<string, MockHandler> = {
     return { data: [] }
   },
 
+  'GET /api/department/list': async () => {
+    await delay(300)
+    return { data: deptCategories.flatMap(c => c.depts.map((d: any) => ({ id: d.name, name: d.name, description: d.sub }))) }
+  },
+
+  'GET /api/doctor/list': async () => {
+    await delay(300)
+    return { data: mockDoctorList }
+  },
+
+  'GET /api/registration/queue-estimate': async () => {
+    await delay(200)
+    return { data: { estimatedWait: '约 15 分钟', queueNumber: 3 } }
+  },
+
+  'POST /api/registration/create': async (body: any) => {
+    await delay(800)
+    return { data: { id: 'reg-' + Date.now(), status: 'PENDING', ...body } }
+  },
+
   'GET /api/notifications': async () => {
     await delay(200)
     return { data: { messages: [], unreadCount: 0 } }
