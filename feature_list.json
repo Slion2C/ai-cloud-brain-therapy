@@ -118,10 +118,28 @@
       "scope": "全部 4 个子应用"
     },
     {
+      "id": "feat-workbench-redesign",
+      "name": "医生工作台聊天化重构",
+      "description": "将 OutpatientWorkbench 重构为现代聊天风格：左栏队列固定 + 右栏对话 + 病历表单内嵌 + 患者摘要渐进披露",
+      "dependencies": ["feat-ep-tables"],
+      "status": "completed",
+      "evidence": "OutpatientWorkbench.vue 重写 + ChatPanel 复用 + 默认空表单（医生可不点 AI 直接填写）；vue-tsc + build 通过",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-admin-schedule-week-view",
+      "name": "排班管理周视图改造",
+      "description": "admin 排班页从扁平 el-table 改为 7 列 × 2 时段的周视图网格 + 顶部 sticky 工具栏 + 右侧 el-drawer 编辑",
+      "dependencies": ["feat-admin-migration"],
+      "status": "completed",
+      "evidence": "ScheduleManagementView.vue 重写 + WeekScheduleGrid.vue + ScheduleCard.vue 子组件 + mockSchedules 扩充至 26 条；vue-tsc + build + 浏览器自验通过",
+      "scope": "admin-management"
+    },
+    {
       "id": "feat-cleanup",
       "name": "最终整理与验证",
       "description": "统一清理 @ts-expect-error 遗留；更新 README、progress.md、文档；全面构建验证",
-      "dependencies": ["feat-env-config"],
+      "dependencies": ["feat-admin-schedule-week-view"],
       "status": "not-started",
       "evidence": "",
       "scope": "全部 4 个子应用"
