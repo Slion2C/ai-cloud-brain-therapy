@@ -2,133 +2,114 @@
   <div>
     <div class="content-header fade-in">
       <h2>药房发药</h2>
-      <p>根据门诊号、处方号或患者姓名查询待发药处方。</p>
+      <p>根据门诊号查询处方并发药</p>
     </div>
 
     <div class="section-card mb-md">
       <div class="search-bar">
-        <label for="dispense-keyword" class="search-label">查询条件</label>
-        <input
-          id="dispense-keyword"
-          v-model="keyword"
-          type="text"
-          class="form-control search-input"
-          placeholder="输入门诊号、处方号或患者姓名"
-          @keyup.enter="loadList"
-        />
-        <button class="btn btn-primary" :disabled="loading" @click="loadList">
-          {{ loading ? '查询中...' : '查询' }}
-        </button>
-        <span v-if="prescriptions" class="search-result">共 {{ prescriptions.length }} 张待发药处方</span>
+        <label for="outpatient-no" class="search-label">门诊号：</label>
+        <input id="outpatient-no" type="text" class="form-control search-input" v-model="outpatientNo" placeholder="输入门诊号，如 M20260616001" @keyup.enter="searchPrescriptions" />
+        <button class="btn btn-primary" @click="searchPrescriptions">查询</button>
+        <span v-if="searchResult" class="search-result">共 {{ searchResult.length }} 条处方</span>
       </div>
     </div>
 
-    <div v-if="error" class="state-box error-box">
-      <h3>加载失败</h3>
-      <p>{{ error }}</p>
-      <button class="btn btn-secondary" @click="loadList">重试</button>
-    </div>
+    <template v-if="searchResult && searchResult.length > 0">
+      <div class="patient-summary-bar mb-md">
+        <div class="ps-avatar">{{ searchResult[0].patient[0] }}</div>
+        <div class="ps-info">
+          <strong>{{ searchResult[0].patient }}</strong>
+          <span class="ps-meta">门诊号 {{ searchResult[0].outpatientNo }}</span>
+        </div>
+      </div>
 
-    <template v-else-if="prescriptions && prescriptions.length > 0">
-      <div v-for="rx in prescriptions" :key="rx.prescriptionId" class="section-card mb-md">
+      <div v-for="rx in searchResult" :key="rx.id" class="section-card mb-sm">
         <div class="rx-order-header">
-          <div>
-            <strong>{{ rx.patientName }}</strong>
-            <span class="rx-order-meta">门诊号 {{ rx.outpatientNo || '-' }}</span>
-            <span class="rx-order-meta">处方号 {{ rx.prescriptionNo }}</span>
-            <span class="rx-order-meta">{{ rx.departmentName }} · {{ rx.doctorName }}</span>
+          <div class="rx-order-info">
+            <strong>{{ rx.drug }}</strong>
+            <span class="rx-order-meta">开单医生: {{ rx.doctor }}</span>
+            <span class="rx-order-meta">{{ rx.date }}</span>
           </div>
-          <span class="status-tag wait">{{ rx.statusLabel }}</span>
-        </div>
-        <div class="rx-diagnosis">诊断：{{ rx.diagnosis || '-' }}</div>
-        <div class="drug-table">
-          <div class="drug-row drug-head">
-            <span>药品</span>
-            <span>用量</span>
-            <span>数量</span>
-            <span>库存</span>
-          </div>
-          <div v-for="item in rx.items" :key="item.itemId" class="drug-row">
-            <span>{{ item.drugName }} · {{ item.specification }}</span>
-            <span>{{ item.dosage }} / {{ item.frequency }} / {{ item.usageMethod }}</span>
-            <span>{{ item.quantity }}</span>
-            <span :class="item.stockEnough ? 'stock-ok' : 'stock-low'">
-              {{ item.stockQuantity ?? 0 }} {{ item.stockEnough ? '充足' : '不足' }}
-            </span>
+          <div class="rx-order-status">
+            <span class="status-tag" :class="statusClass(rx)">{{ statusLabel(rx) }}</span>
           </div>
         </div>
-        <div class="rx-order-actions">
-          <button
-            class="btn btn-primary"
-            :disabled="submittingId === rx.prescriptionId || rx.items.some(item => !item.stockEnough)"
-            @click="dispense(rx.prescriptionId)"
-          >
-            {{ submittingId === rx.prescriptionId ? '发药中...' : '确认发药' }}
-          </button>
+        <div v-if="rx.status === 'approved'" class="rx-order-actions">
+          <button class="btn btn-primary" @click="dispenseRx(rx.id)">确认发药</button>
         </div>
+        <div v-else-if="rx.status === 'dispensed'" class="rx-order-actions">
+          <span class="done-label">✓ 已发药</span>
+        </div>
+      </div>
+
+      <div v-if="searchResult.some(r => r.status === 'approved')" class="bulk-bar">
+        <button class="btn btn-primary" @click="dispenseAll">一键全部发药</button>
       </div>
     </template>
 
-    <div v-else-if="prescriptions" class="state-box">
-      <h3>暂无待发药处方</h3>
-      <p>没有匹配的待发药处方，可尝试更换门诊号、处方号或患者姓名。</p>
+    <div v-else-if="searchResult && searchResult.length === 0" class="state-box">
+      <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+      <h3>未找到处方</h3>
+      <p>该门诊号暂无待发药处方</p>
     </div>
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
-import { onMounted, ref } from 'vue'
-import { useDoctorPharmacy } from '@/composables/useDoctorPharmacy'
-const { confirmPharmacyDispense, fetchPharmacyDispenseList } = useDoctorPharmacy()
+<script setup>
+import { ref } from 'vue'
+import { mockPrescriptions } from '@/data/mockData'
 
-const keyword = ref('')
-const prescriptions = ref(null)
-const loading = ref(false)
-const submittingId = ref(null)
-const error = ref('')
+const outpatientNo = ref('')
+const searchResult = ref(null)
 
-async function loadList() {
-  loading.value = true
-  error.value = ''
-  try {
-    prescriptions.value = await fetchPharmacyDispenseList(keyword.value.trim())
-  } catch (err) {
-    error.value = err.message || '药房处方查询失败'
-  } finally {
-    loading.value = false
-  }
+function searchPrescriptions() {
+  if (!outpatientNo.value.trim()) return
+  searchResult.value = mockPrescriptions.filter(rx =>
+    rx.outpatientNo === outpatientNo.value.trim() && rx.type === 'dispense'
+  )
 }
 
-async function dispense(prescriptionId) {
-  submittingId.value = prescriptionId
-  error.value = ''
-  try {
-    await confirmPharmacyDispense(prescriptionId)
-    await loadList()
-  } catch (err) {
-    error.value = err.message || '确认发药失败'
-  } finally {
-    submittingId.value = null
-  }
+function statusClass(rx) {
+  return rx.status === 'dispensed' ? 'done' : (rx.status === 'approved' ? 'wait' : '')
 }
 
-onMounted(loadList)
+function statusLabel(rx) {
+  return { approved: '待发药', dispensed: '已发药', returned: '已退药' }[rx.status] || rx.status
+}
+
+function dispenseRx(id) {
+  const rx = mockPrescriptions.find(r => r.id === id)
+  if (rx) rx.status = 'dispensed'
+}
+
+function dispenseAll() {
+  searchResult.value.forEach(rx => {
+    if (rx.status === 'approved') rx.status = 'dispensed'
+  })
+}
 </script>
 
 <style scoped>
 .mb-md { margin-bottom: 16px; }
+.mb-sm { margin-bottom: 8px; }
+
 .search-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; flex-wrap: wrap; }
 .search-label { font: 500 13px/1 var(--font-body); white-space: nowrap; }
-.search-input { flex: 1; min-width: 240px; padding: 8px 12px; font-size: 14px; }
+.search-input { flex: 1; min-width: 200px; padding: 8px 12px; font-size: 14px; }
 .search-result { font: 400 12px/1 var(--font-body); color: var(--muted); }
-.error-box { border-color: var(--danger-soft); }
-.rx-order-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 20px; gap: 12px; border-bottom: 1px solid var(--border); }
-.rx-order-meta { display: block; margin-top: 5px; font: 400 12px/1.3 var(--font-body); color: var(--muted); }
-.rx-diagnosis { padding: 12px 20px; color: var(--text); border-bottom: 1px solid var(--border); }
-.drug-table { padding: 8px 20px 0; }
-.drug-row { display: grid; grid-template-columns: 2fr 2fr 90px 100px; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
-.drug-head { color: var(--muted); font-weight: 600; }
-.stock-ok { color: var(--success); }
-.stock-low { color: var(--danger); font-weight: 600; }
-.rx-order-actions { display: flex; justify-content: flex-end; padding: 14px 20px; }
+
+.patient-summary-bar { display: flex; align-items: center; gap: 14px; padding: 14px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.ps-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 700 15px/1 var(--font-display); }
+.ps-info { flex: 1; }
+.ps-info strong { font: 600 15px/1 var(--font-body); display: block; }
+.ps-meta { font: 400 12px/1.3 var(--font-body); color: var(--muted); margin-top: 2px; display: block; }
+
+.rx-order-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; flex-wrap: wrap; gap: 6px; }
+.rx-order-info { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
+.rx-order-meta { font: 400 12px/1 var(--font-body); color: var(--muted); }
+.rx-order-status { display: flex; align-items: center; gap: 8px; }
+.rx-order-actions { padding: 0 20px 14px; }
+.done-label { font: 400 12px/1 var(--font-body); color: var(--success); padding: 5px 0; display: inline-block; }
+
+.bulk-bar { display: flex; justify-content: center; padding: 8px 0; }
 </style>

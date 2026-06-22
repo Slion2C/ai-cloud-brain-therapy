@@ -45,7 +45,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup>
 const workflowCards = [
   { title: '医生登录', desc: '身份验证与安全登录', to: '/login', tag: '入口', tagClass: 'primary',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-2.8 4-4.5 7-4.5s5.8 1.7 7 4.5"/><path d="M15 3l4 4-4 4"/><path d="M19 7h-8"/></svg>' },

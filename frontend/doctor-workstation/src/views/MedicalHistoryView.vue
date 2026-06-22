@@ -1,144 +1,257 @@
 <template>
-  <div>
-    <div class="content-header fade-in">
-      <h2>病历首页</h2>
-      <p>查看当前接诊患者的正式电子病历</p>
+  <div class="records-root">
+    <!-- 顶部筛选 -->
+    <div class="section-card">
+      <div class="filter-bar">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
+          <label for="patient-search" class="visually-hidden">搜索患者</label>
+          <input id="patient-search" type="text" v-model="searchQuery" placeholder="按患者姓名 / 排队号 / ID 搜索…" class="search-input" />
+        </div>
+        <div v-if="selectedPatient" class="filter-status">
+          当前患者：<strong>{{ selectedPatient.name }}</strong> · {{ selectedPatient.queNo }} 号
+          <button type="button" class="btn-link" @click="clearSelection">清除</button>
+        </div>
+      </div>
     </div>
 
-    <div v-if="!patientId" class="state-box">
-      <h3>缺少患者信息</h3>
-      <p>请从患者详情或 AI 病历保存流程进入病历首页。</p>
-      <router-link to="/patient-list" class="btn btn-primary">返回患者列表</router-link>
+    <!-- 主体：患者列表 → 选择后展示病历 -->
+    <div v-if="!selectedPatient" class="patient-pick">
+      <div class="pick-header">候诊患者</div>
+      <div class="pick-list">
+        <button
+          v-for="p in allPatients"
+          :key="p.id"
+          type="button"
+          class="pick-item"
+          :class="'risk-' + p.risk"
+          @click="selectPatient(p)"
+        >
+          <div class="pick-avatar" :class="'risk-' + p.risk">{{ p.name[0] }}</div>
+          <div class="pick-info">
+            <div class="pick-line1">
+              <strong>{{ p.name }}</strong>
+              <span class="pick-no">{{ p.queNo }} 号</span>
+              <span v-if="p.risk === 'high'" class="pick-risk">高风险</span>
+            </div>
+            <div class="pick-line2">{{ p.complaint }}</div>
+          </div>
+          <div class="pick-records" v-if="getByPatient(p.id).length > 0">
+            {{ getByPatient(p.id).length }} 条病历
+          </div>
+          <span class="pick-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
     </div>
 
-    <div v-else-if="loading" class="state-box">
-      <div class="spinner"></div>
-      <h3>正在加载病历...</h3>
-    </div>
-
-    <div v-else-if="error" class="state-box">
-      <h3>病历加载失败</h3>
-      <p>{{ error }}</p>
-      <button type="button" class="btn btn-primary" @click="loadRecords">重新加载</button>
-    </div>
-
-    <template v-else>
-      <div class="section-card mb-md">
-        <div class="section-title">病历列表</div>
-        <div class="section-body card-list-body">
-          <div v-if="records.length === 0" class="empty-hint">暂无正式病历</div>
-          <button
-            v-for="record in records"
-            :key="record.recordId"
-            type="button"
+    <div v-else class="records-grid">
+      <!-- 左侧：病历列表 -->
+      <aside class="records-list-pane">
+        <div class="list-header">
+          <h3>{{ selectedPatient.name }} 的病历</h3>
+          <span class="list-count">{{ patientRecords.length }} 条</span>
+        </div>
+        <div v-if="patientRecords.length === 0" class="empty-hint">该患者尚无病历</div>
+        <ul v-else class="record-list" role="listbox" aria-label="病历列表">
+          <li
+            v-for="(r, idx) in patientRecords"
+            :key="r.id"
             class="record-item"
-            :class="{ active: selectedRecord?.recordId === record.recordId }"
-            @click="selectedRecord = record"
+            :class="{ active: selectedRecordId === r.id }"
+            role="option"
+            :aria-selected="selectedRecordId === r.id"
+            @click="selectRecord(r.id)"
           >
+            <div class="record-item-header">
+              <span class="record-id">{{ patientRecords.length - idx }} 次就诊</span>
+              <span class="record-date">{{ formatDate(r.createdAt) }}</span>
+            </div>
+            <div class="record-diagnosis">{{ r.fields.diagnosis || '(无诊断)' }}</div>
+            <div class="record-meta">
+              <span class="badge badge-success">已确认</span>
+              <span class="muted">{{ r.doctorName }}</span>
+            </div>
+          </li>
+        </ul>
+      </aside>
+
+      <!-- 右侧：病历详情 -->
+      <main class="records-detail-pane">
+        <div v-if="!selectedRecord" class="state-box">
+          <p class="muted">从左侧选择一条病历查看详情</p>
+        </div>
+        <div v-else class="detail-card">
+          <header class="detail-header">
             <div>
-              <div class="record-title">{{ record.diagnosis || '未填写诊断' }}</div>
-              <div class="record-meta">{{ formatDate(record.visitTime) }} · {{ record.departmentName || '-' }} · {{ record.doctorName || '-' }}</div>
-              <div class="record-complaint">主诉：{{ record.chiefComplaint || '-' }}</div>
+              <h2>{{ selectedRecord.patientName }} · {{ selectedRecord.queNo }} 号</h2>
+              <div class="detail-meta">
+                病历 ID: {{ selectedRecord.id }} · {{ formatDateTime(selectedRecord.createdAt) }} · {{ selectedRecord.doctorName }}
+              </div>
             </div>
-            <div class="record-tags">
-              <span v-if="record.aiGenerated" class="badge badge-info">AI 生成</span>
-              <span v-if="record.doctorConfirmed" class="badge badge-success">医生确认</span>
+            <span class="badge badge-success">已确认</span>
+          </header>
+
+          <div class="detail-body">
+            <div class="field">
+              <div class="field-label">主诉</div>
+              <div class="field-value">{{ selectedRecord.fields.chiefComplaint || '—' }}</div>
             </div>
-          </button>
+            <div class="field">
+              <div class="field-label">现病史</div>
+              <div class="field-value">{{ selectedRecord.fields.presentHistory || '—' }}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">既往史</div>
+              <div class="field-value">{{ selectedRecord.fields.pastHistory || '—' }}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">体格检查</div>
+              <div class="field-value">{{ selectedRecord.fields.physicalExam || '—' }}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">初步诊断</div>
+              <div class="field-value diagnosis">{{ selectedRecord.fields.diagnosis || '—' }}</div>
+            </div>
+          </div>
         </div>
-      </div>
-
-      <div v-if="selectedRecord" class="section-card fade-in">
-        <div class="section-title">病历详情</div>
-        <div class="section-body">
-          <div class="detail-row"><span class="detail-label">主诉</span><span class="detail-value">{{ selectedRecord.chiefComplaint || '-' }}</span></div>
-          <div class="detail-row"><span class="detail-label">现病史</span><span class="detail-value">{{ selectedRecord.presentIllness || '-' }}</span></div>
-          <div class="detail-row"><span class="detail-label">既往史</span><span class="detail-value">{{ selectedRecord.pastHistory || '-' }}</span></div>
-          <div class="detail-row"><span class="detail-label">体格检查</span><span class="detail-value">{{ selectedRecord.physicalExam || '-' }}</span></div>
-          <div class="detail-row"><span class="detail-label">诊断</span><span class="detail-value">{{ selectedRecord.diagnosis || '-' }}</span></div>
-          <div class="detail-row no-border"><span class="detail-label">治疗意见</span><span class="detail-value">{{ selectedRecord.treatmentAdvice || '-' }}</span></div>
-        </div>
-      </div>
-
-    </template>
+      </main>
+    </div>
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
-import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
-import { useDoctorPatient } from '@/composables/useDoctorPatient'
-const { fetchDoctorMedicalRecords } = useDoctorConsultation()
-const { getCurrentPatientContext, saveCurrentPatientContext } = useDoctorPatient()
+<script setup>
+import { ref, computed } from 'vue'
+import { mockPatients } from '@/data/mockData'
+import { useMedicalRecord } from '@/composables/useMedicalRecord'
 
-const route = useRoute()
-const router = useRouter()
+const { records, getByPatient } = useMedicalRecord()
 
-const patientId = computed(() => route.query.patientId ? Number(route.query.patientId) : null)
-const registrationId = computed(() => route.query.registrationId || '')
-const loading = ref(false)
-const error = ref('')
-const records = ref([])
-const selectedRecord = ref(null)
-onMounted(loadRecords)
+const searchQuery = ref('')
+const selectedPatientId = ref(null)
+const selectedRecordId = ref(null)
 
+const allPatients = computed(() => {
+  const q = (searchQuery.value || '').trim()
+  const riskWeight = { high: 3, mid: 2, low: 1 }
+  const list = q
+    ? mockPatients.filter(p => p.name.includes(q) || p.queNo.includes(q) || String(p.id).includes(q))
+    : [...mockPatients]
+  return list.sort((a, b) => riskWeight[b.risk] - riskWeight[a.risk] || a.queNo.localeCompare(b.queNo))
+})
 
-async function loadRecords() {
-  if (!patientId.value) {
-    const context = getCurrentPatientContext()
-    if (context?.registrationId && context?.patientId) {
-      router.replace(`/medical-records?registrationId=${context.registrationId}&patientId=${context.patientId}`)
-      return
-    }
-  }
-  if (!patientId.value) return
-  loading.value = true
-  error.value = ''
-  try {
-    records.value = await fetchDoctorMedicalRecords(patientId.value)
-    selectedRecord.value = records.value[0] || null
-    if (registrationId.value) {
-      saveCurrentPatientContext({
-        registrationId: registrationId.value,
-        patientId: patientId.value,
-      })
-    }
-  } catch (err) {
-    error.value = err.message || '病历加载失败'
-  } finally {
-    loading.value = false
-  }
+const selectedPatient = computed(() =>
+  selectedPatientId.value
+    ? mockPatients.find(p => p.id === selectedPatientId.value)
+    : null
+)
+
+const patientRecords = computed(() =>
+  selectedPatient.value ? getByPatient(selectedPatient.value.id) : []
+)
+
+const selectedRecord = computed(() =>
+  selectedRecordId.value
+    ? records.value.find(r => r.id === selectedRecordId.value)
+    : null
+)
+
+function selectPatient(p) {
+  selectedPatientId.value = p.id
+  searchQuery.value = ''
+  selectedRecordId.value = null
 }
 
-function formatDate(value) {
-  if (!value) return '-'
-  return String(value).replace('T', ' ').slice(0, 16)
+function clearSelection() {
+  selectedPatientId.value = null
+  selectedRecordId.value = null
+  searchQuery.value = ''
+}
+
+function selectRecord(id) {
+  selectedRecordId.value = id
+}
+
+function formatDate(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return `${d.getMonth() + 1}月${d.getDate()}日`
+}
+
+function formatDateTime(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 </script>
 
 <style scoped>
-.mb-md { margin-bottom: 16px; }
-.card-list-body { padding: 0; }
-.record-item {
-  width: 100%;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
-  text-align: left;
-  padding: 14px 20px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  cursor: pointer;
-}
-.record-item:hover,
+.records-root { display: flex; flex-direction: column; gap: 14px; }
+
+.filter-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; flex-wrap: wrap; }
+.search-wrap { position: relative; flex: 1; min-width: 240px; }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search-input { width: 100%; padding: 7px 10px 7px 30px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
+.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.filter-status { display: flex; align-items: center; gap: 8px; font: 400 13px/1.4 var(--font-body); color: var(--muted); }
+.btn-link { background: transparent; border: 0; color: var(--accent); cursor: pointer; font: 500 12px/1 var(--font-body); padding: 2px 4px; }
+.btn-link:hover { text-decoration: underline; }
+
+.records-grid { display: grid; grid-template-columns: 360px 1fr; gap: 14px; min-height: 480px; }
+
+.records-list-pane { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 0; overflow: hidden; display: flex; flex-direction: column; }
+.list-header { display: flex; align-items: baseline; justify-content: space-between; padding: 0 18px 10px; border-bottom: 1px solid var(--border); }
+.list-header h3 { font: 600 14px/1 var(--font-display); margin: 0; }
+.list-count { font: 400 11px/1 var(--font-mono); color: var(--muted); }
+
+.record-list { list-style: none; padding: 0; margin: 0; overflow-y: auto; flex: 1; }
+.record-item { padding: 10px 18px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.12s; }
+.record-item:hover { background: var(--fg-soft); }
 .record-item.active { background: var(--accent-soft); }
-.record-title { font: 600 14px/1.4 var(--font-body); color: var(--fg); }
-.record-meta { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin-top: 4px; }
-.record-complaint { font: 400 13px/1.4 var(--font-body); color: var(--fg); margin-top: 6px; }
-.record-tags { display: flex; gap: 6px; flex-wrap: wrap; align-content: flex-start; justify-content: flex-end; min-width: 110px; }
-.badge-info { background: #e6f4ff; color: #0958d9; }
-.badge-success { background: #e9f8ef; color: #137333; }
-.no-border { border-bottom: 0; }
+.record-item-header { display: flex; justify-content: space-between; align-items: baseline; }
+.record-id { font: 400 11px/1 var(--font-mono); color: var(--muted); }
+.record-date { font: 400 11px/1 var(--font-mono); color: var(--muted); }
+.record-diagnosis { font: 500 13px/1.4 var(--font-body); margin: 4px 0; }
+.record-meta { display: flex; gap: 8px; align-items: center; font: 400 11px/1 var(--font-body); }
+.muted { color: var(--muted); }
+
+.records-detail-pane { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 0; }
+.detail-card { display: flex; flex-direction: column; height: 100%; }
+.detail-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 18px 22px; border-bottom: 1px solid var(--border); gap: 12px; }
+.detail-header h2 { font: 600 18px/1.3 var(--font-display); margin: 0 0 4px; }
+.detail-meta { font: 400 12px/1.5 var(--font-body); color: var(--muted); }
+
+.detail-body { padding: 18px 22px; display: flex; flex-direction: column; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field-label { font: 500 12px/1.3 var(--font-body); color: var(--muted); }
+.field-value { font: 400 13px/1.6 var(--font-body); color: var(--fg); white-space: pre-wrap; }
+.field-value.diagnosis { font-weight: 500; color: var(--accent); }
+
+.state-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; gap: 8px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.state-box h3 { font: 600 14px/1.3 var(--font-body); margin: 0; }
+.state-box p { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin: 0; }
+
+.empty-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); padding: 24px 18px; text-align: center; }
+/* 患者选择列表 */
+.patient-pick { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.pick-header { font: 500 11px/1 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; padding: 12px 20px 8px; border-bottom: 1px solid var(--border); }
+.pick-list { display: flex; flex-direction: column; }
+.pick-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 20px; border: 0; border-bottom: 1px solid var(--border); background: transparent; text-align: left; cursor: pointer; transition: background 0.12s; font: inherit; color: inherit; }
+.pick-item:last-child { border-bottom: 0; }
+.pick-item:hover { background: var(--fg-soft); }
+.pick-item.risk-high { box-shadow: inset 4px 0 0 var(--danger); }
+.pick-item.risk-mid { box-shadow: inset 4px 0 0 var(--warning); }
+.pick-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--font-display); flex-shrink: 0; }
+.pick-avatar.risk-high { background: var(--danger-soft); color: var(--danger); }
+.pick-avatar.risk-mid { background: var(--warning-soft); color: var(--warning); }
+.pick-avatar.risk-low { background: var(--accent-soft); color: var(--accent); }
+.pick-info { flex: 1; min-width: 0; }
+.pick-line1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pick-line1 strong { font: 600 14px/1.3 var(--font-display); }
+.pick-no { font: 400 11px/1 var(--font-mono); color: var(--muted); }
+.pick-risk { font: 500 10px/1 var(--font-mono); padding: 1px 6px; border-radius: 999px; background: var(--danger-soft); color: var(--danger); }
+.pick-line2 { font: 400 12px/1.5 var(--font-body); color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-records { font: 400 11px/1 var(--font-mono); color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; flex-shrink: 0; }
+.pick-arrow { color: var(--muted); flex-shrink: 0; font-size: 14px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 </style>

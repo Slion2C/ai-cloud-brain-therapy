@@ -48,7 +48,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { EXAM_CATEGORIES } from '@/data/mockData'

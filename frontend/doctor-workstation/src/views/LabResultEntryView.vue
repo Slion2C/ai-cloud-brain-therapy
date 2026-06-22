@@ -1,238 +1,93 @@
 <template>
   <div>
     <div class="content-header fade-in">
-      <h2>检验结果录入</h2>
-      <p>根据检验申请录入检验结果，完成后患者端可查看。</p>
+      <h2>结果录入</h2>
+      <p>录入检验结果</p>
     </div>
 
-    <div v-if="!orderId" class="section-card state-box">
-      <h3>缺少检验申请</h3>
-      <p>请先从检验申请处理页面选择一条申请。</p>
-      <router-link class="btn btn-primary" to="/lab-orders">返回检验申请处理</router-link>
-    </div>
-
-    <div v-else-if="loading" class="section-card state-box">
-      <h3>正在加载申请信息...</h3>
-    </div>
-
-    <div v-else-if="error" class="section-card state-box">
-      <h3>加载失败</h3>
-      <p>{{ error }}</p>
-      <button class="btn btn-primary" @click="loadOrder">重试</button>
-    </div>
-
-    <template v-else-if="order">
-      <div class="section-card info-card">
-        <div class="info-head">
-          <div>
-            <h3>{{ order.patientName }}</h3>
-            <p>{{ order.gender || '-' }} · {{ order.age || '-' }} 岁 · 申请单 {{ order.orderNo }}</p>
-          </div>
-          <span class="status-tag" :class="statusClass(order.status)">{{ statusLabel(order.status) }}</span>
+    <div class="section-card">
+      <div class="filter-bar">
+        <div class="filter-tabs">
+          <button v-for="tab in tabs" :key="tab.key" class="filter-tab" :class="{ active: activeTab === tab.key }"
+            @click="activeTab = tab.key">{{ tab.label }}</button>
         </div>
-        <div class="info-grid">
-          <div><span>检验项目</span><strong>{{ order.itemName }}</strong></div>
-          <div><span>样本类型</span><strong>{{ order.sampleType || '-' }}</strong></div>
-          <div><span>申请科室</span><strong>{{ order.departmentName || '-' }}</strong></div>
-          <div><span>开单医生</span><strong>{{ order.applyDoctorName || '-' }}</strong></div>
-          <div><span>临床诊断</span><strong>{{ order.clinicalDiagnosis || '-' }}</strong></div>
-          <div><span>申请目的</span><strong>{{ order.purpose || '-' }}</strong></div>
-          <div class="wide"><span>备注</span><strong>{{ order.remark || '-' }}</strong></div>
-        </div>
+        <span class="order-count">共 {{ filteredOrders.length }} 项</span>
       </div>
 
-      <div class="section-card form-card">
-        <h3>录入检验结果</h3>
-        <p v-if="order.status === 'COMPLETED'" class="hint">该检验申请已完成，仅支持查看申请信息。</p>
-        <form v-else @submit.prevent="submitResult">
-          <label>
-            <span>结果摘要 *</span>
-            <textarea v-model.trim="form.resultSummary" rows="4" placeholder="例如：血常规白细胞轻度升高"></textarea>
-          </label>
-          <label>
-            <span>异常指标</span>
-            <input v-model.trim="form.abnormalFlags" placeholder="例如：白细胞偏高；无明显异常" />
-          </label>
-          <label>
-            <span>医生解读 *</span>
-            <textarea v-model.trim="form.doctorInterpretation" rows="4" placeholder="结合检验结果给出专业解读"></textarea>
-          </label>
-          <label>
-            <span>AI 辅助解释</span>
-            <textarea v-model.trim="form.aiInterpretation" rows="4" placeholder="可点击下方按钮生成 AI 辅助解释，医生可继续编辑。"></textarea>
-          </label>
-          <label>
-            <span>备注</span>
-            <input v-model.trim="form.remark" placeholder="检验完成" />
-          </label>
-          <div v-if="aiStatus" class="ai-status" :class="{ error: aiStatusType === 'error' }">{{ aiStatus }}</div>
-          <div v-if="submitError" class="error-line">{{ submitError }}</div>
-          <div v-if="successMessage" class="success-line">{{ successMessage }}</div>
-          <div class="actions">
-            <router-link class="btn" to="/lab-orders">返回列表</router-link>
-            <button class="btn" type="button" :disabled="interpreting" @click="generateInterpretation">
-              {{ interpreting ? '生成中...' : '生成 AI 解读' }}
-            </button>
-            <button class="btn btn-primary" type="submit" :disabled="submitting">
-              {{ submitting ? '提交中...' : '提交检验结果' }}
-            </button>
-          </div>
-        </form>
+      <div v-if="filteredOrders.length === 0" class="state-box">
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+        <h3>暂无待录入项目</h3>
+        <p>所有检验申请均已处理完成</p>
       </div>
-    </template>
+
+      <div v-else class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>患者</th>
+              <th>项目</th>
+              <th>开单时间</th>
+              <th>备注</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="o in filteredOrders" :key="o.id">
+              <td><strong>{{ getPatientName(o.patientId) }}</strong></td>
+              <td>{{ o.category }}</td>
+              <td class="time-cell">{{ formatTime(o.createdAt) }}</td>
+              <td class="notes-cell">{{ o.notes || '—' }}</td>
+              <td>
+                <router-link v-if="o.status === 'pending'" :to="'/orders/' + o.id + '/result'" class="btn btn-sm btn-primary">录入结果</router-link>
+                <span v-else class="done-label">已录入</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
-import { computed, reactive, ref, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useDoctorOrder } from '@/composables/useDoctorOrder'
-const { completeLabOrder, fetchLabDoctorOrderDetail, interpretLabResult } = useDoctorOrder()
+<script setup>
+import { ref, computed } from 'vue'
+import { mockOrders, mockPatients } from '@/data/mockData'
 
-const route = useRoute()
-const router = useRouter()
+const activeTab = ref('pending')
 
-const orderId = computed(() => route.query.orderId || '')
-const order = ref(null)
-const loading = ref(false)
-const error = ref('')
-const submitting = ref(false)
-const interpreting = ref(false)
-const submitError = ref('')
-const successMessage = ref('')
-const aiStatus = ref('')
-const aiStatusType = ref('')
+const tabs = [
+  { key: 'pending', label: '待录入' },
+  { key: 'completed', label: '已录入' },
+  { key: 'all', label: '全部' },
+]
 
-const form = reactive({
-  resultSummary: '',
-  abnormalFlags: '无明显异常',
-  doctorInterpretation: '',
-  aiInterpretation: '',
-  remark: '检验完成',
+const filteredOrders = computed(() => {
+  let list = mockOrders.filter(o => o.type === 'lab')
+  if (activeTab.value !== 'all') {
+    list = list.filter(o => o.status === activeTab.value)
+  }
+  return list
 })
 
-async function loadOrder() {
-  if (!orderId.value) return
-  loading.value = true
-  error.value = ''
-  try {
-    order.value = await fetchLabDoctorOrderDetail(orderId.value)
-  } catch (err) {
-    error.value = err.message || '检验申请加载失败'
-  } finally {
-    loading.value = false
-  }
+function getPatientName(id) {
+  return mockPatients.find(p => p.id === id)?.name || '未知患者'
 }
 
-function validateForAi() {
-  if (!form.resultSummary) {
-    submitError.value = '请先填写结果摘要'
-    return false
-  }
-  if (!form.doctorInterpretation) {
-    submitError.value = '请先填写医生解读'
-    return false
-  }
-  return true
+function formatTime(t) {
+  if (!t) return ''
+  const d = new Date(t)
+  return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
 }
-
-async function generateInterpretation() {
-  submitError.value = ''
-  aiStatus.value = ''
-  aiStatusType.value = ''
-  if (!validateForAi()) return
-  interpreting.value = true
-  try {
-    const result = await interpretLabResult({
-      orderId: Number(orderId.value),
-      resultSummary: form.resultSummary,
-      abnormalFlags: form.abnormalFlags,
-      doctorInterpretation: form.doctorInterpretation,
-    })
-    form.aiInterpretation = result.aiInterpretation
-    aiStatus.value = result.mockUsed ? '已生成规则 Mock 辅助解释' : '已生成 AI 辅助解释'
-  } catch (err) {
-    aiStatusType.value = 'error'
-    aiStatus.value = err.message || 'AI 解读生成失败'
-  } finally {
-    interpreting.value = false
-  }
-}
-
-async function submitResult() {
-  submitError.value = ''
-  successMessage.value = ''
-  if (!form.resultSummary) {
-    submitError.value = '请填写结果摘要'
-    return
-  }
-  if (!form.doctorInterpretation) {
-    submitError.value = '请填写医生解读'
-    return
-  }
-  submitting.value = true
-  try {
-    await completeLabOrder({
-      orderId: Number(orderId.value),
-      resultSummary: form.resultSummary,
-      abnormalFlags: form.abnormalFlags,
-      doctorInterpretation: form.doctorInterpretation,
-      aiInterpretation: form.aiInterpretation,
-      remark: form.remark,
-    })
-    successMessage.value = '检验结果已提交'
-    await loadOrder()
-    setTimeout(() => router.push('/lab-orders'), 700)
-  } catch (err) {
-    submitError.value = err.message || '提交检验结果失败'
-  } finally {
-    submitting.value = false
-  }
-}
-
-function statusLabel(status) {
-  return {
-    PENDING: '待检验',
-    PROCESSING: '检验中',
-    COMPLETED: '已完成',
-    CANCELLED: '已取消',
-  }[status] || status || '-'
-}
-
-function statusClass(status) {
-  return {
-    PENDING: 'wait',
-    PROCESSING: 'active',
-    COMPLETED: 'done',
-    CANCELLED: 'cancelled',
-  }[status] || 'wait'
-}
-
-onMounted(loadOrder)
 </script>
 
 <style scoped>
-.info-card, .form-card { padding: 24px; margin-bottom: 18px; }
-.info-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-.info-head h3 { margin: 0 0 4px; }
-.info-head p { margin: 0; color: var(--muted); }
-.info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; padding-top: 18px; }
-.info-grid div { border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-.info-grid .wide { grid-column: 1 / -1; }
-.info-grid span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-.info-grid strong { font-size: 14px; font-weight: 600; }
-.form-card h3 { margin: 0 0 16px; }
-form { display: grid; gap: 16px; }
-label span { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
-input, textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font: inherit; resize: vertical; background: var(--surface); }
-.actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
-.error-line { color: #dc2626; font-size: 13px; }
-.success-line, .ai-status { color: var(--accent); font-size: 13px; }
-.ai-status.error { color: #dc2626; }
-.hint { color: var(--muted); }
-.status-tag.active { background: #e8f3ff; color: #2563eb; }
-.status-tag.cancelled { background: #f3f4f6; color: #6b7280; }
-@media (max-width: 720px) {
-  .info-grid { grid-template-columns: 1fr; }
-}
+.filter-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.filter-tabs { display: flex; gap: 4px; }
+.filter-tab { padding: 5px 14px; border-radius: 999px; font: 500 12px/1 var(--font-body); border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+.filter-tab.active { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.filter-tab:hover:not(.active) { background: var(--fg-soft); }
+.order-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+.time-cell { font: 400 12px/1.3 var(--font-mono, monospace); color: var(--muted); }
+.notes-cell { font: 400 12px/1.3 var(--font-body); color: var(--muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.done-label { font: 400 12px/1 var(--font-body); color: var(--muted); padding: 5px 12px; }
 </style>

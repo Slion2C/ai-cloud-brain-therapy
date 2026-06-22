@@ -55,7 +55,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup>
 import { ref, computed } from 'vue'
 import { mockOrders, mockPatients } from '@/data/mockData'
 

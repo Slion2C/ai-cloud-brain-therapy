@@ -46,7 +46,7 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup>
 </script>
 
 <style scoped>

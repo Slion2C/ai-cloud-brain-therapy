@@ -1,266 +1,268 @@
 <template>
   <div>
-    <div class="content-header fade-in">
-      <h2>处方开具</h2>
-      <p>录入处方明细，提交后进行 AI / 规则审核</p>
+    <!-- 患者信息 -->
+    <div class="section-card">
+      <div class="px-bar">
+        <div class="px-avatar" aria-hidden="true">{{ currentPatient.name?.[0] || '患' }}</div>
+        <div class="px-info">
+          <div class="px-name">{{ currentPatient.name }}
+            <span class="px-meta">{{ currentPatient.gender }} · {{ currentPatient.age }} 岁 · {{ currentPatient.queNo }} 号</span>
+            <span v-if="currentPatient.allergy" class="px-allergy">过敏：{{ currentPatient.allergy }}</span>
+          </div>
+          <div class="px-complaint">主诉：{{ currentPatient.complaint }}</div>
+        </div>
+        <div class="px-switcher">
+          <select v-model="selectedPatientId" class="px-select">
+            <option v-for="p in mockPatients" :key="p.id" :value="p.id">
+              {{ p.queNo }} {{ p.name }} ({{ p.gender }}/{{ p.age }})
+            </option>
+          </select>
+        </div>
+      </div>
     </div>
 
-    <div v-if="loading" class="state-box">
-      <div class="spinner"></div>
-      <h3>正在加载患者信息...</h3>
+    <!-- AI 智能开方 -->
+    <div class="rx-ai-bar">
+      <button type="button" class="btn btn-primary rx-ai-btn" :disabled="aiRxGenerating" @click="generateAiPrescription">
+        <span v-if="aiRxGenerating" class="spinner spinner-sm" aria-hidden="true"></span>
+        {{ aiRxGenerating ? 'AI 分析中…' : 'AI 智能开方' }}
+      </button>
+      <span class="rx-ai-hint">基于患者主诉与诊断智能推荐处方，医生审核后生效</span>
     </div>
 
-    <div v-else-if="error" class="state-box">
-      <h3>无法开具处方</h3>
-      <p>{{ error }}</p>
-      <router-link to="/patient-list" class="btn btn-primary">返回患者列表</router-link>
+    <!-- AI 处方审核面板 -->
+    <div v-if="aiRxDraft.length > 0" class="rx-review-panel">
+      <div class="rx-review-header">
+        <h5>AI 推荐处方 ({{ aiRxDraft.length }} 种药品)</h5>
+        <div class="rx-review-actions">
+          <button class="btn btn-ghost btn-sm" @click="acceptAllAiRx">全部接受</button>
+          <button class="btn btn-ghost btn-sm" @click="rejectAllAiRx">全部拒绝</button>
+          <button class="btn btn-ghost btn-sm" @click="aiRxDraft = []" title="关闭">×</button>
+        </div>
+      </div>
+      <div v-for="(rx, idx) in aiRxDraft" :key="'ai-' + idx" class="rx-review-item" :class="{ accepted: rx.accepted, rejected: rx.rejected }">
+        <div class="rx-review-main">
+          <div class="rx-review-name">{{ rx.name }} <span class="rx-review-spec">{{ rx.spec }}</span></div>
+          <div class="rx-review-meta">{{ rx.dosage }} · {{ rx.frequency }} · {{ rx.route }}</div>
+          <div v-if="rx.reason" class="rx-review-reason">{{ rx.reason }}</div>
+        </div>
+        <div class="rx-review-btns">
+          <button v-if="!rx.accepted && !rx.rejected" class="btn btn-sm btn-primary" @click="acceptAiRx(idx)">接受</button>
+          <button v-if="!rx.accepted && !rx.rejected" class="btn btn-sm btn-secondary" @click="rejectAiRx(idx)">拒绝</button>
+          <span v-if="rx.accepted" class="rx-status accepted">已接受</span>
+          <span v-if="rx.rejected" class="rx-status rejected">已拒绝</span>
+        </div>
+      </div>
     </div>
 
-    <template v-else>
-      <div class="section-card mb-md">
-        <div class="patient-context-bar">
-          <div class="patient-context-avatar">{{ patient.name?.[0] || '患' }}</div>
-          <div class="patient-context-info">
-            <div class="patient-context-name">
-              {{ patient.name }}
-              <span class="patient-context-meta">{{ patient.gender || '未知' }} · {{ patient.age ?? '-' }} 岁 · 排队号 {{ registration.queueNo || '-' }}</span>
+    <!-- 处方明细 -->
+    <div class="section-card">
+      <div class="section-title">处方明细 — {{ currentPatient.name }}</div>
+      <div class="section-body">
+        <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
+          <button v-if="drugs.length > 1" class="drug-remove" @click="removeDrug(idx)" :aria-label="'删除 ' + (drug.name || '药品')">×</button>
+          <div class="form-row two-col">
+            <div class="form-group">
+              <label class="required">药品名称</label>
+              <input v-model="drug.name" type="text" placeholder="输入药品名称" />
             </div>
-            <div class="patient-context-tags">
-              主诉：{{ registration.symptomDescription || '暂无主诉' }}
-              <span v-if="patient.allergyHistory" class="badge badge-danger">过敏：{{ patient.allergyHistory }}</span>
+            <div class="form-group">
+              <label class="required">规格</label>
+              <input v-model="drug.spec" type="text" placeholder="如 250ml:50g" />
             </div>
           </div>
-          <router-link :to="`/patient-detail?registrationId=${registration.registrationId}`" class="btn btn-sm btn-outline">患者详情</router-link>
+          <div class="form-row three-col">
+            <div class="form-group">
+              <label class="required">用量</label>
+              <input v-model="drug.dosage" type="text" placeholder="如 250ml" />
+            </div>
+            <div class="form-group">
+              <label class="required">频次</label>
+              <select v-model="drug.frequency">
+                <option>每日 1 次</option>
+                <option>每日 2 次</option>
+                <option>每日 3 次</option>
+                <option>每 8 小时</option>
+                <option>睡前 1 次</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="required">用法</label>
+              <select v-model="drug.route">
+                <option>口服</option>
+                <option>静脉滴注</option>
+                <option>外用</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" @click="addDrug">+ 添加药品</button>
+      </div>
+      <div class="rx-footer">
+        <span class="rx-count">共 {{ drugs.length }} 种</span>
+        <div class="rx-actions">
+          <button type="button" class="btn btn-secondary" @click="saveDraft">暂存</button>
+          <button type="button" class="btn btn-primary" :disabled="submitting" @click="submitPrescription">
+            <span v-if="submitting" class="spinner spinner-sm" aria-hidden="true"></span>
+            {{ submitting ? '提交中…' : '提交处方' }}
+          </button>
         </div>
       </div>
+    </div>
 
-      <div v-if="validationErrors.length" class="alert alert-danger mb-md" role="alert">
-        <span>!</span>
-        <div>
-          <div v-for="err in validationErrors" :key="err">{{ err }}</div>
-        </div>
-      </div>
-
-      <div class="section-card mb-md">
-        <div class="section-title">诊断信息</div>
-        <div class="section-body">
-          <div class="form-group">
-            <label class="required" for="diagnosis">诊断</label>
-            <textarea id="diagnosis" v-model="diagnosis" class="form-control" rows="2" placeholder="请输入本次处方对应诊断"></textarea>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-title">处方明细</div>
-        <div class="section-body" id="drug-list">
-          <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
-            <button type="button" class="drug-remove" @click="removeDrug(idx)" :aria-label="`删除第 ${idx + 1} 项药品`">×</button>
-            <div class="form-row">
-              <div class="form-group">
-                <label class="required" :for="`drug-name-${idx}`">药品名称</label>
-                <input :id="`drug-name-${idx}`" v-model="drug.drugName" type="text" class="form-control" placeholder="输入药品名称" />
-              </div>
-              <div class="form-group">
-                <label class="required" :for="`drug-spec-${idx}`">规格</label>
-                <input :id="`drug-spec-${idx}`" v-model="drug.specification" type="text" class="form-control" placeholder="如 100mg*30片" />
-              </div>
-            </div>
-            <div class="form-row-3">
-              <div class="form-group">
-                <label class="required" :for="`drug-dosage-${idx}`">用量</label>
-                <input :id="`drug-dosage-${idx}`" v-model="drug.dosage" type="text" class="form-control" placeholder="如 100mg" />
-              </div>
-              <div class="form-group">
-                <label class="required" :for="`drug-frequency-${idx}`">频次</label>
-                <select :id="`drug-frequency-${idx}`" v-model="drug.frequency" class="form-control">
-                  <option>每日 1 次</option>
-                  <option>每日 2 次</option>
-                  <option>每日 3 次</option>
-                  <option>每 6 小时 1 次</option>
-                  <option>每 8 小时 1 次</option>
-                  <option>必要时</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="required" :for="`drug-usage-${idx}`">用法</label>
-                <select :id="`drug-usage-${idx}`" v-model="drug.usageMethod" class="form-control">
-                  <option>口服</option>
-                  <option>静脉滴注</option>
-                  <option>静脉注射</option>
-                  <option>肌肉注射</option>
-                  <option>外用</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label class="required" :for="`drug-quantity-${idx}`">数量</label>
-                <input :id="`drug-quantity-${idx}`" v-model="drug.quantity" type="number" class="form-control" min="1" step="1" />
-              </div>
-              <div class="form-group">
-                <label :for="`drug-notes-${idx}`">注意事项</label>
-                <input :id="`drug-notes-${idx}`" v-model="drug.notes" type="text" class="form-control" placeholder="用药注意事项" />
-              </div>
-            </div>
-          </div>
-          <div class="add-drug-wrap">
-            <button type="button" class="btn btn-ghost btn-sm" @click="addDrug">+ 添加药品</button>
-          </div>
-        </div>
-        <div class="rx-footer">
-          <div class="rx-count">共 <span>{{ drugs.length }}</span> 种药品</div>
-          <div class="rx-actions">
-            <router-link :to="`/patient-detail?registrationId=${registration.registrationId}`" class="btn btn-secondary">返回详情</router-link>
-            <button type="button" class="btn btn-primary" :disabled="submitting" @click="submitPrescription">
-              <span v-if="submitting" class="spinner spinner-sm" aria-hidden="true"></span>
-              {{ submitting ? '审核中...' : '提交并触发 AI 审核' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </template>
+    <Teleport to="body">
+      <div class="toast" :class="[toastClass, toastVisible ? 'show' : '']" role="alert" aria-live="polite">{{ toastMsg }}</div>
+    </Teleport>
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
-import { computed, onMounted, ref } from 'vue'
+<script setup>
+import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useDoctorPrescription } from '@/composables/useDoctorPrescription'
-import { useDoctorPatient } from '@/composables/useDoctorPatient'
-const { checkPrescription } = useDoctorPrescription()
-const { fetchDoctorPatientDetail, getCurrentPatientContext, saveCurrentPatientContext } = useDoctorPatient()
+import { mockPatients } from '@/data/mockData'
 
 const route = useRoute()
 const router = useRouter()
 
-const loading = ref(true)
-const submitting = ref(false)
-const error = ref('')
-const validationErrors = ref([])
-const detail = ref({})
-const diagnosis = ref('')
-const drugs = ref([
-  {
-    drugName: '阿司匹林肠溶片',
-    specification: '100mg*30片',
-    dosage: '100mg',
-    frequency: '每日 1 次',
-    usageMethod: '口服',
-    quantity: '1',
-    notes: '饭后服用',
-  },
-])
+const selectedPatientId = ref(Number(route.query.patientId) || 1)
 
-const patient = computed(() => detail.value.patient || {})
-const registration = computed(() => detail.value.registration || {})
+const currentPatient = computed(() =>
+  mockPatients.find(p => p.id === selectedPatientId.value) || mockPatients[0]
+)
 
-onMounted(loadDetail)
+// AI 智能开方
+const aiRxGenerating = ref(false)
+const aiRxDraft = ref([])
 
-async function loadDetail() {
-  let registrationId = route.query.registrationId
-  if (!registrationId) {
-    const context = getCurrentPatientContext()
-    if (context?.registrationId && context?.patientId) {
-      registrationId = context.registrationId
-      router.replace(`/prescription?registrationId=${context.registrationId}&patientId=${context.patientId}`)
-    } else {
-    error.value = '缺少 registrationId，请从患者详情页进入处方开具。'
-    loading.value = false
-    return
+function generateAiPrescription() {
+  const p = currentPatient.value
+  if (!p) return
+  aiRxGenerating.value = true
+  const delay = 1500 + Math.random() * 1000
+  setTimeout(() => {
+    aiRxGenerating.value = false
+    const rxMap = {
+      high: [
+        { name: '甘露醇注射液', spec: '250ml:50g', dosage: '250ml', frequency: '每 8 小时', route: '静脉滴注', reason: '基于突发头痛 + 呕吐，建议降颅压脱水治疗' },
+        { name: '氨甲环酸注射液', spec: '5ml:0.5g', dosage: '1g', frequency: '每日 2 次', route: '静脉滴注', reason: '辅助止血，防止出血加重' },
+        { name: '硝苯地平控释片', spec: '30mg', dosage: '30mg', frequency: '每日 1 次', route: '口服', reason: '患者高血压病史，控制血压' },
+      ],
+      mid: [
+        { name: '阿司匹林肠溶片', spec: '100mg', dosage: '100mg', frequency: '每日 1 次', route: '口服', reason: '基于肢体麻木主诉，抗血小板治疗' },
+        { name: '甲钴胺片', spec: '0.5mg', dosage: '0.5mg', frequency: '每日 3 次', route: '口服', reason: '营养神经，辅助恢复' },
+      ],
+      low: [
+        { name: '对乙酰氨基酚片', spec: '500mg', dosage: '500mg', frequency: '每日 1 次', route: '口服', reason: '对症止痛，患者无禁忌' },
+      ],
     }
-  }
-  try {
-    detail.value = await fetchDoctorPatientDetail(registrationId)
-    saveCurrentPatientContext({
-      registrationId: registration.value.registrationId,
-      patientId: patient.value.patientId,
-      patientName: patient.value.name,
-      registrationNo: registration.value.registrationNo,
-    })
-    if (!route.query.patientId && patient.value.patientId) {
-      router.replace(`/prescription?registrationId=${registration.value.registrationId}&patientId=${patient.value.patientId}`)
-    }
-    diagnosis.value = detail.value.triageResult?.recommendedDepartment?.name
-      ? `${detail.value.triageResult.recommendedDepartment.name}相关症状待查`
-      : '待明确诊断'
-  } catch (err) {
-    error.value = err.message || '患者信息加载失败'
-  } finally {
-    loading.value = false
-  }
+    const base = rxMap[p.risk] || rxMap.low
+    const filtered = p.allergy ? base.filter(d => !d.name.includes(p.allergy.replace('过敏', '').trim())) : base
+    aiRxDraft.value = filtered.map(d => ({ ...d, accepted: false, rejected: false }))
+  }, delay)
 }
+
+function acceptAiRx(idx) { aiRxDraft.value[idx].accepted = true; drugs.value.push({ ...aiRxDraft.value[idx] }) }
+function rejectAiRx(idx) { aiRxDraft.value[idx].rejected = true }
+function acceptAllAiRx() {
+  aiRxDraft.value.forEach((d, i) => { if (!d.accepted && !d.rejected) { d.accepted = true; drugs.value.push({ ...d }) } })
+}
+function rejectAllAiRx() {
+  aiRxDraft.value.forEach(d => { d.accepted = false; d.rejected = true })
+}
+
+// 处方列表
+const drugs = ref([{ name: '甘露醇注射液', spec: '250ml:50g', dosage: '250ml', frequency: '每日 2 次', route: '静脉滴注' }])
+const submitting = ref(false)
+const toastVisible = ref(false)
+const toastMsg = ref('')
+const toastClass = ref('info')
 
 function addDrug() {
-  drugs.value.push({
-    drugName: '',
-    specification: '',
-    dosage: '',
-    frequency: '每日 1 次',
-    usageMethod: '口服',
-    quantity: '1',
-    notes: '',
-  })
+  drugs.value.push({ name: '', spec: '', dosage: '', frequency: '每日 1 次', route: '口服' })
 }
-
 function removeDrug(idx) {
-  if (drugs.value.length <= 1) {
-    validationErrors.value = ['至少保留一种药品']
-    return
-  }
-  drugs.value.splice(idx, 1)
+  if (drugs.value.length > 1) drugs.value.splice(idx, 1)
 }
-
-function validate() {
-  const errors = []
-  if (!diagnosis.value.trim()) errors.push('请填写诊断')
-  drugs.value.forEach((drug, index) => {
-    const prefix = `第 ${index + 1} 项`
-    if (!drug.drugName.trim()) errors.push(`${prefix}药品名称不能为空`)
-    if (!drug.specification.trim()) errors.push(`${prefix}规格不能为空`)
-    if (!drug.dosage.trim()) errors.push(`${prefix}用量不能为空`)
-    if (!drug.frequency.trim()) errors.push(`${prefix}频次不能为空`)
-    if (!drug.usageMethod.trim()) errors.push(`${prefix}用法不能为空`)
-    if (!drug.quantity || Number(drug.quantity) < 1) errors.push(`${prefix}数量无效`)
-  })
-  validationErrors.value = errors
-  return errors.length === 0
+function saveDraft() {
+  showToastMsg('处方已暂存', 'info')
 }
-
-async function submitPrescription() {
-  if (!validate()) return
+function submitPrescription() {
+  // 校验：至少一种药品，药名不为空
+  const emptyIdx = drugs.value.findIndex(d => !d.name.trim())
+  if (emptyIdx >= 0) { showToastMsg('第 ' + (emptyIdx + 1) + ' 项药品名称不能为空', 'warning'); return }
   submitting.value = true
-  try {
-    const payload = {
-      registrationId: registration.value.registrationId,
-      patientId: patient.value.patientId,
-      diagnosis: diagnosis.value,
-      items: drugs.value,
-    }
-    const review = await checkPrescription(payload)
-    sessionStorage.setItem('pendingPrescriptionDraft', JSON.stringify(payload))
-    sessionStorage.setItem('pendingPrescriptionReview', JSON.stringify(review))
-    router.push(`/prescription-review?registrationId=${registration.value.registrationId}&patientId=${patient.value.patientId}`)
-  } catch (err) {
-    validationErrors.value = [err.message || '处方审核失败']
-  } finally {
+  setTimeout(() => {
     submitting.value = false
-  }
+    showToastMsg('处方已提交', 'success')
+    setTimeout(() => router.push('/dashboard'), 600)
+  }, 1200)
+}
+
+function showToastMsg(msg, type) {
+  toastMsg.value = msg
+  toastClass.value = type || 'info'
+  toastVisible.value = true
+  setTimeout(() => { toastVisible.value = false }, 4000)
 }
 </script>
 
 <style scoped>
-.patient-context-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; flex-wrap: wrap; }
-.patient-context-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 14px/1 var(--font-display); flex-shrink: 0; }
-.patient-context-info { flex: 1; min-width: 0; }
-.patient-context-name { font: 600 14px/1 var(--font-body); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.patient-context-meta { font: 400 12px/1 var(--font-body); color: var(--muted); }
-.patient-context-tags { font: 400 12px/1.5 var(--font-body); color: var(--muted); margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }
-.drug-entry { background: oklch(98% 0.005 160); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 10px; position: relative; }
-.drug-remove { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 50%; display: grid; place-items: center; font-size: 16px; }
+/* 患者信息 */
+.px-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; flex-wrap: wrap; }
+.px-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 14px/1 var(--font-display); flex-shrink: 0; }
+.px-info { flex: 1; min-width: 0; }
+.px-name { font: 600 14px/1 var(--font-body); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.px-meta { font: 400 12px/1 var(--font-body); color: var(--muted); }
+.px-allergy { font: 500 11px/1.3 var(--font-body); color: var(--danger); background: var(--danger-soft); padding: 1px 6px; border-radius: 3px; }
+.px-complaint { font: 400 12px/1.5 var(--font-body); color: var(--muted); margin-top: 3px; }
+.px-switcher { margin-left: auto; }
+.px-select { padding: 5px 24px 5px 8px; border: 1px solid var(--border); border-radius: 6px; font: 500 12px/1.3 var(--font-body); color: var(--fg); background: var(--surface); cursor: pointer; outline: none; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 14 14' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%236b7c7a' stroke-width='1.5'%3E%3Cpath d='M3 5l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 4px center; background-size: 14px 14px; }
+.px-select:focus { border-color: var(--accent); }
+
+/* AI 智能开方 */
+.rx-ai-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--accent-bg); border: 1px solid color-mix(in oklch, var(--accent) 18%, transparent); border-radius: var(--radius-md); margin-bottom: 14px; }
+.rx-ai-btn { white-space: nowrap; flex-shrink: 0; }
+.rx-ai-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); }
+
+/* AI 审核面板 */
+.rx-review-panel { background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 14px; }
+.rx-review-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--accent-soft); border-bottom: 1px solid color-mix(in oklch, var(--accent) 18%, transparent); }
+.rx-review-header h5 { font: 600 14px/1.3 var(--font-display); margin: 0; }
+.rx-review-actions { display: flex; gap: 6px; }
+.rx-review-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); transition: background 0.15s; }
+.rx-review-item:last-child { border-bottom: 0; }
+.rx-review-item.accepted { background: var(--success-soft); }
+.rx-review-item.rejected { background: var(--fg-soft); opacity: 0.6; }
+.rx-review-main { flex: 1; min-width: 0; }
+.rx-review-name { font: 600 13px/1.3 var(--font-body); }
+.rx-review-spec { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.rx-review-meta { font: 400 12px/1.3 var(--font-body); color: var(--muted); margin-top: 3px; }
+.rx-review-reason { font: 400 11px/1.4 var(--font-body); color: var(--accent); margin-top: 4px; padding: 4px 8px; background: var(--accent-soft); border-radius: 4px; }
+.rx-review-btns { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.rx-status { font: 500 11px/1 var(--font-mono); padding: 3px 8px; border-radius: 999px; }
+.rx-status.accepted { background: var(--success-soft); color: var(--success); }
+.rx-status.rejected { background: var(--fg-soft); color: var(--muted); }
+
+/* 药品表 */
+.drug-entry { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; }
+.drug-remove { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 50%; font-size: 16px; display: grid; place-items: center; transition: background 0.15s, color 0.15s; }
 .drug-remove:hover { background: var(--danger-soft); color: var(--danger); }
-.add-drug-wrap { padding: 2px 0; }
+.form-row { display: flex; gap: 12px; }
+.form-row.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-row.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 10px; }
+.form-group { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.form-group label { font: 500 12px/1.3 var(--font-body); }
+.form-group input, .form-group select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font: 13px/1.4 var(--font-body); outline: none; background: var(--surface); }
+.form-group input:focus, .form-group select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .rx-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-.rx-count { font: 400 12px/1 var(--font-body); color: var(--muted); }
+.rx-count { font: 400 12px/1 var(--font-mono); color: var(--muted); }
 .rx-actions { display: flex; gap: 8px; align-items: center; }
+
+/* Toast */
+.toast { position: fixed; top: 80px; right: 24px; z-index: 2000; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font: 500 13px/1.4 var(--font-body); box-shadow: 0 4px 16px rgba(0,0,0,0.1); opacity: 0; transform: translateY(-8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { border-left: 3px solid var(--success); }
+.toast.info { border-left: 3px solid var(--info); }
+.toast.warning { border-left: 3px solid var(--warning); }
+.toast.danger { border-left: 3px solid var(--danger); }
 </style>

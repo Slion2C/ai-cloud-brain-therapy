@@ -2,7 +2,7 @@
   <div>
     <div class="content-header fade-in">
       <h2>AI 病历生成</h2>
-      <p>根据问诊记录生成结构化病历草稿，医生确认后保存正式病历</p>
+      <p>AI 辅助生成的结构化病历草稿</p>
     </div>
 
     <div v-if="loading" class="state-box">
@@ -11,180 +11,66 @@
       <p>正在基于问诊记录生成结构化病历</p>
     </div>
 
-    <div v-else-if="error" class="state-box">
-      <h3>病历草稿生成失败</h3>
-      <p>{{ error }}</p>
-      <router-link :to="backToConsultation" class="btn btn-primary">返回问诊记录</router-link>
-    </div>
-
     <template v-else>
-      <div class="alert mb-md" :class="draft.mockUsed ? 'alert-warning' : 'alert-info'" role="alert">
-        <span>{{ draft.mockUsed ? '!' : 'i' }}</span>
-        <span>{{ draft.mockUsed ? '当前使用基础 Mock / 规则草稿，请医生仔细确认。' : '以下病历由 AI 生成，请医生确认后保存。' }}</span>
-      </div>
-
-      <div class="section-card fade-in mb-md">
-        <div class="section-title">患者信息</div>
-        <div class="section-body compact-body">
-          <div class="detail-row"><span class="detail-label">患者</span><span class="detail-value">{{ draft.patientName }}</span></div>
-          <div class="detail-row"><span class="detail-label">性别</span><span class="detail-value">{{ draft.gender || '-' }}</span></div>
-          <div class="detail-row no-border"><span class="detail-label">年龄</span><span class="detail-value">{{ draft.age ?? '-' }} 岁</span></div>
-        </div>
+      <div class="alert alert-info mb-md" role="alert">
+        <span>ℹ</span>
+        <span>以下病历由 AI 根据问诊记录自动生成，请医生确认后签名。</span>
       </div>
 
       <div class="section-card fade-in">
         <div class="section-title">病历草稿</div>
         <div class="section-body">
-          <div class="form-group">
-            <label class="required" for="chiefComplaint">主诉</label>
-            <textarea id="chiefComplaint" v-model="form.chiefComplaint" class="form-control" rows="2"></textarea>
-          </div>
-          <div class="form-group">
-            <label for="presentIllness">现病史</label>
-            <textarea id="presentIllness" v-model="form.presentIllness" class="form-control" rows="4"></textarea>
-          </div>
-          <div class="form-group">
-            <label for="pastHistory">既往史</label>
-            <textarea id="pastHistory" v-model="form.pastHistory" class="form-control" rows="3"></textarea>
-          </div>
-          <div class="form-group">
-            <label for="physicalExam">体格检查</label>
-            <textarea id="physicalExam" v-model="form.physicalExam" class="form-control" rows="3"></textarea>
-          </div>
-          <div class="form-group">
-            <label class="required" for="diagnosis">诊断</label>
-            <textarea id="diagnosis" v-model="form.diagnosis" class="form-control" rows="3"></textarea>
-          </div>
-          <div class="form-group">
-            <label for="treatmentAdvice">治疗意见</label>
-            <textarea id="treatmentAdvice" v-model="form.treatmentAdvice" class="form-control" rows="4"></textarea>
-          </div>
+          <div class="detail-row"><span class="detail-label">患者</span><span class="detail-value">王建国</span></div>
+          <div class="detail-row"><span class="detail-label">性别</span><span class="detail-value">男</span></div>
+          <div class="detail-row"><span class="detail-label">年龄</span><span class="detail-value">67 岁</span></div>
+          <div class="detail-row"><span class="detail-label">主诉</span><span class="detail-value">突发性头痛伴呕吐 2 小时</span></div>
+          <div class="detail-row"><span class="detail-label">现病史</span><span class="detail-value">患者于 2 小时前无明显诱因出现剧烈头痛，呈持续性胀痛，伴恶心呕吐 2 次。无发热、无意识障碍。</span></div>
+          <div class="detail-row"><span class="detail-label">既往史</span><span class="detail-value">高血压病 10 年，2 型糖尿病 3 年。腔隙性脑梗死病史 2 年。青霉素过敏。</span></div>
+          <div class="detail-row"><span class="detail-label">体格检查</span><span class="detail-value">BP 165/95mmHg, HR 88次/分, 神清，颈抵抗可疑阳性。</span></div>
+          <div class="detail-row no-border"><span class="detail-label">初步诊断</span><span class="detail-value">疑似脑出血？蛛网膜下腔出血待排</span></div>
         </div>
-      </div>
-
-      <div v-if="validationErrors.length" class="alert alert-danger mt-md" role="alert">
-        <span>!</span>
-        <div>
-          <div v-for="item in validationErrors" :key="item">{{ item }}</div>
-        </div>
-      </div>
-
-      <div v-if="saveSuccess" class="alert alert-success mt-md" role="status">
-        <span>✓</span>
-        <span>正式病历已保存，可以继续为当前患者开具处方。</span>
       </div>
 
       <div class="ai-records-actions">
-        <button type="button" class="btn btn-primary" :disabled="saving || saveSuccess" @click="confirmRecord">
-          <span v-if="saving" class="spinner spinner-sm" aria-hidden="true"></span>
-          {{ saving ? '保存中...' : saveSuccess ? '病历已保存' : '确认并保存病历' }}
-        </button>
-        <router-link v-if="saveSuccess" :to="prescriptionPath" class="btn btn-primary">开具处方</router-link>
-        <router-link :to="backToConsultation" class="btn btn-secondary">返回修改</router-link>
+        <button type="button" class="btn btn-primary" @click="confirmRecord">确认并签名</button>
+        <router-link to="/prescription?patientId=1" class="btn btn-primary">开具处方</router-link>
+        <router-link to="/orders/exam/create?patientId=1" class="btn btn-outline">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" style="vertical-align:-2px;margin-right:4px;"><path d="M8 3v10M3 8h10"/><circle cx="8" cy="8" r="7"/></svg>
+          申请检查
+        </router-link>
+        <router-link to="/consultation-record" class="btn btn-secondary">返回修改</router-link>
       </div>
     </template>
+
+    <Teleport to="body">
+      <div class="toast" :class="[toastClass, toastVisible ? 'show' : '']" role="alert" aria-live="polite">{{ toastMsg }}</div>
+    </Teleport>
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
-const { generateMedicalRecord, saveMedicalRecord } = useDoctorConsultation()
-
-const route = useRoute()
-const router = useRouter()
+<script setup>
+import { ref, onMounted } from 'vue'
 
 const loading = ref(true)
-const saving = ref(false)
-const saveSuccess = ref(false)
-const error = ref('')
-const validationErrors = ref([])
-const draft = ref({})
+const toastVisible = ref(false)
+const toastMsg = ref('')
+const toastClass = ref('info')
 
-const form = reactive({
-  chiefComplaint: '',
-  presentIllness: '',
-  pastHistory: '',
-  physicalExam: '',
-  diagnosis: '',
-  treatmentAdvice: '',
-})
-
-const backToConsultation = computed(() => {
-  const registrationId = route.query.registrationId || draft.value.registrationId || ''
-  const patientId = route.query.patientId || draft.value.patientId || ''
-  return `/consultation-record?registrationId=${registrationId}&patientId=${patientId}`
-})
-
-const prescriptionPath = computed(() => {
-  const registrationId = route.query.registrationId || draft.value.registrationId || ''
-  const patientId = route.query.patientId || draft.value.patientId || ''
-  return `/prescription?registrationId=${registrationId}&patientId=${patientId}`
-})
-
-onMounted(loadDraft)
-
-async function loadDraft() {
-  const consultationId = route.query.consultationId
-  if (!consultationId) {
-    error.value = '缺少 consultationId，请先保存问诊记录。'
-    loading.value = false
-    return
-  }
-  try {
-    draft.value = await generateMedicalRecord(Number(consultationId))
-    Object.assign(form, {
-      chiefComplaint: draft.value.chiefComplaint || '',
-      presentIllness: draft.value.presentIllness || '',
-      pastHistory: draft.value.pastHistory || '',
-      physicalExam: draft.value.physicalExam || '',
-      diagnosis: draft.value.diagnosis || '',
-      treatmentAdvice: draft.value.treatmentAdvice || '',
-    })
-  } catch (err) {
-    error.value = err.message || 'AI 病历生成失败'
-  } finally {
-    loading.value = false
-  }
+function showToastMsg(msg, type) {
+  toastMsg.value = msg
+  toastClass.value = type || 'info'
+  toastVisible.value = true
+  setTimeout(() => { toastVisible.value = false }, 3000)
 }
 
-function validate() {
-  const errors = []
-  if (!form.chiefComplaint.trim()) errors.push('请填写主诉')
-  if (!form.diagnosis.trim()) errors.push('请填写诊断')
-  validationErrors.value = errors
-  return errors.length === 0
+function confirmRecord() {
+  showToastMsg('病历已确认并签名', 'success')
 }
 
-async function confirmRecord() {
-  if (!validate()) return
-  saving.value = true
-  validationErrors.value = []
-  try {
-    await saveMedicalRecord({
-      consultationId: draft.value.consultationId,
-      chiefComplaint: form.chiefComplaint,
-      presentIllness: form.presentIllness,
-      pastHistory: form.pastHistory,
-      physicalExam: form.physicalExam,
-      diagnosis: form.diagnosis,
-      treatmentAdvice: form.treatmentAdvice,
-      aiGenerated: true,
-    })
-    saveSuccess.value = true
-  } catch (err) {
-    validationErrors.value = [err.message || '病历保存失败']
-  } finally {
-    saving.value = false
-  }
-}
+onMounted(() => { setTimeout(() => { loading.value = false }, 1500) })
 </script>
 
 <style scoped>
 .no-border { border-bottom: 0; }
-.compact-body { padding-top: 6px; padding-bottom: 6px; }
-.ai-records-actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
-.alert-warning { background: #fff8e6; color: #8a5a00; border-color: #ffe0a3; }
-.mt-md { margin-top: 16px; }
+.ai-records-actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; }
 </style>

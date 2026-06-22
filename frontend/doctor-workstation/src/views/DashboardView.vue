@@ -1,215 +1,154 @@
 <template>
   <div>
-    <div v-if="errorMsg" class="alert alert-danger mb-md" role="alert">
-      <span>!</span><span>{{ errorMsg }}</span>
+    <!-- Stat cards -->
+    <div class="stat-grid" role="group" aria-label="今日概览">
+      <div v-for="(stat, i) in filteredStats" :key="i" class="stat-card fade-in" :style="{ animationDelay: i * 0.06 + 's' }">
+        <div class="stat-icon" :class="stat.color" aria-hidden="true" v-html="stat.icon"></div>
+        <div class="stat-number" role="status">{{ stat.value }}</div>
+        <div class="stat-label">{{ stat.label }}</div>
+        <div v-if="stat.progress" class="stat-progress" role="progressbar" :aria-valuenow="stat.progress" aria-valuemin="0" aria-valuemax="100">
+          <div class="stat-progress-fill" :class="stat.color" :style="{ width: stat.progress + '%' }"></div>
+        </div>
+        <div class="stat-trend" :class="stat.trendClass || ''" v-else>{{ stat.trend }}</div>
+      </div>
     </div>
 
-    <div v-if="loading" class="section-card loading-card">
-      <span class="spinner spinner-sm" aria-hidden="true"></span>
-      <span>正在加载工作台数据...</span>
-    </div>
+    <div class="grid-2-1">
+      <!-- Left Column -->
+      <div class="left-col-stack">
+        <!-- Recent patients -->
+        <div class="section-card">
+          <div class="section-title">最近患者</div>
+          <div class="section-body card-list-body">
+            <div v-for="(p, i) in recentPatients" :key="i" class="list-row" :class="{ 'no-border': i === recentPatients.length - 1 }">
+              <div class="list-row-avatar">{{ p.name[0] }}</div>
+              <div class="list-row-info">
+                <div class="list-row-title">
+                  {{ p.name }}
+                  <span v-if="p.badge" :class="['badge', p.badgeClass]">{{ p.badge }}</span>
+                </div>
+                <div class="list-row-detail">{{ p.detail }}</div>
+              </div>
+              <router-link :to="p.to" class="btn btn-sm btn-secondary" aria-label="查看 {{ p.name }} 详情">查看</router-link>
+            </div>
+          </div>
+          <div class="card-footer">
+            <router-link to="/patient-list" class="btn btn-ghost btn-sm">查看全部患者 →</router-link>
+          </div>
+        </div>
 
-    <template v-else>
-      <div class="stat-grid" role="group" aria-label="今日概览">
-        <div v-for="(stat, index) in stats" :key="stat.label" class="stat-card fade-in" :style="{ animationDelay: index * 0.06 + 's' }">
-          <div class="stat-icon" :class="stat.color" aria-hidden="true" v-html="stat.icon"></div>
-          <div class="stat-number" role="status">{{ stat.value }}</div>
-          <div class="stat-label">{{ stat.label }}</div>
-          <div class="stat-trend" :class="stat.trendClass || ''">{{ stat.trend }}</div>
+        <!-- Pending RX -->
+        <div class="section-card">
+          <div class="section-title">待处理处方审核</div>
+          <div class="section-body">
+            <div v-for="(rx, i) in pendingRx" :key="i" class="rx-item">
+              <div class="rx-item-info">
+                <div class="rx-item-name">{{ rx.drug }}</div>
+                <div class="rx-item-meta">患者: {{ rx.patient }} · {{ rx.duration }}</div>
+              </div>
+              <span class="badge" :class="rx.badgeClass">{{ rx.badge }}</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="grid-2-1">
-        <div class="left-col-stack">
-          <section class="section-card">
-            <div class="section-title">{{ primaryListTitle }}</div>
-            <div class="section-body card-list-body">
-              <EmptyState v-if="!workbench.recentPatients.length" text="暂无待处理任务" />
-              <div v-for="(item, index) in workbench.recentPatients" :key="`${item.title}-${index}`" class="list-row" :class="{ 'no-border': index === workbench.recentPatients.length - 1 }">
-                <div class="list-row-avatar">{{ item.title.slice(0, 1) }}</div>
-                <div class="list-row-info">
-                  <div class="list-row-title">
-                    {{ item.title }}
-                    <span v-if="item.status" :class="['badge', badgeClass(item.level)]">{{ item.status }}</span>
-                  </div>
-                  <div class="list-row-detail">{{ item.description }}</div>
-                </div>
-                <router-link v-if="item.targetPath" :to="item.targetPath" class="btn btn-sm btn-secondary">{{ item.actionText || '查看' }}</router-link>
+      <!-- Right Column -->
+      <div class="right-col-stack">
+        <div class="section-card">
+          <div class="section-title">系统通知</div>
+          <div class="section-body card-list-body">
+            <div v-for="(n, i) in notices" :key="i" class="notice-row" :class="{ 'no-border': i === notices.length - 1 }">
+              <span class="notice-dot" :class="n.unread ? 'unread' : 'read'" aria-hidden="true"></span>
+              <div class="notice-content">
+                <div class="notice-text">{{ n.title }}</div>
+                <div class="notice-time">{{ n.time }}</div>
               </div>
             </div>
-          </section>
-
-          <section class="section-card">
-            <div class="section-title">{{ secondaryListTitle }}</div>
-            <div class="section-body">
-              <EmptyState v-if="!workbench.pendingPrescriptionReviews.length" text="暂无待处理事项" />
-              <div v-for="(item, index) in workbench.pendingPrescriptionReviews" :key="`${item.title}-${index}`" class="rx-item">
-                <div class="rx-item-info">
-                  <div class="rx-item-name">{{ item.title }}</div>
-                  <div class="rx-item-meta">{{ item.description }}</div>
-                </div>
-                <span v-if="item.status" class="badge" :class="badgeClass(item.level)">{{ item.status }}</span>
-              </div>
-            </div>
-          </section>
+          </div>
         </div>
-
-        <div class="right-col-stack">
-          <section class="section-card">
-            <div class="section-title">系统通知</div>
-            <div class="section-body card-list-body">
-              <EmptyState v-if="!workbench.notices.length" text="暂无通知" />
-              <div v-for="(notice, index) in workbench.notices" :key="`${notice.title}-${index}`" class="notice-row" :class="{ 'no-border': index === workbench.notices.length - 1 }">
-                <span class="notice-dot" :class="notice.level === 'danger' ? 'unread' : 'read'" aria-hidden="true"></span>
-                <div class="notice-content">
-                  <div class="notice-text">{{ notice.title }}</div>
-                  <div class="notice-time">{{ notice.description }}</div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="section-card">
-            <div class="section-title">快捷操作</div>
-            <div class="section-body quick-actions">
-              <EmptyState v-if="!workbench.quickActions.length" text="暂无快捷操作" />
-              <router-link
-                v-for="(action, index) in workbench.quickActions"
-                :key="`${action.title}-${index}`"
-                :to="action.targetPath || '/dashboard'"
-                class="btn btn-secondary action-btn"
-              >
-                {{ action.title }}
-              </router-link>
-            </div>
-          </section>
+        <div class="section-card">
+          <div class="section-title">快捷操作</div>
+          <div class="section-body quick-actions">
+            <router-link to="/patient-list" class="btn btn-secondary action-btn">查看待诊患者列表</router-link>
+            <router-link to="/consultation-record" class="btn btn-secondary action-btn">新建问诊记录</router-link>
+            <router-link to="/medical-history" class="btn btn-secondary action-btn">查阅历史病历</router-link>
+          </div>
         </div>
       </div>
-    </template>
+    </div>
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
-import { computed, defineComponent, h, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
-const { fetchDoctorWorkbench, clearDoctorSession } = useDoctorConsultation()
+<script setup>
+import { computed } from 'vue'
 import { useRole } from '@/composables/useRole'
+import { getOrdersByRole } from '@/data/mockData'
 
-const router = useRouter()
-const { currentRole } = useRole()
-const loading = ref(false)
-const errorMsg = ref('')
-const workbench = reactive({
-  statistics: {
-    pendingCount: 0,
-    completedCount: 0,
-    highRiskCount: 0,
-    pendingPrescriptionReviewCount: 0,
-  },
-  recentPatients: [],
-  pendingPrescriptionReviews: [],
-  notices: [],
-  quickActions: [],
-})
+const { currentRole, isRole } = useRole()
 
-const roleText = computed(() => {
-  const map = {
-    doctor: '门诊',
-    exam: '检查',
-    lab: '检验',
-    pharmacy: '药房',
+// Role-filtered stats
+const filteredStats = computed(() => {
+  if (isRole('lab') || isRole('imaging')) {
+    const pending = getOrdersByRole(currentRole.value).length
+    return [
+      { value: String(pending), label: '待处理申请', trend: '', color: 'accent',
+        icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
+    ]
   }
-  return map[currentRole.value] || '门诊'
-})
-
-const primaryListTitle = computed(() => {
-  if (currentRole.value === 'doctor') return '最近患者'
-  return `${roleText.value}待处理任务`
-})
-
-const secondaryListTitle = computed(() => {
-  if (currentRole.value === 'pharmacy') return '待发药处方'
-  if (currentRole.value === 'doctor') return '待处理处方审核'
-  return '补充待办'
-})
-
-const stats = computed(() => [
-  {
-    value: String(workbench.statistics.pendingCount ?? 0),
-    label: `${roleText.value}待处理`,
-    trend: '来自后端工作台',
-    color: 'accent',
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>',
-  },
-  {
-    value: String(workbench.statistics.completedCount ?? 0),
-    label: '今日已完成',
-    trend: '持续更新',
-    color: 'success',
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M4 10l4 4 8-8"/></svg>',
-  },
-  {
-    value: String(workbench.statistics.highRiskCount ?? 0),
-    label: '高风险提醒',
-    trend: '需优先关注',
-    trendClass: 'down',
-    color: 'danger',
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M10 2L2 18h16L10 2z"/><path d="M10 8v4"/><path d="M10 14v.5"/></svg>',
-  },
-  {
-    value: String(workbench.statistics.pendingPrescriptionReviewCount ?? 0),
-    label: currentRole.value === 'pharmacy' ? '待发药处方' : '待审核处方',
-    trend: currentRole.value === 'doctor' ? '等待 AI 审核确认' : '按角色展示',
-    color: 'warning',
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>',
-  },
-])
-
-const EmptyState = defineComponent({
-  props: { text: { type: String, required: true } },
-  setup(props) {
-    return () => h('div', { class: 'empty-state' }, props.text)
-  },
-})
-
-function badgeClass(level) {
-  if (level === 'danger') return 'badge-danger'
-  if (level === 'warning') return 'badge-warning'
-  if (level === 'normal') return 'badge-info'
-  return 'badge-success'
-}
-
-async function loadWorkbench() {
-  loading.value = true
-  errorMsg.value = ''
-  try {
-    const data = await fetchDoctorWorkbench(currentRole.value)
-    Object.assign(workbench, {
-      statistics: data.statistics || workbench.statistics,
-      recentPatients: data.recentPatients || [],
-      pendingPrescriptionReviews: data.pendingPrescriptionReviews || [],
-      notices: data.notices || [],
-      quickActions: data.quickActions || [],
-    })
-  } catch (error) {
-    errorMsg.value = error.message || '工作台加载失败'
-    if (errorMsg.value.includes('Token')) {
-      clearDoctorSession()
-      router.push('/login')
-    }
-  } finally {
-    loading.value = false
+  if (isRole('pharmacy')) {
+    return [
+      { value: '2', label: '待发药处方', trend: '', color: 'warning',
+        icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>' },
+    ]
   }
-}
+  return stats
+})
 
-onMounted(loadWorkbench)
-watch(currentRole, loadWorkbench)
+const stats = [
+  { value: '12', label: '今日待诊人数', trend: '↑ 较昨日 +2', trendClass: 'up', color: 'accent',
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
+  { value: '28', label: '已完成就诊', trend: '', color: 'success', progress: 70,
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M4 10l4 4 8-8"/></svg>' },
+  { value: '3', label: '高风险提醒', trend: '需立即关注', trendClass: 'down', color: 'danger',
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M10 2L2 18h16L10 2z"/><path d="M10 8v4"/><path d="M10 14v.5"/></svg>' },
+  { value: '5', label: '待处理处方审核', trend: '等待 AI 审核', color: 'warning',
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>' },
+]
+
+const recentPatients = [
+  { name: '王建国', badge: '高风险', badgeClass: 'badge-danger', detail: '男 · 67岁 · 突发性头痛伴呕吐 2h', to: '/patient-detail?id=wg001' },
+  { name: '李秀英', badge: '', detail: '女 · 52岁 · 右侧肢体麻木 3天', to: '/patient-detail?id=lxy002' },
+  { name: '陈志强', badge: '待诊', badgeClass: 'badge-warning', detail: '男 · 43岁 · 反复头晕 1周', to: '/patient-detail?id=czq003' },
+  { name: '赵丽华', badge: '已完成', badgeClass: 'badge-success', detail: '女 · 35岁 · 睡眠障碍 2月', to: '/patient-detail?id=zlh004' },
+]
+
+const pendingRx = [
+  { drug: '阿司匹林肠溶片 100mg', patient: '王建国', duration: '30天用量', badge: '待审核', badgeClass: 'badge-warning' },
+  { drug: '氯吡格雷 75mg', patient: '李秀英', duration: '14天用量', badge: '待审核', badgeClass: 'badge-warning' },
+  { drug: '硝苯地平控释片 30mg', patient: '陈志强', duration: '28天用量', badge: '待审核', badgeClass: 'badge-info' },
+]
+
+const notices = [
+  { title: 'AI 分诊提醒: 患者王建国分诊为高危，建议优先接诊', time: '10 分钟前', unread: true },
+  { title: '处方审核完成: 患者张伟的处方已通过 AI 审核', time: '25 分钟前', unread: true },
+  { title: '系统通知: 今日下午 14:30 有科室例会', time: '1 小时前', unread: false },
+  { title: 'AI 病历生成完成: 患者李秀英的病历已生成待确认', time: '2 小时前', unread: false },
+  { title: '排班提醒: 您本周五有门诊排班调整', time: '昨天', unread: false },
+]
 </script>
 
 <style scoped>
 .left-col-stack, .right-col-stack { display: flex; flex-direction: column; gap: 20px; }
-.loading-card { display: flex; align-items: center; gap: 10px; padding: 18px 20px; }
+
+/* Stat progress bar */
+.stat-progress { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 2px; }
+.stat-progress-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+.stat-progress-fill.accent { background: var(--accent); }
+.stat-progress-fill.success { background: var(--success); }
+.stat-progress-fill.warning { background: var(--warning); }
+.stat-progress-fill.danger { background: var(--danger); }
+
+/* List row pattern */
 .card-list-body { padding: 0 20px; }
 .list-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .list-row.no-border { border-bottom: 0; }
@@ -217,11 +156,17 @@ watch(currentRole, loadWorkbench)
 .list-row-info { flex: 1; min-width: 0; }
 .list-row-title { font: 500 13px/1 var(--font-body); display: flex; align-items: center; gap: 6px; }
 .list-row-detail { font: 400 12px/1 var(--font-body); color: var(--muted); margin-top: 2px; }
+
+.card-footer { padding: 10px 20px; border-top: 1px solid var(--border); text-align: center; }
+
+/* RX items */
 .rx-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--accent-bg); border-radius: 8px; margin-bottom: 6px; }
 .rx-item:last-child { margin-bottom: 0; }
-.rx-item-info { flex: 1; min-width: 0; }
+.rx-item-info { flex: 1; }
 .rx-item-name { font: 500 13px/1 var(--font-body); }
 .rx-item-meta { font: 400 12px/1 var(--font-body); color: var(--muted); margin-top: 2px; }
+
+/* Notices */
 .notice-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .notice-row.no-border { border-bottom: 0; }
 .notice-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
@@ -229,8 +174,9 @@ watch(currentRole, loadWorkbench)
 .notice-dot.read { background: var(--border); }
 .notice-content { flex: 1; }
 .notice-text { font: 500 13px/1.4 var(--font-body); }
-.notice-time { font: 400 11px/1.4 var(--font-body); color: var(--muted); margin-top: 3px; }
+.notice-time { font: 400 11px/1 var(--font-body); color: var(--muted); margin-top: 3px; }
+
+/* Quick actions */
 .quick-actions { display: flex; flex-direction: column; gap: 8px; }
 .action-btn { justify-content: center; width: 100%; }
-.empty-state { padding: 18px; text-align: center; color: var(--muted); font: 400 13px/1.5 var(--font-body); }
 </style>

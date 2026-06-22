@@ -16,36 +16,40 @@
       </div>
 
       <div v-else class="table-wrapper">
-        <el-table :data="filteredOrders" stripe style="width: 100%">
-          <el-table-column label="患者" width="120">
-            <template #default="{ row }"><strong>{{ patientName(row.patientId) }}</strong></template>
-          </el-table-column>
-          <el-table-column prop="category" label="项目" min-width="180" />
-          <el-table-column label="类型" width="80">
-            <template #default="{ row }">
-              <el-tag :type="row.type === 'lab' ? 'info' : 'primary'" size="small">{{ row.type === 'lab' ? '检验' : '影像' }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="createdAt" label="开单时间" width="160" />
-          <el-table-column label="状态" width="100">
-            <template #default="{ row }">
-              <el-tag :type="row.status === 'completed' ? 'success' : 'warning'" size="small" effect="plain">{{ row.status === 'completed' ? '已完成' : '待处理' }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="120" fixed="right">
-            <template #default="{ row }">
-              <el-button v-if="row.status === 'pending' && (isRole('lab') || isRole('imaging'))"
-                type="primary" size="small" @click="$router.push('/orders/' + row.id + '/result')">上传结果</el-button>
-              <span v-else style="color:var(--muted);font-size:13px;">已完成</span>
-            </template>
-          </el-table-column>
-        </el-table>
+        <table>
+          <thead>
+            <tr>
+              <th>患者</th>
+              <th>项目</th>
+              <th>类型</th>
+              <th>开单时间</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="o in filteredOrders" :key="o.id">
+              <td><strong>{{ patientName(o.patientId) }}</strong></td>
+              <td>{{ o.category }}</td>
+              <td><span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '影像' }}</span></td>
+              <td>{{ o.createdAt }}</td>
+              <td><span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'">{{ o.status === 'completed' ? '已完成' : '待处理' }}</span></td>
+              <td>
+                <div class="table-actions">
+                  <router-link v-if="o.status === 'pending' && (isRole('lab') || isRole('imaging'))"
+                    :to="'/orders/' + o.id + '/result'" class="btn btn-sm btn-primary">上传结果</router-link>
+                  <span v-else class="btn btn-sm btn-ghost" style="color:var(--muted);cursor:default;">已完成</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup>
 import { ref, computed } from 'vue'
 import { useRole } from '@/composables/useRole'
 import { mockOrders } from '@/data/mockData'

@@ -2,195 +2,119 @@
   <div>
     <div class="content-header fade-in">
       <h2>检验申请</h2>
-      <p>为当前接诊患者开立血液、尿液、生化等检验申请。</p>
+      <p>血液、体液、微生物、病理检验开单</p>
     </div>
 
-    <div v-if="loading" class="section-card state-card">
-      <h3>正在加载检验申请信息</h3>
-      <p>请稍候。</p>
+    <div class="section-card mb-md">
+      <div class="create-bar">
+        <div class="create-avatar">{{ currentPatient.name?.[0] || '患' }}</div>
+        <div class="create-info">
+          <div class="create-name">{{ currentPatient.name }} <span class="create-meta">{{ currentPatient.gender }} · {{ currentPatient.age }} 岁</span></div>
+          <div class="create-complaint">主诉: {{ currentPatient.complaint }}</div>
+        </div>
+        <div class="patient-switcher">
+          <select class="switcher-select" v-model="selectedPatientId">
+            <option v-for="p in mockPatients" :key="p.id" :value="p.id">
+              {{ p.queNo }} {{ p.name }} ({{ p.gender }}/{{ p.age }})
+            </option>
+          </select>
+          <svg class="switcher-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M4 6l4 4 4-4"/></svg>
+        </div>
+      </div>
     </div>
 
-    <div v-else-if="error" class="section-card state-card">
-      <h3>加载失败</h3>
-      <p>{{ error }}</p>
-      <router-link v-if="missingContext" to="/patient-list" class="btn btn-primary">返回患者列表选择患者</router-link>
-      <button class="btn btn-secondary" @click="loadData">重试</button>
-    </div>
-
-    <template v-else>
-      <div class="section-card mb-md">
-        <div class="create-bar">
-          <div class="create-avatar">{{ patient.name?.[0] || '患' }}</div>
-          <div class="create-info">
-            <div class="create-name">
-              {{ patient.name || '-' }}
-              <span class="create-meta">{{ patient.gender || '-' }} · {{ patient.age || '-' }} 岁</span>
+    <div class="section-card">
+      <div class="section-title">检验项目</div>
+      <div class="section-body">
+        <div v-for="(group, groupKey) in labGroups" :key="groupKey" class="lab-group-block">
+          <h4 class="lab-group-title">{{ group.label }}
+            <span class="lab-group-count">{{ group.items.length }} 项</span>
+          </h4>
+          <div class="lab-grid">
+            <div v-for="item in group.items" :key="item.id" class="lab-checkbox">
+              <label>
+                <input type="checkbox" :value="item.id" v-model="selected" />
+                <span>{{ item.name }}</span>
+              </label>
             </div>
-            <div class="create-complaint">主诉：{{ registration.symptomDescription || '暂无主诉' }}</div>
-            <div class="create-complaint">当前用药：{{ patient.currentMedication || '无' }}</div>
           </div>
-          <router-link :to="patientDetailPath" class="btn btn-outline">返回患者详情</router-link>
+        </div>
+        <div class="form-group" style="margin-top:16px;">
+          <label>备注</label>
+          <input type="text" class="form-control" v-model="notes" placeholder="检验目的或注意事项" />
         </div>
       </div>
-
-      <div class="section-card">
-        <div class="section-title">检验项目</div>
-        <div class="section-body">
-          <div v-if="!items.length" class="empty-hint">暂无可用检验项目</div>
-          <div v-else class="lab-grid">
-            <label v-for="item in items" :key="item.itemId" class="lab-option">
-              <input type="checkbox" :value="item.itemId" v-model="selectedItemIds" />
-              <span>
-                <strong>{{ item.name }}</strong>
-                <small>{{ item.category }} · {{ item.sampleType || '样本未标注' }} · ￥{{ item.price }}</small>
-                <small>{{ item.description }}</small>
-              </span>
-            </label>
-          </div>
-
-          <el-form label-position="top">
-            <el-row :gutter="16">
-              <el-col :span="12">
-                <el-form-item label="临床诊断">
-                  <el-input v-model="form.clinicalDiagnosis" placeholder="如：感染指标待查" />
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item label="申请目的">
-                  <el-input v-model="form.purpose" placeholder="如：评估感染和炎症状态" />
-                </el-form-item>
-              </el-col>
-            </el-row>
-            <el-form-item label="备注">
-              <el-input v-model="form.remark" type="textarea" :rows="3" placeholder="如：空腹抽血，注意样本采集时间" />
-            </el-form-item>
-          </el-form>
-
-          <el-alert v-if="successOrders.length" type="success" show-icon class="mb-md">
-            <template #title>
-              <strong>检验申请已创建</strong>
-              <p>共创建 {{ successOrders.length }} 条申请：</p>
-              <span v-for="order in successOrders" :key="order.orderId" class="order-chip">{{ order.orderNo }} · {{ order.itemName }}</span>
-              <div class="next-actions" style="margin-top:12px">
-                <el-button type="primary" size="small" @click="$router.push(labResultsPath)">查看检验结果回流</el-button>
-                <el-button size="small" @click="$router.push(patientDetailPath)">返回患者详情</el-button>
-              </div>
-            </template>
-          </el-alert>
-          <el-alert v-if="submitError" type="error" :title="submitError" show-icon closable />
-        </div>
-        <div class="form-footer" style="display:flex;gap:10px;justify-content:flex-end">
-          <el-button @click="$router.back()">取消</el-button>
-          <el-button type="primary" @click="submitOrder" :disabled="orderCreated || submitting || selectedItemIds.length === 0" :loading="submitting">
-            {{ orderCreated ? '已开单' : '确认开单' }}
-          </el-button>
-        </div>
+      <div class="form-footer">
+        <button class="btn btn-secondary" @click="$router.back()">取消</button>
+        <button class="btn btn-primary" @click="submitOrder" :disabled="selected.length === 0">
+          {{ submitting ? '提交中...' : '确认开单' }}
+        </button>
       </div>
-    </template>
+    </div>
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
-import { useDoctorOrder } from '@/composables/useDoctorOrder'
-import { useDoctorPatient } from '@/composables/useDoctorPatient'
-const { createLabOrder, fetchLabItems } = useDoctorOrder()
-const { fetchDoctorPatientDetail } = useDoctorPatient()
+<script setup>
+import { ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { mockPatients, LAB_CATEGORIES } from '@/data/mockData'
 
 const route = useRoute()
-const registrationId = computed(() => Number(route.query.registrationId))
-const patientId = computed(() => Number(route.query.patientId))
+const router = useRouter()
 
-const loading = ref(true)
-const error = ref('')
-const submitError = ref('')
+const selectedPatientId = ref(Number(route.query.patientId) || 1)
+
+const currentPatient = computed(() =>
+  mockPatients.find(p => p.id === selectedPatientId.value) || mockPatients[0]
+)
+
+const labGroups = computed(() => ({
+  blood: { label: '一、血液检验', items: LAB_CATEGORIES.blood },
+  urine: { label: '二、尿液检验', items: LAB_CATEGORIES.urine },
+  stool: { label: '三、粪便检验', items: LAB_CATEGORIES.stool },
+  microbiology: { label: '四、微生物/病原检验', items: LAB_CATEGORIES.microbiology },
+  pathology: { label: '五、病理检验', items: LAB_CATEGORIES.pathology },
+  other: { label: '六、其他体液检验', items: LAB_CATEGORIES.other },
+}))
+
+const selected = ref([])
+const notes = ref('')
 const submitting = ref(false)
-const detail = ref(null)
-const items = ref([])
-const selectedItemIds = ref([])
-const successOrders = ref([])
-const form = reactive({
-  clinicalDiagnosis: '',
-  purpose: '',
-  remark: '',
+
+watch(selectedPatientId, () => {
+  selected.value = []
+  notes.value = ''
 })
 
-const patient = computed(() => detail.value?.patient || {})
-const registration = computed(() => detail.value?.registration || {})
-const patientDetailPath = computed(() => `/patient-detail?registrationId=${registrationId.value}`)
-const labResultsPath = computed(() => `/results/lab?registrationId=${registrationId.value}`)
-const missingContext = computed(() => !registrationId.value || !patientId.value)
-const orderCreated = computed(() => successOrders.value.length > 0)
-
-onMounted(loadData)
-
-async function loadData() {
-  loading.value = true
-  error.value = ''
-  try {
-    if (!registrationId.value || !patientId.value) {
-      throw new Error('缺少 registrationId 或 patientId')
-    }
-    const [patientDetail, itemList] = await Promise.all([
-      fetchDoctorPatientDetail(registrationId.value),
-      fetchLabItems(),
-    ])
-    detail.value = patientDetail
-    items.value = itemList || []
-    form.clinicalDiagnosis = patientDetail?.triageResult?.reason || patientDetail?.registration?.symptomDescription || ''
-    form.purpose = '评估当前病情相关指标'
-  } catch (err) {
-    error.value = err.message || '检验申请信息加载失败'
-  } finally {
-    loading.value = false
-  }
-}
-
-async function submitOrder() {
-  submitError.value = ''
-  successOrders.value = []
-  if (!form.clinicalDiagnosis.trim()) {
-    submitError.value = '请填写临床诊断'
-    return
-  }
+function submitOrder() {
+  if (selected.value.length === 0) return
   submitting.value = true
-  try {
-    successOrders.value = await createLabOrder({
-      registrationId: registrationId.value,
-      patientId: patientId.value,
-      itemIds: selectedItemIds.value,
-      clinicalDiagnosis: form.clinicalDiagnosis,
-      purpose: form.purpose,
-      remark: form.remark,
-    })
-    selectedItemIds.value = []
-  } catch (err) {
-    submitError.value = err.message || '检验申请创建失败'
-  } finally {
+  setTimeout(() => {
     submitting.value = false
-  }
+    router.push('/results/lab?patientId=' + selectedPatientId.value)
+  }, 600)
 }
 </script>
 
 <style scoped>
 .create-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; flex-wrap: wrap; }
-.create-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 14px/1 var(--font-display); flex-shrink: 0; }
-.create-info { flex: 1; min-width: 220px; }
-.create-name { font: 600 14px/1 var(--font-body); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.create-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 14px/1 var(--font-display); flex-shrink: 0; }
+.create-info { flex: 1; min-width: 0; }
+.create-name { font: 600 14px/1 var(--font-body); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .create-meta { font: 400 12px/1 var(--font-body); color: var(--muted); }
-.create-complaint { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin-top: 4px; }
-.lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-.lab-option { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; background: var(--surface); }
-.lab-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.lab-option strong { display: block; font: 600 13px/1.3 var(--font-body); }
-.lab-option small { display: block; color: var(--muted); font: 400 12px/1.4 var(--font-body); margin-top: 3px; }
-.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 18px; }
+.create-complaint { font: 400 12px/1 var(--font-body); color: var(--muted); margin-top: 3px; }
+
+.patient-switcher { position: relative; margin-left: auto; }
+.switcher-select { appearance: none; -webkit-appearance: none; -moz-appearance: none; padding: 6px 28px 6px 10px; border: 1px solid var(--border); border-radius: 6px; font: 500 12px/1.3 var(--font-body); color: var(--fg); background: var(--surface); cursor: pointer; outline: none; min-width: 120px; }
+.switcher-select:focus { border-color: var(--accent); }
+.switcher-chevron { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+
+.lab-group-block { margin-bottom: 20px; }
+.lab-group-block:last-child { margin-bottom: 0; }
+.lab-group-title { font: 600 14px/1 var(--font-body); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.lab-group-count { font: 400 11px/1 var(--font-body); color: var(--muted); }
+.lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.lab-checkbox label { display: flex; align-items: center; gap: 6px; font: 400 13px/1.4 var(--font-body); cursor: pointer; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; transition: border-color 0.15s, background 0.15s; }
+.lab-checkbox label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .form-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
-.success-box, .error-box { margin-top: 14px; padding: 12px; border-radius: 8px; font: 400 13px/1.5 var(--font-body); }
-.success-box { background: var(--accent-soft); color: var(--accent); }
-.error-box { background: #fff1f2; color: #be123c; }
-.order-chip { display: inline-flex; margin: 8px 8px 0 0; padding: 4px 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; }
-.next-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.empty-hint { color: var(--muted); text-align: center; padding: 20px; }
 </style>

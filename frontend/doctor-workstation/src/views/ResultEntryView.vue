@@ -1,226 +1,95 @@
 <template>
   <div>
     <div class="content-header fade-in">
-      <h2>检查结果录入</h2>
-      <p>根据检查申请录入结果摘要、异常指标和医生解读。</p>
+      <h2>结果录入</h2>
+      <p>录入检查与检验结果</p>
     </div>
 
-    <div v-if="error" class="alert alert-danger mb-md" role="alert">
-      <span>!</span><span>{{ error }}</span>
-    </div>
-    <div v-if="success" class="alert alert-info mb-md" role="status">
-      <span>i</span><span>{{ success }}</span>
-    </div>
-
-    <div v-if="loading" class="section-card state-box">
-      <span class="spinner" aria-hidden="true"></span>
-      <h3>正在加载检查申请...</h3>
-    </div>
-
-    <div v-else-if="!orderId" class="section-card state-box">
-      <h3>缺少检查申请</h3>
-      <p>请从检查申请处理页面选择一条申请进入结果录入。</p>
-      <router-link class="btn btn-primary" to="/exam-orders">返回检查申请处理</router-link>
-    </div>
-
-    <template v-else-if="order">
-      <section class="section-card order-card">
-        <div class="section-title">申请信息</div>
-        <div class="info-grid">
-          <div><span>患者</span><strong>{{ order.patientName }} {{ order.gender || '' }} {{ order.age ? `· ${order.age} 岁` : '' }}</strong></div>
-          <div><span>申请单号</span><strong>{{ order.orderNo }}</strong></div>
-          <div><span>检查项目</span><strong>{{ order.itemName }}</strong></div>
-          <div><span>项目类型</span><strong>{{ order.category || '-' }}</strong></div>
-          <div><span>申请科室</span><strong>{{ order.departmentName || '-' }}</strong></div>
-          <div><span>开单医生</span><strong>{{ order.applyDoctorName || '-' }}</strong></div>
-          <div><span>临床诊断</span><strong>{{ order.clinicalDiagnosis || '-' }}</strong></div>
-          <div><span>申请目的</span><strong>{{ order.purpose || '-' }}</strong></div>
-          <div><span>当前状态</span><strong>{{ statusLabel(order.status) }}</strong></div>
-          <div><span>开单时间</span><strong>{{ formatTime(order.createdAt) }}</strong></div>
+    <div class="section-card">
+      <div class="filter-bar">
+        <div class="filter-tabs">
+          <button v-for="tab in tabs" :key="tab.key" class="filter-tab" :class="{ active: activeTab === tab.key }"
+            @click="activeTab = tab.key">{{ tab.label }}</button>
         </div>
-        <p v-if="order.remark" class="remark">备注：{{ order.remark }}</p>
-      </section>
+        <span class="order-count">共 {{ filteredOrders.length }} 项</span>
+      </div>
 
-      <section class="section-card">
-        <div class="section-title">检查结果</div>
-        <form class="result-form" @submit.prevent="submitResult">
-          <label>
-            <span>结果摘要 *</span>
-            <textarea v-model.trim="form.summary" rows="4" :disabled="readonly" placeholder="例如：胸部 CT 未见明显异常。"></textarea>
-          </label>
-          <label>
-            <span>异常指标</span>
-            <textarea v-model.trim="form.abnormalFlags" rows="3" :disabled="readonly" placeholder="例如：未见明显异常，或记录异常部位、指标。"></textarea>
-          </label>
-          <label>
-            <span>医生解读 *</span>
-            <textarea v-model.trim="form.doctorInterpretation" rows="4" :disabled="readonly" placeholder="结合临床症状给出检查解读。"></textarea>
-          </label>
-          <label>
-            <span>AI 辅助解释</span>
-            <textarea v-model.trim="form.aiInterpretation" rows="4" :disabled="readonly" placeholder="可点击下方按钮生成 AI 辅助解释，医生可继续编辑。"></textarea>
-          </label>
-          <label>
-            <span>备注</span>
-            <input v-model.trim="form.remark" :disabled="readonly" placeholder="例如：检查完成" />
-          </label>
-          <div v-if="aiStatus" class="ai-status" :class="{ error: aiStatusType === 'error' }">{{ aiStatus }}</div>
-          <div class="form-actions">
-            <router-link class="btn btn-secondary" to="/exam-orders">返回检查申请处理</router-link>
-            <button v-if="!readonly" class="btn" type="button" :disabled="interpreting" @click="generateInterpretation">
-              {{ interpreting ? '生成中...' : '生成 AI 解读' }}
-            </button>
-            <button v-if="!readonly" class="btn btn-primary" type="submit" :disabled="submitting">
-              {{ submitting ? '提交中...' : '提交检查结果' }}
-            </button>
-            <span v-else class="done-label">该申请已完成，结果不可重复录入。</span>
-          </div>
-        </form>
-      </section>
-    </template>
+      <div v-if="filteredOrders.length === 0" class="state-box">
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+        <h3>暂无待录入项目</h3>
+        <p>所有申请均已处理完成</p>
+      </div>
+
+      <div v-else class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>患者</th>
+              <th>项目</th>
+              <th>类型</th>
+              <th>开单时间</th>
+              <th>备注</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="o in filteredOrders" :key="o.id">
+              <td><strong>{{ getPatientName(o.patientId) }}</strong></td>
+              <td>{{ o.category }}</td>
+              <td><span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '影像' }}</span></td>
+              <td class="time-cell">{{ formatTime(o.createdAt) }}</td>
+              <td class="notes-cell">{{ o.notes || '—' }}</td>
+              <td>
+                <router-link v-if="o.status === 'pending'" :to="'/orders/' + o.id + '/result'" class="btn btn-sm btn-primary">录入结果</router-link>
+                <span v-else class="done-label">已录入</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useDoctorOrder } from '@/composables/useDoctorOrder'
-const { completeExamOrder, fetchExamDoctorOrderDetail, interpretExamResult } = useDoctorOrder()
+<script setup>
+import { ref, computed } from 'vue'
+import { mockOrders, mockPatients } from '@/data/mockData'
 
-const route = useRoute()
-const router = useRouter()
-const orderId = computed(() => route.query.orderId || '')
-const order = ref(null)
-const loading = ref(false)
-const submitting = ref(false)
-const interpreting = ref(false)
-const error = ref('')
-const success = ref('')
-const aiStatus = ref('')
-const aiStatusType = ref('')
-const form = reactive({
-  summary: '',
-  abnormalFlags: '',
-  doctorInterpretation: '',
-  aiInterpretation: '',
-  remark: '检查完成',
+const activeTab = ref('pending')
+
+const tabs = [
+  { key: 'pending', label: '待录入' },
+  { key: 'completed', label: '已录入' },
+  { key: 'all', label: '全部' },
+]
+
+const filteredOrders = computed(() => {
+  let list = mockOrders
+  if (activeTab.value !== 'all') {
+    list = list.filter(o => o.status === activeTab.value)
+  }
+  return list
 })
 
-const readonly = computed(() => order.value?.status === 'COMPLETED' || order.value?.status === 'CANCELLED')
-
-async function loadDetail() {
-  if (!orderId.value) return
-  loading.value = true
-  error.value = ''
-  try {
-    order.value = await fetchExamDoctorOrderDetail(orderId.value)
-  } catch (err) {
-    error.value = err.message || '检查申请加载失败'
-  } finally {
-    loading.value = false
-  }
+function getPatientName(id) {
+  return mockPatients.find(p => p.id === id)?.name || '未知患者'
 }
 
-function validateForAi() {
-  if (!form.summary) {
-    error.value = '请先填写检查结果摘要'
-    return false
-  }
-  if (!form.doctorInterpretation) {
-    error.value = '请先填写医生解读'
-    return false
-  }
-  return true
+function formatTime(t) {
+  if (!t) return ''
+  const d = new Date(t)
+  return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
 }
-
-async function generateInterpretation() {
-  error.value = ''
-  aiStatus.value = ''
-  aiStatusType.value = ''
-  if (!validateForAi()) return
-  interpreting.value = true
-  try {
-    const result = await interpretExamResult({
-      orderId: Number(orderId.value),
-      summary: form.summary,
-      abnormalFlags: form.abnormalFlags,
-      doctorInterpretation: form.doctorInterpretation,
-    })
-    form.aiInterpretation = result.aiInterpretation
-    aiStatus.value = result.mockUsed ? '已生成规则 Mock 辅助解释' : '已生成 AI 辅助解释'
-  } catch (err) {
-    aiStatusType.value = 'error'
-    aiStatus.value = err.message || 'AI 解读生成失败'
-  } finally {
-    interpreting.value = false
-  }
-}
-
-async function submitResult() {
-  error.value = ''
-  success.value = ''
-  if (!form.summary) {
-    error.value = '请填写检查结果摘要'
-    return
-  }
-  if (!form.doctorInterpretation) {
-    error.value = '请填写医生解读'
-    return
-  }
-  submitting.value = true
-  try {
-    await completeExamOrder({
-      orderId: Number(orderId.value),
-      summary: form.summary,
-      abnormalFlags: form.abnormalFlags,
-      doctorInterpretation: form.doctorInterpretation,
-      aiInterpretation: form.aiInterpretation,
-      remark: form.remark,
-    })
-    success.value = '检查结果已保存，申请状态已更新为已完成。'
-    await loadDetail()
-    window.setTimeout(() => router.push('/exam-orders'), 700)
-  } catch (err) {
-    error.value = err.message || '检查结果保存失败'
-  } finally {
-    submitting.value = false
-  }
-}
-
-function statusLabel(status) {
-  return {
-    PENDING: '待开始',
-    PROCESSING: '检查中',
-    COMPLETED: '已完成',
-    CANCELLED: '已取消',
-  }[status] || status || '-'
-}
-
-function formatTime(value) {
-  if (!value) return '-'
-  const d = new Date(value)
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
-
-onMounted(loadDetail)
 </script>
 
 <style scoped>
-.order-card { margin-bottom: 18px; }
-.info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; padding: 16px 20px; }
-.info-grid div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.info-grid span { color: var(--muted); }
-.info-grid strong { text-align: right; font-weight: 600; }
-.remark { margin: 0; padding: 0 20px 16px; color: var(--muted); }
-.result-form { padding: 18px 20px 20px; display: grid; gap: 14px; }
-.result-form label { display: grid; gap: 8px; font: 500 13px/1.4 var(--font-body); }
-.result-form textarea, .result-form input { width: 100%; }
-.form-actions { display: flex; justify-content: center; align-items: center; gap: 12px; padding-top: 8px; flex-wrap: wrap; }
-.done-label { color: var(--muted); font: 400 13px/1.4 var(--font-body); }
-.ai-status { color: var(--accent); font-size: 13px; }
-.ai-status.error { color: #dc2626; }
-@media (max-width: 760px) {
-  .info-grid { grid-template-columns: 1fr; }
-  .form-actions { flex-direction: column; align-items: stretch; }
-}
+.filter-bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.filter-tabs { display: flex; gap: 4px; }
+.filter-tab { padding: 5px 14px; border-radius: 999px; font: 500 12px/1 var(--font-body); border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+.filter-tab.active { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.filter-tab:hover:not(.active) { background: var(--fg-soft); }
+.order-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+.time-cell { font: 400 12px/1.3 var(--font-mono, monospace); color: var(--muted); }
+.notes-cell { font: 400 12px/1.3 var(--font-body); color: var(--muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.done-label { font: 400 12px/1 var(--font-body); color: var(--muted); padding: 5px 12px; }
 </style>
