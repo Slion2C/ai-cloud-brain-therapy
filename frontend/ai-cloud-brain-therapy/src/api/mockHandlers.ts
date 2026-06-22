@@ -76,9 +76,24 @@ const handlers: Record<string, MockHandler> = {
     return { data: [] }
   },
 
-  'GET /api/test-results': async () => {
+  'GET /api/exam-result/list': async () => {
     await delay(300)
     return { data: [] }
+  },
+
+  'GET /api/exam-result/detail/*': async () => {
+    await delay(200)
+    return { data: { id: '1', result: '正常', createdAt: new Date().toISOString() } }
+  },
+
+  'GET /api/lab-result/list': async () => {
+    await delay(300)
+    return { data: [] }
+  },
+
+  'GET /api/lab-result/detail/*': async () => {
+    await delay(200)
+    return { data: { id: '1', result: '正常', createdAt: new Date().toISOString() } }
   },
 
   'GET /api/department/list': async () => {
