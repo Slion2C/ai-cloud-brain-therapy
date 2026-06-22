@@ -32,6 +32,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/doctor-end', name: 'DoctorEnd', component: () => import('@/views/DoctorEndView.vue'), meta: { layout: 'blank', title: '医生端' } },
   { path: '/orders', name: 'OrderList', component: () => import('@/views/OrderListView.vue'), meta: { navId: 'orders', title: '检查检验' } },
   { path: '/orders/:id/result', name: 'OrderResult', component: () => import('@/views/OrderResultView.vue'), meta: { navId: 'orders', title: '上传检查结果' } },
+  { path: '/workbench', name: 'OutpatientWorkbench', component: () => import('@/views/OutpatientWorkbench.vue'), meta: { navId: 'workbench', title: '门诊工作台' } },
   { path: '/medical-history', name: 'MedicalHistory', component: () => import('@/views/MedicalHistoryView.vue'), meta: { navId: 'medical-records', title: '病历首页' } },
   { path: '/pharmacy-dispense', name: 'PharmacyDispense', component: () => import('@/views/PharmacyDispenseView.vue'), meta: { navId: 'pharmacy-dispense', title: '药房发药' } },
   { path: '/pharmacy-return', name: 'PharmacyReturn', component: () => import('@/views/PharmacyReturnView.vue'), meta: { navId: 'pharmacy-return', title: '药房退药' } },
