@@ -33,8 +33,8 @@
       "description": "将 router/index.js 迁移为 .ts，定义 RouteMeta 接口增强路由类型安全",
       "dependencies": ["feat-ts-setup"],
       "status": "completed",
-      "evidence": "router/index.ts + types/router.ts RouteMeta 声明 (doctor + admin)",
-      "scope": "doctor-workstation / admin-management"
+      "evidence": "router/index.ts + types/router.ts RouteMeta 声明 (doctor + admin + ai-cloud)",
+      "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
     },
     {
       "id": "feat-ep-install",
@@ -42,8 +42,8 @@
       "description": "安装 element-plus、@element-plus/icons-vue；创建 element-overrides.scss 将 OKLCH 色彩令牌映射到 Element Plus 变量",
       "dependencies": ["feat-ts-setup"],
       "status": "completed",
-      "evidence": "element-overrides.scss OKLCH 映射 + main.js 注册，构建通过",
-      "scope": "doctor-workstation / admin-management"
+      "evidence": "element-overrides.scss OKLCH 映射 + main.ts 注册，构建通过",
+      "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
     },
     {
       "id": "feat-ep-tables",
@@ -51,8 +51,8 @@
       "description": "将各视图中手写 table/th/td 替换为 ElTable/ElTableColumn",
       "dependencies": ["feat-ep-install"],
       "status": "completed",
-      "evidence": "6 个视图替换为 ElTable (PatientList/Dispense/Orders/Lab/Exam/Pharmacy)",
-      "scope": "doctor-workstation"
+      "evidence": "doctor 6 视图 + admin 7 视图替换为 ElTable",
+      "scope": "doctor-workstation / admin-management"
     },
     {
       "id": "feat-ep-forms",
@@ -60,17 +60,17 @@
       "description": "替换手写 form-control 为 ElInput/ElSelect/ElForm/ElButton",
       "dependencies": ["feat-ep-install"],
       "status": "completed",
-      "evidence": "Login/ExamOrderCreate/LabOrderCreate/OutpatientConfirm 表单替换",
-      "scope": "doctor-workstation"
+      "evidence": "Login/ExamOrderCreate/LabOrderCreate/OutpatientConfirm 等表单替换",
+      "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
     },
     {
       "id": "feat-ep-dialogs",
       "name": "Element Plus 弹窗与消息替换",
-      "description": "替换手写 toast 为 ElMessage/ElNotification",
+      "description": "替换手写 toast 为 ElMessage/ElNotification；手写 modal 为 ElDialog",
       "dependencies": ["feat-ep-install"],
       "status": "completed",
-      "evidence": "OrderResultEntry + OutpatientConfirm toast 替换为 ElMessage",
-      "scope": "doctor-workstation"
+      "evidence": "ElMessage + ElDialog 替换多处手写弹窗",
+      "scope": "doctor-workstation / admin-management"
     },
     {
       "id": "feat-ts-views",
@@ -78,8 +78,8 @@
       "description": "逐个视图添加 <script setup lang=\"ts\">，定义 Props/Emits 类型，导入类型化 composables",
       "dependencies": ["feat-ts-composables", "feat-ts-mock-data"],
       "status": "completed",
-      "evidence": "35 个视图添加 lang=ts（@ts-nocheck 过渡），vue-tsc 零错误",
-      "scope": "doctor-workstation"
+      "evidence": "全部视图添加 lang=ts（@ts-nocheck 过渡），vue-tsc 零错误",
+      "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
     },
     {
       "id": "feat-admin-migration",
@@ -87,17 +87,44 @@
       "description": "对后台管理项目重复 TS 和 Element Plus 迁移流程",
       "dependencies": ["feat-ep-dialogs", "feat-ts-views"],
       "status": "completed",
-      "evidence": "类型定义 + router .ts + EP 安装 + 主题 + 11 个视图 lang=ts，构建通过",
+      "evidence": "类型定义 + router.ts + EP 安装 + 主题 + 全部视图 lang=ts + ElTable 替换",
       "scope": "admin-management"
+    },
+    {
+      "id": "feat-js-to-ts",
+      "name": "全部 .js 迁移为 .ts",
+      "description": "将所有源代码中的 .js 文件重命名为 .ts，包括 api/mockData/main.js/composables",
+      "dependencies": ["feat-ts-setup"],
+      "status": "completed",
+      "evidence": "4 个子应用全部源文件 .ts，无 .js 源文件残留",
+      "scope": "全部 4 个子应用"
+    },
+    {
+      "id": "feat-api-service",
+      "name": "API 服务层封装",
+      "description": "创建 mockHandlers 拦截器 + 统一 api/client 入口 + composable 封装 API 调用",
+      "dependencies": ["feat-js-to-ts"],
+      "status": "completed",
+      "evidence": "mockHandlers.ts + client.ts 拦截器 + composable 封装，views 不直接调用 api/client",
+      "scope": "ai-cloud-brain-therapy / doctor-workstation"
+    },
+    {
+      "id": "feat-env-config",
+      "name": "环境变量与配置体系",
+      "description": "创建 .env 文件、VITE_USE_MOCK 环境变量、config 模块、类型声明",
+      "dependencies": ["feat-api-service"],
+      "status": "completed",
+      "evidence": ".env + config/index.ts + env.d.ts 类型声明",
+      "scope": "全部 4 个子应用"
     },
     {
       "id": "feat-cleanup",
       "name": "最终整理与验证",
-      "description": "统一清理 @ts-expect-error 遗留；验证所有构建通过、类型检查通过；更新 README、progress.md",
-      "dependencies": ["feat-admin-migration"],
+      "description": "统一清理 @ts-expect-error 遗留；更新 README、progress.md、文档；全面构建验证",
+      "dependencies": ["feat-env-config"],
       "status": "not-started",
       "evidence": "",
-      "scope": "doctor-workstation / admin-management"
+      "scope": "全部 4 个子应用"
     }
   ]
 }
