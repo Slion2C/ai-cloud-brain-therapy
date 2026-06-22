@@ -83,7 +83,8 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { onMounted, ref } from 'vue'
-import { fetchExamDoctorOrders, startExamOrder } from '@/api/client'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+const { fetchExamDoctorOrders, startExamOrder } = useDoctorOrder()
 
 const loading = ref(false)
 const error = ref('')

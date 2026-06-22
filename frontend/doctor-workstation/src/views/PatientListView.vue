@@ -91,7 +91,8 @@
 <script setup lang="ts">// @ts-nocheck
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { fetchDoctorPatientQueue, saveCurrentPatientContext } from '@/api/client'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
+const { fetchDoctorPatientQueue, saveCurrentPatientContext } = useDoctorPatient()
 
 const router = useRouter()
 const loading = ref(true)

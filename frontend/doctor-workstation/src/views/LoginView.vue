@@ -32,7 +32,8 @@
 <script setup lang="ts">// @ts-nocheck
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { doctorLogin, saveDoctorSession } from '@/api/client'
+import { useDoctorAuth } from '@/composables/useDoctorAuth'
+const { doctorLogin, saveDoctorSession } = useDoctorAuth()
 import { setRole } from '@/composables/useRole'
 
 const router = useRouter()

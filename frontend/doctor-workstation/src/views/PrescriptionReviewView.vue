@@ -82,7 +82,8 @@
 <script setup lang="ts">// @ts-nocheck
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { createPrescription } from '@/api/client'
+import { useDoctorPrescription } from '@/composables/useDoctorPrescription'
+const { createPrescription } = useDoctorPrescription()
 
 const route = useRoute()
 const router = useRouter()

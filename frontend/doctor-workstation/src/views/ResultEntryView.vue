@@ -84,7 +84,8 @@
 <script setup lang="ts">// @ts-nocheck
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { completeExamOrder, fetchExamDoctorOrderDetail, interpretExamResult } from '@/api/client'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+const { completeExamOrder, fetchExamDoctorOrderDetail, interpretExamResult } = useDoctorOrder()
 
 const route = useRoute()
 const router = useRouter()

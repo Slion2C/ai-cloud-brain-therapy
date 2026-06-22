@@ -67,7 +67,8 @@
 <script setup lang="ts">// @ts-nocheck
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { fetchDoctorLabResults } from '@/api/client'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+const { fetchDoctorLabResults } = useDoctorOrder()
 
 const route = useRoute()
 const loading = ref(false)

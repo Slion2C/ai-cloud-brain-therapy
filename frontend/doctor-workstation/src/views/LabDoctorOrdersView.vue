@@ -87,7 +87,8 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { onMounted, ref } from 'vue'
-import { fetchLabDoctorOrders, startLabOrder } from '@/api/client'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+const { fetchLabDoctorOrders, startLabOrder } = useDoctorOrder()
 
 const activeTab = ref('ACTIVE')
 const keyword = ref('')

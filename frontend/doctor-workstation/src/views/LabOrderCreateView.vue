@@ -93,7 +93,10 @@
 <script setup lang="ts">// @ts-nocheck
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { createLabOrder, fetchDoctorPatientDetail, fetchLabItems } from '@/api/client'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
+const { createLabOrder, fetchLabItems } = useDoctorOrder()
+const { fetchDoctorPatientDetail } = useDoctorPatient()
 
 const route = useRoute()
 const registrationId = computed(() => Number(route.query.registrationId))

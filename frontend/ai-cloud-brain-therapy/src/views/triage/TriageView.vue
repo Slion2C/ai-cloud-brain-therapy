@@ -113,7 +113,6 @@ import { useRouter } from 'vue-router'
 import { useTriage } from '@/composables/useTriage'
 
 const { submitTriage, consultChat, confirmTriage, triageSteps, init } = useTriage()
-const triageSteps = ref([])
 
 const router = useRouter()
 const chatRef = ref(null)
@@ -231,7 +230,7 @@ async function recordAnswer(answer) {
 
     if (response.completed && response.draftTriageId) {
       isCompleted.value = true
-      await confirmTriage(response.draftTriageId)
+      await handleConfirmTriage(response.draftTriageId)
     } else {
       aiStatus.value = 'online'
     }
@@ -335,7 +334,7 @@ function extrasForQuestion(questionKey) {
   return extras
 }
 
-async function confirmTriage(id) {
+async function handleConfirmTriage(id) {
   try {
     const result = await confirmTriage(id)
     aiStatus.value = result.mockUsed ? 'offline' : 'online'

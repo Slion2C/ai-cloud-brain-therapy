@@ -72,7 +72,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { completeDoctorVisit, fetchDoctorPatientQueue, saveCurrentPatientContext } from '@/api/client'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
+const { completeDoctorVisit, fetchDoctorPatientQueue, saveCurrentPatientContext } = useDoctorPatient()
 
 const route = useRoute()
 const router = useRouter()

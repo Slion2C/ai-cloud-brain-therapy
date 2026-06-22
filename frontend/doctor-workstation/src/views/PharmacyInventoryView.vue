@@ -52,7 +52,8 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { computed, onMounted, reactive, ref } from 'vue'
-import { fetchPharmacyInventory, updatePharmacyInventory } from '@/api/client'
+import { useDoctorPharmacy } from '@/composables/useDoctorPharmacy'
+const { fetchPharmacyInventory, updatePharmacyInventory } = useDoctorPharmacy()
 
 const searchQuery = ref('')
 const inventory = ref([])

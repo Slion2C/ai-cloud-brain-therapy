@@ -89,7 +89,8 @@
 <script setup lang="ts">// @ts-nocheck
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { generateMedicalRecord, saveMedicalRecord } from '@/api/client'
+import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
+const { generateMedicalRecord, saveMedicalRecord } = useDoctorConsultation()
 
 const route = useRoute()
 const router = useRouter()

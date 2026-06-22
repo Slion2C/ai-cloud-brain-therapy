@@ -58,7 +58,8 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { onMounted, ref } from 'vue'
-import { fetchPharmacyTransactions } from '@/api/client'
+import { useDoctorPharmacy } from '@/composables/useDoctorPharmacy'
+const { fetchPharmacyTransactions } = useDoctorPharmacy()
 
 const activeTab = ref('ALL')
 const transactions = ref([])

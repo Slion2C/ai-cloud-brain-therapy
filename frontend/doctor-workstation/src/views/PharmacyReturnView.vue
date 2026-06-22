@@ -61,7 +61,8 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { onMounted, reactive, ref } from 'vue'
-import { confirmPharmacyReturn, fetchPharmacyReturnList } from '@/api/client'
+import { useDoctorPharmacy } from '@/composables/useDoctorPharmacy'
+const { confirmPharmacyReturn, fetchPharmacyReturnList } = useDoctorPharmacy()
 
 const keyword = ref('')
 const prescriptions = ref(null)

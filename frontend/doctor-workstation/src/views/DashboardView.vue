@@ -92,7 +92,8 @@
 <script setup lang="ts">// @ts-nocheck
 import { computed, defineComponent, h, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { fetchDoctorWorkbench, clearDoctorSession } from '@/api/client'
+import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
+const { fetchDoctorWorkbench, clearDoctorSession } = useDoctorConsultation()
 import { useRole } from '@/composables/useRole'
 
 const router = useRouter()
