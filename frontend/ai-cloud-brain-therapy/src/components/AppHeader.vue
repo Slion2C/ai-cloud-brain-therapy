@@ -305,6 +305,4 @@ onBeforeUnmount(() => {
 .logout-btn { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; padding: 2px 4px; }
 .logout-btn:hover { color: var(--danger); }
 
-/* 抽屉内顶层容器穿透 el-drawer 默认 padding */
-:deep(.el-drawer__body) { padding: 0; }
 </style>

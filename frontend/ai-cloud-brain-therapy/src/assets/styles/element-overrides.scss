@@ -18,3 +18,10 @@
   --el-border-color: oklch(89% 0.007 160);
   --el-border-radius-base: 8px;
 }
+
+/* el-drawer body padding 覆盖 — 搭配 append-to-body 使用，
+   当 drawer 被传送到 <body> 时，scoped :deep() 选择器不生效，
+   需要在全局层覆盖 EP 默认 20px padding */
+.el-drawer__body {
+  padding: 0 !important;
+}
