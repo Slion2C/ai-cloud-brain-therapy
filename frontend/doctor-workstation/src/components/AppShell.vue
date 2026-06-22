@@ -117,8 +117,8 @@ const ROLE_NAV = {
     label: '门诊工作',
     items: [
       { id: 'dashboard', label: '工作台', to: '/dashboard', badge: 0, icon: ICONS.dashboard },
-      { id: 'queue', label: '候诊', to: '/queue', badge: 8, icon: ICONS.queue },
-      { id: 'records', label: '病历', to: '/records', badge: 0, icon: ICONS.records },
+      { id: 'patient-list', label: '候诊', to: '/patient-list', badge: 8, icon: ICONS.queue },
+      { id: 'medical-records', label: '病历', to: '/medical-records', badge: 0, icon: ICONS.records },
       { id: 'prescription', label: '处方', to: '/prescription', badge: 5, icon: ICONS.prescription },
     ],
   },
