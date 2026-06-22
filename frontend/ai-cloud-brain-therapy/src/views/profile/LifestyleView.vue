@@ -83,7 +83,7 @@
               </div>
 
               <div class="advice-actions">
-                <button class="btn btn-primary btn-sm" :disabled="generating" @click="generateAdvice">
+                <button class="btn btn-primary btn-sm" :disabled="generating" @click="handleGenerate">
                   {{ generating ? '生成中…' : '重新生成建议' }}
                 </button>
                 <span v-if="advice?.mockUsed" class="advice-tip">当前为 Mock / 规则库降级结果。</span>
@@ -146,7 +146,7 @@ async function loadAdvice() {
   }
 }
 
-async function generateAdvice() {
+async function handleGenerate() {
   generating.value = true
   error.value = ''
   try {
