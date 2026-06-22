@@ -136,10 +136,19 @@
       "scope": "admin-management"
     },
     {
+      "id": "feat-patient-header-responsive",
+      "name": "患者端 header 响应式改造",
+      "description": "≤640px 时切换为汉堡按钮 + el-drawer 抽屉移动端导航；桌面端完全不变；5 项 nav + 用户区进抽屉",
+      "dependencies": ["feat-ep-install"],
+      "status": "completed",
+      "evidence": "AppHeader.vue 重写（移除 @ts-nocheck）+ components.css ≤640px 折叠规则与抽屉样式移除旧规则；vue-tsc + build + Playwright 1440/640/375 三档截图 + 抽屉交互验证通过",
+      "scope": "ai-cloud-brain-therapy"
+    },
+    {
       "id": "feat-cleanup",
       "name": "最终整理与验证",
       "description": "统一清理 @ts-expect-error 遗留；更新 README、progress.md、文档；全面构建验证",
-      "dependencies": ["feat-admin-schedule-week-view"],
+      "dependencies": ["feat-patient-header-responsive"],
       "status": "not-started",
       "evidence": "",
       "scope": "全部 4 个子应用"

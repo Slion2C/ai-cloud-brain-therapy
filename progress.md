@@ -2,7 +2,7 @@
 
 **最后更新**: 2026-06-22
 **当前分支**: `prototype-doctor-admin-optimization`
-**活跃功能**: feat-admin-schedule-week-view
+**活跃功能**: feat-patient-header-responsive
 
 ## 项目状态概览
 
@@ -31,6 +31,7 @@
 - [x] **feat-env-config**: .env + VITE_USE_MOCK + config 模块
 - [x] **feat-workbench-redesign**: 医生工作台聊天化重构 + 渐进披露 + 内嵌病历表单
 - [x] **feat-admin-schedule-week-view**: 排班管理扁平表格 → 周视图改造
+- [x] **feat-patient-header-responsive**: 患者端 header 响应式改造（≤640px 汉堡+抽屉，桌面端不变）
 - [x] 浏览器测试通过：患者端/医生站/admin 排班页
 
 ### What's In Progress
@@ -41,29 +42,26 @@
 
 ## 本次会话完成的修改
 
-- 排班管理周视图改造：
-  - 扁平 el-table → 7 列 × 2 时段行的网格周视图
-  - 周视图子组件 WeekScheduleGrid.vue（仅 props/emits，无业务）
-  - 卡片子组件 ScheduleCard.vue（含进度条/状态色/删除二次确认）
-  - 顶部 sticky 工具栏（周次切换 + 筛选 + 复制周 + 新增）
-  - 右侧 el-drawer 替代 el-dialog 编辑表单（保留上下文）
-  - mockSchedules 扩充至 26 条覆盖完整一周，补 booked 字段
-  - 删除卡片点击冒泡修复（stopPropagation）
-  - 去 mockData.ts 顶部 // @ts-nocheck 让 vue-tsc 严格推断
+- 患者端 header 响应式改造：
+  - ≤640px：横向 nav / 用户区 / 登录链接折叠隐藏，新增汉堡按钮
+  - 移动端抽屉（el-drawer rtl 100%）：分三段——头部品牌 / 5 项主导航（含 SVG 图标 + active 高亮）/ 用户区（未登录=accent 色块登录链接）
+  - 关闭路径：✕ 按钮 / 遮罩点击 / Esc / 路由切换 自动关闭
+  - 可访问性：汉堡按钮 aria-label/expanded/controls；el-drawer 内建 role=dialog/焦点陷阱/Esc
+  - components.css 清理原 800/540 旧规则，避免双重叠加；新增 ≤640px 折叠规则与抽屉内部样式
+  - 不引入新依赖；图标用内联 SVG；token 全部复用 design-tokens.css
+  - AppHeader.vue 移除 `// @ts-nocheck`，TypeScript 严格类型推断
 - 全部 vue-tsc + build + 浏览器自验通过
 
 ## 完成证据
 
-- [x] vue-tsc --noEmit 通过（admin-management 零错误）
-- [x] npm run build 通过（admin-management 7.86s）
-- [x] 浏览器自验（Playwright）：
-  - 周视图布局渲染 25 张卡片、1 满员、1 停诊
-  - 今日（06-22 周一）列高亮 ✓
-  - 周次切换（上/下/今天）正确
-  - 点击空白格 → "新增排班" 抽屉
-  - 点击卡片 → "编辑排班" 抽屉（医生姓名预填）
-  - "复制本周到下周" → popconfirm 确认后复制 25 条并跳转下周
-  - 删除卡片 → popconfirm 弹出正确文案
+- [x] vue-tsc --noEmit 通过（ai-cloud-brain-therapy 零错误）
+- [x] npm run build 通过（ai-cloud-brain-therapy 构建成功）
+- [x] 浏览器自验（Playwright 1440/640/375 三档 + 抽屉展开态）：
+  - 1440px：5 项 nav 可见，汉堡按钮不可见 ✓
+  - 640px/375px：nav/用户区全部隐藏，汉堡+logo 可见 ✓
+  - 点击汉堡 → 右侧抽屉滑出，全 5 项 nav + 底部登录 ✓
+  - 点击 nav 链接 → 路由跳转 + 抽屉自动关闭 ✓
+  - Esc → 抽屉关闭 ✓
 
 ## 下次会话建议
 
