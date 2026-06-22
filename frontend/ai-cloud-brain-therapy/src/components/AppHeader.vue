@@ -82,6 +82,7 @@
       :close-on-click-modal="true"
       destroy-on-close
       aria-label="导航菜单"
+      append-to-body
     >
       <div id="patient-mobile-nav" class="mobile-nav">
         <!-- 区段 ① 头部品牌 -->
