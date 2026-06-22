@@ -7,7 +7,7 @@ import '@/types/router'
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'Login', component: () => import('@/views/LoginView.vue'), meta: { layout: 'blank' } },
   { path: '/', redirect: '/dashboard' },
-  { path: '/dashboard', name: 'Dashboard', component: () => import('@/views/DashboardView.vue'), meta: { navId: 'dashboard', title: '工作台' } },
+  { path: '/dashboard', name: 'Dashboard', component: () => import('@/views/DashboardView.vue'), meta: { navId: 'dashboard', title: '仪表盘' } },
   { path: '/patient-list', name: 'PatientList', component: () => import('@/views/PatientListView.vue'), meta: { navId: 'patient-list', title: '患者查看' } },
   { path: '/patient-detail', name: 'PatientDetail', component: () => import('@/views/PatientDetailView.vue'), meta: { navId: 'patient-list', title: '患者详情' } },
   { path: '/medical-records', name: 'MedicalRecords', component: () => import('@/views/MedicalHistoryView.vue'), meta: { navId: 'medical-records', title: '病历首页' } },
