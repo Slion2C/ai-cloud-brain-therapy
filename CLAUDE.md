@@ -7,14 +7,21 @@
 ```
 d:/project/ai-cloud-brain-therapy/
 ├── docs/
-│   ├── PRODUCT.md                # 产品定义、品牌调性、设计原则（**每次必读**）
-│   ├── FRONTEND-ARCHITECTURE.md  # 前端代码组织与架构规范（**每次必读**）
-│   └── ...                        # 其他设计/架构文档
+│   ├── PRODUCT.md                      # 产品定义、品牌调性（**每次必读**）
+│   ├── FRONTEND-ARCHITECTURE.md        # 前端代码组织与架构规范（**每次必读**）
+│   ├── AI智慧云脑诊疗平台原型设计需求清单.md  # 原型设计需求
+│   ├── AI智慧云脑诊疗平台需求分析说明书.md    # 需求分析说明书
+│   └── superpowers/
+│       ├── specs/                      # 设计规格文档
+│       │   ├── 2026-06-19-landing-page-design.md
+│       │   └── 2026-06-20-service-layer-design.md
+│       └── plans/                      # 实施计划
+│           └── 2026-06-19-landing-page.md
 ├── frontend/
-│   ├── doctor-workstation/  # 医生工作站（Vue 3 + Vite + JS）← 迁移主战场
-│   ├── admin-management/    # 后台管理（Vue 3 + Vite + JS）← 迁移第二优先
-│   ├── landing-page/        # 落地页（Vue 3 + Vite + JS）← 仅装依赖，暂不迁移
-│   └── ai-cloud-brain-therapy/ # 患者端（Vue 3 + Vite + JS）← 仅 TS 基础，暂不 EP
+│   ├── doctor-workstation/    # 医生工作站（Vue 3 + Vite + TS + EP）
+│   ├── admin-management/      # 后台管理（Vue 3 + Vite + TS + EP）
+│   ├── landing-page/          # 落地页（Vue 3 + Vite + JS，暂不迁移）
+│   └── ai-cloud-brain-therapy/ # 患者端（Vue 3 + Vite + TS + EP）
 ├── CLAUDE.md                # ← 本文件
 ├── feature_list.json        # 功能状态跟踪
 ├── progress.md              # 会话进度日志
@@ -119,7 +126,9 @@ cd frontend/doctor-workstation && npx vue-tsc --noEmit
 ## 升级路径
 
 如果遇到：
-- **架构决策** → 查阅 `docs/PRODUCT.md` 和现有代码模式，如有疑问询问用户
+- **架构决策** → 查阅 `docs/FRONTEND-ARCHITECTURE.md` 和 `docs/PRODUCT.md`，如有疑问询问用户
+- **代码组织** → 遵循 `docs/FRONTEND-ARCHITECTURE.md` 的目录结构和单向依赖原则
+- **API 调用** → 通过 composable 封装，不直接调用 `api/client`；新增端点时同步注册 mock handler
 - **需求不清** → 首先检查 `docs/PRODUCT.md` 和 `feature_list.json` 完成定义
 - **构建失败** → 更新 `progress.md`，标记阻塞项，提请人工审查
 - **范围模糊** → 重新阅读 `feature_list.json` 完成定义，避免过度设计
