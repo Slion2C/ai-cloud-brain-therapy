@@ -7,8 +7,9 @@
 ```
 d:/project/ai-cloud-brain-therapy/
 ├── docs/
-│   ├── PRODUCT.md          # 产品定义、品牌调性、设计原则（**每次必读**）
-│   └── ...                  # 其他设计/架构文档
+│   ├── PRODUCT.md                # 产品定义、品牌调性、设计原则（**每次必读**）
+│   ├── FRONTEND-ARCHITECTURE.md  # 前端代码组织与架构规范（**每次必读**）
+│   └── ...                        # 其他设计/架构文档
 ├── frontend/
 │   ├── doctor-workstation/  # 医生工作站（Vue 3 + Vite + JS）← 迁移主战场
 │   ├── admin-management/    # 后台管理（Vue 3 + Vite + JS）← 迁移第二优先
