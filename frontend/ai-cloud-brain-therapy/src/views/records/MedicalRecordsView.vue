@@ -78,7 +78,7 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { ref, onMounted } from 'vue'
-import { getJson } from '@/api/client.js'
+import { getJson } from '@/api/client'
 
 const loading = ref(true)
 const error = ref(false)

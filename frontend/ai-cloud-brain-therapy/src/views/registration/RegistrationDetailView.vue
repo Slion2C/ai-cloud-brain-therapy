@@ -83,7 +83,7 @@
 <script setup lang="ts">// @ts-nocheck
 import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { getJson } from '@/api/client.js'
+import { getJson } from '@/api/client'
 
 const route = useRoute()
 const loading = ref(true)

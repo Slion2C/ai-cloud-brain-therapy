@@ -110,8 +110,8 @@
 <script setup lang="ts">// @ts-nocheck
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { postJson } from '@/api/client.js'
-import { triageSteps } from '@/composables/useTriage.js'
+import { postJson } from '@/api/client'
+import { triageSteps } from '@/composables/useTriage'
 
 const router = useRouter()
 const chatRef = ref(null)

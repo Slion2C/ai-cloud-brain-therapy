@@ -240,7 +240,7 @@
 <script setup lang="ts">// @ts-nocheck
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getJson, postJson } from '@/api/client.js'
+import { getJson, postJson } from '@/api/client'
 
 const router = useRouter()
 const currentStep = ref(1)
