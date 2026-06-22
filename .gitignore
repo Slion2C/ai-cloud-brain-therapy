@@ -1,2 +1,6 @@
 .playwright-mcp/
 .impeccable/
+
+# playwright-cli screenshots and logs
+.playwright-cli/
+*.png
