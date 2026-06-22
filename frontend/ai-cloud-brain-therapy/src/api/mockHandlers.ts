@@ -66,12 +66,12 @@ const handlers: Record<string, MockHandler> = {
     return { data: [] }
   },
 
-  'GET /api/medical-records': async () => {
+  'GET /api/medical-record/list': async () => {
     await delay(300)
     return { data: [] }
   },
 
-  'GET /api/prescriptions': async () => {
+  'GET /api/prescription/list': async () => {
     await delay(300)
     return { data: [] }
   },
