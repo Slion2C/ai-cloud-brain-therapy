@@ -323,7 +323,7 @@ function extrasForQuestion(questionKey) {
     fever: 7,
     painLevel: 8
   }[questionKey]
-  const step = steps[stepIndex]
+  const step = triageSteps.value[stepIndex]
   if (!step) return undefined
   const extras = {}
   if (questionKey === 'painLevel') {

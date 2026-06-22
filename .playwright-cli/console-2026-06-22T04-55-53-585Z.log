@@ -1,0 +1,9 @@
+[   20263ms] [INFO] Autofocus processing was blocked because a document already has a focused element. @ http://localhost:5173/triage:0
+[   20446ms] [WARNING] [Vue warn]: Unhandled error during execution of mounted hook 
+  at <TriageView onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <DefaultLayout key=0 > 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-HFUXIGLT.js?v=9fe8c3db:2251
+[   20448ms] ReferenceError: steps is not defined
+    at extrasForQuestion (http://localhost:5173/src/views/triage/TriageView.vue:191:20)
+    at http://localhost:5173/src/views/triage/TriageView.vue:158:57
