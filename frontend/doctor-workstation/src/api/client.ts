@@ -1,5 +1,8 @@
 // @ts-nocheck
-﻿const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+import { config } from '@/config'
+import { getMockHandler } from './mockHandlers'
+
+const API_BASE_URL = config.apiBaseUrl
 const CURRENT_PATIENT_KEY = 'doctorCurrentPatient'
 
 export function getDoctorToken() {
@@ -57,6 +60,19 @@ export function clearCurrentPatientContext() {
 }
 
 export async function apiRequest(path, options = {}) {
+  // Mock 拦截器
+  if (config.useMock) {
+    const method = (options.method || 'GET').toUpperCase()
+    const handler = getMockHandler(method, path)
+    if (handler) {
+      const body = options.body ? JSON.parse(options.body) : undefined
+      const result = await handler(body)
+      return result.data
+    }
+    console.warn(`[Mock] 未注册处理器: ${method} ${path}，返回空数据`)
+    return null
+  }
+
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
