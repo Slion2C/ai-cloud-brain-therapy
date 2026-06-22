@@ -180,13 +180,8 @@
 ```ts
 // 新增状态
 const drawerOpen = ref(false)
-const drawerSize = ref('100%')  // 移动端全宽
-
-// 抽屉尺寸：移动端全宽，桌面端不打开
-function getDrawerSize() {
-  if (typeof window === 'undefined') return '100%'
-  return window.innerWidth <= 640 ? '100%' : '0px'  // 桌面端不展示（防御性）
-}
+// el-drawer size 在窄屏通过 CSS 强制 100%；桌面端汉堡按钮 display: none，
+// 用户无法触发抽屉打开，因此不需要根据视口切换 size 值。
 
 // 路由变化自动关闭抽屉
 watch(
