@@ -78,7 +78,9 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { ref, onMounted } from 'vue'
-import { getJson } from '@/api/client'
+import { useRecords } from '@/composables/useRecords'
+
+const { getMedicalRecordList, getMedicalRecordDetail } = useRecords()
 
 const loading = ref(true)
 const error = ref(false)
@@ -94,11 +96,11 @@ function formatDate(iso) {
 }
 
 async function openRecord(rec) {
-  selectedRecord.value = await getJson(`/api/medical-record/detail/${rec.id}`)
+  selectedRecord.value = await getMedicalRecordDetail(rec.id)
 }
 
 async function loadRecords() {
-  const list = await getJson('/api/medical-record/list')
+  const list = await getMedicalRecordList()
   records.value = list.map(item => ({
     id: item.recordId,
     dept: item.departmentName,

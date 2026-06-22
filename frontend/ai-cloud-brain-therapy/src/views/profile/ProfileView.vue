@@ -155,7 +155,8 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { ref, onMounted } from 'vue'
-import { getJson } from '@/api/client'
+import { useRecords } from '@/composables/useRecords'
+const { getRegistrationList, getMedicalRecordList, getPrescriptionList } = useRecords()
 
 const loading = ref(true)
 const error = ref(false)
@@ -234,9 +235,9 @@ function mapPrescription(item) {
 
 async function loadVisitFeed() {
   const [visits, records, prescriptions] = await Promise.all([
-    getJson('/api/registration/list'),
-    getJson('/api/medical-record/list'),
-    getJson('/api/prescription/list')
+    getRegistrationList(),
+    getMedicalRecordList(),
+    getPrescriptionList()
   ])
   recentVisits.value = visits.slice(0, 3).map(mapVisit)
   recentMedicalRecords.value = records.slice(0, 2).map(mapMedicalRecord)

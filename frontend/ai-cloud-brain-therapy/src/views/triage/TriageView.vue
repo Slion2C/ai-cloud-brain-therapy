@@ -110,8 +110,10 @@
 <script setup lang="ts">// @ts-nocheck
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { postJson } from '@/api/client'
-import { triageSteps } from '@/composables/useTriage'
+import { useTriage } from '@/composables/useTriage'
+
+const { submitTriage, consultChat, confirmTriage, triageSteps, init } = useTriage()
+const triageSteps = ref([])
 
 const router = useRouter()
 const chatRef = ref(null)
@@ -188,11 +190,12 @@ function addMessage(type, content, extras) {
 }
 
 function askQuestion(stepIndex) {
-  if (stepIndex >= triageSteps.length) {
+  const steps = triageSteps.value
+  if (stepIndex >= steps.length) {
     finishTriage()
     return
   }
-  const step = triageSteps[stepIndex]
+  const step = steps[stepIndex]
   const extras = {}
   if (step.suggestions && !step.painSelector) extras.suggestions = step.suggestions
   if (step.painSelector) extras.painSelector = true
@@ -214,10 +217,7 @@ async function recordAnswer(answer) {
   aiStatus.value = 'generating'
 
   try {
-    const response = await postJson('/api/ai/consult/chat', {
-      sessionId: backendSessionId.value,
-      message: submitText
-    })
+    const response = await consultChat(backendSessionId.value, submitText)
     backendSessionId.value = response.sessionId
     activeQuestionKey.value = response.questionKey
     draftTriageId.value = response.draftTriageId
@@ -284,13 +284,18 @@ watch(messages, async () => {
   }
 }, { deep: true })
 
-onMounted(() => {
-  addMessage('ai', triageSteps[0].question, extrasForQuestion('symptomDescription'))
+onMounted(async () => {
+  try {
+    await init()
+  } catch {}
+  if (triageSteps.value.length > 0) {
+    addMessage('ai', triageSteps.value[0].question, extrasForQuestion('symptomDescription'))
+  }
 })
 
 function syncStep(questionKey, completed) {
   if (completed) {
-    currentStep.value = triageSteps.length
+    currentStep.value = triageSteps.value.length
     return
   }
   const keyMap = {
@@ -319,7 +324,7 @@ function extrasForQuestion(questionKey) {
     fever: 7,
     painLevel: 8
   }[questionKey]
-  const step = triageSteps[stepIndex]
+  const step = steps[stepIndex]
   if (!step) return undefined
   const extras = {}
   if (questionKey === 'painLevel') {
@@ -332,7 +337,7 @@ function extrasForQuestion(questionKey) {
 
 async function confirmTriage(id) {
   try {
-    const result = await postJson('/api/triage/consult', { draftTriageId: id })
+    const result = await confirmTriage(id)
     aiStatus.value = result.mockUsed ? 'offline' : 'online'
     sessionStorage.setItem('latestTriageId', String(result.triageId))
     sessionStorage.setItem('latestTriageResult', JSON.stringify(result))

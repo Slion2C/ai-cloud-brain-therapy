@@ -92,7 +92,9 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { ref, onMounted } from 'vue'
-import { getJson } from '@/api/client'
+import { useRecords } from '@/composables/useRecords'
+
+const { getPrescriptionList, getPrescriptionDetail } = useRecords()
 
 const loading = ref(true)
 const error = ref(false)
@@ -112,7 +114,7 @@ function mapStatus(status) {
 }
 
 async function loadPrescriptions() {
-  const list = await getJson('/api/prescription/list')
+  const list = await getPrescriptionList()
   prescriptions.value = list.map(item => ({
     id: item.prescriptionId,
     no: item.prescriptionNo,
@@ -132,7 +134,7 @@ async function loadPrescriptions() {
 }
 
 async function openPrescription(rx) {
-  selectedPrescription.value = await getJson(`/api/prescription/detail/${rx.id}`)
+  selectedPrescription.value = await getPrescriptionDetail(rx.id)
 }
 
 async function retryLoad() {

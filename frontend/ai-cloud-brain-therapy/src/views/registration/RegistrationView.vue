@@ -240,7 +240,8 @@
 <script setup lang="ts">// @ts-nocheck
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getJson, postJson } from '@/api/client'
+import { useRegistration } from '@/composables/useRegistration'
+const { getDepartmentList, getDoctorListByDept, getQueueEstimate, createRegistration, getRegistrationDetail } = useRegistration()
 
 const router = useRouter()
 const currentStep = ref(1)
@@ -388,12 +389,12 @@ function changeWeek(delta) {
 }
 
 async function loadDepartments() {
-  departments.value = await getJson('/api/department/list')
+  departments.value = await getDepartmentList()
 }
 
 async function loadDoctors() {
   if (!selectedDepartmentId.value) return
-  const list = await getJson(`/api/doctor/list?departmentId=${selectedDepartmentId.value}`)
+  const list = await getDoctorListByDept(selectedDepartmentId.value)
   doctors.value = list.map(doc => ({
     ...doc,
     dept: doc.departmentName,
@@ -403,7 +404,7 @@ async function loadDoctors() {
 
 async function loadQueueEstimate() {
   if (!selectedDoctor.value || !selectedDate.value) return
-  queueEstimate.value = await getJson(
+  queueEstimate.value = await getQueueEstimate(
     `/api/registration/queue-estimate?doctorId=${selectedDoctor.value.doctorId}&visitDate=${selectedDate.value}&timeSlot=${selectedDoctor.value.time}`
   )
 }
@@ -418,7 +419,7 @@ async function submitRegistration() {
   submitting.value = true
   submitError.value = ''
   try {
-    const registration = await postJson('/api/registration/create', {
+    const registration = await createRegistration({
       departmentId: selectedDepartmentId.value,
       doctorId: selectedDoctor.value.doctorId,
       visitDate: selectedDate.value,

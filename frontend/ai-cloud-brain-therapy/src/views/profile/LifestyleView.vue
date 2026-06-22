@@ -102,7 +102,8 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { computed, ref, onMounted } from 'vue'
-import { getJson, postJson } from '@/api/client'
+import { useHealth } from '@/composables/useHealth'
+const { getLatestAdvice, generateAdvice } = useHealth()
 
 const loading = ref(true)
 const generating = ref(false)
@@ -137,7 +138,7 @@ async function loadAdvice() {
   loading.value = true
   error.value = ''
   try {
-    advice.value = await getJson('/api/health-advice/latest')
+    advice.value = await getLatestAdvice()
   } catch (e) {
     error.value = e.message || '健康建议加载失败'
   } finally {
@@ -149,7 +150,7 @@ async function generateAdvice() {
   generating.value = true
   error.value = ''
   try {
-    advice.value = await postJson('/api/ai/health-advice/generate', {})
+    advice.value = await generateAdvice()
   } catch (e) {
     error.value = e.message || '健康建议生成失败'
   } finally {

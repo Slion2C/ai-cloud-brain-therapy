@@ -102,7 +102,7 @@
           <p style="font-size: 14px; color: var(--muted); margin-bottom: var(--gap-md);">您也可以手动选择其他科室进行挂号：</p>
           <div class="dept-grid">
             <div
-              v-for="dept in allDepts"
+              v-for="dept in depts"
               :key="dept"
               class="dept-chip"
               :class="{ recommended: dept === result?.recommendedDepartment?.name }"
@@ -141,8 +141,9 @@
 <script setup lang="ts">// @ts-nocheck
 import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getJson } from '@/api/client'
-import { allDepts } from '@/composables/useTriage'
+import { useTriage } from '@/composables/useTriage'
+
+const { getTriageResult, allDepts: depts, init } = useTriage()
 
 const router = useRouter()
 const route = useRoute()
@@ -190,6 +191,7 @@ function goRegistration(dept, doctor) {
 }
 
 async function loadResult() {
+  init()
   const triageId = route.query.triageId || sessionStorage.getItem('latestTriageId')
   if (!triageId) {
     error.value = true
@@ -198,7 +200,7 @@ async function loadResult() {
     return
   }
   try {
-    result.value = await getJson(`/api/triage/result/${triageId}`)
+    result.value = await getTriageResult(triageId)
     riskLabel.value = result.value.riskLevel || '低风险'
     riskLevel.value = riskClass(result.value.riskLevel)
     sessionStorage.setItem('latestTriageResult', JSON.stringify(result.value))

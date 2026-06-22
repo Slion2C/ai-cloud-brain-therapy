@@ -65,7 +65,7 @@
               v-if="rec.status === 'pending'"
               class="cancel-btn"
               type="button"
-              @click.stop="cancelRegistration(rec)"
+              @click.stop="handleCancel(rec)"
             >取消</button>
           </div>
         </div>
@@ -79,8 +79,9 @@
 <script setup lang="ts">// @ts-nocheck
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getJson, postJson } from '@/api/client'
+import { useRecords } from '@/composables/useRecords'
 
+const { getRegistrationList, cancelRegistration: cancelReg } = useRecords()
 const router = useRouter()
 const loading = ref(true)
 const error = ref(false)
@@ -129,13 +130,13 @@ function mapRecord(item) {
 }
 
 async function loadRecords() {
-  const list = await getJson('/api/registration/list')
+  const list = await getRegistrationList()
   records.value = list.map(mapRecord)
 }
 
-async function cancelRegistration(rec) {
+async function handleCancel(rec) {
   try {
-    await postJson('/api/registration/cancel', { registrationId: rec.id })
+    await cancelReg(rec.id)
     await loadRecords()
   } catch (err) {
     alert(err.message || '取消挂号失败')

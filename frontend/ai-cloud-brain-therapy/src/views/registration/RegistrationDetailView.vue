@@ -83,7 +83,8 @@
 <script setup lang="ts">// @ts-nocheck
 import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { getJson } from '@/api/client'
+import { useRegistration } from '@/composables/useRegistration'
+const { getRegistrationDetail } = useRegistration()
 
 const route = useRoute()
 const loading = ref(true)
@@ -141,7 +142,7 @@ async function loadDetail() {
   if (!id) {
     throw new Error('缺少挂号记录编号，请从挂号记录页重新进入。')
   }
-  detail.value = await getJson(`/api/registration/detail/${id}`)
+  detail.value = await getRegistrationDetail(id)
 }
 
 async function retry() {

@@ -83,7 +83,9 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { ref, onMounted } from 'vue'
-import { getJson } from '@/api/client'
+import { useRecords } from '@/composables/useRecords'
+
+const { getExamResultList, getLabResultList, getLabResultDetail, getExamResultDetail } = useRecords()
 
 const loading = ref(true)
 const error = ref(false)
@@ -142,8 +144,8 @@ function isRealClinicalResult(report) {
 
 async function loadReports() {
   const [examList, labList] = await Promise.all([
-    getJson('/api/exam-result/list'),
-    getJson('/api/lab-result/list').catch(() => []),
+    getExamResultList(),
+    getLabResultList().catch(() => []),
   ])
   reports.value = [
     ...examList.map(mapExamReport),
@@ -155,7 +157,7 @@ async function loadReports() {
 
 async function openReport(report) {
   if (report.resultType === 'LAB') {
-    const detail = await getJson(`/api/lab-result/detail/${report.id}`)
+    const detail = await getLabResultDetail(report.id)
     selectedReport.value = {
       resultTypeLabel: '检验结果',
       reportNo: detail.labNo,
@@ -168,7 +170,7 @@ async function openReport(report) {
     }
     return
   }
-  const detail = await getJson(`/api/exam-result/detail/${report.id}`)
+  const detail = await getExamResultDetail(report.id)
   selectedReport.value = {
     resultTypeLabel: '检查结果',
     reportNo: detail.examNo,

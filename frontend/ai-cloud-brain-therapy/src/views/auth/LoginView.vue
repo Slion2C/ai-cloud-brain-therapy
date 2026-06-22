@@ -63,7 +63,9 @@
 <script setup lang="ts">// @ts-nocheck
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { apiRequest, postJson, savePatientSession } from '@/api/client'
+import { useAuth } from '@/composables/useAuth'
+
+const { sendCaptcha, login, getRememberedPassword } = useAuth()
 
 const router = useRouter()
 const tab = ref('account')
@@ -90,8 +92,7 @@ async function sendVerificationCode() {
   }
   errorMsg.value = ''
   try {
-    const response = await postJson('/api/auth/captcha/send', { phone: phone.value })
-    captchaToken.value = response.captchaToken
+    captchaToken.value = await sendCaptcha(phone.value)
     code.value = '123456'
   } catch (error) {
     errorMsg.value = error.message || '验证码发送失败'
@@ -108,8 +109,7 @@ async function sendVerificationCode() {
 
 async function ensureCaptchaToken() {
   if (captchaToken.value) return captchaToken.value
-  const response = await postJson('/api/auth/captcha/send', { phone: phone.value || '13812345678' })
-  captchaToken.value = response.captchaToken
+  captchaToken.value = await sendCaptcha(phone.value || '13812345678')
   return captchaToken.value
 }
 
@@ -126,15 +126,14 @@ async function handleLogin() {
       throw new Error('请输入密码')
     }
     const token = await ensureCaptchaToken()
-    const loginData = await postJson('/api/patient/login', {
+    await login({
       username: loginUsername,
       password: loginPassword,
       captchaCode: code.value.trim() || '123456',
       captchaToken: token,
       rememberPassword: rememberPassword.value,
-      deviceId: getDeviceId()
+      deviceId: localStorage.getItem('patientDeviceId') || ''
     })
-    savePatientSession(loginData)
     router.push('/')
   } catch (error) {
     errorMsg.value = error.message || '登录失败'
@@ -155,9 +154,7 @@ function getDeviceId() {
 
 async function loadRememberedPassword() {
   try {
-    const data = await apiRequest(`/api/patient/remember-password?deviceId=${encodeURIComponent(getDeviceId())}`, {
-      method: 'GET'
-    })
+    const data = await getRememberedPassword()
     if (data?.remembered) {
       tab.value = 'account'
       username.value = data.username || username.value
