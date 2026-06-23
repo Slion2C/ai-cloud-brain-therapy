@@ -99,63 +99,59 @@ function formatDate(iso) {
   return `${y}/${m}/${d}`
 }
 
-function mapExamReport(item) {
+function mapExamReport(item: any) {
   return {
-    id: item.examId,
+    id: item.resultId,
     resultType: 'EXAM',
     resultTypeLabel: '检查结果',
-    name: item.examItem,
-    dept: item.departmentName || item.examType,
-    date: item.examTime,
-    abnormal: Boolean(item.abnormalFlags && item.abnormalFlags !== '无明显异常'),
-    note: item.summary,
-    abnormalFlags: item.abnormalFlags,
-    source: item.source,
-    sourceLabel: normalizeSourceLabel(item.source, item.sourceLabel),
-  }
-}
-
-function mapLabReport(item) {
-  return {
-    id: item.labId,
-    resultType: 'LAB',
-    resultTypeLabel: '检验结果',
-    name: item.labItemName,
-    dept: item.departmentName || item.sampleType,
-    date: item.labTime,
-    abnormal: Boolean(item.abnormalFlags && item.abnormalFlags !== '无明显异常'),
+    name: item.itemName,
+    dept: item.departmentName || '',
+    date: item.createdAt,
+    abnormal: Boolean(item.abnormalFlags && item.abnormalFlags !== '无明显异常' && item.abnormalFlags !== '未见明显异常'),
     note: item.resultSummary,
     abnormalFlags: item.abnormalFlags,
-    source: item.source,
-    sourceLabel: normalizeSourceLabel(item.source, item.sourceLabel),
+    source: 'EXAM_DOCTOR_ENTRY',
+    sourceLabel: '检查医生录入',
+    summary: item.resultSummary,
+    doctorInterpretation: item.doctorInterpretation,
+    aiInterpretation: item.aiInterpretation,
+    examNo: '',
   }
 }
 
-function normalizeSourceLabel(source, sourceLabel) {
-  if (source === 'EXAM_DOCTOR_ENTRY') return '检查医生录入'
-  if (source === 'LAB_DOCTOR_ENTRY') return '检验医生录入'
-  if (source === 'MOCK_HOSPITAL_SYNC') return '模拟医院检查系统同步'
-  return sourceLabel || '演示数据'
-}
-
-function isRealClinicalResult(report) {
-  return report.source === 'EXAM_DOCTOR_ENTRY' || report.source === 'LAB_DOCTOR_ENTRY'
+function mapLabReport(item: any) {
+  return {
+    id: item.resultId,
+    resultType: 'LAB',
+    resultTypeLabel: '检验结果',
+    name: item.itemName,
+    dept: item.departmentName || '',
+    date: item.createdAt,
+    abnormal: Boolean(item.abnormalFlags && item.abnormalFlags !== '无明显异常' && item.abnormalFlags !== '未见明显异常'),
+    note: item.resultSummary,
+    abnormalFlags: item.abnormalFlags,
+    source: 'LAB_DOCTOR_ENTRY',
+    sourceLabel: '检验医生录入',
+    summary: item.resultSummary,
+    doctorInterpretation: item.doctorInterpretation,
+    aiInterpretation: item.aiInterpretation,
+    labNo: '',
+  }
 }
 
 async function loadReports() {
   const [examList, labList] = await Promise.all([
-    getExamResultList(),
+    getExamResultList().catch(() => []),
     getLabResultList().catch(() => []),
   ])
   reports.value = [
     ...examList.map(mapExamReport),
     ...labList.map(mapLabReport),
   ]
-    .filter(isRealClinicalResult)
-    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
+    .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
 }
 
-async function openReport(report) {
+async function openReport(report: any) {
   if (report.resultType === 'LAB') {
     const detail = await getLabResultDetail(report.id)
     selectedReport.value = {
@@ -163,7 +159,7 @@ async function openReport(report) {
       reportNo: detail.labNo,
       itemType: detail.sampleType,
       abnormalFlags: detail.abnormalFlags,
-      sourceLabel: normalizeSourceLabel(detail.source, detail.sourceLabel),
+      sourceLabel: '检验医生录入',
       summary: detail.resultSummary,
       doctorInterpretation: detail.doctorInterpretation,
       aiInterpretation: detail.aiInterpretation,
@@ -174,10 +170,10 @@ async function openReport(report) {
   selectedReport.value = {
     resultTypeLabel: '检查结果',
     reportNo: detail.examNo,
-    itemType: detail.examType,
+    itemType: detail.itemName,
     abnormalFlags: detail.abnormalFlags,
-    sourceLabel: normalizeSourceLabel(detail.source, detail.sourceLabel),
-    summary: detail.summary,
+    sourceLabel: '检查医生录入',
+    summary: detail.resultSummary,
     doctorInterpretation: detail.doctorInterpretation,
     aiInterpretation: detail.aiInterpretation,
   }

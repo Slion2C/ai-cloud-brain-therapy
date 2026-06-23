@@ -82,59 +82,60 @@
 
 <script setup lang="ts">// @ts-nocheck
 import { computed, ref, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useRegistration } from '@/composables/useRegistration'
 const { getRegistrationDetail } = useRegistration()
 
 const route = useRoute()
+const router = useRouter()
 const loading = ref(true)
 const error = ref(false)
 const errorMessage = ref('获取挂号详情时出错，请重试。')
-const detail = ref(null)
+const detail = ref<any>(null)
 
 const detailFields = computed(() => {
   if (!detail.value) return []
+  const d = detail.value
   return [
-    { label: '就诊日期', value: detail.value.visitDate },
-    { label: '就诊时间', value: detail.value.timeSlot },
-    { label: '就诊科室', value: detail.value.departmentName },
-    { label: '就诊医生', value: `${detail.value.doctorName} ${detail.value.doctorTitle}` },
-    { label: '预计等待', value: `${detail.value.estimatedWaitMinutes} 分钟` },
-    { label: '预计开始', value: formatDateTime(detail.value.estimatedStartTime) },
-    { label: '就诊楼层', value: detail.value.floor },
-    { label: '诊室', value: detail.value.room },
-    { label: '挂号费', value: `¥${Number(detail.value.feeAmount || 0).toFixed(2)}`, highlight: true },
-    { label: '支付状态', value: paymentStatusText(detail.value.paymentStatus), badge: true },
+    { label: '就诊日期', value: d.visitDate || '—' },
+    { label: '就诊时间', value: d.visitTime || '—' },
+    { label: '就诊科室', value: d.departmentName || '—' },
+    { label: '就诊医生', value: d.doctorName || '—' },
+    { label: '排队编号', value: d.queueNo || '—' },
+    { label: '就诊状态', value: d.statusText || d.status || '—', badge: true },
+    { label: '就诊地点', value: d.clinicRoom || '请查看医院指引' },
+    { label: '挂号编号', value: d.registrationNo || '—' },
+    { label: '状态', value: statusLabel(d.status), badge: true },
   ]
 })
 
+function statusLabel(status: string) {
+  const map: Record<string, string> = {
+    PENDING: '待就诊',
+    IN_PROGRESS: '就诊中',
+    COMPLETED: '已完成',
+    CANCELLED: '已取消',
+  }
+  return map[status] || status || '—'
+}
+
 const timeline = computed(() => {
   if (!detail.value) return []
-  const isCancelled = detail.value.status === 'CANCELLED'
-  const isInProgress = detail.value.status === 'IN_PROGRESS'
-  const isCompleted = detail.value.status === 'COMPLETED'
+  const d = detail.value
+  const isCancelled = d.status === 'CANCELLED'
+  const isInProgress = d.status === 'IN_PROGRESS'
+  const isCompleted = d.status === 'COMPLETED'
   return [
-    { status: 'done', label: '挂号提交', time: formatDateTime(detail.value.createdAt) },
-    { status: isCancelled ? '' : 'done', label: '模拟支付完成', time: paymentStatusText(detail.value.paymentStatus) },
-    {
-      status: detail.value.status === 'PENDING' ? 'active' : (isCancelled ? '' : 'done'),
-      label: `排队候诊 · 当前前面还有 ${detail.value.queueAheadCount} 位`,
-      time: `预计等待 ${detail.value.estimatedWaitMinutes} 分钟`
-    },
+    { status: 'done', label: '挂号提交', time: d.visitDate || '—' },
+    { status: d.status === 'PENDING' ? 'active' : (isCancelled ? '' : 'done'), label: '排队候诊', time: d.queueNo ? `排队号 ${d.queueNo}` : '' },
     { status: isInProgress ? 'active' : (isCompleted ? 'done' : ''), label: '就诊中', time: '' },
     { status: isCompleted ? 'done' : '', label: isCancelled ? '已取消' : '就诊完成', time: '' },
   ]
 })
 
-function formatDateTime(value) {
+function formatDateTime(value: string) {
   if (!value) return '—'
   return String(value).replace('T', ' ').slice(0, 16)
-}
-
-function paymentStatusText(value) {
-  if (value === 'PAID') return '已支付'
-  if (value === 'UNPAID') return '未支付'
-  return value || '—'
 }
 
 async function loadDetail() {

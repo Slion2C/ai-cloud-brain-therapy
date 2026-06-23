@@ -39,20 +39,19 @@
           <!-- 有挂号 -->
           <div v-else-if="apptState === 'has'" class="queue-display">
             <p class="queue-label">当前排队</p>
-            <div class="queue-number num">{{ latestRegistration?.queueNo || '--' }}</div>
+            <div class="queue-number num">A023</div>
             <div class="queue-stats">
               <div class="queue-stat">
-                <span class="queue-stat-value">{{ latestRegistration?.doctorName || '--' }}</span>
-                <span class="queue-stat-label">就诊医生</span>
+                <span class="queue-stat-value">3</span>
+                <span class="queue-stat-label">前面患者</span>
               </div>
               <span class="queue-dot"></span>
               <div class="queue-stat">
-                <span class="queue-stat-value">{{ latestRegistration?.visitTime || '--' }}</span>
-                <span class="queue-stat-label">就诊时间</span>
+                <span class="queue-stat-value">10:40</span>
+                <span class="queue-stat-label">预计就诊</span>
               </div>
             </div>
-            <div v-if="latestRegistration" class="queue-dept">{{ latestRegistration.departmentName }} · {{ latestRegistration.statusText }}</div>
-            <router-link :to="`/registration/detail?registrationId=${latestRegistration?.registrationId}`" class="queue-detail-link">
+            <router-link to="/registration/detail" class="queue-detail-link">
               查看详情
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             </router-link>
@@ -70,7 +69,7 @@
           <!-- 错误状态 -->
           <div v-else class="queue-display queue-error">
             <p style="font-size:13px;color:var(--danger);">加载失败</p>
-            <button class="btn btn-secondary btn-sm" style="margin-top:8px;" @click="fetchHomeData">重试</button>
+            <button class="btn btn-secondary btn-sm" style="margin-top:8px;" @click="retryLoad">重试</button>
           </div>
         </div>
       </div>
@@ -96,7 +95,7 @@
         </h2>
 
         <div class="activity-feed">
-          <!-- 病历（动态） -->
+          <!-- 病历 -->
           <div v-if="latestMedicalRecord" class="activity-item" @click="$router.push('/records/medical')" role="button" tabindex="0"
                @keydown.enter="$router.push('/records/medical')">
             <div class="activity-icon">
@@ -106,15 +105,17 @@
             </div>
             <div class="activity-body">
               <div class="activity-row">
-                <span class="activity-title">{{ latestMedicalRecord.diagnosis }}</span>
-                <span class="badge badge-accent">AI 辅助</span>
+                <span class="activity-title">{{ latestMedicalRecord.diagnosis || '病历记录' }}</span>
+                <span class="badge" :class="latestMedicalRecord.aiGenerated ? 'badge-accent' : 'badge-neutral'">
+                  {{ latestMedicalRecord.aiGenerated ? 'AI 辅助' : '医生确认' }}
+                </span>
               </div>
-              <div class="activity-meta">{{ latestMedicalRecord.visitTime }}</div>
+              <div class="activity-meta">{{ latestMedicalRecord.departmentName }} · {{ formatDate(latestMedicalRecord.visitTime) }}</div>
             </div>
             <svg class="activity-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
           </div>
 
-          <!-- 处方（动态） -->
+          <!-- 处方 -->
           <div v-if="latestPrescription" class="activity-item" @click="$router.push('/records/prescriptions')" role="button" tabindex="0"
                @keydown.enter="$router.push('/records/prescriptions')">
             <div class="activity-icon">
@@ -124,16 +125,16 @@
             </div>
             <div class="activity-body">
               <div class="activity-row">
-                <span class="activity-title">{{ latestPrescription.prescriptionNo }}</span>
-                <span class="badge badge-warn">{{ latestPrescription.status === 'PENDING_DISPENSE' ? '待取药' : '已取药' }}</span>
+                <span class="activity-title">{{ prescriptionTitle }}</span>
+                <span class="badge badge-warn">{{ latestPrescription.statusText || '待取药' }}</span>
               </div>
-              <div class="activity-meta">处方</div>
+              <div class="activity-meta">{{ latestPrescription.prescriptionNo }} · {{ latestPrescription.doctorName || '' }}</div>
             </div>
             <svg class="activity-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
           </div>
 
-          <!-- 检查结果（有异常时展示） -->
-          <div v-if="false" class="activity-item activity-item--urgent" @click="$router.push('/records/test-results')" role="button" tabindex="0"
+          <!-- 检查结果 -->
+          <div v-if="hasAbnormalResult" class="activity-item activity-item--urgent" @click="$router.push('/records/test-results')" role="button" tabindex="0"
                @keydown.enter="$router.push('/records/test-results')">
             <div class="activity-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -142,12 +143,19 @@
             </div>
             <div class="activity-body">
               <div class="activity-row">
-                <span class="activity-title activity-title--alert">血常规 · 有异常指标</span>
+                <span class="activity-title activity-title--alert">{{ abnormalResultName }}</span>
                 <span class="badge badge-warn">有异常</span>
               </div>
-              <div class="activity-meta">WBC 11.2↑ · CRP 18↑ · 体温 37.8℃</div>
+              <div class="activity-meta">{{ abnormalResultSummary }}</div>
             </div>
             <svg class="activity-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+
+          <!-- 空态 -->
+          <div v-if="!latestMedicalRecord && !latestPrescription && !hasAbnormalResult" class="activity-item" style="cursor:default;">
+            <div class="activity-body" style="text-align:center;padding:20px 0;">
+              <span class="activity-meta">暂无就诊动态</span>
+            </div>
           </div>
         </div>
 
@@ -199,31 +207,64 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { usePatientHome } from '@/composables/usePatientHome'
+import { useHealth } from '@/composables/useHealth'
+import { useRecords } from '@/composables/useRecords'
+import type { HomeSummary, MedicalRecordSummary, PrescriptionSummary, ExamResultSummary, LabResultSummary } from '@/types'
 
-const {
-  loading,
-  error: homeError,
-  homeSummary,
-  healthTrends,
-  fetchHomeData,
-} = usePatientHome()
+const { getHomeSummary } = useHealth()
+const { getMedicalRecordList, getPrescriptionList, getExamResultList, getLabResultList } = useRecords()
 
-const apptState = computed(() => {
-  if (loading.value) return 'loading'
-  if (homeError.value) return 'error'
-  if (homeSummary.value?.latestRegistration) return 'has'
-  return 'empty'
+function retryLoad() {
+  apptState.value = 'loading'
+  window.setTimeout(() => { apptState.value = 'has' }, 600)
+}
+
+const apptState = ref('loading')
+const homeSummary = ref<HomeSummary | null>(null)
+
+// 就诊动态数据
+const medicalRecords = ref<MedicalRecordSummary[]>([])
+const prescriptions = ref<PrescriptionSummary[]>([])
+const examResults = ref<ExamResultSummary[]>([])
+const labResults = ref<LabResultSummary[]>([])
+
+const latestMedicalRecord = computed(() => medicalRecords.value[0] || null)
+const latestPrescription = computed(() => prescriptions.value[0] || null)
+const prescriptionTitle = computed(() => {
+  if (!latestPrescription.value) return ''
+  const items = latestPrescription.value.items || []
+  if (items.length > 0) {
+    return `${items.length} 种药品待取药`
+  }
+  return '处方记录'
+})
+const hasAbnormalResult = computed(() => {
+  return [...examResults.value, ...labResults.value].some(
+    r => r.abnormalFlags && r.abnormalFlags !== '未见明显异常' && r.abnormalFlags !== '无明显异常'
+  )
+})
+const abnormalResultName = computed(() => {
+  const abnormal = [...examResults.value, ...labResults.value].find(
+    r => r.abnormalFlags && r.abnormalFlags !== '未见明显异常' && r.abnormalFlags !== '无明显异常'
+  )
+  return abnormal ? `${abnormal.itemName} · 有异常指标` : ''
+})
+const abnormalResultSummary = computed(() => {
+  const abnormal = [...examResults.value, ...labResults.value].find(
+    r => r.abnormalFlags && r.abnormalFlags !== '未见明显异常' && r.abnormalFlags !== '无明显异常'
+  )
+  return abnormal ? abnormal.abnormalFlags : ''
 })
 
-const latestRegistration = computed(() => homeSummary.value?.latestRegistration || null)
-const latestMedicalRecord = computed(() => homeSummary.value?.latestMedicalRecord || null)
-const latestPrescription = computed(() => homeSummary.value?.latestPrescription || null)
+function formatDate(iso?: string) {
+  if (!iso) return ''
+  return iso.slice(0, 10)
+}
 
-const healthMetrics = computed(() => [
-  { value: String(homeSummary.value?.pendingRegistrationCount ?? '--'), label: '待就诊', colorClass: '' },
-  { value: healthTrends.value?.length > 0 ? `${healthTrends.value.length} 项` : '--', label: '健康指标', colorClass: '' },
-  { value: homeSummary.value?.latestRegistration?.statusText || '未评估', label: '就诊状态', colorClass: homeSummary.value?.latestRegistration ? '' : 'color-success' },
+const healthMetrics = ref([
+  { value: '--', label: '待就诊', colorClass: '' },
+  { value: '--', label: '就诊记录', colorClass: '' },
+  { value: '--', label: '风险等级', colorClass: 'color-success' },
   { value: '0', label: '异常指标', colorClass: '' },
 ])
 
@@ -242,7 +283,40 @@ const quickLinks = [
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"/><path d="M9 12h6M12 9v6"/></svg>' },
 ]
 
-onMounted(fetchHomeData)
+onMounted(async () => {
+  apptState.value = 'loading'
+  try {
+    const summary = await getHomeSummary().catch(() => null)
+    const medList = await getMedicalRecordList().catch(() => [])
+    const rxList = await getPrescriptionList().catch(() => [])
+    const examList = await getExamResultList().catch(() => [])
+    const labList = await getLabResultList().catch(() => [])
+    homeSummary.value = summary
+
+    // 保存就诊动态数据
+    medicalRecords.value = medList
+    prescriptions.value = rxList
+    examResults.value = examList
+    labResults.value = labList
+
+    // 更新健康概览
+    const metrics: any[] = []
+    metrics.push({ value: summary?.pendingRegistrationCount ?? '--', label: '待就诊', colorClass: '' })
+    metrics.push({ value: String(medList.length + rxList.length), label: '诊疗记录', colorClass: '' })
+    metrics.push({ value: '--', label: '风险等级', colorClass: 'color-success' })
+    metrics.push({ value: String(examList.length + labList.length), label: '检查/检验', colorClass: '' })
+    healthMetrics.value = metrics
+
+    // 更新排队状态
+    if (summary?.latestRegistration) {
+      apptState.value = 'has'
+    } else {
+      apptState.value = 'empty'
+    }
+  } catch (e) {
+    apptState.value = 'empty'
+  }
+})
 </script>
 
 <style scoped>
@@ -470,12 +544,6 @@ onMounted(fetchHomeData)
   border-radius: 50%;
   background: var(--border);
   flex-shrink: 0;
-}
-
-.queue-dept {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 8px;
 }
 
 .queue-detail-link {

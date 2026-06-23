@@ -44,9 +44,6 @@
               <el-input v-model="password" type="password" placeholder="请输入密码" show-password />
             </el-form-item>
             <el-form-item>
-              <el-checkbox v-model="rememberPassword">记住密码</el-checkbox>
-            </el-form-item>
-            <el-form-item>
               <el-button type="primary" :loading="loading" @click="handleLogin" style="width:100%">登录</el-button>
             </el-form-item>
           </el-form>
@@ -61,11 +58,11 @@
 </template>
 
 <script setup lang="ts">// @ts-nocheck
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 
-const { sendCaptcha, login, getRememberedPassword } = useAuth()
+const { sendCaptcha, login } = useAuth()
 
 const router = useRouter()
 const tab = ref('account')
@@ -77,7 +74,6 @@ const codeCountdown = ref(0)
 const errorMsg = ref('')
 const loading = ref(false)
 const captchaToken = ref('')
-const rememberPassword = ref(false)
 let codeTimer = null
 
 function switchTab(t) {
@@ -131,8 +127,6 @@ async function handleLogin() {
       password: loginPassword,
       captchaCode: code.value.trim() || '123456',
       captchaToken: token,
-      rememberPassword: rememberPassword.value,
-      deviceId: localStorage.getItem('patientDeviceId') || ''
     })
     router.push('/')
   } catch (error) {
@@ -142,32 +136,8 @@ async function handleLogin() {
   }
 }
 
-function createDeviceId() {
-  const deviceId = `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-  localStorage.setItem('patientDeviceId', deviceId)
-  return deviceId
-}
-
-function getDeviceId() {
-  return localStorage.getItem('patientDeviceId') || createDeviceId()
-}
-
-async function loadRememberedPassword() {
-  try {
-    const data = await getRememberedPassword()
-    if (data?.remembered) {
-      tab.value = 'account'
-      username.value = data.username || username.value
-      password.value = data.password || ''
-      rememberPassword.value = true
-    }
-  } catch (error) {
-    // 记住密码失败不阻断正常登录。
-  }
-}
-
-onMounted(loadRememberedPassword)
 </script>
+
 
 <style scoped>
 .login-page { display: grid; place-items: center; min-height: 100vh; background: var(--bg); }

@@ -53,7 +53,7 @@
               :key="message.id"
               type="button"
               class="notification-item"
-              :class="{ unread: message.status !== 'READ' }"
+              :class="{ unread: !message.read }"
               @click="readNotification(message)"
             >
               <strong>{{ message.title }}</strong>
@@ -63,7 +63,7 @@
           </div>
         </div>
         <div class="user-badge" aria-label="当前用户" @click="$router.push('/profile')">
-          <div class="avatar" aria-hidden="true">{{ currentUser?.avatar || '我' }}</div>
+          <div class="avatar" aria-hidden="true">{{ currentUser?.name?.[0] || '我' }}</div>
           <span>{{ currentUser?.name || '用户' }}</span>
           <button class="logout-btn" @click.stop="handleLogout">退出</button>
         </div>
@@ -120,7 +120,7 @@
         <div class="mobile-nav-foot">
           <template v-if="isLoggedIn">
             <button class="mobile-nav-user" type="button" @click="goProfile">
-              <div class="avatar" aria-hidden="true">{{ currentUser?.avatar || '我' }}</div>
+              <div class="avatar" aria-hidden="true">{{ currentUser?.name?.[0] || '我' }}</div>
               <span>{{ currentUser?.name || '用户' }}</span>
             </button>
             <button class="mobile-nav-logout" type="button" @click="handleLogout">退出登录</button>
@@ -138,12 +138,13 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import type { NotificationItem } from '@/types'
 import { createNotificationSocket } from '@/api/notificationSocket'
 
 const route = useRoute()
 const router = useRouter()
 const { isLoggedIn, currentUser, logout, getPatientToken, fetchNotifications, markNotificationRead } = useAuth()
-const notifications = ref<Array<{ id: string; title: string; content: string; status: string; readAt?: string }>>([])
+const notifications = ref<NotificationItem[]>([])
 const unreadCount = ref(0)
 const notificationsOpen = ref(false)
 let notificationSocket: { disconnect: () => void; connect: () => void; markRead: (id: string) => void } | null = null
@@ -215,24 +216,33 @@ async function loadNotifications() {
   if (!getPatientToken()) return
   try {
     const data = await fetchNotifications()
-    notifications.value = data?.messages || []
+    notifications.value = data?.items || []
     unreadCount.value = data?.unreadCount || 0
   } catch {
     /* 通知失败不影响患者主流程 */
   }
 }
 
-function handleNotificationEvent(event: { type?: string; unreadCount?: number; id?: string; readAt?: string }) {
+function handleNotificationEvent(event: { type?: string; unreadCount?: number; id?: number; readAt?: string; title?: string; content?: string }) {
   if (!event || event.type === 'CONNECTED' || event.type === 'PONG' || event.type === 'ACK') return
   if (typeof event.unreadCount === 'number') unreadCount.value = event.unreadCount
   if (event.type === 'READ') {
     notifications.value = notifications.value.map((item) =>
-      item.id === event.id ? { ...item, status: 'READ', readAt: event.readAt } : item
+      item.id === event.id ? { ...item, read: true } as NotificationItem : item
     )
     return
   }
   if (event.type === 'NOTIFICATION') {
-    const newItem = event as unknown as { id: string; title: string; content: string; status: string }
+    const newItem: NotificationItem = {
+      id: event.id ?? Date.now(),
+      eventId: '',
+      messageType: '',
+      title: event.title ?? '',
+      content: event.content ?? '',
+      read: false,
+      deliveryStatus: 'DELIVERED',
+      createdAt: new Date().toISOString(),
+    }
     notifications.value = [newItem, ...notifications.value.filter((item) => item.id !== newItem.id)].slice(0, 50)
   }
 }
@@ -248,9 +258,9 @@ function connectNotifications() {
   notificationSocket?.connect()
 }
 
-async function readNotification(message: { id: string }) {
+async function readNotification(message: { id: number }) {
   if (!message?.id) return
-  notificationSocket?.markRead(message.id)
+  notificationSocket?.markRead(String(message.id))
   try {
     await markNotificationRead(message.id)
     await loadNotifications()

@@ -1,51 +1,52 @@
-import { getJson, postJson } from '@/api/client'
+import type {
+  MedicalRecordSummary,
+  MedicalRecordDetail,
+  PrescriptionSummary,
+  PrescriptionDetail,
+  ExamResultSummary,
+  ExamResultDetail,
+  LabResultSummary,
+  LabResultDetail,
+} from '@/types'
+import { getJson } from '@/api/client'
 
 export function useRecords() {
-  async function getRegistrationList() {
-    return getJson('/api/registration/list')
-  }
-
-  async function cancelRegistration(registrationId: string | number) {
-    return postJson('/api/registration/cancel', { registrationId })
-  }
-
-  async function getMedicalRecordList() {
+  async function getMedicalRecordList(): Promise<MedicalRecordSummary[]> {
     return getJson('/api/medical-record/list')
   }
 
-  async function getMedicalRecordDetail(id: string | number) {
+  async function getMedicalRecordDetail(id: string | number): Promise<MedicalRecordDetail> {
     return getJson(`/api/medical-record/detail/${id}`)
   }
 
-  async function getPrescriptionList() {
+  async function getPrescriptionList(): Promise<PrescriptionSummary[]> {
     return getJson('/api/prescription/list')
   }
 
-  async function getPrescriptionDetail(id: string | number) {
+  async function getPrescriptionDetail(id: string | number): Promise<PrescriptionDetail> {
     return getJson(`/api/prescription/detail/${id}`)
   }
 
-  async function getExamResultList() {
+  async function getExamResultList(): Promise<ExamResultSummary[]> {
     return getJson('/api/exam-result/list')
   }
 
-  async function getLabResultList() {
+  async function getExamResultDetail(examId: string | number): Promise<ExamResultDetail> {
+    return getJson(`/api/exam-result/detail/${examId}`)
+  }
+
+  async function getLabResultList(): Promise<LabResultSummary[]> {
     return getJson('/api/lab-result/list')
   }
 
-  async function getLabResultDetail(id: string | number) {
-    return getJson(`/api/lab-result/detail/${id}`)
-  }
-
-  async function getExamResultDetail(id: string | number) {
-    return getJson(`/api/exam-result/detail/${id}`)
+  async function getLabResultDetail(labId: string | number): Promise<LabResultDetail> {
+    return getJson(`/api/lab-result/detail/${labId}`)
   }
 
   return {
-    getRegistrationList, cancelRegistration,
     getMedicalRecordList, getMedicalRecordDetail,
     getPrescriptionList, getPrescriptionDetail,
-    getExamResultList, getLabResultList,
-    getLabResultDetail, getExamResultDetail,
+    getExamResultList, getExamResultDetail,
+    getLabResultList, getLabResultDetail,
   }
 }

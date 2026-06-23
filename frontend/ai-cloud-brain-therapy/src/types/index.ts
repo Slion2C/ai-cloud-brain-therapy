@@ -1,35 +1,9 @@
-// ====== 通用类型 ======
-
-// 用户/患者会话
-export interface PatientInfo {
-  id?: number
-  username?: string
-  name?: string
-  phone?: string
-  idCard?: string
-  avatar?: string
-  gender?: string
-  age?: number
-  allergyHistory?: string
-  pastHistory?: string
-  currentMedication?: string
-  enabled?: boolean
-}
-
-// 统一分页/列表响应
-export interface ListResponse<T> {
-  items: T[]
-  total?: number
-  page?: number
-  pageSize?: number
-}
-
-// ====== Auth / 认证 ======
+// ===== 认证 =====
 
 export interface CaptchaSendResponse {
   captchaToken: string
   expiresInSeconds: number
-  mockCode?: string
+  mockCode: string
 }
 
 export interface CaptchaVerifyResponse {
@@ -41,132 +15,66 @@ export interface LoginResponse {
   patient: PatientInfo
 }
 
-export interface RegisterResponse {
-  patientId: number
+// ===== 患者资料 =====
+
+export interface PatientInfo {
+  id: number
   username: string
   name: string
-  enabled: boolean
+  gender: string
+  age: number
+  phone: string
+  allergyHistory: string
+  pastHistory: string
+  currentMedication: string
 }
 
-// ====== Home / 首页 ======
+export interface PatientInfoUpdate {
+  name?: string
+  gender?: string
+  age?: number
+  phone?: string
+  allergyHistory?: string
+  pastHistory?: string
+  currentMedication?: string
+}
+
+// ===== 首页 =====
 
 export interface HomeSummary {
   patientName: string
   pendingRegistrationCount: number
-  latestRegistration?: RegistrationItem
-  latestMedicalRecord?: MedicalRecordItem
-  latestPrescription?: {
+  latestRegistration: {
+    registrationId: number
+    departmentName: string
+    doctorName: string
+    queueNo: string
+    status: string
+    statusText: string
+  } | null
+  latestMedicalRecord: {
+    recordId: number
+    diagnosis: string
+    visitTime: string
+  } | null
+  latestPrescription: {
     prescriptionId: number
     prescriptionNo: string
     status: string
-  }
+  } | null
 }
 
-export interface HealthTrend {
+// ===== 健康趋势 =====
+
+export interface HealthTrendItem {
   date: string
   metricName: string
   metricValue: string
   unit: string
-  status: 'NORMAL' | 'ABNORMAL' | 'CRITICAL'
+  status: 'NORMAL' | 'ABNORMAL' | string
 }
 
-// ====== Department / 科室 ======
-
-export interface Department {
-  id: number
-  name: string
-  description: string
-  enabled: boolean
-}
-
-// 旧格式（向后兼容）
-export interface DeptCategory {
-  name: string
-  depts: DeptItem[]
-}
-
-export interface DeptItem {
-  name: string
-  sub: string
-  count: number
-}
-
-// ====== Doctor / 医生 ======
-
-/** 新格式（对齐 handoff 文档） */
-export interface DoctorInfo {
-  doctorId: number
-  name: string
-  departmentId: number
-  departmentName: string
-  title: string
-  specialty: string
-  available: boolean
-  queueCount: number
-  estimatedWaitMinutes: number
-  timeSlots: string[]
-}
-
-/** 旧格式（向后兼容） */
-export interface DoctorCard {
-  name: string
-  title: string
-  dept: string
-  tags: string[]
-  rating: number
-  years?: number
-  available?: number
-}
-
-// ====== Registration / 挂号 ======
-
-export interface RegistrationItem {
-  registrationId: number
-  registrationNo: string
-  patientId?: number
-  patientName?: string
-  doctorId?: number
-  doctorName: string
-  departmentName: string
-  queueNo?: string
-  status: string
-  statusText: string
-  visitDate: string
-  visitTime: string
-}
-
-export interface RegistrationDetail extends RegistrationItem {
-  clinicRoom?: string
-  doctorId?: number
-  patientId?: number
-}
-
-export interface RegistrationCreatePayload {
-  doctorId: number
-  departmentId: number
-  visitDate: string
-  visitTime: string
-  paymentMethod: string
-  triageId?: number
-}
-
-export interface QueueEstimate {
-  doctorId: number
-  queueCount: number
-  estimatedWaitMinutes: number
-  available: boolean
-}
-
-// ====== Triage / 分诊 ======
-
-export interface TriageStep {
-  id: string
-  label: string
-  question: string
-  suggestions?: string[]
-  freeform?: boolean
-  painSelector?: boolean
-}
+// ===== AI 分诊 =====
 
 export interface TriageMessage {
   id: number
@@ -175,16 +83,27 @@ export interface TriageMessage {
   extras?: Record<string, any>
 }
 
-export interface AiConsultResponse {
+export interface ConsultChatRequest {
+  sessionId: string
+  message: string
+  answers?: Array<{ question: string; answer: string }>
+}
+
+export interface ConsultChatResponse {
   reply: string
-  draftTriageId?: number
-  recommendedDepartment?: string
-  recommendedDoctor?: string
+  sessionId?: string
+  draftTriageId: number
+  recommendedDepartment: string
+  recommendedDoctor: string
   riskLevel: string
-  evidence?: string
+  evidence: string
   modelUsed: boolean
   mockUsed: boolean
-  ragHit?: boolean
+  ragHit: boolean
+}
+
+export interface TriageConsultRequest {
+  draftTriageId: number
 }
 
 export interface TriageConsultResponse {
@@ -204,31 +123,111 @@ export interface TriageResult {
   recommendedDoctor: string
   riskLevel: string
   basis: string
-  attention?: string
+  attention: string
 }
 
-// ====== Medical Record / 病历 ======
+// ===== 挂号 =====
 
-export interface MedicalRecordItem {
+export interface Department {
+  id: number
+  name: string
+  description: string
+  enabled: boolean
+}
+
+export interface Doctor {
+  doctorId: number
+  name: string
+  departmentId: number
+  departmentName: string
+  title: string
+  specialty: string
+  available: boolean
+  queueCount: number
+  estimatedWaitMinutes: number
+  timeSlots: string[]
+}
+
+export interface QueueEstimate {
+  doctorId: number
+  queueCount: number
+  estimatedWaitMinutes: number
+  available: boolean
+}
+
+export interface CreateRegistrationRequest {
+  doctorId: number
+  departmentId: number
+  visitDate: string
+  visitTime: string
+  paymentMethod: string
+  triageId?: number
+}
+
+export interface RegistrationInfo {
+  registrationId: number
+  registrationNo: string
+  patientId: number
+  patientName: string
+  doctorId: number
+  doctorName: string
+  departmentName: string
+  queueNo: string
+  status: string
+  statusText: string
+  visitDate: string
+  visitTime: string
+}
+
+export interface RegistrationDetail {
+  registrationId: number
+  registrationNo: string
+  departmentName: string
+  doctorName: string
+  queueNo: string
+  status: string
+  statusText: string
+  visitDate: string
+  visitTime: string
+  clinicRoom: string
+}
+
+export interface CancelRegistrationResponse {
+  registrationId: number
+  status: string
+  statusText: string
+}
+
+// ===== 病历 =====
+
+export interface MedicalRecordSummary {
   recordId: number
-  registrationId?: number
+  registrationId: number
   chiefComplaint: string
   diagnosis: string
   doctorName: string
   departmentName: string
   visitTime: string
-  aiGenerated?: boolean
-  doctorConfirmed?: boolean
+  aiGenerated: boolean
+  doctorConfirmed: boolean
 }
 
-export interface MedicalRecordDetail extends MedicalRecordItem {
-  presentIllness?: string
-  pastHistory?: string
-  physicalExam?: string
-  treatmentAdvice?: string
+export interface MedicalRecordDetail {
+  recordId: number
+  registrationId: number
+  chiefComplaint: string
+  presentIllness: string
+  pastHistory: string
+  physicalExam: string
+  diagnosis: string
+  treatmentAdvice: string
+  doctorName: string
+  departmentName: string
+  aiGenerated: boolean
+  doctorConfirmed: boolean
 }
 
-// ====== Prescription / 处方 ======
+// ===== 处方 =====
 
 export interface PrescriptionItem {
   drugName: string
@@ -239,32 +238,37 @@ export interface PrescriptionItem {
   quantity: string
 }
 
-export interface Prescription {
+export interface PrescriptionSummary {
   prescriptionId: number
   prescriptionNo: string
-  registrationId?: number
+  registrationId: number
   diagnosis: string
   status: string
   statusText: string
   doctorName: string
   createdAt: string
-  items?: PrescriptionItem[]
-}
-
-export interface PrescriptionDetail extends Prescription {
   items: PrescriptionItem[]
 }
 
-// ====== Exam / Lab Result ======
+export interface PrescriptionDetail {
+  prescriptionId: number
+  prescriptionNo: string
+  diagnosis: string
+  status: string
+  statusText: string
+  items: PrescriptionItem[]
+}
 
-export interface ExamResultItem {
+// ===== 检查/检验结果 =====
+
+export interface ExamResultSummary {
   resultId: number
-  type: 'EXAM'
+  type: string
   itemName: string
   resultSummary: string
   abnormalFlags: string
-  doctorInterpretation?: string
-  aiInterpretation?: string
+  doctorInterpretation: string
+  aiInterpretation: string
   createdAt: string
 }
 
@@ -274,19 +278,19 @@ export interface ExamResultDetail {
   itemName: string
   resultSummary: string
   abnormalFlags: string
-  doctorInterpretation?: string
-  aiInterpretation?: string
+  doctorInterpretation: string
+  aiInterpretation: string
   createdAt: string
 }
 
-export interface LabResultItem {
+export interface LabResultSummary {
   resultId: number
-  type: 'LAB'
+  type: string
   itemName: string
   resultSummary: string
   abnormalFlags: string
-  doctorInterpretation?: string
-  aiInterpretation?: string
+  doctorInterpretation: string
+  aiInterpretation: string
   createdAt: string
 }
 
@@ -294,26 +298,26 @@ export interface LabResultDetail {
   resultId: number
   labNo: string
   itemName: string
-  sampleType?: string
+  sampleType: string
   resultSummary: string
   abnormalFlags: string
-  doctorInterpretation?: string
-  aiInterpretation?: string
+  doctorInterpretation: string
+  aiInterpretation: string
   createdAt: string
 }
 
-// ====== Health Advice / 健康建议 ======
+// ===== 健康建议 =====
 
 export interface HealthAdvice {
   dietAdvice: string
   exerciseAdvice: string
   lifestyleAdvice: string
-  followUpReminder?: string
+  followUpReminder: string
   modelUsed: boolean
   mockUsed: boolean
 }
 
-// ====== Notification / 通知 ======
+// ===== 通知 =====
 
 export interface NotificationItem {
   id: number
@@ -322,7 +326,7 @@ export interface NotificationItem {
   title: string
   content: string
   read: boolean
-  deliveryStatus: 'PENDING' | 'DELIVERED' | 'ACKED' | 'FAILED'
+  deliveryStatus: string
   createdAt: string
 }
 
@@ -331,16 +335,56 @@ export interface NotificationListResponse {
   items: NotificationItem[]
 }
 
-export interface NotificationReadResponse {
+export interface MarkNotificationReadResponse {
   id: number
   read: boolean
   unreadCount: number
 }
 
-// ====== 挂号 / 医生选择 ======
+// ===== 旧类型（兼容保留） =====
 
+// 分诊步骤（暂保留，后续迁移后移除）
+export interface TriageStep {
+  id: string
+  label: string
+  question: string
+  suggestions?: string[]
+  freeform?: boolean
+  painSelector?: boolean
+}
+
+// 医生卡片（暂保留）
+export interface DoctorCard {
+  name: string
+  title: string
+  dept: string
+  tags: string[]
+  rating: number
+  years?: number
+  available?: number
+}
+
+// 科室分类（暂保留）
+export interface DeptCategory {
+  name: string
+  depts: DeptItem[]
+}
+
+export interface DeptItem {
+  name: string
+  sub: string
+  count: number
+}
+
+// 挂号选择（暂保留）
 export interface DoctorSelection {
   name: string
   time: string
-  doctorId?: number
+}
+
+// 路由元信息
+export interface RouteMeta {
+  layout?: 'blank'
+  navId?: string
+  title?: string
 }

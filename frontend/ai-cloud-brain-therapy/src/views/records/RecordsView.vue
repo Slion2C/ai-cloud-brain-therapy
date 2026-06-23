@@ -79,9 +79,10 @@
 <script setup lang="ts">// @ts-nocheck
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useRecords } from '@/composables/useRecords'
+import { useRegistration } from '@/composables/useRegistration'
+import type { RegistrationInfo } from '@/types'
 
-const { getRegistrationList, cancelRegistration: cancelReg } = useRecords()
+const { getRegistrationList, cancelRegistration: cancelReg } = useRegistration()
 const router = useRouter()
 const loading = ref(true)
 const error = ref(false)
@@ -114,18 +115,17 @@ function mapStatus(status) {
   return 'pending'
 }
 
-function mapRecord(item) {
+function mapRecord(item: RegistrationInfo) {
   const [year, month, day] = String(item.visitDate || '').split('-')
   return {
     id: item.registrationId,
     dept: item.departmentName,
-    doctor: `${item.doctorName} ${item.doctorTitle}`,
+    doctor: item.doctorName,
     day: day || '--',
     month: month || '--',
-    time: item.timeSlot,
-    location: `${item.floor || ''} ${item.room || ''}`,
+    time: item.visitTime,
     status: mapStatus(item.status),
-    statusLabel: item.statusLabel,
+    statusLabel: item.statusText || item.status,
   }
 }
 

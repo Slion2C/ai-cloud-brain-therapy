@@ -1,36 +1,45 @@
+import type { Department, Doctor, QueueEstimate, RegistrationInfo, RegistrationDetail } from '@/types'
 import { getJson, postJson } from '@/api/client'
 
 export function useRegistration() {
-  async function getDepartmentList() {
+  async function getDepartmentList(): Promise<Department[]> {
     return getJson('/api/department/list')
   }
 
-  async function getDoctorList(deptId?: string | number) {
-    const query = deptId ? `?departmentId=${deptId}` : ''
-    return getJson(`/api/doctor/list${query}`)
+  async function getDoctorList(departmentId?: string | number): Promise<Doctor[]> {
+    if (departmentId) {
+      return getJson(`/api/doctor/list?departmentId=${departmentId}`)
+    }
+    return getJson('/api/doctor/list')
   }
 
-  /** @deprecated 使用 getQueueEstimateByDoctor 替代，参数为 doctorId */
-  async function getQueueEstimate(departmentId: string | number) {
-    return getJson(`/api/registration/queue-estimate?departmentId=${departmentId}`)
+  async function getQueueEstimate(doctorId: string | number, visitDate: string, timeSlot: string): Promise<QueueEstimate> {
+    return getJson(`/api/registration/queue-estimate?doctorId=${doctorId}&visitDate=${encodeURIComponent(visitDate)}&timeSlot=${encodeURIComponent(timeSlot)}`)
   }
 
-  /** 排队估算（对齐 handoff 文档：参数为 doctorId） */
-  async function getQueueEstimateByDoctor(doctorId: string | number, visitDate: string, timeSlot: string) {
-    return getJson(`/api/registration/queue-estimate?doctorId=${doctorId}&visitDate=${visitDate}&timeSlot=${timeSlot}`)
-  }
-
-  async function getDoctorListByDept(departmentId: string | number) {
-    return getJson(`/api/doctor/list?departmentId=${departmentId}`)
-  }
-
-  async function createRegistration(data: Record<string, any>) {
+  async function createRegistration(data: Record<string, any>): Promise<RegistrationInfo> {
     return postJson('/api/registration/create', data)
   }
 
-  async function getRegistrationDetail(id: string | number) {
+  async function getRegistrationDetail(id: string | number): Promise<RegistrationDetail> {
     return getJson(`/api/registration/detail/${id}`)
   }
 
-  return { getDepartmentList, getDoctorList, getDoctorListByDept, getQueueEstimate, getQueueEstimateByDoctor, createRegistration, getRegistrationDetail }
+  async function getRegistrationList(): Promise<RegistrationInfo[]> {
+    return getJson('/api/registration/list')
+  }
+
+  async function cancelRegistration(registrationId: string | number) {
+    return postJson('/api/registration/cancel', { registrationId })
+  }
+
+  return {
+    getDepartmentList,
+    getDoctorList,
+    getQueueEstimate,
+    createRegistration,
+    getRegistrationDetail,
+    getRegistrationList,
+    cancelRegistration,
+  }
 }

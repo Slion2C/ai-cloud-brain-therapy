@@ -1,6 +1,6 @@
 import { ref } from 'vue'
-import type { PatientInfo } from '@/types'
-import { getPatientToken, savePatientSession, clearPatientSession, postJson, getJson, putJson } from '@/api/client'
+import type { PatientInfo, LoginResponse, NotificationListResponse, MarkNotificationReadResponse } from '@/types'
+import { getPatientToken, savePatientSession, clearPatientSession, postJson, getJson, apiRequest } from '@/api/client'
 
 const isLoggedIn = ref(Boolean(getPatientToken()))
 const currentUser = ref<PatientInfo | null>(loadUser())
@@ -10,7 +10,7 @@ function loadUser(): PatientInfo | null {
   if (!raw) return null
   try {
     const patient = JSON.parse(raw) as PatientInfo
-    return { ...patient, avatar: patient.name?.slice(0, 1) || '患' }
+    return patient
   } catch { return null }
 }
 
@@ -34,77 +34,37 @@ export function useAuth() {
     return res.captchaToken as string
   }
 
-  async function login(data: Record<string, any>) {
+  async function login(data: Record<string, any>): Promise<LoginResponse> {
     const loginData = await postJson('/api/patient/login', data)
     savePatientSession(loginData)
     return loginData
   }
 
-  async function register(data: {
-    username: string
-    password: string
-    name: string
-    phone: string
-    gender?: string
-    age?: number
-    allergyHistory?: string
-    pastHistory?: string
-    currentMedication?: string
-  }) {
+  async function register(data: Record<string, any>) {
     return postJson('/api/patient/register', data)
   }
 
-  async function fetchPatientInfo() {
-    const info = await getJson('/api/patient/info')
-    if (info) {
-      localStorage.setItem('patientInfo', JSON.stringify(info))
-      refreshAuthState()
-    }
-    return info
+  async function getPatientInfo(): Promise<PatientInfo> {
+    return getJson('/api/patient/info')
   }
 
-  async function updatePatientInfo(data: {
-    name?: string
-    gender?: string
-    age?: number
-    phone?: string
-    allergyHistory?: string
-    pastHistory?: string
-    currentMedication?: string
-  }) {
-    const updated = await putJson('/api/patient/info', data)
-    if (updated) {
-      localStorage.setItem('patientInfo', JSON.stringify(updated))
-      refreshAuthState()
-    }
-    return updated
+  async function updatePatientInfo(data: Partial<PatientInfo>) {
+    return apiRequest('/api/patient/info', { method: 'PUT', body: JSON.stringify(data) })
   }
 
-  async function getRememberedPassword() {
-    const deviceId = localStorage.getItem('patientDeviceId') || createDeviceId()
-    return getJson(`/api/patient/remember-password?deviceId=${encodeURIComponent(deviceId)}`)
-  }
-
-  async function fetchNotifications() {
+  async function fetchNotifications(): Promise<NotificationListResponse> {
     return getJson('/api/notifications')
   }
 
-  async function markNotificationRead(notificationId: string | number) {
-    return postJson(`/api/notifications/${encodeURIComponent(notificationId)}/read`)
+  async function markNotificationRead(notificationId: string | number): Promise<MarkNotificationReadResponse> {
+    return apiRequest(`/api/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'POST' })
   }
 
   return {
     isLoggedIn, currentUser, refreshAuthState, logout,
     sendCaptcha, login, register,
-    fetchPatientInfo, updatePatientInfo,
-    getRememberedPassword,
+    getPatientInfo, updatePatientInfo,
     fetchNotifications, markNotificationRead,
     getPatientToken,
   }
-}
-
-function createDeviceId(): string {
-  const id = `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-  localStorage.setItem('patientDeviceId', id)
-  return id
 }

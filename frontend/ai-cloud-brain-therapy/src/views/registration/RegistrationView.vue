@@ -241,7 +241,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useRegistration } from '@/composables/useRegistration'
-const { getDepartmentList, getDoctorListByDept, getQueueEstimate, createRegistration, getRegistrationDetail } = useRegistration()
+const { getDepartmentList, getDoctorList: getDoctorListByDept, getQueueEstimate, createRegistration, getRegistrationDetail } = useRegistration()
 
 const router = useRouter()
 const currentStep = ref(1)
@@ -304,11 +304,11 @@ const weekLabel = computed(() => {
 
 const confirmFields = computed(() => [
   { label: '就诊科室', value: selectedDept.value || '—' },
-  { label: '就诊医生', value: selectedDoctor.value ? `${selectedDoctor.value.name} ${selectedDoctor.value.title}` : '—' },
+  { label: '就诊医生', value: selectedDoctor.value ? `${selectedDoctor.value.name} ${selectedDoctor.value.title || ''}` : '—' },
   { label: '就诊日期', value: selectedDate.value || '—' },
   { label: '就诊时间', value: selectedDoctor.value?.time || '—' },
   { label: '挂号费', value: '¥20.00', highlight: true },
-  { label: '就诊地点', value: queueEstimate.value ? '以详情页就诊指引为准' : `门诊楼 · ${selectedDept.value || ''}` },
+  { label: '排队人数', value: queueEstimate.value ? `${queueEstimate.value.queueCount} 人` : '查询中…' },
 ])
 
 function stepClass(s) {
@@ -335,7 +335,7 @@ async function goToStep(n) {
 async function selectDept(name) {
   const department = departments.value.find(d => d.name === name)
   selectedDept.value = department?.name || name
-  selectedDepartmentId.value = department?.departmentId || null
+  selectedDepartmentId.value = department?.id ?? null
   selectedDoctor.value = null
   queueEstimate.value = null
   doctors.value = []
@@ -398,14 +398,16 @@ async function loadDoctors() {
   doctors.value = list.map(doc => ({
     ...doc,
     dept: doc.departmentName,
-    rating: '4.8'
+    rating: doc.title ? '4.8' : '4.5',
   }))
 }
 
 async function loadQueueEstimate() {
   if (!selectedDoctor.value || !selectedDate.value) return
   queueEstimate.value = await getQueueEstimate(
-    `/api/registration/queue-estimate?doctorId=${selectedDoctor.value.doctorId}&visitDate=${selectedDate.value}&timeSlot=${selectedDoctor.value.time}`
+    selectedDoctor.value.doctorId,
+    selectedDate.value,
+    selectedDoctor.value.time
   )
 }
 
@@ -423,9 +425,8 @@ async function submitRegistration() {
       departmentId: selectedDepartmentId.value,
       doctorId: selectedDoctor.value.doctorId,
       visitDate: selectedDate.value,
-      timeSlot: selectedDoctor.value.time,
-      symptomDescription: symptomDesc.value,
-      paymentMethod: paymentMethod.value
+      visitTime: selectedDoctor.value.time,
+      paymentMethod: paymentMethod.value,
     })
     submitted.value = true
     sessionStorage.setItem('latestRegistrationId', String(registration.registrationId))
