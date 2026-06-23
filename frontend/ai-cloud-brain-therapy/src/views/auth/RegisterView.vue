@@ -46,39 +46,63 @@
   </div>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuth } from '@/composables/useAuth'
+
+const { sendCaptcha, register } = useAuth()
 
 const router = useRouter()
 const name = ref('')
-const phone = ref('')
+const phone = ref('13800000000')
 const idCard = ref('')
 const password = ref('')
 const code = ref('')
 const codeCountdown = ref(0)
 const errorMsg = ref('')
-let codeTimer = null
+const loading = ref(false)
+let codeTimer: ReturnType<typeof setInterval> | null = null
 
-function sendVerificationCode() {
+async function sendVerificationCode() {
   if (!/^1\d{10}$/.test(phone.value)) {
     errorMsg.value = '请输入正确的手机号'
     return
   }
   errorMsg.value = ''
-  codeCountdown.value = 60
-  codeTimer = setInterval(() => {
-    codeCountdown.value--
-    if (codeCountdown.value <= 0) clearInterval(codeTimer)
-  }, 1000)
+  try {
+    const captchaToken = await sendCaptcha(phone.value)
+    code.value = '123456'
+    codeCountdown.value = 60
+    codeTimer = setInterval(() => {
+      codeCountdown.value--
+      if (codeCountdown.value <= 0 && codeTimer) clearInterval(codeTimer)
+    }, 1000)
+  } catch (err: any) {
+    errorMsg.value = err.message || '验证码发送失败'
+  }
 }
 
-function handleRegister() {
+async function handleRegister() {
   if (!name.value || !phone.value || !idCard.value || !password.value) {
     errorMsg.value = '请填写所有必填字段'
     return
   }
-  router.push('/login')
+  errorMsg.value = ''
+  loading.value = true
+  try {
+    await register({
+      username: phone.value,
+      password: password.value,
+      name: name.value,
+      phone: phone.value,
+    })
+    router.push('/login')
+  } catch (err: any) {
+    errorMsg.value = err.message || '注册失败，请稍后重试'
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 

@@ -62,7 +62,7 @@
               <div class="advice-head">
                 <div>
                   <h3 class="h3" style="font-size:15px;margin-bottom:6px;">AI 健康建议</h3>
-                  <p class="advice-basis">{{ advice?.basisSummary || '正在根据近期诊疗数据生成建议。' }}</p>
+                  <p class="advice-basis">正在根据近期诊疗数据生成建议。</p>
                 </div>
                 <span v-if="advice" class="badge" :class="advice.modelUsed ? 'badge-success' : 'badge-accent'">
                   {{ advice.modelUsed ? 'AI 生成' : '基础建议' }}
@@ -100,15 +100,16 @@
   </section>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
 import { useHealth } from '@/composables/useHealth'
+import type { HealthAdvice } from '@/types'
 const { getLatestAdvice, generateAdvice } = useHealth()
 
 const loading = ref(true)
 const generating = ref(false)
 const error = ref('')
-const advice = ref(null)
+const advice = ref<HealthAdvice | null>(null)
 
 const todayStats = [
   { label: '步数', value: '6,842', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/></svg>' },
@@ -130,7 +131,7 @@ const adviceGroups = computed(() => {
     { title: '饮食建议', items: advice.value.dietAdvice || [] },
     { title: '生活方式建议', items: advice.value.lifestyleAdvice || [] },
     { title: '运动建议', items: advice.value.exerciseAdvice || [] },
-    { title: '用药注意事项', items: advice.value.medicationNotes || [] }
+    { title: '复诊提醒', items: advice.value.followUpReminder || [] },
   ]
 })
 
@@ -139,7 +140,7 @@ async function loadAdvice() {
   error.value = ''
   try {
     advice.value = await getLatestAdvice()
-  } catch (e) {
+  } catch (e: any) {
     error.value = e.message || '健康建议加载失败'
   } finally {
     loading.value = false
@@ -151,7 +152,7 @@ async function handleGenerate() {
   error.value = ''
   try {
     advice.value = await generateAdvice()
-  } catch (e) {
+  } catch (e: any) {
     error.value = e.message || '健康建议生成失败'
   } finally {
     generating.value = false

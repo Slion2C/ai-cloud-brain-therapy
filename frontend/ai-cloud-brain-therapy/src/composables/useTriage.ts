@@ -1,6 +1,8 @@
 import { ref } from 'vue'
 import type { TriageMessage, TriageStep } from '@/types'
 import { getJson, postJson } from '@/api/client'
+import { streamPost } from '@/api/streamClient'
+import type { StreamCallbacks } from '@/api/streamClient'
 
 export function useTriage() {
   const triageSteps = ref<TriageStep[]>([])
@@ -90,6 +92,15 @@ export function useTriage() {
     return postJson('/api/ai/consult/chat', { sessionId, message })
   }
 
+  /** 流式 AI 分诊对话 */
+  async function consultChatStream(
+    sessionId: string,
+    message: string,
+    callbacks: StreamCallbacks,
+  ) {
+    return streamPost('/api/ai/consult/chat/stream', { sessionId, message }, callbacks)
+  }
+
   async function confirmTriage(draftTriageId: string) {
     return postJson('/api/triage/consult', { draftTriageId })
   }
@@ -106,6 +117,6 @@ export function useTriage() {
     triageSteps, allDepts, loading, error,
     currentStep, userAnswers, isWaiting, isCompleted, aiStatus, messages,
     sessionId, addMessage, recordAnswer, askQuestion, startTriage, finishTriage,
-    init, submitTriage, getTriageResult, consultChat, confirmTriage,
+    init, submitTriage, getTriageResult, consultChat, consultChatStream, confirmTriage,
   }
 }

@@ -76,6 +76,10 @@ export function getJson(path: string): Promise<any> {
   return apiRequest(path, { method: 'GET' })
 }
 
+export function putJson(path: string, body?: Record<string, any>): Promise<any> {
+  return apiRequest(path, { method: 'PUT', body: JSON.stringify(body) })
+}
+
 export function fetchNotifications(): Promise<any> {
   return apiRequest('/api/notifications')
 }

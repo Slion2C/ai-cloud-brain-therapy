@@ -23,17 +23,17 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载个人信息失败</p>
-        <button type="primary" size="small" @click="retry">重新加载</button>
+        <button class="btn btn-secondary btn-sm" @click="retry">重新加载</button>
       </div>
 
       <template v-else>
 
         <!-- ═══ 用户头部 — 无边框区块 ═══ -->
         <div class="user-banner" v-animate>
-          <div class="user-avatar">王</div>
+          <div class="user-avatar">{{ (userInfo?.name || '患').slice(0, 1) }}</div>
           <div>
-            <h2 class="user-name">王小明</h2>
-            <p class="user-meta">就诊卡号：<span class="num">202405150023</span> · 建档日期：2024/05/15</p>
+            <h2 class="user-name">{{ userInfo?.name || '患者' }}</h2>
+            <p class="user-meta">就诊卡号：<span class="num">{{ userInfo?.username || '--' }}</span></p>
           </div>
         </div>
 
@@ -153,38 +153,51 @@
   </section>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
-import { ref, onMounted } from 'vue'
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { useAuth } from '@/composables/useAuth'
 import { useRecords } from '@/composables/useRecords'
+const { fetchPatientInfo, currentUser } = useAuth()
 const { getRegistrationList, getMedicalRecordList, getPrescriptionList } = useRecords()
 
 const loading = ref(true)
 const error = ref(false)
-const recentVisits = ref([])
-const recentMedicalRecords = ref([])
-const recentPrescriptions = ref([])
+const userInfo = ref<any>(null)
 
-const basicInfo = [
-  { label: '性别', value: '男' },
-  { label: '年龄', value: '32 岁' },
-  { label: '联系电话', value: '138****5678' },
-  { label: '血型', value: 'A 型' },
-  { label: '过敏史', value: '青霉素过敏' },
-]
+interface VisitItem { id: number; month: string; day: string; dept: string; doctor: string; status: string }
+const recentVisits = ref<VisitItem[]>([])
+const recentMedicalRecords = ref<any[]>([])
+const recentPrescriptions = ref<any[]>([])
 
-const historyTags = [
-  { name: '高血压（2023 年确诊）' },
-  { name: '无糖尿病史', neutral: true },
-  { name: '无心脏病史', neutral: true },
-  { name: '无手术史', neutral: true },
-]
+const basicInfo = computed(() => [
+  { label: '性别', value: userInfo.value?.gender || '--' },
+  { label: '年龄', value: userInfo.value?.age ? `${userInfo.value.age} 岁` : '--' },
+  { label: '联系电话', value: userInfo.value?.phone || '--' },
+  { label: '过敏史', value: userInfo.value?.allergyHistory || '无' },
+])
 
-const currentMeds = [
-  { name: '硝苯地平缓释片', detail: '30mg · 每日一次 · 口服', type: '服用中' },
-  { name: '阿莫西林胶囊', detail: '0.5g · 每日三次 · 口服 · 剩余 2 天', type: '按需服用' },
-]
+const historyTags = computed(() => {
+  const tags: { name: string; neutral?: boolean }[] = []
+  if (userInfo.value?.pastHistory && userInfo.value.pastHistory !== '无重大既往史') {
+    tags.push({ name: userInfo.value.pastHistory })
+  } else {
+    tags.push({ name: '无重大既往史', neutral: true })
+  }
+  if (userInfo.value?.currentMedication && userInfo.value.currentMedication !== '无') {
+    // currentMedication 作为一条用药备注展示
+  }
+  return tags
+})
 
-function formatMonthDay(value) {
+const currentMeds = computed(() => {
+  const meds: { name: string; detail: string; type: string }[] = []
+  if (userInfo.value?.currentMedication && userInfo.value.currentMedication !== '无') {
+    meds.push({ name: userInfo.value.currentMedication, detail: '当前用药', type: '服用中' })
+  }
+  return meds
+})
+
+function formatMonthDay(value: string) {
   if (!value) return { month: '--', day: '--' }
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return { month: '--', day: '--' }
@@ -194,7 +207,7 @@ function formatMonthDay(value) {
   }
 }
 
-function mapVisit(item) {
+function mapVisit(item: any) {
   const { month, day } = formatMonthDay(item.visitDate)
   return {
     id: item.registrationId,
@@ -206,7 +219,7 @@ function mapVisit(item) {
   }
 }
 
-function mapMedicalRecord(item) {
+function mapMedicalRecord(item: any) {
   const { month, day } = formatMonthDay(item.visitTime || item.createdAt)
   return {
     id: item.recordId,
@@ -218,10 +231,10 @@ function mapMedicalRecord(item) {
   }
 }
 
-function mapPrescription(item) {
+function mapPrescription(item: any) {
   const { month, day } = formatMonthDay(item.createdAt)
   const drugNames = Array.isArray(item.items) && item.items.length
-    ? item.items.map(drug => drug.drugName).filter(Boolean).join(' · ')
+    ? item.items.map((drug: any) => drug.drugName).filter(Boolean).join(' · ')
     : item.diagnosis || '处方记录'
   return {
     id: item.prescriptionId,
@@ -248,7 +261,10 @@ async function retry() {
   loading.value = true
   error.value = false
   try {
-    await loadVisitFeed()
+    await Promise.all([
+      fetchPatientInfo().then(info => { userInfo.value = info }),
+      loadVisitFeed(),
+    ])
     loading.value = false
   } catch (e) {
     loading.value = false
@@ -258,7 +274,10 @@ async function retry() {
 
 onMounted(async () => {
   try {
-    await loadVisitFeed()
+    await Promise.all([
+      fetchPatientInfo().then(info => { userInfo.value = info }),
+      loadVisitFeed(),
+    ])
     loading.value = false
   } catch (e) {
     loading.value = false
