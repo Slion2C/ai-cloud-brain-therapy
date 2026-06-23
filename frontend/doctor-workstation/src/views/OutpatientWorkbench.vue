@@ -541,7 +541,7 @@ function selectPatient(id) {
 
 // ═══ 问诊聊天 + AI 生成 ═══
 const { generating, draft, generate: runGenerate, reset: resetAi } = useAiRecord()
-const { create: createRecord, getByPatient } = useMedicalRecord()
+const { create: createRecord, getByPatient, syncFromApi } = useMedicalRecord()
 
 const localMessages = ref([])
 const detailExpanded = ref(false) // 患者详情默认折叠
@@ -594,9 +594,9 @@ function formatDate(iso) {
 }
 
 // ═══ 病历草稿表单（内嵌在右栏，AI 填充驱动） ═══
-const recordForm = ref(null)       // { chiefComplaint, presentHistory, pastHistory, physicalExam, diagnosis }
-const recordErrors = ref([])       // 校验错误信息
-const recordBaseline = ref(null)   // 用于检测"未保存修改"
+const recordForm = ref(createEmptyRecord())       // { chiefComplaint, presentHistory, pastHistory, physicalExam, diagnosis }
+const recordErrors = ref([])                        // 校验错误信息
+const recordBaseline = ref(createEmptyRecord())    // 用于检测"未保存修改"
 
 function createEmptyRecord() {
   return {
@@ -653,7 +653,8 @@ function onRecordReset() {
 }
 
 // 监听选中患者变化
-watch(selectedId, (newId) => {
+watch(selectedId, async (newId) => {
+  if (newId) await syncFromApi(Number(newId))
   if (newId && draftCache.value[newId]) {
     localMessages.value = [...draftCache.value[newId]]
   } else if (newId) {
