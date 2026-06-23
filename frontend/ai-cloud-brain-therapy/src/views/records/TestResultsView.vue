@@ -81,7 +81,8 @@
   </section>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
+// @ts-nocheck
 import { ref, onMounted } from 'vue'
 import { useRecords } from '@/composables/useRecords'
 

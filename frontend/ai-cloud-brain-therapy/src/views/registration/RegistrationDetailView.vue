@@ -80,7 +80,8 @@
   </section>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
+// @ts-nocheck
 import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useRegistration } from '@/composables/useRegistration'

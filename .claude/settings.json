@@ -21,7 +21,8 @@
       "Bash(git -c user.name=\"LinRongQiang\" -c user.email=\"35009@local\" commit -m \"chore: 清理仓库中的临时验证图片\")",
       "Bash(git fetch *)",
       "Bash(xxd)",
-      "Bash(timeout 10 npm run dev)"
+      "Bash(timeout 10 npm run dev)",
+      "Bash(git ls-remote *)"
     ],
     "additionalDirectories": [
       "d:\\project\\ai-cloud-brain-therapy\\frontend\\ai-cloud-brain-therapy\\src\\{router,assets\\styles,components,composables,views"

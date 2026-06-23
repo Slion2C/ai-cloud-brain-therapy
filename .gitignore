@@ -1,6 +1,9 @@
 .playwright-mcp/
 .impeccable/
+.superpowers/
 
 # playwright-cli screenshots and logs
 .playwright-cli/
-*.png
+
+# Vite cache
+.vite/

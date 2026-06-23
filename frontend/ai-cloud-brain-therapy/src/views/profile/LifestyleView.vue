@@ -96,7 +96,8 @@
   </section>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
+// @ts-nocheck
 import { computed, ref, onMounted } from 'vue'
 import { useHealth } from '@/composables/useHealth'
 import type { HealthAdvice } from '@/types'

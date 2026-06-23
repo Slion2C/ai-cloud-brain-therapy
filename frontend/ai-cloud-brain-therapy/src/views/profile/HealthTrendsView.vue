@@ -80,7 +80,8 @@
   </section>
 </template>
 
-<script setup lang="ts">// @ts-nocheck
+<script setup lang="ts">
+// @ts-nocheck
 import { ref, computed, onMounted } from 'vue'
 import { useHealth } from '@/composables/useHealth'
 import type { HealthTrendItem } from '@/types'
