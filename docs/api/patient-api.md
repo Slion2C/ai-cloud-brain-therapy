@@ -1,0 +1,756 @@
+# 患者端 API 文档
+
+> 更新时间：2026-06-23  
+> 患者端统一使用 `patientToken`。无 token 的接口只有注册、登录和验证码。
+
+## 接口列表
+
+### POST /api/auth/captcha/send
+
+- **用途**：发送验证码，患者登录页使用。
+- **Token**：不需要。
+- **请求字段**：
+
+```json
+{
+  "phone": "13800000000"
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "captchaToken": "CAPTCHA-xxx",
+  "expiresInSeconds": 300,
+  "mockCode": "123456"
+}
+```
+
+### POST /api/auth/captcha/verify
+
+- **用途**：校验验证码。
+- **Token**：不需要。
+- **请求字段**：
+
+```json
+{
+  "captchaToken": "CAPTCHA-xxx",
+  "code": "123456"
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "verified": true
+}
+```
+
+### POST /api/patient/register
+
+- **用途**：患者注册。
+- **Token**：不需要。
+- **请求字段**：
+
+```json
+{
+  "username": "13800000000",
+  "password": "123456",
+  "name": "王小明",
+  "phone": "13800000000",
+  "gender": "男",
+  "age": 22,
+  "allergyHistory": "青霉素过敏",
+  "pastHistory": "无重大既往史",
+  "currentMedication": "无"
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "patientId": 1,
+  "username": "13800000000",
+  "name": "王小明",
+  "enabled": true
+}
+```
+
+### POST /api/patient/login
+
+- **用途**：患者登录。
+- **Token**：不需要。
+- **请求字段**：
+
+```json
+{
+  "username": "patient001",
+  "password": "123456",
+  "captchaToken": "CAPTCHA-xxx",
+  "captchaCode": "123456"
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "token": "patient-jwt",
+  "patient": {
+    "id": 1,
+    "username": "patient001",
+    "name": "王小明",
+    "gender": "男",
+    "age": 22,
+    "phone": "138****5678",
+    "allergyHistory": "青霉素过敏",
+    "pastHistory": "无重大既往史",
+    "currentMedication": "无"
+  }
+}
+```
+
+### GET /api/patient/info
+
+- **用途**：获取当前患者资料。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+{
+  "id": 1,
+  "username": "patient001",
+  "name": "王小明",
+  "gender": "男",
+  "age": 22,
+  "phone": "138****5678",
+  "allergyHistory": "青霉素过敏",
+  "pastHistory": "无重大既往史",
+  "currentMedication": "无"
+}
+```
+
+### PUT /api/patient/info
+
+- **用途**：修改当前患者资料。
+- **Token**：`patientToken`。
+- **请求字段**：
+
+```json
+{
+  "name": "王小明",
+  "gender": "男",
+  "age": 22,
+  "phone": "13800000000",
+  "allergyHistory": "青霉素过敏",
+  "pastHistory": "无重大既往史",
+  "currentMedication": "无"
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "id": 1,
+  "name": "王小明",
+  "phone": "13800000000",
+  "allergyHistory": "青霉素过敏",
+  "pastHistory": "无重大既往史",
+  "currentMedication": "无"
+}
+```
+
+### GET /api/patient/home/summary
+
+- **用途**：患者首页聚合摘要。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+{
+  "patientName": "王小明",
+  "pendingRegistrationCount": 1,
+  "latestRegistration": {
+    "registrationId": 1,
+    "departmentName": "呼吸内科",
+    "doctorName": "张医生",
+    "queueNo": "A001",
+    "status": "PENDING",
+    "statusText": "待就诊"
+  },
+  "latestMedicalRecord": {
+    "recordId": 1,
+    "diagnosis": "胸闷待查",
+    "visitTime": "2026-06-23 10:00"
+  },
+  "latestPrescription": {
+    "prescriptionId": 1,
+    "prescriptionNo": "RX202606230001",
+    "status": "PENDING_DISPENSE"
+  }
+}
+```
+
+### GET /api/patient/health-trend
+
+- **用途**：患者健康趋势。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+[
+  {
+    "date": "2026-06-23",
+    "metricName": "血压",
+    "metricValue": "120/80",
+    "unit": "mmHg",
+    "status": "NORMAL"
+  }
+]
+```
+
+### POST /api/ai/consult/chat
+
+- **用途**：AI 分诊同步接口。
+- **Token**：`patientToken`。
+- **请求字段**：
+
+```json
+{
+  "sessionId": "triage-session-1",
+  "message": "胸闷气短 2 天，伴心悸",
+  "answers": [
+    {
+      "question": "是否发热？",
+      "answer": "无发热"
+    }
+  ]
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "reply": "建议优先选择呼吸内科或心内科进一步评估。",
+  "draftTriageId": 1,
+  "recommendedDepartment": "呼吸内科",
+  "recommendedDoctor": "张医生",
+  "riskLevel": "中风险",
+  "evidence": "命中胸闷、气短关键词",
+  "modelUsed": false,
+  "mockUsed": true,
+  "ragHit": true
+}
+```
+
+### POST /api/ai/consult/chat/stream
+
+- **用途**：AI 分诊流式接口。
+- **Token**：`patientToken`。
+- **请求字段**：同 `POST /api/ai/consult/chat`。
+- **响应字段**：SSE 事件；`final` 事件的 `data` 字段如下。
+
+```json
+{
+  "reply": "建议优先选择呼吸内科进一步评估。",
+  "draftTriageId": 1,
+  "recommendedDepartment": "呼吸内科",
+  "recommendedDoctor": "张医生",
+  "riskLevel": "中风险",
+  "modelUsed": false,
+  "mockUsed": true
+}
+```
+
+### POST /api/triage/consult
+
+- **用途**：确认 AI 分诊草稿，生成正式分诊结果。
+- **Token**：`patientToken`。
+- **请求字段**：
+
+```json
+{
+  "draftTriageId": 1
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "triageId": 1,
+  "patientId": 1,
+  "departmentName": "呼吸内科",
+  "doctorName": "张医生",
+  "riskLevel": "中风险",
+  "chiefComplaint": "胸闷气短 2 天",
+  "confirmed": true
+}
+```
+
+### GET /api/triage/result/{triageId}
+
+- **用途**：查询分诊结果详情。
+- **Token**：`patientToken`。
+- **路径参数**：`triageId` — 分诊结果 ID
+- **响应字段 `data`**：
+
+```json
+{
+  "triageId": 1,
+  "chiefComplaint": "胸闷气短 2 天",
+  "recommendedDepartment": "呼吸内科",
+  "recommendedDoctor": "张医生",
+  "riskLevel": "中风险",
+  "basis": "胸闷、气短、心悸",
+  "attention": "如胸痛加重或呼吸困难，请及时急诊。"
+}
+```
+
+### GET /api/department/list
+
+- **用途**：挂号页科室列表。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+[
+  {
+    "id": 1,
+    "name": "呼吸内科",
+    "description": "呼吸系统相关疾病诊疗",
+    "enabled": true
+  }
+]
+```
+
+### GET /api/doctor/list
+
+- **用途**：挂号页医生列表。
+- **Token**：`patientToken`。
+- **Query 参数**：`departmentId`（可选，科室 ID）
+- **响应字段 `data`**：
+
+```json
+[
+  {
+    "doctorId": 1,
+    "name": "张医生",
+    "departmentId": 1,
+    "departmentName": "呼吸内科",
+    "title": "副主任医师",
+    "specialty": "呼吸系统疾病",
+    "available": true,
+    "queueCount": 3,
+    "estimatedWaitMinutes": 30,
+    "timeSlots": ["09:30", "10:00"]
+  }
+]
+```
+
+### GET /api/registration/queue-estimate
+
+- **用途**：挂号前排队估算。
+- **Token**：`patientToken`。
+- **Query 参数**：
+
+```text
+doctorId: 医生 ID
+visitDate: 就诊日期，如 2026-06-23
+timeSlot: 就诊时间段，如 09:30
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "doctorId": 1,
+  "queueCount": 3,
+  "estimatedWaitMinutes": 30,
+  "available": true
+}
+```
+
+### POST /api/registration/create
+
+- **用途**：创建挂号。
+- **Token**：`patientToken`。
+- **请求字段**：
+
+```json
+{
+  "doctorId": 1,
+  "departmentId": 1,
+  "visitDate": "2026-06-23",
+  "visitTime": "09:30",
+  "paymentMethod": "SELF_PAY",
+  "triageId": 1
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "registrationId": 1,
+  "registrationNo": "REG202606230001D01",
+  "patientId": 1,
+  "patientName": "王小明",
+  "doctorId": 1,
+  "doctorName": "张医生",
+  "departmentName": "呼吸内科",
+  "queueNo": "A001",
+  "status": "PENDING",
+  "statusText": "待就诊",
+  "visitDate": "2026-06-23",
+  "visitTime": "09:30"
+}
+```
+
+### GET /api/registration/detail/{registrationId}
+
+- **用途**：患者端挂号详情。
+- **Token**：`patientToken`。
+- **路径参数**：`registrationId` — 挂号 ID
+- **响应字段 `data`**：
+
+```json
+{
+  "registrationId": 1,
+  "registrationNo": "REG202606230001D01",
+  "departmentName": "呼吸内科",
+  "doctorName": "张医生",
+  "queueNo": "A001",
+  "status": "PENDING",
+  "statusText": "待就诊",
+  "visitDate": "2026-06-23",
+  "visitTime": "09:30",
+  "clinicRoom": "门诊楼 3 层 301 诊室"
+}
+```
+
+### GET /api/registration/list
+
+- **用途**：患者端挂号记录列表。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+[
+  {
+    "registrationId": 1,
+    "registrationNo": "REG202606230001D01",
+    "departmentName": "呼吸内科",
+    "doctorName": "张医生",
+    "queueNo": "A001",
+    "status": "PENDING",
+    "statusText": "待就诊",
+    "visitDate": "2026-06-23",
+    "visitTime": "09:30"
+  }
+]
+```
+
+### POST /api/registration/cancel
+
+- **用途**：取消挂号。
+- **Token**：`patientToken`。
+- **请求字段**：
+
+```json
+{
+  "registrationId": 1
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "registrationId": 1,
+  "status": "CANCELLED",
+  "statusText": "已取消"
+}
+```
+
+### GET /api/medical-record/list
+
+- **用途**：患者端病历列表。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+[
+  {
+    "recordId": 1,
+    "registrationId": 1,
+    "chiefComplaint": "胸闷气短",
+    "diagnosis": "胸闷待查",
+    "doctorName": "张明远",
+    "departmentName": "神经内科",
+    "visitTime": "2026-06-23 10:00",
+    "aiGenerated": true,
+    "doctorConfirmed": true
+  }
+]
+```
+
+### GET /api/medical-record/detail/{recordId}
+
+- **用途**：患者端病历详情。
+- **Token**：`patientToken`。
+- **路径参数**：`recordId` — 病历 ID
+- **响应字段 `data`**：
+
+```json
+{
+  "recordId": 1,
+  "registrationId": 1,
+  "chiefComplaint": "胸闷气短",
+  "presentIllness": "活动后胸闷，休息后缓解",
+  "pastHistory": "无重大既往史",
+  "physicalExam": "生命体征平稳",
+  "diagnosis": "胸闷待查",
+  "treatmentAdvice": "建议完善检查并随访",
+  "doctorName": "张明远",
+  "departmentName": "神经内科",
+  "aiGenerated": true,
+  "doctorConfirmed": true
+}
+```
+
+### GET /api/prescription/list
+
+- **用途**：患者端处方列表。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+[
+  {
+    "prescriptionId": 1,
+    "prescriptionNo": "RX202606230001",
+    "registrationId": 1,
+    "diagnosis": "胸闷待查",
+    "status": "PENDING_DISPENSE",
+    "statusText": "待发药",
+    "doctorName": "张明远",
+    "createdAt": "2026-06-23 10:20",
+    "items": []
+  }
+]
+```
+
+### GET /api/prescription/detail/{prescriptionId}
+
+- **用途**：患者端处方详情。
+- **Token**：`patientToken`。
+- **路径参数**：`prescriptionId` — 处方 ID
+- **响应字段 `data`**：
+
+```json
+{
+  "prescriptionId": 1,
+  "prescriptionNo": "RX202606230001",
+  "diagnosis": "胸闷待查",
+  "status": "PENDING_DISPENSE",
+  "statusText": "待发药",
+  "items": [
+    {
+      "drugName": "阿司匹林肠溶片",
+      "specification": "100mg*30片",
+      "dosage": "100mg",
+      "frequency": "每日 1 次",
+      "usageMethod": "口服",
+      "quantity": "1"
+    }
+  ]
+}
+```
+
+### GET /api/exam-result/list
+
+- **用途**：患者端检查结果列表。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+[
+  {
+    "resultId": 1,
+    "type": "EXAM",
+    "itemName": "胸部 CT",
+    "resultSummary": "胸部 CT 未见明显异常",
+    "abnormalFlags": "未见明显异常",
+    "doctorInterpretation": "建议结合临床症状随访",
+    "aiInterpretation": "AI 辅助解释内容",
+    "createdAt": "2026-06-23 11:00"
+  }
+]
+```
+
+### GET /api/exam-result/detail/{examId}
+
+- **用途**：患者端检查结果详情。
+- **Token**：`patientToken`。
+- **路径参数**：`examId` — 检查结果 ID
+- **响应字段 `data`**：
+
+```json
+{
+  "resultId": 1,
+  "examNo": "EXR202606230001",
+  "itemName": "胸部 CT",
+  "resultSummary": "胸部 CT 未见明显异常",
+  "abnormalFlags": "未见明显异常",
+  "doctorInterpretation": "建议结合临床症状随访",
+  "aiInterpretation": "AI 辅助解释内容",
+  "createdAt": "2026-06-23 11:00"
+}
+```
+
+### GET /api/lab-result/list
+
+- **用途**：患者端检验结果列表。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+[
+  {
+    "resultId": 1,
+    "type": "LAB",
+    "itemName": "血常规",
+    "resultSummary": "白细胞轻度升高",
+    "abnormalFlags": "白细胞偏高",
+    "doctorInterpretation": "提示可能存在感染或炎症反应",
+    "aiInterpretation": "AI 辅助解释内容",
+    "createdAt": "2026-06-23 11:30"
+  }
+]
+```
+
+### GET /api/lab-result/detail/{labId}
+
+- **用途**：患者端检验结果详情。
+- **Token**：`patientToken`。
+- **路径参数**：`labId` — 检验结果 ID
+- **响应字段 `data`**：
+
+```json
+{
+  "resultId": 1,
+  "labNo": "LAB202606230001",
+  "itemName": "血常规",
+  "sampleType": "静脉血",
+  "resultSummary": "白细胞轻度升高",
+  "abnormalFlags": "白细胞偏高",
+  "doctorInterpretation": "提示可能存在感染或炎症反应",
+  "aiInterpretation": "AI 辅助解释内容",
+  "createdAt": "2026-06-23 11:30"
+}
+```
+
+### GET /api/health-advice/latest
+
+- **用途**：患者端生活方式建议页加载最新建议。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+{
+  "dietAdvice": "清淡饮食，避免高盐高脂。",
+  "exerciseAdvice": "症状稳定后进行低强度有氧运动。",
+  "lifestyleAdvice": "规律作息，避免熬夜。",
+  "followUpReminder": "胸闷加重时及时复诊。",
+  "modelUsed": false,
+  "mockUsed": true
+}
+```
+
+### POST /api/ai/health-advice/generate/stream
+
+- **用途**：患者端流式生成健康建议。
+- **Token**：`patientToken`。
+- **请求字段**：
+
+```json
+{
+  "focus": "饮食和运动建议"
+}
+```
+
+- **响应字段**：SSE 事件；`final` 事件 `data` 字段同 `GET /api/health-advice/latest`。
+
+### POST /api/ai/health-advice/generate
+
+- **用途**：患者端同步生成健康建议。
+- **Token**：`patientToken`。
+- **请求字段**：
+
+```json
+{
+  "focus": "饮食和运动建议"
+}
+```
+
+- **响应字段 `data`**：同 `GET /api/health-advice/latest`。
+
+### GET /api/notifications
+
+- **用途**：患者端通知列表与未读数。
+- **Token**：`patientToken`。
+- **响应字段 `data`**：
+
+```json
+{
+  "unreadCount": 2,
+  "items": [
+    {
+      "id": 1,
+      "eventId": "NOTIFY-xxx",
+      "messageType": "EXAM_RESULT_COMPLETED",
+      "title": "检查结果已完成",
+      "content": "胸部 CT 结果已完成",
+      "read": false,
+      "deliveryStatus": "DELIVERED",
+      "createdAt": "2026-06-23 12:00"
+    }
+  ]
+}
+```
+
+### POST /api/notifications/{id}/read
+
+- **用途**：患者端标记通知已读。
+- **Token**：`patientToken`。
+- **路径参数**：`id` — 通知 ID
+- **响应字段 `data`**：
+
+```json
+{
+  "id": 1,
+  "read": true,
+  "unreadCount": 1
+}
+```
+
+## 页面与接口对应关系
+
+| 页面 | 主要接口 |
+|---|---|
+| 登录/注册 | `POST /api/auth/captcha/send`、`POST /api/patient/login`、`POST /api/patient/register` |
+| 首页 | `GET /api/patient/home/summary` |
+| AI 分诊 | `POST /api/ai/consult/chat/stream`、`POST /api/triage/consult`、`GET /api/triage/result/{triageId}` |
+| 挂号 | `GET /api/department/list`、`GET /api/doctor/list`、`GET /api/registration/queue-estimate`、`POST /api/registration/create` |
+| 挂号记录 | `GET /api/registration/list`、`GET /api/registration/detail/{registrationId}`、`POST /api/registration/cancel` |
+| 病历 | `GET /api/medical-record/list`、`GET /api/medical-record/detail/{recordId}` |
+| 处方 | `GET /api/prescription/list`、`GET /api/prescription/detail/{prescriptionId}` |
+| 检查/检验结果 | `GET /api/exam-result/list`、`GET /api/exam-result/detail/{examId}`、`GET /api/lab-result/list`、`GET /api/lab-result/detail/{labId}` |
+| 健康建议 | `GET /api/health-advice/latest`、`POST /api/ai/health-advice/generate/stream` |
+| 通知 | `GET /api/notifications`、`POST /api/notifications/{id}/read`、`ws://localhost:8080/ws/notifications` |
