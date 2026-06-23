@@ -18,7 +18,10 @@
       "Bash(rm -f \"暖色_聚焦近景.png\" \"暖色_聚焦远景.png\" \"深色.png\")",
       "Bash(ls *.png)",
       "Bash(git -c user.name=\"LinRongQiang\" -c user.email=\"35009@local\" add -A)",
-      "Bash(git -c user.name=\"LinRongQiang\" -c user.email=\"35009@local\" commit -m \"chore: 清理仓库中的临时验证图片\")"
+      "Bash(git -c user.name=\"LinRongQiang\" -c user.email=\"35009@local\" commit -m \"chore: 清理仓库中的临时验证图片\")",
+      "Bash(git fetch *)",
+      "Bash(xxd)",
+      "Bash(timeout 10 npm run dev)"
     ],
     "additionalDirectories": [
       "d:\\project\\ai-cloud-brain-therapy\\frontend\\ai-cloud-brain-therapy\\src\\{router,assets\\styles,components,composables,views"
