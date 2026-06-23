@@ -158,9 +158,11 @@
 import { ref, onMounted } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRecords } from '@/composables/useRecords'
+import { useRegistration } from '@/composables/useRegistration'
 import type { PatientInfo } from '@/types'
 const { getPatientInfo } = useAuth()
-const { getRegistrationList, getMedicalRecordList, getPrescriptionList } = useRecords()
+const { getMedicalRecordList, getPrescriptionList } = useRecords()
+const { getRegistrationList } = useRegistration()
 
 const loading = ref(true)
 const error = ref(false)
