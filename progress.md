@@ -1,8 +1,8 @@
 # AI 智慧云脑诊疗平台 · 迁移进度
 
-**最后更新**: 2026-06-22
+**最后更新**: 2026-06-23
 **当前分支**: `prototype-doctor-admin-optimization`
-**活跃功能**: feat-patient-header-responsive
+**活跃功能**: feat-doctor-api-alignment (已完成)
 
 ## 项目状态概览
 
@@ -28,6 +28,8 @@
 - [x] **feat-admin-migration**: admin 全流程迁移
 - [x] **feat-js-to-ts**: 全部 .js → .ts 迁移
 - [x] **feat-api-service**: API 服务层 + mock 拦截器 + composable 封装
+- [x] **feat-patient-api-alignment**: 患者端 API 文档对齐（types + mockHandlers + client + composables + 10 视图）
+- [x] **feat-doctor-api-alignment**: 医生工作站 API 文档对齐（types 50+ 类型 + mockHandlers 30+ 端点 + client 全类型 + 关键视图动态化）
 - [x] **feat-env-config**: .env + VITE_USE_MOCK + config 模块
 - [x] **feat-workbench-redesign**: 医生工作台聊天化重构 + 渐进披露 + 内嵌病历表单
 - [x] **feat-admin-schedule-week-view**: 排班管理扁平表格 → 周视图改造

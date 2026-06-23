@@ -1,43 +1,45 @@
 import { ref } from 'vue'
-import type { MedicalRecord, MedicalRecordFields, CreateMedicalRecordPayload } from '@/types'
-import { mockPatients } from '@/data/mockData'
+import type { MedicalRecord } from '@/types'
+import { fetchDoctorMedicalRecords, fetchDoctorMedicalRecordDetail } from '@/api/client'
 
 /**
- * 模块级共享状态。
- * 同一进程多次调用 useMedicalRecord() 都引用同一份 records。
+ * 模块级共享状态
  */
 const records = ref<MedicalRecord[]>([])
 
 /**
- * 病历 CRUD composable
+ * 病历查询 composable（基于 API）
  */
 export function useMedicalRecord() {
-  function create(payload: CreateMedicalRecordPayload): MedicalRecord {
-    const patient = mockPatients.find(p => p.id === Number(payload.patientId))
-    const record: MedicalRecord = {
-      id: 'rec-' + Date.now(),
-      patientId: Number(payload.patientId),
-      patientName: patient?.name || '未知患者',
-      queNo: patient?.queNo || '',
-      doctorId: 1,
-      doctorName: '张明远',
-      createdAt: new Date().toISOString(),
-      status: 'confirmed',
-      fields: {
-        chiefComplaint: payload.fields.chiefComplaint || '',
-        presentHistory: payload.fields.presentHistory || '',
-        pastHistory: payload.fields.pastHistory || '',
-        physicalExam: payload.fields.physicalExam || '',
-        diagnosis: payload.fields.diagnosis || '',
-      },
+  async function getByPatient(patientId: number): Promise<MedicalRecord[]> {
+    try {
+      // 尝试从 API 获取
+      const apiRecords = await fetchDoctorMedicalRecords(patientId)
+      if (apiRecords && apiRecords.length > 0) {
+        // 转换为兼容的 MedicalRecord 格式
+        records.value = apiRecords.map((r: any) => ({
+          id: 'rec-' + r.recordId,
+          patientId,
+          patientName: '',
+          queNo: '',
+          doctorId: 0,
+          doctorName: r.doctorName || '',
+          createdAt: r.visitTime || '',
+          status: 'confirmed',
+          fields: {
+            chiefComplaint: r.chiefComplaint || '',
+            presentHistory: '',
+            pastHistory: '',
+            physicalExam: '',
+            diagnosis: r.diagnosis || '',
+          },
+        }))
+        return records.value
+      }
+    } catch {
+      // API 失败时返回已有缓存
     }
-    records.value.unshift(record)
-    return record
-  }
-
-  function getByPatient(patientId: number): MedicalRecord[] {
-    return records.value
-      .filter(r => r.patientId === Number(patientId))
+    return records.value.filter(r => r.patientId === patientId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   }
 
@@ -45,5 +47,5 @@ export function useMedicalRecord() {
     return records.value.find(r => r.id === id)
   }
 
-  return { records, create, getByPatient, getById }
+  return { records, getByPatient, getById }
 }

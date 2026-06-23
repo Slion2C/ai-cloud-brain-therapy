@@ -41,15 +41,15 @@
               <option v-for="r in ROLES" :key="r.id" :value="r.id">{{ r.label }}</option>
             </select>
           </div>
-          <button class="icon-btn" @click="showToast('暂无新通知','info')" title="通知">
+          <button class="icon-btn" @click="showToast(unreadCount > 0 ? `未读 ${unreadCount} 条通知` : '暂无新通知','info')" title="通知">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18"><path d="M10 2a6 6 0 0 0-6 6v3l-1 2h14l-1-2V8a6 6 0 0 0-6-6zM8 16a2 2 0 1 0 4 0"/></svg>
-            <span class="dot"></span>
+            <span v-if="unreadCount > 0" class="dot"></span>
           </button>
           <div class="doctor-info">
-            <div class="doctor-avatar">张</div>
+            <div class="doctor-avatar">{{ doctorAvatar }}</div>
             <div class="doctor-meta">
-              <div class="doctor-name">张明远</div>
-              <div class="doctor-role">主任医师 · 神经内科</div>
+              <div class="doctor-name">{{ doctorName }}</div>
+              <div class="doctor-role">{{ doctorTitle }}</div>
             </div>
           </div>
         </div>
@@ -65,10 +65,11 @@
   </div>
 </template>
 
-<script setup>
-import { ref, computed, watch } from 'vue'
+<script setup lang="ts">
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useRole } from '@/composables/useRole'
+import { getDoctorInfo, fetchNotifications } from '@/api/client'
 
 const route = useRoute()
 const router = useRouter()
@@ -76,13 +77,21 @@ const sidebarCollapsed = ref(false)
 const toastVisible = ref(false)
 const toastMsg = ref('')
 const toastType = ref('info')
+const unreadCount = ref(0)
 
 const title = computed(() => route.meta?.title || '')
-const breadcrumb = computed(() => route.meta?.breadcrumb || [])
+const breadcrumb = computed<Array<{ to: string; label: string }>>(() => (route.meta?.breadcrumb as any) || [])
 
 const { currentRole, ROLES } = useRole()
+const doctorInfo = computed(() => getDoctorInfo())
 
-// 角色切换 → 导航到对应角色的首页
+const doctorName = computed(() => doctorInfo.value?.name || '张明远')
+const doctorTitle = computed(() => {
+  const info = doctorInfo.value
+  if (!info) return '主任医师 · 神经内科'
+  return `${info.title || ''} · ${info.departmentName || ''}`
+})
+const doctorAvatar = computed(() => doctorName.value[0] || '张')
 const ROLE_HOME = {
   doctor: '/dashboard',
   exam: '/exam-orders',
@@ -159,7 +168,7 @@ function onNavClick() {
   if (window.innerWidth < 1024) sidebarCollapsed.value = true
 }
 
-function showToast(msg, type) {
+function showToast(msg: string, type: string = 'info') {
   toastMsg.value = msg
   toastType.value = type || 'info'
   toastVisible.value = true

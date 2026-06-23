@@ -1,5 +1,6 @@
 /**
  * 医生工作站 Mock 处理器注册表
+ * 已覆盖 doctor-api.md 全部 30+ 端点
  */
 import { config } from '@/config'
 
@@ -9,41 +10,658 @@ function delay(ms: number) {
   return new Promise(r => setTimeout(r, ms))
 }
 
+// 共享状态
+let notificationIdCounter = 0
+
+/**
+ * 调试日志
+ */
+function logMockRequest(method: string, path: string, params?: any) {
+  const style = 'color:#0ea5e9;font-weight:bold'
+  console.group(`%c[Mock] ${method} ${path}`, style)
+  if (params !== undefined) {
+    console.log('Params:', params)
+  }
+}
+
+function logMockResponse(data: any) {
+  console.log('%cResponse:', 'color:#22c55e', data)
+  console.groupEnd()
+}
+
+function logMockError(err: any) {
+  console.log('%cError:', 'color:#ef4444', err)
+  console.groupEnd()
+}
+
 const handlers: Record<string, MockHandler> = {
-  'POST /api/doctor/login': async () => {
+  // ===== 通用接口 =====
+
+  'POST /api/doctor/login': async (params: { username: string; password: string }) => {
     await delay(500)
-    return { data: { doctor: { id: 1, name: '张明远', roleId: 'doctor' }, token: 'mock-doctor-token' } }
+    return {
+      data: {
+        token: 'mock-doctor-token-' + Date.now(),
+        doctor: {
+          id: 1,
+          username: params?.username || 'doctor001',
+          name: '张明远',
+          roleId: 'doctor',
+          roleName: '门诊医生',
+          departmentName: '神经内科',
+          title: '主任医师',
+          linkedDoctorId: 1,
+          enabled: true,
+        },
+      },
+    }
   },
 
-  'GET /api/doctor/workbench': async () => {
+  'GET /api/doctor/workbench': async (params?: { roleId?: string }) => {
     await delay(300)
-    return { data: { todayCount: 12, pendingCount: 5, completedCount: 7 } }
+    return {
+      data: {
+        stats: {
+          pendingCount: 8,
+          completedCount: 3,
+          highRiskCount: 1,
+          pendingPrescriptionReviewCount: 2,
+        },
+        recentPatients: [
+          { registrationId: 1, patientName: '王小明', age: 22, gender: '男', riskLevel: '中风险', chiefComplaint: '胸闷气短 2 天', status: 'PENDING' },
+          { registrationId: 2, patientName: '李秀英', age: 52, gender: '女', riskLevel: '低风险', chiefComplaint: '右侧肢体麻木 3 天', status: 'PENDING' },
+          { registrationId: 3, patientName: '陈志强', age: 43, gender: '男', riskLevel: '中风险', chiefComplaint: '反复头晕 1 周', status: 'IN_PROGRESS' },
+          { registrationId: 4, patientName: '赵丽华', age: 35, gender: '女', riskLevel: '低风险', chiefComplaint: '睡眠障碍 2 月', status: 'COMPLETED' },
+        ],
+        tasks: [],
+      },
+    }
   },
 
-  'GET /api/doctor/patient-queue': async () => {
-    await delay(300)
-    return { data: [] }
+  'GET /api/doctor/today-statistics': async () => {
+    await delay(200)
+    return {
+      data: {
+        pendingCount: 8,
+        inProgressCount: 2,
+        completedCount: 3,
+        highRiskCount: 1,
+      },
+    }
   },
 
-  'GET /api/doctor/exam-orders': async () => {
+  // ===== 门诊医生 =====
+
+  'GET /api/registration/doctor/list': async () => {
     await delay(300)
-    return { data: [] }
+    return {
+      data: [
+        { registrationId: 1, patientId: 1, patientName: '王小明', age: 22, gender: '男', chiefComplaint: '胸闷气短 2 天', riskLevel: '中风险', queueNo: 'A001', status: 'PENDING', statusText: '待就诊', triageId: 1 },
+        { registrationId: 2, patientId: 2, patientName: '李秀英', age: 52, gender: '女', chiefComplaint: '右侧肢体麻木 3 天', riskLevel: '低风险', queueNo: 'A002', status: 'PENDING', statusText: '待就诊', triageId: 2 },
+        { registrationId: 3, patientId: 3, patientName: '陈志强', age: 43, gender: '男', chiefComplaint: '反复头晕 1 周', riskLevel: '中风险', queueNo: 'A003', status: 'IN_PROGRESS', statusText: '就诊中', triageId: 3 },
+        { registrationId: 4, patientId: 4, patientName: '赵丽华', age: 35, gender: '女', chiefComplaint: '睡眠障碍 2 月', riskLevel: '低风险', queueNo: 'A004', status: 'COMPLETED', statusText: '已完成', triageId: 4 },
+        { registrationId: 5, patientId: 5, patientName: '王建国', age: 67, gender: '男', chiefComplaint: '突发性头痛伴呕吐 2 小时', riskLevel: '高风险', queueNo: 'A005', status: 'PENDING', statusText: '待就诊', triageId: 5 },
+      ],
+    }
   },
 
-  'GET /api/doctor/lab-orders': async () => {
+  'GET /api/registration/doctor/detail/*': async (params?: { registrationId?: number }) => {
     await delay(300)
-    return { data: [] }
+    const regId = params?.registrationId || 1
+    return {
+      data: {
+        patient: {
+          patientId: regId,
+          name: '王小明',
+          age: 22,
+          gender: '男',
+          phone: '138****5678',
+          allergyHistory: '青霉素过敏',
+          pastHistory: '无重大既往史',
+          currentMedication: '无',
+        },
+        registration: {
+          registrationId: regId,
+          registrationNo: 'REG202606230001D01',
+          departmentName: '神经内科',
+          doctorName: '张明远',
+          queueNo: 'A001',
+          status: 'IN_PROGRESS',
+          statusText: '就诊中',
+          visitDate: '2026-06-23',
+          visitTime: '09:30',
+        },
+        triageResult: {
+          triageId: 1,
+          riskLevel: '中风险',
+          recommendedDepartment: '神经内科',
+          basis: '胸闷气短',
+        },
+        visitActions: {
+          canStartConsultation: true,
+          canCreateExamOrder: true,
+          canCreateLabOrder: true,
+          canCreatePrescription: true,
+          canConfirmVisit: true,
+          readonly: false,
+          currentMedicalRecordId: null,
+          currentPrescriptionId: null,
+        },
+        medicalRecords: [
+          { recordId: 1, registrationId: regId, chiefComplaint: '胸闷气短', diagnosis: '胸闷待查', doctorName: '张明远', departmentName: '神经内科', visitTime: '2026-06-23 10:00' },
+        ],
+        prescriptions: [
+          { prescriptionId: 1, prescriptionNo: 'RX202606230001', diagnosis: '胸闷待查', status: 'PENDING_DISPENSE', statusText: '待发药', items: [] },
+        ],
+      },
+    }
+  },
+
+  'POST /api/consultation/save': async (params: any) => {
+    await delay(300)
+    logMockRequest('POST', '/api/consultation/save', params)
+    const response = { data: { consultationId: Date.now(), registrationId: params?.registrationId || 1, registrationStatus: 'IN_PROGRESS' } }
+    logMockResponse(response.data)
+    return response
+  },
+
+  'POST /api/medical-record/generate': async (params: any) => {
+    await delay(800)
+    return {
+      data: {
+        consultationId: params?.consultationId || 1,
+        chiefComplaint: '胸闷气短 2 天',
+        presentIllness: '活动后胸闷，休息后缓解。',
+        pastHistory: '无重大既往史',
+        physicalExam: '心率 78 次/分，律齐。',
+        diagnosis: '胸闷待查',
+        treatmentAdvice: '建议完善心电图检查，规律作息。',
+        modelUsed: false,
+        mockUsed: true,
+      },
+    }
+  },
+
+  'POST /api/medical-record/save': async (params: any) => {
+    await delay(300)
+    return {
+      data: {
+        recordId: Date.now(),
+        registrationId: params?.registrationId || 1,
+        patientId: params?.patientId || 1,
+        aiGenerated: params?.aiGenerated || false,
+        doctorConfirmed: true,
+        registrationStatus: 'IN_PROGRESS',
+      },
+    }
+  },
+
+  'GET /api/medical-record/doctor/list': async (params?: { patientId?: number }) => {
+    await delay(300)
+    return {
+      data: [
+        { recordId: 1, registrationId: 1, chiefComplaint: '胸闷气短', diagnosis: '胸闷待查', doctorName: '张明远', departmentName: '神经内科', visitTime: '2026-06-23 10:00' },
+      ],
+    }
+  },
+
+  'GET /api/medical-record/doctor/detail/*': async (params?: { recordId?: number }) => {
+    await delay(300)
+    return {
+      data: {
+        recordId: params?.recordId || 1,
+        registrationId: 1,
+        chiefComplaint: '胸闷气短 2 天',
+        presentIllness: '活动后胸闷，休息后缓解。',
+        pastHistory: '无重大既往史',
+        physicalExam: '心率 78 次/分，律齐。',
+        diagnosis: '胸闷待查',
+        treatmentAdvice: '建议完善心电图检查',
+        doctorName: '张明远',
+        departmentName: '神经内科',
+        aiGenerated: true,
+        doctorConfirmed: true,
+      },
+    }
+  },
+
+  'POST /api/prescription/check': async (params: any) => {
+    await delay(600)
+    return {
+      data: {
+        riskLevel: '低风险',
+        reviewResult: '审核通过',
+        reviewSuggestion: '处方整体合理，请结合患者实际情况确认。',
+        interactions: [],
+        allergyRisks: [],
+        modelUsed: false,
+        mockUsed: true,
+        allowSubmit: true,
+      },
+    }
+  },
+
+  'POST /api/prescription/create': async (params: any) => {
+    await delay(400)
+    const items = (params?.items || []).map((item: any, idx: number) => ({
+      itemId: idx + 1,
+      drugName: item.drugName || '阿司匹林肠溶片',
+      specification: item.specification || '100mg*30片',
+      dosage: item.dosage || '100mg',
+      frequency: item.frequency || '每日 1 次',
+      usageMethod: item.usageMethod || '口服',
+      quantity: item.quantity || '1',
+    }))
+    return {
+      data: {
+        prescriptionId: Date.now(),
+        prescriptionNo: 'RX' + Date.now().toString(36).toUpperCase(),
+        registrationId: params?.registrationId || 1,
+        patientId: params?.patientId || 1,
+        diagnosis: params?.diagnosis || '胸闷待查',
+        status: 'PENDING_DISPENSE',
+        statusText: '待发药',
+        items,
+      },
+    }
+  },
+
+  'GET /api/prescription/doctor/detail/*': async (params?: { prescriptionId?: number }) => {
+    await delay(300)
+    return {
+      data: {
+        prescriptionId: params?.prescriptionId || 1,
+        prescriptionNo: 'RX202606230001',
+        diagnosis: '胸闷待查',
+        status: 'PENDING_DISPENSE',
+        statusText: '待发药',
+        items: [
+          { drugName: '阿司匹林肠溶片', specification: '100mg*30片', dosage: '100mg', frequency: '每日 1 次', usageMethod: '口服', quantity: '1' },
+        ],
+      },
+    }
+  },
+
+  'GET /api/exam-item/list': async () => {
+    await delay(300)
+    return {
+      data: [
+        { itemId: 1, itemName: '胸部 CT', category: '影像检查', price: 260, enabled: true },
+        { itemId: 2, itemName: '头颅 MRI', category: '影像检查', price: 480, enabled: true },
+        { itemId: 3, itemName: '心电图', category: '功能检查', price: 35, enabled: true },
+        { itemId: 4, itemName: '脑电图', category: '功能检查', price: 120, enabled: true },
+        { itemId: 5, itemName: '胃镜', category: '内镜微创', price: 300, enabled: true },
+        { itemId: 6, itemName: '腰椎穿刺', category: '专科操作', price: 200, enabled: true },
+      ],
+    }
+  },
+
+  'GET /api/lab-item/list': async () => {
+    await delay(300)
+    return {
+      data: [
+        { itemId: 1, itemName: '血常规', sampleType: '静脉血', price: 35, enabled: true },
+        { itemId: 2, itemName: '凝血功能', sampleType: '静脉血', price: 80, enabled: true },
+        { itemId: 3, itemName: '肝功能', sampleType: '静脉血', price: 60, enabled: true },
+        { itemId: 4, itemName: '肾功能', sampleType: '静脉血', price: 55, enabled: true },
+        { itemId: 5, itemName: '尿常规', sampleType: '尿液', price: 20, enabled: true },
+        { itemId: 6, itemName: '便常规+隐血', sampleType: '粪便', price: 30, enabled: true },
+      ],
+    }
+  },
+
+  'POST /api/exam-order/create': async (params: any) => {
+    await delay(400)
+    const items = (params?.itemIds || [1]).map((itemId: number, idx: number) => ({
+      orderId: Date.now() + idx,
+      orderNo: 'EXO' + Date.now().toString(36).toUpperCase(),
+      patientId: params?.patientId || 1,
+      patientName: '王小明',
+      itemId,
+      itemName: '检查项目' + itemId,
+      clinicalDiagnosis: params?.clinicalDiagnosis || '胸闷待查',
+      purpose: params?.purpose || '进一步明确病因',
+      status: 'PENDING',
+      statusText: '待处理',
+      createdAt: new Date().toISOString(),
+    }))
+    return { data: items }
+  },
+
+  'POST /api/lab-order/create': async (params: any) => {
+    await delay(400)
+    const items = (params?.itemIds || [1]).map((itemId: number, idx: number) => ({
+      orderId: Date.now() + idx,
+      orderNo: 'LABO' + Date.now().toString(36).toUpperCase(),
+      patientId: params?.patientId || 1,
+      patientName: '王小明',
+      itemId,
+      itemName: '检验项目' + itemId,
+      sampleType: '静脉血',
+      clinicalDiagnosis: params?.clinicalDiagnosis || '胸闷待查',
+      purpose: params?.purpose || '进一步明确病因',
+      status: 'PENDING',
+      statusText: '待处理',
+      createdAt: new Date().toISOString(),
+    }))
+    return { data: items }
+  },
+
+  'GET /api/exam-order/doctor/list': async (params?: { patientId?: number; registrationId?: number }) => {
+    await delay(300)
+    return {
+      data: [
+        { orderId: 1, orderNo: 'EXO202606230001', patientName: '王小明', itemName: '胸部 CT', clinicalDiagnosis: '胸闷待查', status: 'PENDING', statusText: '待处理', createdAt: '2026-06-23 10:30' },
+        { orderId: 2, orderNo: 'EXO202606230002', patientName: '王小明', itemName: '心电图', clinicalDiagnosis: '胸闷待查', status: 'COMPLETED', statusText: '已完成', createdAt: '2026-06-23 10:35' },
+      ],
+    }
+  },
+
+  'GET /api/lab-order/doctor/list': async (params?: { patientId?: number; registrationId?: number }) => {
+    await delay(300)
+    return {
+      data: [
+        { orderId: 3, orderNo: 'LABO202606230001', patientName: '王小明', itemName: '血常规', sampleType: '静脉血', clinicalDiagnosis: '胸闷待查', status: 'PENDING', statusText: '待处理', createdAt: '2026-06-23 10:35' },
+      ],
+    }
+  },
+
+  'GET /api/exam-order/doctor/result-list': async (params?: { patientId?: number; registrationId?: number }) => {
+    await delay(300)
+    return {
+      data: [
+        { orderId: 2, orderNo: 'EXO202606230002', patientName: '王小明', itemName: '心电图', clinicalDiagnosis: '胸闷待查', status: 'COMPLETED', resultSummary: '心电图未见明显异常', abnormalFlags: '未见明显异常', doctorInterpretation: '建议结合临床症状随访', aiInterpretation: 'AI 辅助解释内容', completedAt: '2026-06-23 11:00' },
+      ],
+    }
+  },
+
+  'GET /api/lab-order/doctor/result-list': async (params?: { patientId?: number; registrationId?: number }) => {
+    await delay(300)
+    return {
+      data: [
+        { orderId: 3, orderNo: 'LABO202606230001', patientName: '王小明', itemName: '血常规', sampleType: '静脉血', clinicalDiagnosis: '胸闷待查', status: 'COMPLETED', resultSummary: '白细胞轻度升高', abnormalFlags: '白细胞偏高', doctorInterpretation: '提示可能存在感染或炎症反应', aiInterpretation: 'AI 辅助解释内容', completedAt: '2026-06-23 11:30' },
+      ],
+    }
+  },
+
+  'POST /api/registration/doctor/complete': async (params: { registrationId: number }) => {
+    await delay(400)
+    return {
+      data: {
+        registrationId: params?.registrationId || 1,
+        status: 'COMPLETED',
+        statusText: '已完成',
+        completedAt: new Date().toISOString(),
+      },
+    }
+  },
+
+  'POST /api/ai/function-call': async (params: any) => {
+    await delay(600)
+    return {
+      data: {
+        content: '建议优先考虑呼吸内科。',
+        toolCallingMode: 'REAL_MODEL_TOOL_CALL',
+        toolCallUsed: true,
+        toolCalls: [
+          { toolName: 'DepartmentDoctorToolService', arguments: {}, resultSummary: '命中呼吸内科医生' },
+        ],
+        modelUsed: true,
+        mockUsed: false,
+        errorMessage: '',
+      },
+    }
+  },
+
+  // ===== 检查医生 =====
+
+  'GET /api/exam-order/exam-doctor/list': async (params?: { status?: string; keyword?: string }) => {
+    await delay(300)
+    return {
+      data: [
+        { orderId: 1, orderNo: 'EXO202606230001', patientId: 1, patientName: '王小明', examItemName: '胸部 CT', departmentName: '呼吸内科', clinicalDiagnosis: '胸闷待查', purpose: '进一步明确病因', status: 'PENDING', statusText: '待检查', createdAt: '2026-06-23 10:30' },
+        { orderId: 2, orderNo: 'EXO202606230002', patientId: 2, patientName: '李秀英', examItemName: '头颅 MRI', departmentName: '神经内科', clinicalDiagnosis: '右侧肢体麻木', purpose: '进一步明确病因', status: 'COMPLETED', statusText: '已完成', createdAt: '2026-06-23 09:30' },
+      ],
+    }
+  },
+
+  'GET /api/exam-order/exam-doctor/detail/*': async (params?: { orderId?: number }) => {
+    await delay(300)
+    return {
+      data: {
+        orderId: params?.orderId || 1,
+        orderNo: 'EXO202606230001',
+        patientName: '王小明',
+        examItemName: '胸部 CT',
+        departmentName: '呼吸内科',
+        doctorName: '张医生',
+        clinicalDiagnosis: '胸闷待查',
+        purpose: '进一步明确病因',
+        remark: '必要时加急',
+        status: 'PENDING',
+      },
+    }
+  },
+
+  'POST /api/exam-order/exam-doctor/start': async (params: { orderId: number }) => {
+    await delay(300)
+    return { data: { orderId: params?.orderId || 1, status: 'PROCESSING', statusText: '检查中' } }
+  },
+
+  'POST /api/exam-order/exam-doctor/ai-interpret': async (params: any) => {
+    await delay(500)
+    return { data: { aiInterpretation: 'AI 辅助解释内容：CT 影像未见明显异常密度灶，脑实质对称，各脑室形态正常。', modelUsed: false, mockUsed: true } }
+  },
+
+  'POST /api/exam-order/exam-doctor/complete': async (params: any) => {
+    await delay(400)
+    return { data: { orderId: params?.orderId || 1, resultId: Date.now(), status: 'COMPLETED', statusText: '已完成' } }
+  },
+
+  // ===== 检验医生 =====
+
+  'GET /api/lab-order/lab-doctor/list': async (params?: { status?: string; keyword?: string }) => {
+    await delay(300)
+    return {
+      data: [
+        { orderId: 3, orderNo: 'LABO202606230001', patientId: 1, patientName: '王小明', labItemName: '血常规', sampleType: '静脉血', departmentName: '呼吸内科', clinicalDiagnosis: '胸闷待查', purpose: '进一步明确病因', status: 'PENDING', statusText: '待检验', createdAt: '2026-06-23 10:35' },
+        { orderId: 4, orderNo: 'LABO202606230002', patientId: 2, patientName: '李秀英', labItemName: '凝血功能', sampleType: '静脉血', departmentName: '神经内科', clinicalDiagnosis: '右侧肢体麻木', purpose: '进一步明确病因', status: 'COMPLETED', statusText: '已完成', createdAt: '2026-06-23 09:40' },
+      ],
+    }
+  },
+
+  'GET /api/lab-order/lab-doctor/detail/*': async (params?: { orderId?: number }) => {
+    await delay(300)
+    return {
+      data: {
+        orderId: params?.orderId || 3,
+        orderNo: 'LABO202606230001',
+        patientName: '王小明',
+        labItemName: '血常规',
+        sampleType: '静脉血',
+        departmentName: '呼吸内科',
+        doctorName: '张医生',
+        clinicalDiagnosis: '胸闷待查',
+        purpose: '进一步明确病因',
+        remark: '必要时加急',
+        status: 'PENDING',
+      },
+    }
+  },
+
+  'POST /api/lab-order/lab-doctor/start': async (params: { orderId: number }) => {
+    await delay(300)
+    return { data: { orderId: params?.orderId || 3, status: 'PROCESSING', statusText: '检验中' } }
+  },
+
+  'POST /api/lab-order/lab-doctor/ai-interpret': async (params: any) => {
+    await delay(500)
+    return { data: { aiInterpretation: 'AI 辅助解释内容：白细胞计数轻度升高，中性粒细胞比例偏高，提示可能存在感染或炎症反应。', modelUsed: false, mockUsed: true } }
+  },
+
+  'POST /api/lab-order/lab-doctor/complete': async (params: any) => {
+    await delay(400)
+    return { data: { orderId: params?.orderId || 3, resultId: Date.now(), status: 'COMPLETED', statusText: '已完成' } }
+  },
+
+  // ===== 药房 =====
+
+  'GET /api/pharmacy/dispense/list': async (params?: { outpatientNo?: string; prescriptionNo?: string; patientName?: string }) => {
+    await delay(300)
+    return {
+      data: [
+        {
+          prescriptionId: 1,
+          prescriptionNo: 'RX202606230001',
+          patientName: '王小明',
+          diagnosis: '胸闷待查',
+          status: 'PENDING_DISPENSE',
+          items: [
+            { drugName: '阿司匹林肠溶片', specification: '100mg*30片', quantity: '1', stockEnough: true },
+            { drugName: '氯吡格雷 75mg', specification: '75mg*7片', quantity: '1', stockEnough: true },
+          ],
+        },
+        {
+          prescriptionId: 2,
+          prescriptionNo: 'RX202606230002',
+          patientName: '李秀英',
+          diagnosis: '右侧肢体麻木',
+          status: 'PENDING_DISPENSE',
+          items: [
+            { drugName: '甲钴胺片', specification: '0.5mg*20片', quantity: '1', stockEnough: true },
+          ],
+        },
+      ],
+    }
+  },
+
+  'POST /api/pharmacy/dispense/confirm': async (params: { prescriptionId: number; reason?: string }) => {
+    await delay(400)
+    return { data: { prescriptionId: params?.prescriptionId || 1, status: 'DISPENSED', statusText: '已发药' } }
+  },
+
+  'GET /api/pharmacy/return/list': async (params?: { outpatientNo?: string; prescriptionNo?: string; patientName?: string }) => {
+    await delay(300)
+    return {
+      data: [
+        { prescriptionId: 3, prescriptionNo: 'RX202606230003', patientName: '陈志强', status: 'DISPENSED', items: [] },
+      ],
+    }
+  },
+
+  'POST /api/pharmacy/return/confirm': async (params: { prescriptionId: number; reason?: string }) => {
+    await delay(400)
+    return { data: { prescriptionId: params?.prescriptionId || 3, status: 'RETURNED', statusText: '已退药' } }
+  },
+
+  'GET /api/pharmacy/inventory/list': async () => {
+    await delay(300)
+    return {
+      data: [
+        { inventoryId: 1, drugName: '阿司匹林肠溶片', specification: '100mg*30片', stockQuantity: 100, warningThreshold: 10, enabled: true, warning: false },
+        { inventoryId: 2, drugName: '氯吡格雷 75mg', specification: '75mg*7片', stockQuantity: 5, warningThreshold: 10, enabled: true, warning: true },
+        { inventoryId: 3, drugName: '甘露醇注射液', specification: '250ml:50g', stockQuantity: 50, warningThreshold: 10, enabled: true, warning: false },
+      ],
+    }
+  },
+
+  'PUT /api/pharmacy/inventory/update': async (params: any) => {
+    await delay(400)
+    return {
+      data: {
+        inventoryId: params?.inventoryId || 1,
+        drugName: '阿司匹林肠溶片',
+        specification: '100mg*30片',
+        stockQuantity: params?.stockQuantity || 100,
+        warningThreshold: params?.warningThreshold || 10,
+        enabled: true,
+      },
+    }
+  },
+
+  'GET /api/pharmacy/transaction/list': async (params?: { transactionType?: string }) => {
+    await delay(300)
+    return {
+      data: [
+        { transactionId: 1, transactionType: 'DISPENSE', prescriptionId: 1, patientName: '王小明', drugName: '阿司匹林肠溶片', specification: '100mg*30片', quantity: 1, beforeStock: 100, afterStock: 99, operatorName: '药房管理员', createdAt: '2026-06-23 12:00' },
+        { transactionId: 2, transactionType: 'RETURN', prescriptionId: 3, patientName: '陈志强', drugName: '甲钴胺片', specification: '0.5mg*20片', quantity: 1, beforeStock: 50, afterStock: 51, operatorName: '药房管理员', createdAt: '2026-06-23 13:00' },
+        { transactionId: 3, transactionType: 'ADJUST', prescriptionId: 0, patientName: '-', drugName: '氯吡格雷 75mg', specification: '75mg*7片', quantity: 10, beforeStock: 5, afterStock: 15, operatorName: '药房管理员', createdAt: '2026-06-23 14:00' },
+      ],
+    }
+  },
+
+  // ===== 通知 =====
+
+  'GET /api/notifications': async () => {
+    await delay(200)
+    return {
+      data: {
+        unreadCount: 2,
+        items: [
+          { id: 1, eventId: 'evt-001', messageType: 'NOTIFICATION', title: 'AI 分诊提醒', content: '患者王小明分诊为中风险，请优先接诊', read: false, deliveryStatus: 'DELIVERED', createdAt: new Date().toISOString() },
+          { id: 2, eventId: 'evt-002', messageType: 'NOTIFICATION', title: '处方审核完成', content: '患者李秀英的处方已通过 AI 审核', read: false, deliveryStatus: 'DELIVERED', createdAt: new Date().toISOString() },
+          { id: 3, eventId: 'evt-003', messageType: 'NOTIFICATION', title: '系统通知', content: '今日下午 14:30 有科室例会', read: true, deliveryStatus: 'DELIVERED', createdAt: new Date(Date.now() - 86400000).toISOString() },
+        ],
+      },
+    }
+  },
+
+  'POST /api/notifications/*/read': async (params?: any) => {
+    await delay(200)
+    ++notificationIdCounter
+    return { data: { id: params?.id || 1, read: true, unreadCount: Math.max(0, 2 - notificationIdCounter) } }
   },
 }
 
 export function getMockHandler(method: string, path: string): MockHandler | undefined {
   const cleanPath = path.split('?')[0]
   const key = `${method} ${cleanPath}`
-  if (handlers[key]) return handlers[key]
+
+  // 精确匹配
+  if (handlers[key]) return wrapHandler(method, cleanPath, handlers[key])
+
+  // 路径参数通配匹配
   for (const [hk, h] of Object.entries(handlers)) {
     const [hm, hp] = hk.split(' ')
     if (hm !== method) continue
-    if (hp.endsWith('/*') && cleanPath.startsWith(hp.slice(0, -1))) return h
+
+    // 通配符后缀匹配
+    if (hp.endsWith('/*')) {
+      const prefix = hp.slice(0, -1)
+      if (cleanPath.startsWith(prefix)) {
+        return wrapHandler(method, cleanPath, h)
+      }
+    }
+
+    // /api/notifications/3/read → POST /api/notifications/*/read
+    if (hp.includes('/*/')) {
+      const hpParts = hp.split('/')
+      const cpParts = cleanPath.split('/')
+      if (hpParts.length === cpParts.length) {
+        let match = true
+        for (let i = 0; i < hpParts.length; i++) {
+          if (hpParts[i] === '*') continue
+          if (hpParts[i] !== cpParts[i]) { match = false; break }
+        }
+        if (match) return wrapHandler(method, cleanPath, h)
+      }
+    }
   }
+
+  console.warn(`[Mock] 未注册处理器: ${method} ${cleanPath}`)
   return undefined
+}
+
+function wrapHandler(method: string, path: string, handler: MockHandler): MockHandler {
+  return async (params?: any) => {
+    logMockRequest(method, path, params)
+    try {
+      const result = await handler(params)
+      logMockResponse(result?.data ?? result)
+      return result
+    } catch (err) {
+      logMockError(err)
+      throw err
+    }
+  }
 }

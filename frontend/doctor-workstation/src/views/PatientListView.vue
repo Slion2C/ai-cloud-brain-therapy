@@ -40,32 +40,31 @@
     <!-- 卡片式行列表 -->
     <div v-else>
       <div class="queue-header">
-        <span class="qh-date">2026-06-17 周三 · 神经内科门诊</span>
+        <span class="qh-date">今日 · 门诊患者列表</span>
         <span class="qh-count">{{ filteredPatients.length }} 位候诊</span>
       </div>
       <div ref="listRef" class="queue-cards" role="list" aria-label="候诊患者列表" @keydown="onListKeydown">
       <router-link
         v-for="(p, idx) in sortedPatients"
-        :key="p.id"
-        :to="'/dashboard?patientId=' + p.id"
+        :key="p.registrationId"
+        :to="'/patient-detail?registrationId=' + p.registrationId"
         class="queue-card"
-        :class="['risk-' + p.risk, 'status-' + p.status, { focused: focusedIndex === idx }]"
+        :class="[riskClass(p.riskLevel), statusClass(p.status), { focused: focusedIndex === idx }]"
         role="listitem"
         :tabindex="focusedIndex === idx ? 0 : -1"
         @focus="focusedIndex = idx"
       >
-        <div class="qc-avatar" :class="'risk-' + p.risk">{{ p.name[0] }}</div>
+        <div class="qc-avatar" :class="riskClass(p.riskLevel)">{{ p.patientName[0] }}</div>
         <div class="qc-main">
           <div class="qc-line1">
-            <strong class="qc-name">{{ p.name }}</strong>
-            <span class="qc-no">{{ p.queNo }} 号</span>
-            <span class="qc-risk-tag" :class="'risk-' + p.risk">{{ riskText(p.risk) }}</span>
+            <strong class="qc-name">{{ p.patientName }}</strong>
+            <span class="qc-no">{{ p.queueNo }} 号</span>
+            <span class="qc-risk-tag" :class="riskClass(p.riskLevel)">{{ p.riskLevel }}</span>
           </div>
-          <div class="qc-line2">{{ p.complaint }}</div>
+          <div class="qc-line2">{{ p.chiefComplaint }}</div>
           <div class="qc-line3">
             <span>{{ p.gender }} · {{ p.age }} 岁</span>
-            <span v-if="p.allergy" class="qc-allergy">{{ p.allergy }}</span>
-            <span class="qc-status" :class="p.status">{{ statusText(p.status) }}</span>
+            <span class="qc-status" :class="statusClass(p.status)">{{ statusText(p.status) }}</span>
           </div>
         </div>
         <div class="qc-arrow" aria-hidden="true">
@@ -77,49 +76,75 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
-import { mockPatients } from '@/data/mockData'
+import { fetchDoctorPatientQueue } from '@/api/client'
+import type { QueuePatient } from '@/types'
 
 const loading = ref(true)
+const patients = ref<QueuePatient[]>([])
 const searchQuery = ref('')
 const riskFilter = ref('all')
 const statusFilter = ref('all')
 const focusedIndex = ref(-1)
-const listRef = ref(null)
+const listRef = ref<HTMLElement | null>(null)
 
-function onListKeydown(e) {
+function onListKeydown(e: KeyboardEvent) {
   const max = filteredPatients.value.length - 1
   if (e.key === 'ArrowDown') { e.preventDefault(); focusedIndex.value = Math.min(focusedIndex.value + 1, max) }
   if (e.key === 'ArrowUp') { e.preventDefault(); focusedIndex.value = Math.max(focusedIndex.value - 1, 0) }
 }
 
 const filteredPatients = computed(() =>
-  mockPatients.filter(p => {
-    if (searchQuery.value && !p.name.includes(searchQuery.value) && !p.complaint.includes(searchQuery.value)) return false
-    if (riskFilter.value !== 'all' && p.risk !== riskFilter.value) return false
-    if (statusFilter.value !== 'all' && p.status !== statusFilter.value) return false
+  patients.value.filter(p => {
+    if (searchQuery.value && !p.patientName.includes(searchQuery.value) && !p.chiefComplaint.includes(searchQuery.value)) return false
+    if (riskFilter.value !== 'all') {
+      const riskMap: Record<string, string> = { '高风险': 'high', '中风险': 'mid', '低风险': 'low' }
+      if (riskMap[p.riskLevel] !== riskFilter.value) return false
+    }
+    if (statusFilter.value !== 'all') {
+      const statusMap: Record<string, string> = { 'PENDING': 'wait', 'IN_PROGRESS': 'treating', 'COMPLETED': 'done' }
+      if (statusMap[p.status] !== statusFilter.value) return false
+    }
     return true
   })
 )
 
 const sortedPatients = computed(() => {
-  const riskWeight = { high: 3, mid: 2, low: 1 }
+  const riskWeight: Record<string, number> = { '高风险': 3, '中风险': 2, '低风险': 1 }
   return [...filteredPatients.value].sort((a, b) =>
-    riskWeight[b.risk] - riskWeight[a.risk] || a.queNo.localeCompare(b.queNo)
+    (riskWeight[b.riskLevel] || 0) - (riskWeight[a.riskLevel] || 0) || (a.queueNo || '').localeCompare(b.queueNo || '')
   )
 })
 
-function riskText(r) { return { high: '高风险', mid: '中风险', low: '低风险' }[r] || '' }
-function statusText(s) { return { wait: '待诊', treating: '就诊中', done: '已完成' }[s] || '' }
+function riskText(r: string) { return r }
+function statusText(s: string) { return { 'PENDING': '待诊', 'IN_PROGRESS': '就诊中', 'COMPLETED': '已完成' }[s] || s }
+function riskClass(r: string): string {
+  if (r === '高风险') return 'risk-high'
+  if (r === '中风险') return 'risk-mid'
+  return 'risk-low'
+}
+function statusClass(s: string): string {
+  if (s === 'PENDING') return 'status-wait'
+  if (s === 'IN_PROGRESS') return 'status-treating'
+  if (s === 'COMPLETED') return 'status-done'
+  return ''
+}
 function resetFilters() { searchQuery.value = ''; riskFilter.value = 'all'; statusFilter.value = 'all' }
 
-onMounted(() => { setTimeout(() => { loading.value = false }, 400) })
+onMounted(async () => {
+  try {
+    patients.value = await fetchDoctorPatientQueue()
+  } catch {
+    patients.value = []
+  }
+  loading.value = false
+})
 
 watch(focusedIndex, async (idx) => {
   await nextTick()
   if (idx >= 0 && listRef.value) {
-    const cards = listRef.value.querySelectorAll('.queue-card')
+    const cards = listRef.value.querySelectorAll<HTMLElement>('.queue-card')
     cards[idx]?.focus()
   }
 })

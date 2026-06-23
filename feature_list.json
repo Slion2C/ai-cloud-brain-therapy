@@ -145,10 +145,28 @@
       "scope": "ai-cloud-brain-therapy"
     },
     {
+      "id": "feat-patient-api-alignment",
+      "name": "患者端 API 文档对齐",
+      "description": "根据 docs/api/patient-api.md 更新患者端前端代码：重写 types → mockHandlers → client → composables → views，记录原型差异",
+      "dependencies": ["feat-js-to-ts", "feat-api-service"],
+      "status": "completed",
+      "evidence": "types/index.ts 30+ 新类型、mockHandlers.ts 调试日志、client.ts 零 @ts-nocheck、useTriage/useRegistration/useHealth/useAuth 对齐、10 页视图动态化；docs/patient-api-alignment-notes.md 差异记录；vue-tsc + build 通过",
+      "scope": "ai-cloud-brain-therapy"
+    },
+    {
+      "id": "feat-doctor-api-alignment",
+      "name": "医生工作站 API 文档对齐",
+      "description": "根据 docs/api/doctor-api.md 更新医生工作站：重写 types（50+ 接口类型）→ mockHandlers（30+ 端点+调试日志）→ client（全类型标注）→ composables → 关键视图（Dashboard/PatientList/AppShell），记录原型差异",
+      "dependencies": ["feat-js-to-ts", "feat-api-service"],
+      "status": "completed",
+      "evidence": "types/index.ts 50+ API 类型、mockHandlers.ts 30+ 端点全覆盖+console.group 调试日志、client.ts 零 @ts-nocheck+全类型标注+补充缺失端点、DashboardView API 驱动、PatientListView API 队列、AppShell 动态医生信息；docs/doctor-api-alignment-notes.md 差异记录；vue-tsc 零错误 + build 通过",
+      "scope": "doctor-workstation"
+    },
+    {
       "id": "feat-cleanup",
       "name": "最终整理与验证",
       "description": "统一清理 @ts-expect-error 遗留；更新 README、progress.md、文档；全面构建验证",
-      "dependencies": ["feat-patient-header-responsive"],
+      "dependencies": ["feat-patient-header-responsive", "feat-doctor-api-alignment"],
       "status": "not-started",
       "evidence": "",
       "scope": "全部 4 个子应用"
