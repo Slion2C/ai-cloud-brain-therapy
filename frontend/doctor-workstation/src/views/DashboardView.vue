@@ -29,7 +29,7 @@
                 </div>
                 <div class="list-row-detail">{{ p.detail }}</div>
               </div>
-              <router-link :to="p.to" class="btn btn-sm btn-secondary" aria-label="查看 {{ p.name }} 详情">查看</router-link>
+              <router-link :to="p.to" class="btn btn-sm btn-secondary" :aria-label="'查看 ' + p.name + ' 详情'">查看</router-link>
             </div>
           </div>
           <div class="card-footer">
