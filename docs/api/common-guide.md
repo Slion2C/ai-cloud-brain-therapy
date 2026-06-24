@@ -197,3 +197,61 @@ backend/admin-service/src/main/resources/db/migration
 | `ai-service` | `triage_session`、`triage_message`、`triage_result`、`ai_call_log`、`ai_prompt_template`、`rag_knowledge`、`rag_document`、`rag_chunk`、`ai_provider_config`、`disease_rule`、`clinical_indicator_rule` |
 | `notification-service` | `notification_message`、`notification_template` |
 | `admin-service` | 管理端 facade，不直接拥有跨业务表；Flyway 迁移脚本统一放在 admin-service |
+
+<!-- five-extension-common:start -->
+## ?????????????????????
+
+> ??????????????????????????????????????????????
+
+## 10. 状态枚举
+
+| 枚举 | 值 | 说明 |
+|---|---|---|
+| expireStatus | NORMAL | 正常 |
+| expireStatus | NEAR_EXPIRE | 近效期 |
+| expireStatus | EXPIRED | 已过期 |
+| deviceStatus | ENABLED | 启用 |
+| deviceStatus | STOPPED | 停用 |
+| deviceStatus | MAINTENANCE | 维修中 |
+| deviceStatus | ABNORMAL | 异常 |
+| chartType | LINE | 折线图 |
+| chartType | BAR | 柱状图 |
+| chartType | PIE | 饼图 |
+| accountType | PATIENT | 患者账号 |
+| accountType | DOCTOR | 医生账号 |
+| accountType | ADMIN | 管理员账号 |
+| shiftType | AM | 上午排班 |
+| shiftType | PM | 下午排班 |
+| scheduleStatus | OPEN | 可预约 |
+| scheduleStatus | STOPPED | 停诊或停用 |
+| scheduleStatus | FULL | 号源已满 |
+| registrationStatus | PENDING | 待就诊 |
+| registrationStatus | IN_PROGRESS | 就诊中 |
+| registrationStatus | COMPLETED | 已完成 |
+| registrationStatus | CANCELLED | 已取消 |
+
+## 11. 页面与接口对应关系
+
+| 页面 | 接口 |
+|---|---|
+| 药房库存批次 | `/api/pharmacy/inventory/batches`、`/api/pharmacy/inventory/batch/save` |
+| 药房发药 | `/api/pharmacy/dispense/confirm` |
+| 药房退药 | `/api/pharmacy/return/confirm` |
+| 设备管理 | /api/admin/devices/** |
+| 排班管理 | /api/admin/schedules、/api/admin/schedule/save、/api/admin/schedule/status、/api/admin/schedule/ai-generate |
+| 患者预约挂号 | /api/registration/schedules、/api/registration/queue-estimate、/api/registration/create |
+| 统计首页 | `/api/admin/statistics/**` |
+| 图表看板 | `/api/admin/statistics/charts/**` |
+| RBAC 管理 | `/api/admin/rbac/**` |
+
+## 12. 数据库交接口径
+
+- 药房批次建议新增 `pharmacy_inventory_batch`，发药/退药流水继续写入药房流水表或新增批次流水表。
+- 医疗设备建议新增 medical_device_category、medical_device、medical_device_maintenance、medical_device_usage_record。
+- 医生排班沿用 doctor_schedule 作为上午/下午大排班表，使用 doctor_schedule_slot 保存 30 分钟小号源段，registration.schedule_id 和 registration.slot_id 绑定具体排班与号源。
+- 患者挂号时必须以数据库中的启用排班和启用 slot 为准，后端事务内同时扣减大排班余量和小号源余量。
+- 统计接口优先从挂号、问诊、处方、检查检验、药房、设备表聚合读取。
+- RBAC 建议新增角色、菜单、权限、账号角色、角色菜单、角色权限关联表。
+- 所有新增表应通过 Flyway 迁移脚本创建，禁止依赖 JPA 自动建表。
+<!-- five-extension-common:end -->
+

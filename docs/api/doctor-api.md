@@ -1147,3 +1147,348 @@
 | 检验医生 | `GET /api/lab-order/lab-doctor/list`、`POST /api/lab-order/lab-doctor/start`、`POST /api/lab-order/lab-doctor/complete` |
 | 药房 | `GET /api/pharmacy/dispense/list`、`POST /api/pharmacy/dispense/confirm`、`GET /api/pharmacy/return/list`、`POST /api/pharmacy/return/confirm`、`GET /api/pharmacy/inventory/list`、`PUT /api/pharmacy/inventory/update`、`GET /api/pharmacy/transaction/list` |
 | 通知 | `GET /api/notifications`、`POST /api/notifications/{id}/read`、`ws://localhost:8080/ws/notifications` |
+
+<!-- five-extension-doctor:start -->
+## ?????????????????????roleId=pharmacy?
+
+> ???????????????????????????????????????????????????????????????????
+
+### EXT-D1 GET /api/pharmacy/inventory/batches
+
+- 用途：药房库存页面查询药品批次库存，支持按药品、批号、厂家、效期状态筛选。
+- Token：doctorToken。
+- 角色要求：`roleId=pharmacy`。
+- 请求字段：无。
+
+```json
+{}
+```
+
+- 路径参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- Query 参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| keyword | string | 否 | 药品名、拼音码、批号、厂家关键词 |
+| drugId | number | 否 | 药品 ID |
+| expireStatus | string | 否 | `NORMAL / NEAR_EXPIRE / EXPIRED` |
+| enabled | boolean | 否 | 是否启用 |
+| page | number | 否 | 页码，默认 1 |
+| pageSize | number | 否 | 每页数量，默认 20 |
+
+- 响应字段 `data`：
+
+```json
+{
+  "total": 1,
+  "items": [
+    {
+      "batchId": 1,
+      "drugId": 10,
+      "drugName": "阿莫西林胶囊",
+      "specification": "0.25g*24粒",
+      "batchNo": "AMX20260601",
+      "manufacturer": "示例制药厂",
+      "productionDate": "2026-01-01",
+      "expireDate": "2028-01-01",
+      "packageUnit": "盒",
+      "minUnit": "粒",
+      "conversionRate": 24,
+      "packageQuantity": 100,
+      "minUnitQuantity": 2400,
+      "lockedMinUnitQuantity": 0,
+      "enabled": true,
+      "expireStatus": "NORMAL",
+      "location": "A区-01",
+      "updatedAt": "2026-06-24T10:00:00"
+    }
+  ]
+}
+```
+
+- 前端处理说明：
+  - 成功后刷新库存批次表格。
+  - 空数据展示“暂无批次库存”。
+  - 过期批次用红色状态标记，近效期用橙色状态标记。
+
+### EXT-D2 POST /api/pharmacy/inventory/batch/save
+
+- 用途：新增或编辑药品批次库存。
+- Token：doctorToken。
+- 角色要求：`roleId=pharmacy`。
+- 请求字段：
+
+```json
+{
+  "batchId": 1,
+  "drugId": 10,
+  "batchNo": "AMX20260601",
+  "manufacturer": "示例制药厂",
+  "productionDate": "2026-01-01",
+  "expireDate": "2028-01-01",
+  "packageUnit": "盒",
+  "minUnit": "粒",
+  "conversionRate": 24,
+  "packageQuantity": 100,
+  "location": "A区-01",
+  "enabled": true,
+  "remark": "首批入库"
+}
+```
+
+- 路径参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- Query 参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- 响应字段 `data`：
+
+```json
+{
+  "batchId": 1,
+  "drugId": 10,
+  "drugName": "阿莫西林胶囊",
+  "batchNo": "AMX20260601",
+  "manufacturer": "示例制药厂",
+  "expireDate": "2028-01-01",
+  "packageUnit": "盒",
+  "minUnit": "粒",
+  "conversionRate": 24,
+  "packageQuantity": 100,
+  "minUnitQuantity": 2400,
+  "enabled": true,
+  "updatedAt": "2026-06-24T10:05:00"
+}
+```
+
+- 前端处理说明：
+  - 保存成功后关闭弹窗并刷新批次列表。
+  - 批号重复时提示后端返回的业务错误。
+  - `conversionRate` 必须大于 0。
+
+### EXT-D3 POST /api/pharmacy/inventory/batch/status
+
+- 用途：启用或停用某个药品批次。
+- Token：doctorToken。
+- 角色要求：`roleId=pharmacy`。
+- 请求字段：
+
+```json
+{
+  "batchId": 1,
+  "enabled": false,
+  "remark": "批次近效期，暂停发药"
+}
+```
+
+- 路径参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- Query 参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- 响应字段 `data`：
+
+```json
+{
+  "batchId": 1,
+  "enabled": false,
+  "updatedAt": "2026-06-24T10:10:00"
+}
+```
+
+- 前端处理说明：
+  - 操作成功后刷新当前行状态。
+  - 停用后该批次不参与自动分配发药。
+
+### EXT-D4 POST /api/pharmacy/inventory/batch/adjust
+
+- 用途：批次库存盘点调整、报损、入库补录。
+- Token：doctorToken。
+- 角色要求：`roleId=pharmacy`。
+- 请求字段：
+
+```json
+{
+  "batchId": 1,
+  "adjustType": "INCREASE",
+  "quantity": 24,
+  "unit": "粒",
+  "reason": "盘点补录",
+  "operatorName": "药房管理员"
+}
+```
+
+- 路径参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- Query 参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- 响应字段 `data`：
+
+```json
+{
+  "batchId": 1,
+  "beforeMinUnitQuantity": 2400,
+  "afterMinUnitQuantity": 2424,
+  "transactionId": 1001,
+  "transactionType": "INVENTORY_ADJUST",
+  "updatedAt": "2026-06-24T10:12:00"
+}
+```
+
+- 前端处理说明：
+  - 成功后刷新库存和流水。
+  - 调整导致库存小于 0 时展示业务错误。
+
+### EXT-D5 POST /api/pharmacy/dispense/confirm
+
+- 用途：药房确认发药，并按批次扣减库存。
+- Token：doctorToken。
+- 角色要求：`roleId=pharmacy`。
+- 请求字段：
+
+```json
+{
+  "prescriptionId": 20,
+  "allocationMode": "AUTO_NEAR_EXPIRE_FIRST",
+  "items": [
+    {
+      "prescriptionItemId": 101,
+      "drugId": 10,
+      "quantity": 48,
+      "unit": "粒",
+      "batchAllocations": [
+        {
+          "batchId": 1,
+          "quantity": 48,
+          "unit": "粒"
+        }
+      ]
+    }
+  ],
+  "remark": "窗口发药"
+}
+```
+
+- 路径参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- Query 参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- 响应字段 `data`：
+
+```json
+{
+  "prescriptionId": 20,
+  "prescriptionStatus": "DISPENSED",
+  "transactionIds": [1002],
+  "items": [
+    {
+      "drugId": 10,
+      "drugName": "阿莫西林胶囊",
+      "batchId": 1,
+      "batchNo": "AMX20260601",
+      "deductedMinUnitQuantity": 48,
+      "leftMinUnitQuantity": 2376
+    }
+  ],
+  "dispensedAt": "2026-06-24T10:20:00"
+}
+```
+
+- 前端处理说明：
+  - 成功后处方进入“已发药”。
+  - 库存不足时提示具体药品和批次。
+  - 自动分配时前端可不传 `batchAllocations`，后端返回实际扣减批次。
+
+### EXT-D6 POST /api/pharmacy/return/confirm
+
+- 用途：药房确认退药，并按批次回补库存。
+- Token：doctorToken。
+- 角色要求：`roleId=pharmacy`。
+- 请求字段：
+
+```json
+{
+  "prescriptionId": 20,
+  "returnMode": "ORIGINAL_BATCH",
+  "reason": "患者未使用退回",
+  "items": [
+    {
+      "prescriptionItemId": 101,
+      "drugId": 10,
+      "quantity": 24,
+      "unit": "粒",
+      "batchReturns": [
+        {
+          "batchId": 1,
+          "quantity": 24,
+          "unit": "粒"
+        }
+      ]
+    }
+  ],
+  "remark": "包装完好"
+}
+```
+
+- 路径参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- Query 参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- 响应字段 `data`：
+
+```json
+{
+  "prescriptionId": 20,
+  "prescriptionStatus": "RETURNED_PARTIAL",
+  "transactionIds": [1003],
+  "items": [
+    {
+      "drugId": 10,
+      "drugName": "阿莫西林胶囊",
+      "batchId": 1,
+      "batchNo": "AMX20260601",
+      "returnedMinUnitQuantity": 24,
+      "leftMinUnitQuantity": 2400
+    }
+  ],
+  "returnedAt": "2026-06-24T10:30:00"
+}
+```
+
+- 前端处理说明：
+  - 成功后刷新处方状态、库存和流水。
+  - 退药数量超过已发数量时提示业务错误。
+<!-- five-extension-doctor:end -->
+
