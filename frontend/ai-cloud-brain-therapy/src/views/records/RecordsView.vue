@@ -366,14 +366,29 @@ onMounted(async () => {
 
 /* ═══ Responsive ═══ */
 @media (max-width: 640px) {
+  .tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    font-size: 13px;
+  }
   .rec-row {
     flex-wrap: wrap;
     gap: var(--gap-sm);
+    padding: 12px 8px;
+    margin: 0 calc(-1 * 8px);
   }
   .rec-row:hover {
     transform: none;
   }
   .rec-time { width: 100%; margin-left: 0; }
+  .rec-main { flex-wrap: wrap; gap: 4px; }
 }
 
 @media (max-width: 400px) {

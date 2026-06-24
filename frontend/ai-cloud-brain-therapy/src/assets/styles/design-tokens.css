@@ -65,6 +65,18 @@
   /* ═══ 缓动曲线 ═══ */
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-out-quart: cubic-bezier(0.25, 0.75, 0.5, 1);
+}
+
+/* ═══ 窄屏：缩减 gutter，释放横向空间 ═══ */
+@media (max-width: 640px) {
+  :root {
+    --gutter: 16px;
+    --gap-lg: 20px;
+    --gap-xl: 28px;
+    --gap-2xl: 48px;
+    --radius-lg: 12px;
+  }
+}
 
   /* ═══ 分诊对话色 ═══ */
   --chat-ai-bg:   oklch(95% 0.008 160);

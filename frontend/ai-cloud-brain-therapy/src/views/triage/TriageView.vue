@@ -355,7 +355,21 @@ onMounted(() => {
   .chat-panel { height: calc(100dvh - 280px); min-height: 400px; }
 }
 @media (max-width: 640px) {
-  .chat-panel { height: calc(100dvh - 240px); min-height: 350px; }
+  .triage-layout { gap: var(--gap-md); }
+  .chat-panel { height: calc(100dvh - 200px); min-height: 300px; border-radius: var(--radius-lg); }
   .msg { max-width: 92%; }
+  .chat-messages { padding: 14px; }
+  .chat-input-area { padding: 10px 12px; }
+  .chat-input-area input { font-size: 16px; } /* prevent iOS zoom */
+  .chat-header { padding: 12px 14px; }
+  .triage-sidebar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap-sm);
+  }
+  .sidebar-card { margin-bottom: 0; padding: 14px; }
+  .sidebar-card--action { grid-column: 1 / -1; }
+  .sidebar-card--tip { display: none; }
+  .sidebar-emergency { display: none; }
 }
 </style>

@@ -168,6 +168,22 @@
       <!-- 右栏 -->
       <aside class="home-sidebar">
 
+        <!-- 快捷服务 — 无卡片背景，优先放置 -->
+        <section class="quick-section" v-animate style="transition-delay: 0.1s;">
+          <h2 class="section-heading section-heading--compact">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/><path d="M1 12h4M19 12h4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M12 1v4M12 19v4"/>
+            </svg>
+            快捷服务
+          </h2>
+          <div class="action-dock">
+            <router-link v-for="item in quickLinks" :key="item.title" :to="item.to" class="action-item" :aria-label="item.title">
+              <span class="action-icon" v-html="item.icon"></span>
+              <span class="action-label">{{ item.title }}</span>
+            </router-link>
+          </div>
+        </section>
+
         <!-- 健康概览 -->
         <section class="health-section" v-animate>
           <h2 class="section-heading">
@@ -182,22 +198,6 @@
               <span :class="['health-row-value', m.colorClass]">{{ m.value }}</span>
             </li>
           </ul>
-        </section>
-
-        <!-- 快捷服务 — 无卡片背景 -->
-        <section class="quick-section" v-animate style="transition-delay: 0.1s;">
-          <h2 class="section-heading section-heading--compact">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <circle cx="12" cy="12" r="3"/><path d="M1 12h4M19 12h4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M12 1v4M12 19v4"/>
-            </svg>
-            快捷服务
-          </h2>
-          <div class="action-dock">
-            <router-link v-for="item in quickLinks" :key="item.title" :to="item.to" class="action-item" :aria-label="item.title">
-              <span class="action-icon" v-html="item.icon"></span>
-              <span class="action-label">{{ item.title }}</span>
-            </router-link>
-          </div>
         </section>
 
       </aside>
@@ -865,7 +865,7 @@ onMounted(async () => {
 @media (max-width: 960px) {
   .hero-content {
     grid-template-columns: 1fr;
-    padding-block: 60px 50px;
+    padding-block: 44px 36px;
     text-align: center;
   }
 
@@ -898,25 +898,114 @@ onMounted(async () => {
     min-height: auto;
   }
 
+  /* 移除装饰光晕 */
+  .hero-glow { display: none; }
+
   .hero-content {
-    padding-block: 44px 40px;
+    grid-template-columns: 1fr;
+    padding-block: 16px 12px;
+    gap: 12px;
+    text-align: left;
   }
 
+  /* 移除冗余文案 */
+  .hero-eyebrow-row,
+  .hero-desc { display: none; }
+
   .hero-headline {
-    font-size: clamp(28px, 7vw, 34px);
+    font-size: clamp(20px, 5.5vw, 26px);
+    margin-bottom: 0;
+    line-height: 1.2;
   }
 
   .hero-cta-inner {
-    padding: 12px 24px;
-    font-size: 15px;
+    padding: 10px 20px;
+    font-size: 14px;
+    gap: 6px;
   }
 
-  .hero-arc {
-    display: none;
+  .hero-cta-arrow {
+    width: 16px;
+    height: 16px;
+  }
+
+  .hero-arc { display: none; }
+
+  /* 队列 — 内联信息条，无卡片 */
+  .hero-right {
+    max-width: none;
+    margin: 0;
+  }
+
+  .queue-display {
+    padding: 10px 14px;
+    background: var(--fg-soft);
+    border: none;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+    text-align: left;
+  }
+
+  .queue-label { display: none; }
+
+  .queue-number {
+    font-size: 20px;
+    margin-bottom: 0;
+    flex-shrink: 0;
+    letter-spacing: -0.02em;
+  }
+
+  .queue-stats {
+    gap: 6px;
+    flex: 1;
+    justify-content: flex-start;
+  }
+
+  .queue-stat-value {
+    font-size: 13px;
+  }
+
+  .queue-stat-label {
+    font-size: 11px;
+  }
+
+  .queue-dot {
+    width: 3px;
+    height: 3px;
+  }
+
+  .queue-detail-link {
+    margin-top: 0;
+    font-size: 12px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* 空/错误态：纯文字一行 */
+  .queue-empty,
+  .queue-loading,
+  .queue-error {
+    padding: 10px 14px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--gap-sm);
+  }
+
+  .queue-empty svg,
+  .queue-error svg { display: none; }
+
+  .queue-empty .btn,
+  .queue-error .btn { display: none; }
+
+  .queue-msg {
+    margin-top: 0;
+    font-size: 13px;
   }
 
   .home-body {
-    padding-top: var(--gap-lg);
+    padding-top: var(--gap-md);
   }
 
   .home-sidebar {
@@ -925,6 +1014,24 @@ onMounted(async () => {
 
   .action-dock {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .action-item {
+    padding: 10px 4px;
+  }
+
+  .action-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .activity-section {
+    padding: var(--gap-md);
+  }
+
+  .activity-item {
+    padding: 10px 8px;
+    gap: var(--gap-sm);
   }
 }
 </style>

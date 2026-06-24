@@ -106,6 +106,8 @@ async function handleRegister() {
 <style scoped>
 .login-page { display: grid; place-items: center; min-height: 100vh; background: var(--bg); }
 .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 40px 36px; width: 100%; max-width: 480px; box-shadow: var(--shadow-sm); }
+@media (max-width: 640px) { .login-card { padding: 28px 20px; border-radius: var(--radius); } }
+@media (max-width: 400px) { .login-card { padding: 24px 16px; } }
 .logo { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 700; color: var(--fg); margin-bottom: 32px; }
 .logo svg { width: 28px; height: 28px; color: var(--accent); }
 .login-card h1 { font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 6px; }

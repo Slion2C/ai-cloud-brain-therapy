@@ -173,4 +173,12 @@ onMounted(loadResult)
 .doc-name { font-weight: 600; font-size: 15px; }
 .doc-title { font-size: 13px; color: var(--muted); }
 .doc-meta { font-size: 12px; color: var(--muted); margin-bottom: var(--gap-sm); }
+
+@media (max-width: 640px) {
+  .risk-card { flex-direction: column; text-align: center; gap: var(--gap-md); }
+  .risk-badge { width: 72px; height: 72px; font-size: 15px; }
+  .doctor-grid { grid-template-columns: 1fr; }
+  .doctor-card { padding: var(--gap-md); }
+  .state-container { padding: 48px var(--gap-md); }
+}
 </style>

@@ -198,4 +198,11 @@ onMounted(async () => {
 .timeline-item.active .tl-label { font-weight: 500; }
 
 .actions-row { display: flex; gap: var(--gap-sm); flex-wrap: wrap; justify-content: center; }
+
+@media (max-width: 640px) {
+  .status-hero { flex-direction: column; text-align: center; gap: var(--gap-md); }
+  .status-hero .queue-badge { width: 64px; height: 64px; font-size: 22px; }
+  .timeline { padding-left: 20px; }
+  .state-container { padding: 48px var(--gap-md); }
+}
 </style>

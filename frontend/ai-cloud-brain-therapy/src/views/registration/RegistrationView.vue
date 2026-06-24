@@ -1072,19 +1072,28 @@ onMounted(async () => {
     padding: var(--gap-md);
   }
   .steps {
-    gap: 16px;
+    gap: 12px;
   }
   .step {
     font-size: 13px;
+    padding: 8px 0;
   }
+  /* 周日期：横向滚动，保证每日触控面积 ≥44px */
   .week-grid {
-    gap: 4px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 6px;
   }
+  .week-grid::-webkit-scrollbar { display: none; }
   .week-day {
-    padding: 8px 2px;
+    flex: 0 0 52px;
+    padding: 10px 4px;
   }
   .week-day .dom {
-    font-size: 13px;
+    font-size: 14px;
   }
   .step-foot {
     flex-wrap: wrap;
@@ -1094,6 +1103,16 @@ onMounted(async () => {
     width: 100%;
     margin-right: 0;
   }
+  .doc-row {
+    grid-template-columns: 34px 1fr;
+    gap: 2px 8px;
+    padding: 12px 0;
+  }
+  .doc-row:hover { margin: 0 calc(-1 * var(--gap-md)); padding: 12px var(--gap-md); }
+  .doc-avatar { grid-row: 1 / 4; width: 34px; height: 34px; font-size: 13px; }
+  .doc-side { grid-column: 2; grid-row: 2; justify-content: flex-start; gap: 8px; }
+  .doc-slots { grid-column: 1 / 3; grid-row: 3; padding-top: 4px; }
+  .slot-chip { padding: 6px 12px; font-size: 13px; }
   .queue-line {
     flex-direction: column;
     align-items: flex-start;
@@ -1102,6 +1121,7 @@ onMounted(async () => {
   .q-sep {
     display: none;
   }
+  .payment-chip { padding: 8px 14px; font-size: 13px; }
 }
 
 @media (max-width: 400px) {
