@@ -132,3 +132,15 @@ export interface LabItem {
   status: 'active' | 'inactive'
   createdAt: string
 }
+
+// 通知模板
+export interface NotificationTemplate {
+  id: number
+  name: string
+  type: string
+  channel: string
+  title: string
+  content: string
+  enabled: boolean
+  updatedAt: string
+}
