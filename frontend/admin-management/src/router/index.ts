@@ -27,6 +27,9 @@ const routes: RouteRecordRaw[] = [
   { path: '/statistics/departments', name: 'StatisticsDepartments', component: () => import('@/views/StatisticsDepartmentsView.vue'), meta: { navId: 'stat-depts', title: '科室分布' } },
   { path: '/statistics/doctors', name: 'StatisticsDoctors', component: () => import('@/views/StatisticsDoctorsView.vue'), meta: { navId: 'stat-doctors', title: '医生排行' } },
   { path: '/statistics/prescriptions', name: 'StatisticsPrescriptions', component: () => import('@/views/StatisticsPrescriptionsView.vue'), meta: { navId: 'stat-prescriptions', title: '处方风险' } },
+  { path: '/rbac/roles', name: 'RbacRoles', component: () => import('@/views/RbacRolesView.vue'), meta: { navId: 'rbac-roles', title: '角色管理' } },
+  { path: '/rbac/menus', name: 'RbacMenus', component: () => import('@/views/RbacMenusView.vue'), meta: { navId: 'rbac-menus', title: '菜单管理' } },
+  { path: '/rbac/permissions', name: 'RbacPermissions', component: () => import('@/views/RbacPermissionsView.vue'), meta: { navId: 'rbac-permissions', title: '权限点管理' } },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/NotFoundView.vue') },
 ]
 
