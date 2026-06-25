@@ -23,6 +23,10 @@ const routes: RouteRecordRaw[] = [
   { path: '/device-maintenance', name: 'DeviceMaintenance', component: () => import('@/views/DeviceMaintenanceView.vue'), meta: { navId: 'device-maintenance', title: '维保记录' } },
   { path: '/device-usage', name: 'DeviceUsage', component: () => import('@/views/DeviceUsageView.vue'), meta: { navId: 'device-usage', title: '使用记录' } },
   { path: '/device-categories', name: 'DeviceCategories', component: () => import('@/views/DeviceCategoriesView.vue'), meta: { navId: 'device-categories', title: '设备分类' } },
+  { path: '/statistics/visits', name: 'StatisticsVisits', component: () => import('@/views/StatisticsVisitsView.vue'), meta: { navId: 'stat-visits', title: '门诊量趋势' } },
+  { path: '/statistics/departments', name: 'StatisticsDepartments', component: () => import('@/views/StatisticsDepartmentsView.vue'), meta: { navId: 'stat-depts', title: '科室分布' } },
+  { path: '/statistics/doctors', name: 'StatisticsDoctors', component: () => import('@/views/StatisticsDoctorsView.vue'), meta: { navId: 'stat-doctors', title: '医生排行' } },
+  { path: '/statistics/prescriptions', name: 'StatisticsPrescriptions', component: () => import('@/views/StatisticsPrescriptionsView.vue'), meta: { navId: 'stat-prescriptions', title: '处方风险' } },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/NotFoundView.vue') },
 ]
 
