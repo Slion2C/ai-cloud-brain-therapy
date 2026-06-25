@@ -170,6 +170,15 @@
       "status": "not-started",
       "evidence": "",
       "scope": "全部 4 个子应用"
+    },
+    {
+      "id": "feat-admin-account-management",
+      "name": "管理员账号管理页面",
+      "description": "新增 AdminAccount 类型、mock 数据、AdminAccountsView CRUD 页面、路由、导航",
+      "dependencies": ["feat-admin-migration"],
+      "status": "completed",
+      "evidence": "npm run build 通过，AdminAccountsView 产物确认，零 TypeScript 错误",
+      "scope": "admin-management"
     }
   ]
 }

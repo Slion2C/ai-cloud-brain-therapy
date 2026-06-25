@@ -1,8 +1,8 @@
 # AI 智慧云脑诊疗平台 · 迁移进度
 
-**最后更新**: 2026-06-23
+**最后更新**: 2026-06-25
 **当前分支**: `prototype-doctor-admin-optimization`
-**活跃功能**: feat-doctor-api-alignment (已完成)
+**活跃功能**: feat-admin-account-management (已完成)
 
 ## 项目状态概览
 
@@ -44,26 +44,19 @@
 
 ## 本次会话完成的修改
 
-- 患者端 header 响应式改造：
-  - ≤640px：横向 nav / 用户区 / 登录链接折叠隐藏，新增汉堡按钮
-  - 移动端抽屉（el-drawer rtl 100%）：分三段——头部品牌 / 5 项主导航（含 SVG 图标 + active 高亮）/ 用户区（未登录=accent 色块登录链接）
-  - 关闭路径：✕ 按钮 / 遮罩点击 / Esc / 路由切换 自动关闭
-  - 可访问性：汉堡按钮 aria-label/expanded/controls；el-drawer 内建 role=dialog/焦点陷阱/Esc
-  - components.css 清理原 800/540 旧规则，避免双重叠加；新增 ≤640px 折叠规则与抽屉内部样式
-  - 不引入新依赖；图标用内联 SVG；token 全部复用 design-tokens.css
-  - AppHeader.vue 移除 `// @ts-nocheck`，TypeScript 严格类型推断
-- 全部 vue-tsc + build + 浏览器自验通过
+- **管理员账号管理页面 (Admin Accounts CRUD)**：
+  - 新增 `AdminAccount` 接口到 `types/index.ts`（id/name/account/role/phone/email/lastLoginAt/status/createdAt）
+  - 新增 `mockAdminAccounts` 数据到 `mockData.ts`（6 条示例数据，覆盖 4 种角色和 active/inactive 状态）
+  - 新增类型声明到 `mockData.d.ts`
+  - 创建 `AdminAccountsView.vue`：el-table 列表展示 + 过滤（搜索/角色/状态）+ el-dialog 新增/编辑表单 + 启用/禁用切换
+  - 注册 `/admin-accounts` 路由（在 system-config 之前）
+  - 侧边栏导航新增"管理员账号"项（在用户管理之前，含 SVG 图标）
 
 ## 完成证据
 
-- [x] vue-tsc --noEmit 通过（ai-cloud-brain-therapy 零错误）
-- [x] npm run build 通过（ai-cloud-brain-therapy 构建成功）
-- [x] 浏览器自验（Playwright 1440/640/375 三档 + 抽屉展开态）：
-  - 1440px：5 项 nav 可见，汉堡按钮不可见 ✓
-  - 640px/375px：nav/用户区全部隐藏，汉堡+logo 可见 ✓
-  - 点击汉堡 → 右侧抽屉滑出，全 5 项 nav + 底部登录 ✓
-  - 点击 nav 链接 → 路由跳转 + 抽屉自动关闭 ✓
-  - Esc → 抽屉关闭 ✓
+- [x] npm run build 通过（admin-management 构建成功）
+- [x] `AdminAccountsView-B1xJ6b8_.js` 产物确认
+- [x] 1643 modules transformed，零 TypeScript 错误
 
 ## 下次会话建议
 

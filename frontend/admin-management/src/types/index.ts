@@ -92,3 +92,16 @@ export interface SystemConfig {
   description: string
   updatedAt: string
 }
+
+// 管理员账号（管理端登录账号）
+export interface AdminAccount {
+  id: number
+  name: string
+  account: string
+  role: string
+  phone: string
+  email: string
+  lastLoginAt: string
+  status: 'active' | 'inactive'
+  createdAt: string
+}

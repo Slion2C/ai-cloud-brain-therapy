@@ -13,6 +13,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/drugs', name: 'DrugManagement', component: () => import('@/views/DrugManagementView.vue'), meta: { navId: 'drugs', title: '药品管理' } },
   { path: '/knowledge-base', name: 'KnowledgeBase', component: () => import('@/views/KnowledgeBaseView.vue'), meta: { navId: 'knowledge', title: '知识库管理' } },
   { path: '/ai-logs', name: 'AiLogs', component: () => import('@/views/AiLogsView.vue'), meta: { navId: 'ai-logs', title: 'AI 调用日志' } },
+  { path: '/admin-accounts', name: 'AdminAccounts', component: () => import('@/views/AdminAccountsView.vue'), meta: { navId: 'admin-accounts', title: '管理员账号' } },
   { path: '/system-config', name: 'SystemConfig', component: () => import('@/views/SystemConfigView.vue'), meta: { navId: 'system-config', title: '系统配置' } },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/NotFoundView.vue') },
 ]
