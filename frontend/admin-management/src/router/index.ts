@@ -19,6 +19,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/notification-templates', name: 'NotificationTemplates', component: () => import('@/views/NotificationTemplatesView.vue'), meta: { navId: 'notification-templates', title: '通知模板' } },
   { path: '/notification-audit', name: 'NotificationAudit', component: () => import('@/views/NotificationAuditView.vue'), meta: { navId: 'notification-audit', title: '通知审计' } },
   { path: '/system-config', name: 'SystemConfig', component: () => import('@/views/SystemConfigView.vue'), meta: { navId: 'system-config', title: '系统配置' } },
+  { path: '/device-categories', name: 'DeviceCategories', component: () => import('@/views/DeviceCategoriesView.vue'), meta: { navId: 'device-categories', title: '设备分类' } },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/NotFoundView.vue') },
 ]
 

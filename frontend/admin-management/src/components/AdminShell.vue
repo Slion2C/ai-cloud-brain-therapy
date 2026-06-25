@@ -110,6 +110,8 @@ const navItems = [
     icon: '<path d="M4 6h16M4 12h16M4 18h12"/><circle cx="18" cy="18" r="3"/><path d="M20 18h-4"/>' },
   { id: 'ai-logs', label: 'AI 调用日志', to: '/ai-logs', badge: 0,
     icon: '<circle cx="10" cy="10" r="7"/><path d="M10 7v4"/><path d="M10 14v.5"/>' },
+  { id: 'device-categories', label: '设备分类', to: '/device-categories', badge: 0,
+    icon: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 9h14M9 3v14"/>' },
 ]
 
 function toggleSidebar() { sidebarCollapsed.value = !sidebarCollapsed.value }
