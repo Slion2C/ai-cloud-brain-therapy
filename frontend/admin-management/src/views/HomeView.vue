@@ -93,12 +93,41 @@
         </div>
       </div>
     </div>
+
+    <!-- 今日运营数据 -->
+    <div class="section-card" style="margin-top:24px;">
+      <div class="section-title">今日运营数据</div>
+      <div class="section-body">
+        <div class="op-stats-grid">
+          <div v-for="(item, i) in operationStats" :key="i" class="op-stat-card">
+            <div class="op-stat-value">{{ item.value }}</div>
+            <div class="op-stat-label">{{ item.label }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 快捷统计入口 -->
+    <div class="section-card" style="margin-top:20px;">
+      <div class="section-title">快捷统计入口</div>
+      <div class="section-body">
+        <div class="quick-links-grid">
+          <el-card v-for="(link, i) in quickLinks" :key="i" shadow="hover" class="quick-link-card">
+            <router-link :to="link.to" class="ql-link">
+              <div class="ql-icon" v-html="link.icon"></div>
+              <div class="ql-title">{{ link.title }}</div>
+              <div class="ql-desc">{{ link.desc }}</div>
+            </router-link>
+          </el-card>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { mockDashboardStats, mockDepartments } from '@/data/mockData'
+import { mockDashboardStats, mockDepartments, mockStatisticsOverview } from '@/data/mockData'
 
 const successRate = computed(() => {
   const total = mockDashboardStats.aiCallCount
@@ -141,6 +170,26 @@ const pendingItems = [
   { title: '系统配置备份任务已成功完成', time: '2 小时前', urgent: false },
   { title: '新增医生黄婷待分配科室权限', time: '昨天', urgent: false },
 ]
+
+const operationStats = [
+  { value: mockStatisticsOverview.todayRegistrations, label: '今日挂号' },
+  { value: mockStatisticsOverview.todayConsultations, label: '今日就诊' },
+  { value: mockStatisticsOverview.todayPrescriptions, label: '今日处方' },
+  { value: mockStatisticsOverview.activeDoctors, label: '在岗医生' },
+  { value: mockStatisticsOverview.pendingReviews, label: '待审核' },
+  { value: mockStatisticsOverview.highRiskPrescriptions > 0 ? mockStatisticsOverview.highRiskPrescriptions + ' 项' : 0, label: '高风险处方' },
+]
+
+const quickLinks = [
+  { title: '门诊量趋势', desc: '查看各科室门诊量变化趋势', to: '/statistics/visits',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/></svg>' },
+  { title: '科室分布', desc: '科室挂号与收入统计', to: '/statistics/departments',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><rect x="3" y="3" width="7" height="18"/><rect x="14" y="8" width="7" height="13"/></svg>' },
+  { title: '医生排行', desc: '医生接诊量及完成率排行', to: '/statistics/doctors',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>' },
+  { title: '处方风险', desc: '高风险处方及用药安全监控', to: '/statistics/prescriptions',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M9 12h6"/><path d="M9 16h4"/><path d="M9 8h6"/></svg>' },
+]
 </script>
 
 <style scoped>
@@ -178,4 +227,64 @@ const pendingItems = [
 .action-btn { justify-content: center; width: 100%; }
 
 .card-list-body { padding: 0 20px; }
+
+.op-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+.op-stat-card {
+  text-align: center;
+  padding: 16px 12px;
+  background: var(--accent-bg);
+  border-radius: 8px;
+}
+.op-stat-value {
+  font: 700 22px/1 var(--font-display);
+  color: var(--accent);
+}
+.op-stat-label {
+  font: 400 12px/1 var(--font-body);
+  color: var(--muted);
+  margin-top: 6px;
+}
+.quick-links-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+.quick-link-card {
+  cursor: pointer;
+}
+.quick-link-card :deep(.el-card__body) {
+  padding: 20px;
+}
+.ql-link {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.ql-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-bg);
+  border-radius: 10px;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.ql-title {
+  font: 600 14px/1 var(--font-display);
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+.ql-desc {
+  font: 400 11px/1.4 var(--font-body);
+  color: var(--muted);
+}
 </style>

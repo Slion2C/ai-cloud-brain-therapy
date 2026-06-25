@@ -260,3 +260,44 @@ export interface DeviceStatistics {
   abnormalCount: number
   usageRate: number
 }
+
+// ─── 统计概览 ───
+
+// 统计概览
+export interface StatisticsOverview {
+  todayRegistrations: number
+  todayConsultations: number
+  todayPrescriptions: number
+  todayExamOrders: number
+  todayLabOrders: number
+  activeDoctors: number
+  availableBeds: number
+  pendingReviews: number
+  highRiskPrescriptions: number
+}
+
+// 医生排行
+export interface DoctorRanking {
+  doctorName: string
+  departmentName: string
+  consultationCount: number
+  completionRate: number
+  prescriptionCount: number
+}
+
+// 科室统计
+export interface DepartmentStats {
+  departmentName: string
+  registrationCount: number
+  consultationCount: number
+  revenue: number
+}
+
+// 药房统计
+export interface PharmacyStats {
+  dispenseCount: number
+  returnCount: number
+  inventoryWarningCount: number
+  nearExpireBatchCount: number
+  expiredBatchCount: number
+}

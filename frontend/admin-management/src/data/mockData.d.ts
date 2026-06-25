@@ -1,4 +1,4 @@
-import type { AdminUser, Doctor, Department, Schedule, Drug, KnowledgeEntry, AiLog, SystemConfig, AdminAccount, ExamItem, LabItem, NotificationTemplate, NotificationAuditLog, AiPrompt, DiseaseRule, IndicatorRule, DeviceCategory, Device, DeviceMaintenanceRecord, DeviceUsageRecord, DeviceStatistics } from '@/types'
+import type { AdminUser, Doctor, Department, Schedule, Drug, KnowledgeEntry, AiLog, SystemConfig, AdminAccount, ExamItem, LabItem, NotificationTemplate, NotificationAuditLog, AiPrompt, DiseaseRule, IndicatorRule, DeviceCategory, Device, DeviceMaintenanceRecord, DeviceUsageRecord, DeviceStatistics, StatisticsOverview, DoctorRanking, DepartmentStats, PharmacyStats } from '@/types'
 
 export const mockUsers: AdminUser[]
 export const mockDoctors: Doctor[]
@@ -23,3 +23,7 @@ export const mockDevices: Device[]
 export const mockDeviceMaintenanceRecords: DeviceMaintenanceRecord[]
 export const mockDeviceUsageRecords: DeviceUsageRecord[]
 export const mockDeviceStatistics: DeviceStatistics & { categoryDistribution: { categoryName: string; count: number }[]; monthlyUsageTrend: { month: string; count: number }[] }
+export const mockStatisticsOverview: StatisticsOverview
+export const mockDoctorRankings: DoctorRanking[]
+export const mockDepartmentStats: DepartmentStats[]
+export const mockPharmacyStats: PharmacyStats

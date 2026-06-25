@@ -2,6 +2,8 @@
 // 管理端 Mock 数据
 // ================================================================
 
+import type { StatisticsOverview, DoctorRanking, DepartmentStats, PharmacyStats } from '@/types'
+
 // ─── 用户数据 ───
 export const mockUsers = [
   { id: 1, name: '张伟', account: 'zhangwei', role: '超级管理员', phone: '138****0001', status: 'active', createdAt: '2026-01-15' },
@@ -228,6 +230,43 @@ export const mockDashboardStats = {
   aiFailCount: 23,
   highRiskPrescriptions: 5,
   pendingItems: 12,
+}
+
+// ─── 统计数据 ───
+export const mockStatisticsOverview: StatisticsOverview = {
+  todayRegistrations: 156,
+  todayConsultations: 132,
+  todayPrescriptions: 98,
+  todayExamOrders: 45,
+  todayLabOrders: 67,
+  activeDoctors: 48,
+  availableBeds: 86,
+  pendingReviews: 12,
+  highRiskPrescriptions: 3,
+}
+
+export const mockDoctorRankings: DoctorRanking[] = [
+  { doctorName: '张明远', departmentName: '神经内科', consultationCount: 32, completionRate: 0.97, prescriptionCount: 28 },
+  { doctorName: '王建国', departmentName: '心血管内科', consultationCount: 28, completionRate: 0.95, prescriptionCount: 25 },
+  { doctorName: '李慧文', departmentName: '神经内科', consultationCount: 24, completionRate: 0.92, prescriptionCount: 20 },
+  { doctorName: '陈晓红', departmentName: '呼吸内科', consultationCount: 22, completionRate: 0.96, prescriptionCount: 18 },
+  { doctorName: '赵丽华', departmentName: '内分泌科', consultationCount: 18, completionRate: 0.94, prescriptionCount: 15 },
+]
+
+export const mockDepartmentStats: DepartmentStats[] = [
+  { departmentName: '神经内科', registrationCount: 42, consultationCount: 38, revenue: 16800 },
+  { departmentName: '心血管内科', registrationCount: 36, consultationCount: 34, revenue: 15200 },
+  { departmentName: '呼吸内科', registrationCount: 28, consultationCount: 26, revenue: 10400 },
+  { departmentName: '消化内科', registrationCount: 24, consultationCount: 22, revenue: 8800 },
+  { departmentName: '内分泌科', registrationCount: 20, consultationCount: 18, revenue: 7200 },
+]
+
+export const mockPharmacyStats: PharmacyStats = {
+  dispenseCount: 70,
+  returnCount: 4,
+  inventoryWarningCount: 6,
+  nearExpireBatchCount: 3,
+  expiredBatchCount: 1,
 }
 
 // ─── 管理员账号数据 ───
