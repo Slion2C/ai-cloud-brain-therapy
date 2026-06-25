@@ -754,3 +754,185 @@ timeSlot: 就诊时间段，如 09:30
 | 检查/检验结果 | `GET /api/exam-result/list`、`GET /api/exam-result/detail/{examId}`、`GET /api/lab-result/list`、`GET /api/lab-result/detail/{labId}` |
 | 健康建议 | `GET /api/health-advice/latest`、`POST /api/ai/health-advice/generate/stream` |
 | 通知 | `GET /api/notifications`、`POST /api/notifications/{id}/read`、`ws://localhost:8080/ws/notifications` |
+
+<!-- five-extension-patient:start -->
+## ??????????????? Slot
+
+> ???????????????????????? `doctor_schedule / doctor_schedule_slot` ??????????????????????????????????
+
+### EXT-P1 GET /api/registration/schedules
+
+- 用途：患者端预约挂号选择科室和日期后，查询该科室当日可预约医生、大排班和小时间段号源。
+- Token：patientToken。
+- 角色要求：患者。
+- 请求字段：无。
+
+```json
+{}
+```
+
+- 路径参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- Query 参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| departmentId | number | 是 | 科室 ID |
+| visitDate | string | 是 | 就诊日期，格式 `yyyy-MM-dd` |
+
+- 响应字段 `data`：
+
+```json
+[
+  {
+    "scheduleId": 1,
+    "doctorId": 2,
+    "doctorName": "张医生",
+    "departmentId": 1,
+    "departmentName": "呼吸内科",
+    "title": "副主任医师",
+    "specialty": "呼吸系统疾病",
+    "scheduleDate": "2026-06-24",
+    "timeSlot": "08:00-12:00",
+    "shiftType": "AM",
+    "startTime": "08:00:00",
+    "endTime": "12:00:00",
+    "totalQuota": 30,
+    "leftQuota": 28,
+    "maxVisitCount": 30,
+    "leftVisitCount": 28,
+    "status": "OPEN",
+    "slots": [
+      {
+        "slotId": 101,
+        "timeSlot": "08:00:00-08:30:00",
+        "slotStartTime": "08:00:00",
+        "slotEndTime": "08:30:00",
+        "maxVisitCount": 4,
+        "leftVisitCount": 3,
+        "enabled": true
+      }
+    ]
+  }
+]
+```
+
+- 前端处理说明：
+  - 只展示接口返回的医生和小时间段，不要前端自行生成医生可约时间。
+  - 只允许选择 `enabled=true` 且 `leftVisitCount>0` 的 slot。
+  - 如果接口返回空数组，展示“该日期暂无可预约排班”。
+
+### EXT-P2 GET /api/registration/queue-estimate
+
+- 用途：患者端选择医生和小时间段后，查询当前排队人数和预计等待时间。
+- Token：patientToken。
+- 角色要求：患者。
+- 请求字段：无。
+
+```json
+{}
+```
+
+- 路径参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- Query 参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| doctorId | number | 是 | 医生 ID |
+| visitDate | string | 是 | 就诊日期，格式 `yyyy-MM-dd` |
+| timeSlot | string | 是 | 小时间段，例如 `08:00:00-08:30:00` |
+
+- 响应字段 `data`：
+
+```json
+{
+  "doctorId": 2,
+  "visitDate": "2026-06-24",
+  "timeSlot": "08:00:00-08:30:00",
+  "queueAheadCount": 2,
+  "averageCallIntervalMinutes": 8,
+  "estimatedWaitMinutes": 16,
+  "estimatedStartTime": "2026-06-24T08:16:00"
+}
+```
+
+- 前端处理说明：
+  - 用于确认挂号页展示预计等待时间。
+  - 如果返回 401，说明患者登录态过期，应引导重新登录。
+  - 如果接口失败，不应阻塞医生和 slot 选择，但确认挂号前应再次调用或提示稍后重试。
+
+### EXT-P3 POST /api/registration/create
+
+- 用途：患者端确认挂号，绑定具体大排班 `scheduleId` 和小时间段 `slotId`，并在后端事务内扣减大排班和小号源余量。
+- Token：patientToken。
+- 角色要求：患者。
+- 请求字段：
+
+```json
+{
+  "departmentId": 1,
+  "doctorId": 2,
+  "scheduleId": 1,
+  "slotId": 101,
+  "visitDate": "2026-06-24",
+  "timeSlot": "08:00:00-08:30:00",
+  "symptomDescription": "咳嗽三天，伴轻微发热",
+  "paymentMethod": "ONLINE"
+}
+```
+
+- 路径参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- Query 参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+
+- 响应字段 `data`：
+
+```json
+{
+  "registrationId": 14,
+  "registrationNo": "REG20260624101030123",
+  "patientName": "王五",
+  "departmentId": 1,
+  "departmentName": "呼吸内科",
+  "doctorId": 2,
+  "doctorName": "张医生",
+  "doctorTitle": "副主任医师",
+  "scheduleId": 1,
+  "slotId": 101,
+  "visitDate": "2026-06-24",
+  "timeSlot": "08:00:00-08:30:00",
+  "symptomDescription": "咳嗽三天，伴轻微发热",
+  "queueNo": "A001",
+  "queueAheadCount": 0,
+  "estimatedWaitMinutes": 0,
+  "estimatedStartTime": "2026-06-24T08:00:00",
+  "status": "PENDING",
+  "statusLabel": "待就诊",
+  "paymentMethod": "ONLINE",
+  "paymentStatus": "PAID",
+  "feeAmount": 20.00,
+  "floor": "门诊楼 3 层",
+  "room": "301 诊室",
+  "createdAt": "2026-06-24T10:10:30"
+}
+```
+
+- 前端处理说明：
+  - 优先传 `slotId`；为了兼容旧页面，也保留 `scheduleId` 和 `timeSlot`。
+  - 创建成功后跳转挂号详情页或展示挂号成功页。
+  - 如果 slot 已满或排班停用，后端返回业务错误，前端应提示用户重新选择时间段。
+<!-- five-extension-patient:end -->
+
