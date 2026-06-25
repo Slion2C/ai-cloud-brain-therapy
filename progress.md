@@ -2,7 +2,7 @@
 
 **最后更新**: 2026-06-25
 **当前分支**: `prototype-doctor-admin-optimization`
-**活跃功能**: feat-admin-account-management (已完成)
+**活跃功能**: feat-admin-system-config-extension (已完成)
 
 ## 项目状态概览
 
@@ -44,19 +44,31 @@
 
 ## 本次会话完成的修改
 
-- **管理员账号管理页面 (Admin Accounts CRUD)**：
-  - 新增 `AdminAccount` 接口到 `types/index.ts`（id/name/account/role/phone/email/lastLoginAt/status/createdAt）
-  - 新增 `mockAdminAccounts` 数据到 `mockData.ts`（6 条示例数据，覆盖 4 种角色和 active/inactive 状态）
-  - 新增类型声明到 `mockData.d.ts`
-  - 创建 `AdminAccountsView.vue`：el-table 列表展示 + 过滤（搜索/角色/状态）+ el-dialog 新增/编辑表单 + 启用/禁用切换
-  - 注册 `/admin-accounts` 路由（在 system-config 之前）
-  - 侧边栏导航新增"管理员账号"项（在用户管理之前，含 SVG 图标）
+### Task 6: 扩展 SystemConfig（Prompt 模板 + 规则库 + AI 配置对接）
+
+- **新增 3 个接口到 `types/index.ts`**：
+  - `AiPrompt` — Prompt 模板（id/name/module/promptText/enabled/updatedAt）
+  - `DiseaseRule` — 疾病规则（id/diseaseName/departmentId/departmentName/keywords/priority/enabled/updatedAt）
+  - `IndicatorRule` — 检查/检验指标规则（id/indicatorName/itemType/normalRange/unit/criticalLow/criticalHigh/enabled/updatedAt）
+
+- **新增 mock 数据到 `mockData.ts`**：
+  - `mockAiPrompts` — 3 条模板（门诊病历生成/处方审核/检查结果解读）
+  - `mockDiseaseRules` — 3 条规则（脑梗死/冠心病/2型糖尿病）
+  - `mockIndicatorRules` — 3 条规则（白细胞计数/空腹血糖/CT梗死灶直径）
+
+- **新增类型声明到 `mockData.d.ts`**：`mockAiPrompts: AiPrompt[]` / `mockDiseaseRules: DiseaseRule[]` / `mockIndicatorRules: IndicatorRule[]`
+
+- **扩展 `SystemConfigView.vue`**（添加 3 个可折叠卡片 + 3 个编辑弹窗）：
+  - Card 4: Prompt 模板管理 — el-table 展示 + el-dialog 表单（名称/模块/提示词/启用开关）+ 搜索/模块过滤
+  - Card 5: 疾病规则管理 — el-table 展示 + el-dialog 表单（疾病名称/科室/keywords/优先级/启用开关）+ 搜索/科室过滤
+  - Card 6: 检验/检查指标规则 — el-table 展示 + el-dialog 表单（名称/类型/范围/单位/危急值/启用开关）+ 搜索/类型过滤
+  - 每个卡片独立维护 ref/computed/CRUD 方法，互不干扰
 
 ## 完成证据
 
 - [x] npm run build 通过（admin-management 构建成功）
-- [x] `AdminAccountsView-B1xJ6b8_.js` 产物确认
-- [x] 1643 modules transformed，零 TypeScript 错误
+- [x] `SystemConfigView-BQbPM5p7.js` 产物确认（18.44 kB）
+- [x] 1652 modules transformed，零 TypeScript 错误
 
 ## 下次会话建议
 

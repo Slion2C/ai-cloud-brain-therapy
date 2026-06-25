@@ -1,4 +1,4 @@
-import type { AdminUser, Doctor, Department, Schedule, Drug, KnowledgeEntry, AiLog, SystemConfig, AdminAccount, ExamItem, LabItem, NotificationTemplate, NotificationAuditLog } from '@/types'
+import type { AdminUser, Doctor, Department, Schedule, Drug, KnowledgeEntry, AiLog, SystemConfig, AdminAccount, ExamItem, LabItem, NotificationTemplate, NotificationAuditLog, AiPrompt, DiseaseRule, IndicatorRule } from '@/types'
 
 export const mockUsers: AdminUser[]
 export const mockDoctors: Doctor[]
@@ -15,3 +15,6 @@ export const mockLabItems: LabItem[]
 export const mockNotificationTemplates: NotificationTemplate[]
 export const mockNotificationAudit: NotificationAuditLog[]
 export const mockDashboardStats: Record<string, any>
+export const mockAiPrompts: AiPrompt[]
+export const mockDiseaseRules: DiseaseRule[]
+export const mockIndicatorRules: IndicatorRule[]

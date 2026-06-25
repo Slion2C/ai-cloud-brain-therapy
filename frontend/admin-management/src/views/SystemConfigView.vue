@@ -93,6 +93,222 @@
       </div>
     </div>
 
+    <!-- Prompt 模板管理 -->
+    <div class="section-card">
+      <div class="section-title" style="cursor:pointer" @click="promptExpanded = !promptExpanded">
+        {{ promptExpanded ? '▼' : '▶' }} Prompt 模板管理
+      </div>
+      <div v-if="promptExpanded" class="section-body">
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+          <el-input v-model="promptSearch" placeholder="搜索模板名称…" clearable style="width:200px" size="small" />
+          <el-select v-model="promptModuleFilter" style="width:150px" size="small">
+            <el-option value="all" label="全部模块" />
+            <el-option value="medical_record" label="门诊病历生成" />
+            <el-option value="prescription_review" label="处方审核" />
+            <el-option value="exam_interpret" label="检查结果解读" />
+            <el-option value="lab_interpret" label="检验结果解读" />
+            <el-option value="triage" label="AI 分诊" />
+          </el-select>
+          <span style="color:var(--muted);font-size:12px;">共 {{ filteredPrompts.length }} 条</span>
+          <el-button type="primary" size="small" @click="openPromptAdd">+ 新增模板</el-button>
+        </div>
+        <el-table :data="filteredPrompts" stripe style="width:100%" size="small">
+          <el-table-column prop="id" label="ID" width="50" />
+          <el-table-column prop="name" label="名称" min-width="140" />
+          <el-table-column label="模块" width="120">
+            <template #default="{ row }">{{ promptModuleLabel(row.module) }}</template>
+          </el-table-column>
+          <el-table-column label="状态" width="70">
+            <template #default="{ row }">
+              <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '启用' : '禁用' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="updatedAt" label="更新时间" width="100" />
+          <el-table-column label="操作" width="150" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" @click="openPromptEdit(row)">编辑</el-button>
+              <el-button v-if="row.enabled" size="small" type="warning" plain @click="togglePrompt(row)">禁用</el-button>
+              <el-button v-else size="small" type="success" plain @click="togglePrompt(row)">启用</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </div>
+
+    <!-- 疾病规则管理 -->
+    <div class="section-card">
+      <div class="section-title" style="cursor:pointer" @click="diseaseExpanded = !diseaseExpanded">
+        {{ diseaseExpanded ? '▼' : '▶' }} 疾病规则管理
+      </div>
+      <div v-if="diseaseExpanded" class="section-body">
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+          <el-input v-model="diseaseSearch" placeholder="搜索疾病名称…" clearable style="width:200px" size="small" />
+          <el-select v-model="diseaseDeptFilter" placeholder="科室筛选" style="width:150px" size="small">
+            <el-option value="all" label="全部科室" />
+            <el-option v-for="d in departments" :key="d.id" :value="d.id" :label="d.name" />
+          </el-select>
+          <span style="color:var(--muted);font-size:12px;">共 {{ filteredDiseaseRules.length }} 条</span>
+          <el-button type="primary" size="small" @click="openDiseaseAdd">+ 新增规则</el-button>
+        </div>
+        <el-table :data="filteredDiseaseRules" stripe style="width:100%" size="small">
+          <el-table-column prop="id" label="ID" width="50" />
+          <el-table-column prop="diseaseName" label="疾病名称" min-width="120" />
+          <el-table-column label="科室" width="120">
+            <template #default="{ row }">{{ row.departmentName }}</template>
+          </el-table-column>
+          <el-table-column prop="keywords" label="关键词" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="priority" label="优先级" width="70" />
+          <el-table-column label="状态" width="70">
+            <template #default="{ row }">
+              <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '启用' : '禁用' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="updatedAt" label="更新时间" width="100" />
+          <el-table-column label="操作" width="150" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" @click="openDiseaseEdit(row)">编辑</el-button>
+              <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleDisease(row)">禁用</el-button>
+              <el-button v-else size="small" type="success" plain @click="toggleDisease(row)">启用</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </div>
+
+    <!-- 检验/检查指标规则 -->
+    <div class="section-card">
+      <div class="section-title" style="cursor:pointer" @click="indicatorExpanded = !indicatorExpanded">
+        {{ indicatorExpanded ? '▼' : '▶' }} 检验/检查指标规则
+      </div>
+      <div v-if="indicatorExpanded" class="section-body">
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+          <el-input v-model="indicatorSearch" placeholder="搜索指标名称…" clearable style="width:200px" size="small" />
+          <el-select v-model="indicatorTypeFilter" placeholder="类型筛选" style="width:120px" size="small">
+            <el-option value="all" label="全部类型" />
+            <el-option value="lab" label="检验" />
+            <el-option value="exam" label="检查" />
+          </el-select>
+          <span style="color:var(--muted);font-size:12px;">共 {{ filteredIndicatorRules.length }} 条</span>
+          <el-button type="primary" size="small" @click="openIndicatorAdd">+ 新增规则</el-button>
+        </div>
+        <el-table :data="filteredIndicatorRules" stripe style="width:100%" size="small">
+          <el-table-column prop="id" label="ID" width="50" />
+          <el-table-column prop="indicatorName" label="指标名称" min-width="120" />
+          <el-table-column label="类型" width="70">
+            <template #default="{ row }">
+              <el-tag :type="row.itemType === 'lab' ? 'primary' : 'warning'" size="small">{{ row.itemType === 'lab' ? '检验' : '检查' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="normalRange" label="正常范围" width="100" />
+          <el-table-column prop="unit" label="单位" width="80" />
+          <el-table-column prop="criticalLow" label="危急值下限" width="100" />
+          <el-table-column prop="criticalHigh" label="危急值上限" width="100" />
+          <el-table-column label="状态" width="70">
+            <template #default="{ row }">
+              <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '启用' : '禁用' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="updatedAt" label="更新时间" width="100" />
+          <el-table-column label="操作" width="150" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" @click="openIndicatorEdit(row)">编辑</el-button>
+              <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleIndicator(row)">禁用</el-button>
+              <el-button v-else size="small" type="success" plain @click="toggleIndicator(row)">启用</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </div>
+
+    <!-- Prompt 编辑弹窗 -->
+    <el-dialog v-model="promptDialogOpen" :title="promptEditing ? '编辑 Prompt 模板' : '新增 Prompt 模板'" width="550px">
+      <el-form label-position="top">
+        <el-form-item label="模板名称" required>
+          <el-input v-model="promptForm.name" placeholder="请输入名称" />
+        </el-form-item>
+        <el-form-item label="所属模块" required>
+          <el-select v-model="promptForm.module" style="width:100%">
+            <el-option value="medical_record" label="门诊病历生成" />
+            <el-option value="prescription_review" label="处方审核" />
+            <el-option value="exam_interpret" label="检查结果解读" />
+            <el-option value="lab_interpret" label="检验结果解读" />
+            <el-option value="triage" label="AI 分诊" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="提示词内容" required>
+          <el-input v-model="promptForm.promptText" type="textarea" :rows="6" placeholder="请输入 AI 提示词模板" />
+        </el-form-item>
+        <el-form-item label="启用">
+          <el-switch v-model="promptForm.enabled" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="promptDialogOpen = false">取消</el-button>
+        <el-button type="primary" @click="savePrompt">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 疾病规则编辑弹窗 -->
+    <el-dialog v-model="diseaseDialogOpen" :title="diseaseEditing ? '编辑疾病规则' : '新增疾病规则'" width="500px">
+      <el-form label-position="top">
+        <el-form-item label="疾病名称" required>
+          <el-input v-model="diseaseForm.diseaseName" placeholder="请输入疾病名称" />
+        </el-form-item>
+        <el-form-item label="所属科室" required>
+          <el-select v-model="diseaseForm.departmentId" style="width:100%" placeholder="请选择科室">
+            <el-option v-for="d in departments" :key="d.id" :value="d.id" :label="d.name" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="关键词" required>
+          <el-input v-model="diseaseForm.keywords" placeholder="多个关键词用逗号分隔" />
+        </el-form-item>
+        <el-form-item label="优先级" required>
+          <el-input-number v-model="diseaseForm.priority" :min="1" :max="999" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="启用">
+          <el-switch v-model="diseaseForm.enabled" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="diseaseDialogOpen = false">取消</el-button>
+        <el-button type="primary" @click="saveDisease">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 指标规则编辑弹窗 -->
+    <el-dialog v-model="indicatorDialogOpen" :title="indicatorEditing ? '编辑指标规则' : '新增指标规则'" width="500px">
+      <el-form label-position="top">
+        <el-form-item label="指标名称" required>
+          <el-input v-model="indicatorForm.indicatorName" placeholder="请输入指标名称" />
+        </el-form-item>
+        <el-form-item label="类型" required>
+          <el-radio-group v-model="indicatorForm.itemType">
+            <el-radio value="lab">检验</el-radio>
+            <el-radio value="exam">检查</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="正常范围" required>
+          <el-input v-model="indicatorForm.normalRange" placeholder="例如 3.5-9.5" />
+        </el-form-item>
+        <el-form-item label="单位">
+          <el-input v-model="indicatorForm.unit" placeholder="例如 mmol/L" />
+        </el-form-item>
+        <el-form-item label="危急值下限">
+          <el-input v-model="indicatorForm.criticalLow" placeholder="留空表示无下限" />
+        </el-form-item>
+        <el-form-item label="危急值上限">
+          <el-input v-model="indicatorForm.criticalHigh" placeholder="留空表示无上限" />
+        </el-form-item>
+        <el-form-item label="启用">
+          <el-switch v-model="indicatorForm.enabled" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="indicatorDialogOpen = false">取消</el-button>
+        <el-button type="primary" @click="saveIndicator">保存</el-button>
+      </template>
+    </el-dialog>
+
     <!-- Save Button -->
     <div class="save-bar">
       <button class="btn btn-primary btn-lg" @click="saveConfig">保存配置</button>
@@ -101,7 +317,9 @@
 </template>
 
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { ref, computed, reactive } from 'vue'
+import type { AiPrompt, DiseaseRule, IndicatorRule } from '@/types'
+import { mockAiPrompts, mockDiseaseRules, mockIndicatorRules, mockDepartments } from '@/data/mockData'
 
 const config = reactive({
   aiEnabled: true,
@@ -114,6 +332,146 @@ const config = reactive({
   announcement: '欢迎使用 AI 智慧云脑诊疗平台。系统将于每周四凌晨 02:00-04:00 进行例行维护。',
   showAnnouncement: true,
 })
+
+// ─── Prompt 模板 ───
+const promptExpanded = ref(false)
+const promptSearch = ref('')
+const promptModuleFilter = ref('all')
+const prompts = ref<AiPrompt[]>(JSON.parse(JSON.stringify(mockAiPrompts)))
+const promptDialogOpen = ref(false)
+const promptEditing = ref<AiPrompt | null>(null)
+const promptForm = ref<Partial<AiPrompt>>({})
+
+const filteredPrompts = computed(() => prompts.value.filter(p => {
+  const matchSearch = !promptSearch.value || p.name.includes(promptSearch.value)
+  const matchModule = promptModuleFilter.value === 'all' || p.module === promptModuleFilter.value
+  return matchSearch && matchModule
+}))
+
+function promptModuleLabel(module: string) {
+  const map: Record<string, string> = {
+    medical_record: '门诊病历生成',
+    prescription_review: '处方审核',
+    exam_interpret: '检查结果解读',
+    lab_interpret: '检验结果解读',
+    triage: 'AI 分诊',
+  }
+  return map[module] || module
+}
+
+function openPromptAdd() {
+  promptEditing.value = null
+  promptForm.value = { name: '', module: 'medical_record', promptText: '', enabled: true }
+  promptDialogOpen.value = true
+}
+
+function openPromptEdit(item: AiPrompt) {
+  promptEditing.value = item
+  promptForm.value = { ...item }
+  promptDialogOpen.value = true
+}
+
+function savePrompt() {
+  if (promptEditing.value) {
+    Object.assign(promptEditing.value, promptForm.value)
+  } else {
+    const maxId = Math.max(...prompts.value.map(p => p.id), 0)
+    prompts.value.push({ ...promptForm.value as AiPrompt, id: maxId + 1, updatedAt: new Date().toISOString().slice(0, 10) })
+  }
+  promptDialogOpen.value = false
+}
+
+function togglePrompt(item: AiPrompt) {
+  item.enabled = !item.enabled
+}
+
+// ─── 疾病规则管理 ───
+const diseaseExpanded = ref(false)
+const diseaseSearch = ref('')
+const diseaseDeptFilter = ref('all')
+const diseaseRules = ref<DiseaseRule[]>(JSON.parse(JSON.stringify(mockDiseaseRules)))
+const diseaseDialogOpen = ref(false)
+const diseaseEditing = ref<DiseaseRule | null>(null)
+const diseaseForm = ref<Partial<DiseaseRule>>({})
+
+const departments = computed(() => mockDepartments)
+
+const filteredDiseaseRules = computed(() => diseaseRules.value.filter(r => {
+  const matchSearch = !diseaseSearch.value || r.diseaseName.includes(diseaseSearch.value)
+  const matchDept = diseaseDeptFilter.value === 'all' || r.departmentId === diseaseDeptFilter.value
+  return matchSearch && matchDept
+}))
+
+function openDiseaseAdd() {
+  diseaseEditing.value = null
+  diseaseForm.value = { diseaseName: '', departmentId: 'dept-001', departmentName: '神经内科', keywords: '', priority: 1, enabled: true }
+  diseaseDialogOpen.value = true
+}
+
+function openDiseaseEdit(item: DiseaseRule) {
+  diseaseEditing.value = item
+  diseaseForm.value = { ...item }
+  diseaseDialogOpen.value = true
+}
+
+function saveDisease() {
+  const dept = mockDepartments.find(d => d.id === diseaseForm.value.departmentId)
+  if (dept) {
+    diseaseForm.value.departmentName = dept.name
+  }
+  if (diseaseEditing.value) {
+    Object.assign(diseaseEditing.value, diseaseForm.value)
+  } else {
+    const maxId = Math.max(...diseaseRules.value.map(r => r.id), 0)
+    diseaseRules.value.push({ ...diseaseForm.value as DiseaseRule, id: maxId + 1, updatedAt: new Date().toISOString().slice(0, 10) })
+  }
+  diseaseDialogOpen.value = false
+}
+
+function toggleDisease(item: DiseaseRule) {
+  item.enabled = !item.enabled
+}
+
+// ─── 指标规则管理 ───
+const indicatorExpanded = ref(false)
+const indicatorSearch = ref('')
+const indicatorTypeFilter = ref('all')
+const indicatorRules = ref<IndicatorRule[]>(JSON.parse(JSON.stringify(mockIndicatorRules)))
+const indicatorDialogOpen = ref(false)
+const indicatorEditing = ref<IndicatorRule | null>(null)
+const indicatorForm = ref<Partial<IndicatorRule>>({})
+
+const filteredIndicatorRules = computed(() => indicatorRules.value.filter(r => {
+  const matchSearch = !indicatorSearch.value || r.indicatorName.includes(indicatorSearch.value)
+  const matchType = indicatorTypeFilter.value === 'all' || r.itemType === indicatorTypeFilter.value
+  return matchSearch && matchType
+}))
+
+function openIndicatorAdd() {
+  indicatorEditing.value = null
+  indicatorForm.value = { indicatorName: '', itemType: 'lab', normalRange: '', unit: '', criticalLow: '', criticalHigh: '', enabled: true }
+  indicatorDialogOpen.value = true
+}
+
+function openIndicatorEdit(item: IndicatorRule) {
+  indicatorEditing.value = item
+  indicatorForm.value = { ...item }
+  indicatorDialogOpen.value = true
+}
+
+function saveIndicator() {
+  if (indicatorEditing.value) {
+    Object.assign(indicatorEditing.value, indicatorForm.value)
+  } else {
+    const maxId = Math.max(...indicatorRules.value.map(r => r.id), 0)
+    indicatorRules.value.push({ ...indicatorForm.value as IndicatorRule, id: maxId + 1, updatedAt: new Date().toISOString().slice(0, 10) })
+  }
+  indicatorDialogOpen.value = false
+}
+
+function toggleIndicator(item: IndicatorRule) {
+  item.enabled = !item.enabled
+}
 
 function saveConfig() {
   // In a real app this would save to backend

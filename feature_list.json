@@ -179,6 +179,15 @@
       "status": "completed",
       "evidence": "npm run build 通过，AdminAccountsView 产物确认，零 TypeScript 错误",
       "scope": "admin-management"
+    },
+    {
+      "id": "feat-admin-system-config-extension",
+      "name": "系统配置页面扩展（Prompt 模板 + 规则库）",
+      "description": "在 SystemConfigView 中添加 3 个新卡片：Prompt 模板管理、疾病规则管理、检验/检查指标规则管理，使用 Element Plus 表格和对话框实现 CRUD",
+      "dependencies": ["feat-admin-migration"],
+      "status": "completed",
+      "evidence": "npm run build 通过（admin-management），SystemConfigView-BQbPM5p7.js 18.44 kB，1652 modules transformed",
+      "scope": "admin-management"
     }
   ]
 }

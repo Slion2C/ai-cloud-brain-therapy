@@ -156,3 +156,38 @@ export interface NotificationAuditLog {
   sentAt: string
   error?: string
 }
+
+// Prompt 模板
+export interface AiPrompt {
+  id: number
+  name: string
+  module: string
+  promptText: string
+  enabled: boolean
+  updatedAt: string
+}
+
+// 疾病规则
+export interface DiseaseRule {
+  id: number
+  diseaseName: string
+  departmentId: string
+  departmentName: string
+  keywords: string
+  priority: number
+  enabled: boolean
+  updatedAt: string
+}
+
+// 检查/检验指标规则
+export interface IndicatorRule {
+  id: number
+  indicatorName: string
+  itemType: 'exam' | 'lab'
+  normalRange: string
+  unit: string
+  criticalLow: string
+  criticalHigh: string
+  enabled: boolean
+  updatedAt: string
+}
