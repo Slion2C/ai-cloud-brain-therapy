@@ -144,3 +144,15 @@ export interface NotificationTemplate {
   enabled: boolean
   updatedAt: string
 }
+
+// 通知审计日志
+export interface NotificationAuditLog {
+  id: number
+  templateId: number
+  templateName: string
+  recipient: string
+  channel: string
+  status: 'sent' | 'failed' | 'pending'
+  sentAt: string
+  error?: string
+}

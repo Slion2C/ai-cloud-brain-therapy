@@ -94,6 +94,8 @@ const navItems = [
     icon: '<path d="M4 4h16v16H4z"/><path d="M8 4v16M16 4v16M4 8h16M4 16h16"/><circle cx="12" cy="12" r="2"/>' },
   { id: 'notification-templates', label: '通知模板', to: '/notification-templates', badge: 0,
     icon: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>' },
+  { id: 'notification-audit', label: '通知审计', to: '/notification-audit', badge: 0,
+    icon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>' },
   { id: 'users', label: '用户管理', to: '/users', badge: 0,
     icon: '<circle cx="10" cy="7" r="3.5"/><path d="M3 18c1.2-3 4-5 7-5s5.8 2 7 5"/>' },
   { id: 'doctors', label: '医生管理', to: '/doctors', badge: 0,
