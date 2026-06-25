@@ -191,3 +191,72 @@ export interface IndicatorRule {
   enabled: boolean
   updatedAt: string
 }
+
+// ─── 设备管理 ───
+
+// 设备分类
+export interface DeviceCategory {
+  categoryId: number
+  categoryName: string
+  categoryCode: string
+  enabled: boolean
+  deviceCount: number
+  remark: string
+}
+
+// 设备
+export interface Device {
+  deviceId: number
+  deviceCode: string
+  deviceName: string
+  categoryId: number
+  categoryName: string
+  departmentId: number
+  departmentName: string
+  manufacturer: string
+  model: string
+  location: string
+  status: 'ENABLED' | 'STOPPED' | 'MAINTENANCE' | 'ABNORMAL'
+  purchaseDate: string
+  lastMaintenanceAt: string
+  usageCount: number
+  maintenanceCount: number
+  abnormalCount: number
+  remark: string
+  createdAt: string
+  updatedAt: string
+}
+
+// 设备维保记录
+export interface DeviceMaintenanceRecord {
+  recordId: number
+  deviceId: number
+  deviceName: string
+  type: 'MAINTENANCE' | 'REPAIR' | 'INSPECTION'
+  description: string
+  handler: string
+  cost: number
+  happenedAt: string
+  createdAt: string
+}
+
+// 设备使用记录
+export interface DeviceUsageRecord {
+  recordId: number
+  deviceId: number
+  deviceName: string
+  examOrderId: number
+  patientName: string
+  doctorName: string
+  usedAt: string
+  duration: number
+}
+
+// 设备统计
+export interface DeviceStatistics {
+  totalDevices: number
+  usageCount: number
+  maintenanceCount: number
+  abnormalCount: number
+  usageRate: number
+}
