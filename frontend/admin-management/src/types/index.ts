@@ -118,3 +118,17 @@ export interface ExamItem {
   status: 'active' | 'inactive'
   createdAt: string
 }
+
+// 检验项目
+export interface LabItem {
+  id: number
+  name: string
+  departmentId: string
+  departmentName: string
+  category: string
+  sampleType: string
+  turnaroundTime: number
+  price: number
+  status: 'active' | 'inactive'
+  createdAt: string
+}

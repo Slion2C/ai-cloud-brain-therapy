@@ -137,6 +137,16 @@ export const mockExamItems = [
   { id: 6, name: '冠脉 CTA', departmentId: 'dept-006', departmentName: '影像科', category: 'CT', duration: 40, price: 980, status: 'active', createdAt: '2026-03-01' },
 ]
 
+// ─── 检验项目数据 ───
+export const mockLabItems = [
+  { id: 1, name: '血常规', departmentId: 'dept-007', departmentName: '检验科', category: '血液学', sampleType: '全血', turnaroundTime: 60, price: 25, status: 'active', createdAt: '2026-01-10' },
+  { id: 2, name: '肝功能全套', departmentId: 'dept-007', departmentName: '检验科', category: '生化', sampleType: '血清', turnaroundTime: 120, price: 120, status: 'active', createdAt: '2026-01-10' },
+  { id: 3, name: '肾功能三项', departmentId: 'dept-007', departmentName: '检验科', category: '生化', sampleType: '血清', turnaroundTime: 120, price: 60, status: 'active', createdAt: '2026-01-15' },
+  { id: 4, name: '甲状腺功能五项', departmentId: 'dept-007', departmentName: '检验科', category: '免疫', sampleType: '血清', turnaroundTime: 240, price: 200, status: 'active', createdAt: '2026-02-01' },
+  { id: 5, name: '尿常规', departmentId: 'dept-007', departmentName: '检验科', category: '尿液学', sampleType: '尿液', turnaroundTime: 60, price: 15, status: 'active', createdAt: '2026-02-01' },
+  { id: 6, name: '凝血四项', departmentId: 'dept-007', departmentName: '检验科', category: '血液学', sampleType: '血浆', turnaroundTime: 90, price: 80, status: 'inactive', createdAt: '2026-03-01' },
+]
+
 // ─── Dashboard 统计 ───
 export const mockDashboardStats = {
   totalUsers: 2846,
