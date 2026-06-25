@@ -261,6 +261,42 @@ export interface DeviceStatistics {
   usageRate: number
 }
 
+// ─── RBAC 权限管理 ───
+
+// RBAC 角色
+export interface RbacRole {
+  roleId: number
+  roleName: string
+  roleCode: string
+  description: string
+  enabled: boolean
+  userCount: number
+  createdAt: string
+}
+
+// RBAC 菜单
+export interface RbacMenu {
+  menuId: number
+  parentId: number | null
+  menuName: string
+  path: string
+  icon: string
+  sort: number
+  enabled: boolean
+  children?: RbacMenu[]
+}
+
+// RBAC 权限点
+export interface RbacPermission {
+  permissionId: number
+  permissionName: string
+  permissionCode: string
+  module: string
+  method: string
+  path: string
+  enabled: boolean
+}
+
 // ─── 统计概览 ───
 
 // 统计概览

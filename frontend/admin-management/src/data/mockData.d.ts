@@ -1,4 +1,4 @@
-import type { AdminUser, Doctor, Department, Schedule, Drug, KnowledgeEntry, AiLog, SystemConfig, AdminAccount, ExamItem, LabItem, NotificationTemplate, NotificationAuditLog, AiPrompt, DiseaseRule, IndicatorRule, DeviceCategory, Device, DeviceMaintenanceRecord, DeviceUsageRecord, DeviceStatistics, StatisticsOverview, DoctorRanking, DepartmentStats, PharmacyStats } from '@/types'
+import type { AdminUser, Doctor, Department, Schedule, Drug, KnowledgeEntry, AiLog, SystemConfig, AdminAccount, ExamItem, LabItem, NotificationTemplate, NotificationAuditLog, AiPrompt, DiseaseRule, IndicatorRule, DeviceCategory, Device, DeviceMaintenanceRecord, DeviceUsageRecord, DeviceStatistics, RbacRole, RbacMenu, RbacPermission, StatisticsOverview, DoctorRanking, DepartmentStats, PharmacyStats } from '@/types'
 
 export const mockUsers: AdminUser[]
 export const mockDoctors: Doctor[]
@@ -23,6 +23,9 @@ export const mockDevices: Device[]
 export const mockDeviceMaintenanceRecords: DeviceMaintenanceRecord[]
 export const mockDeviceUsageRecords: DeviceUsageRecord[]
 export const mockDeviceStatistics: DeviceStatistics & { categoryDistribution: { categoryName: string; count: number }[]; monthlyUsageTrend: { month: string; count: number }[] }
+export const mockRbacRoles: RbacRole[]
+export const mockRbacMenus: RbacMenu[]
+export const mockRbacPermissions: RbacPermission[]
 export const mockStatisticsOverview: StatisticsOverview
 export const mockDoctorRankings: DoctorRanking[]
 export const mockDepartmentStats: DepartmentStats[]
