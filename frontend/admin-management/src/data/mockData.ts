@@ -127,6 +127,16 @@ export const mockAiLogs = [
   { id: 'log-012', module: 'AI 辅助诊断', role: '医生', summary: '分析心电图，提示窦性心律 ST-T 改变', status: 'success', duration: '2.5s', isMock: true, error: '-', time: '2026-06-15 10:10:00' },
 ]
 
+// ─── 检查项目数据 ───
+export const mockExamItems = [
+  { id: 1, name: '胸部 CT 平扫', departmentId: 'dept-006', departmentName: '影像科', category: 'CT', duration: 15, price: 280, status: 'active', createdAt: '2026-01-10' },
+  { id: 2, name: '头颅 MRI 平扫', departmentId: 'dept-006', departmentName: '影像科', category: 'MRI', duration: 30, price: 560, status: 'active', createdAt: '2026-01-10' },
+  { id: 3, name: '腹部超声', departmentId: 'dept-006', departmentName: '影像科', category: '超声', duration: 20, price: 180, status: 'active', createdAt: '2026-01-15' },
+  { id: 4, name: '心脏彩超', departmentId: 'dept-006', departmentName: '影像科', category: '超声', duration: 30, price: 320, status: 'active', createdAt: '2026-02-01' },
+  { id: 5, name: '颈椎 X 线正侧位', departmentId: 'dept-006', departmentName: '影像科', category: 'X 线', duration: 10, price: 120, status: 'inactive', createdAt: '2026-02-20' },
+  { id: 6, name: '冠脉 CTA', departmentId: 'dept-006', departmentName: '影像科', category: 'CT', duration: 40, price: 980, status: 'active', createdAt: '2026-03-01' },
+]
+
 // ─── Dashboard 统计 ───
 export const mockDashboardStats = {
   totalUsers: 2846,

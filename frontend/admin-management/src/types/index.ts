@@ -105,3 +105,16 @@ export interface AdminAccount {
   status: 'active' | 'inactive'
   createdAt: string
 }
+
+// 检查项目
+export interface ExamItem {
+  id: number
+  name: string
+  departmentId: string
+  departmentName: string
+  category: string
+  duration: number
+  price: number
+  status: 'active' | 'inactive'
+  createdAt: string
+}

@@ -88,6 +88,8 @@ const navItems = [
     icon: '<rect x="2" y="2" width="7" height="7" rx="1"/><rect x="11" y="2" width="7" height="7" rx="1"/><rect x="2" y="11" width="7" height="7" rx="1"/><rect x="11" y="11" width="7" height="7" rx="1"/>' },
   { id: 'admin-accounts', label: '管理员账号', to: '/admin-accounts', badge: 0,
     icon: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M12 8v4M10 10h4"/><path d="M3 10h2M3 6h2M3 14h2"/>' },
+  { id: 'exam-items', label: '检查项目管理', to: '/exam-items', badge: 0,
+    icon: '<circle cx="10" cy="10" r="7"/><path d="M10 7v6M7 10h6"/>' },
   { id: 'users', label: '用户管理', to: '/users', badge: 0,
     icon: '<circle cx="10" cy="7" r="3.5"/><path d="M3 18c1.2-3 4-5 7-5s5.8 2 7 5"/>' },
   { id: 'doctors', label: '医生管理', to: '/doctors', badge: 0,
