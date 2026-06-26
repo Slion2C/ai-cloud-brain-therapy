@@ -9,6 +9,13 @@ d:/project/ai-cloud-brain-therapy/
 ├── docs/
 │   ├── PRODUCT.md                      # 产品定义、品牌调性（**每次必读**）
 │   ├── FRONTEND-ARCHITECTURE.md        # 前端代码组织与架构规范（**每次必读**）
+│   ├── api/                            # API 接口文档（按领域拆分）
+│   │   ├── admin-api.md               # → 管理端 API 索引
+│   │   ├── doctor-api.md              # → 医生端 API 索引
+│   │   ├── patient-api.md             # → 患者端 API 索引
+│   │   ├── common-guide.md            # 通用联调说明
+│   │   ├── admin/ doctor/ patient/    # 领域文件（详见各 README.md）
+│   │   └── backup/                    # 原始完整备份
 │   ├── AI智慧云脑诊疗平台原型设计需求清单.md  # 原型设计需求
 │   ├── AI智慧云脑诊疗平台需求分析说明书.md    # 需求分析说明书
 │   └── superpowers/
@@ -117,6 +124,7 @@ cd frontend/doctor-workstation && npx vue-tsc --noEmit
 - **架构决策** → 查阅 `docs/FRONTEND-ARCHITECTURE.md` 和 `docs/PRODUCT.md`，如有疑问询问用户
 - **代码组织** → 遵循 `docs/FRONTEND-ARCHITECTURE.md` 的目录结构和单向依赖原则
 - **API 调用** → 通过 composable 封装，不直接调用 `api/client`；新增端点时同步注册 mock handler
+- **API 文档** → 按领域拆分在 `docs/api/{admin|doctor|patient}/`，新增 API 时更新对应领域文件
 - **需求不清** → 首先检查 `docs/PRODUCT.md` 和 `feature_list.json` 完成定义
 - **构建失败** → 更新 `progress.md`，标记阻塞项，提请人工审查
 - **范围模糊** → 重新阅读 `feature_list.json` 完成定义，避免过度设计
