@@ -103,15 +103,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { mockRbacPermissions } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useRbacPermissions } from '@/composables/useRbac'
 import type { RbacPermission } from '@/types'
 import { ElMessage } from 'element-plus'
+
+const { items, fetch: fetchPermissions } = useRbacPermissions()
+
+onMounted(() => {
+  fetchPermissions()
+})
 
 const searchQuery = ref('')
 const moduleFilter = ref('')
 const methodFilter = ref('')
-const items = ref<RbacPermission[]>(JSON.parse(JSON.stringify(mockRbacPermissions)))
 const dialogOpen = ref(false)
 const form = ref<Partial<RbacPermission>>({})
 
@@ -160,3 +165,9 @@ function toggleStatus(item: RbacPermission) {
   ElMessage.success(`权限点已${item.enabled ? '启用' : '禁用'}`)
 }
 </script>
+
+
+<style scoped>
+.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+</style>

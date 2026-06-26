@@ -160,12 +160,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, reactive } from 'vue'
+import { ref, computed, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import WeekScheduleGrid from '@/components/WeekScheduleGrid.vue'
 import type { Schedule } from '@/types'
-import { mockSchedules, mockDepartments } from '@/data/mockData'
+import { useSchedules } from '@/composables/useSchedules'
+import { useDepartments } from '@/composables/useDepartments'
+
+const { items, fetch } = useSchedules()
+const { items: deptItems, fetch: fetchDepts } = useDepartments()
+onMounted(() => { fetch(); fetchDepts() })
 
 // ─── 时段定义 ───
 const timeSlots = ['08:00-12:00', '13:00-17:00']
@@ -175,7 +180,7 @@ const searchQuery = ref('')
 const deptFilter = ref('all')
 const statusFilter = ref('all')
 
-const departments = computed(() => [...new Set(mockDepartments.map((d) => d.name))])
+const departments = computed(() => [...new Set(deptItems.value.map((d) => d.name))])
 
 // ─── 周次状态 ───
 // mock 数据范围 2026-06-15（周一）~ 06-21（周日），当前周 + 06-22（周一）下一周开始
@@ -243,7 +248,7 @@ function onWeekPickerChange(val: string | null) {
 // ─── 数据筛选与分组 ───
 const filteredForWeek = computed(() => {
   const weekSet = new Set(weekDates.value)
-  return mockSchedules.filter((s) => {
+  return items.value.filter((s) => {
     if (!weekSet.has(s.date)) return false
     if (searchQuery.value) {
       const q = searchQuery.value
@@ -357,7 +362,7 @@ function onSave() {
     })
     ElMessage.success('排班已更新')
   } else {
-    mockSchedules.unshift({
+    items.value.unshift({
       id: 'sch-' + Date.now(),
       dept: form.dept,
       doctor: form.doctor,
@@ -373,7 +378,7 @@ function onSave() {
 }
 
 function onCardDelete(s: Schedule) {
-  const idx = mockSchedules.findIndex((x) => x.id === s.id)
+  const idx = items.value.findIndex((x) => x.id === s.id)
   if (idx > -1) {
     mockSchedules.splice(idx, 1)
     ElMessage.success('排班已删除')
@@ -386,14 +391,14 @@ function onCopyWeek() {
   let skipped = 0
   for (const sch of source) {
     const targetDate = shiftDateStr(sch.date, 7)
-    const conflict = mockSchedules.find(
+    const conflict = items.value.find(
       (s) => s.date === targetDate && s.doctor === sch.doctor && s.timeSlot === sch.timeSlot
     )
     if (conflict) {
       skipped++
       continue
     }
-    mockSchedules.unshift({
+    items.value.unshift({
       id: 'sch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
       dept: sch.dept,
       doctor: sch.doctor,

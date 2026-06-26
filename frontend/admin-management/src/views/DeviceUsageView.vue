@@ -28,13 +28,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { mockDeviceUsageRecords } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDeviceUsage } from '@/composables/useDevices'
 
 const searchDeviceQuery = ref('')
 const searchPatientQuery = ref('')
 
-const records = ref(mockDeviceUsageRecords)
+const { items: records, fetch: fetchRecords } = useDeviceUsage()
+
+onMounted(() => fetchRecords())
 
 const filteredRecords = computed(() => {
   return records.value.filter(r => {
@@ -44,3 +46,9 @@ const filteredRecords = computed(() => {
   })
 })
 </script>
+
+
+<style scoped>
+.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+</style>

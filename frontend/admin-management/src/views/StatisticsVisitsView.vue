@@ -65,3 +65,9 @@ function renderChart() {
 onMounted(() => { renderChart(); window.addEventListener('resize', () => chart?.resize()) })
 onBeforeUnmount(() => { chart?.dispose(); chart = null })
 </script>
+
+
+<style scoped>
+.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+</style>

@@ -73,16 +73,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
-import { mockDeviceCategories } from '@/data/mockData'
+import { useDeviceCategories } from '@/composables/useDevices'
 import type { DeviceCategory } from '@/types'
 
 const searchQuery = ref('')
-const categories = ref<DeviceCategory[]>(JSON.parse(JSON.stringify(mockDeviceCategories)))
+const { items: categories, fetch: fetchCategories, save: saveCategory, toggleStatus } = useDeviceCategories()
 const modalOpen = ref(false)
 const editingItem = ref<DeviceCategory | null>(null)
 const form = ref<Partial<DeviceCategory>>({})
+
+onMounted(() => fetchCategories())
 
 const filteredCategories = computed(() => {
   return categories.value.filter(c => {
@@ -104,16 +106,7 @@ function openEditModal(item: DeviceCategory) {
 }
 
 function saveItem() {
-  if (editingItem.value) {
-    Object.assign(editingItem.value, form.value)
-  } else {
-    const maxId = Math.max(...categories.value.map(c => c.categoryId), 0)
-    categories.value.push({
-      ...form.value as DeviceCategory,
-      categoryId: maxId + 1,
-      deviceCount: 0,
-    })
-  }
+  saveCategory(form.value, editingItem.value)
   modalOpen.value = false
 }
 
@@ -124,9 +117,15 @@ function confirmToggleStatus(item: DeviceCategory) {
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
-    item.enabled = !item.enabled
+    toggleStatus(item)
   }).catch(() => {
     // cancelled
   })
 }
 </script>
+
+
+<style scoped>
+.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+</style>

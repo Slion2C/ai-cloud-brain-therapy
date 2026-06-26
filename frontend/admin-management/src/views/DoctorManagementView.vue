@@ -25,24 +25,24 @@
 
       <div class="table-wrapper">
         <el-table :data="filteredDoctors" stripe style="width:100%">
-          <el-table-column prop="id" label="医生 ID" width="90" />
+          <el-table-column prop="doctorAccountId" label="医生 ID" width="90" />
           <el-table-column prop="name" label="医生姓名" width="120">
             <template #default="{ row }"><strong>{{ row.name }}</strong></template>
           </el-table-column>
-          <el-table-column prop="dept" label="所属科室" width="120" />
+          <el-table-column prop="departmentName" label="所属科室" width="120" />
           <el-table-column prop="title" label="职称" width="120" />
           <el-table-column label="擅长方向" min-width="200">
             <template #default="{ row }"><span :title="row.specialty" class="truncate">{{ row.specialty }}</span></template>
           </el-table-column>
           <el-table-column label="出诊状态" width="100">
             <template #default="{ row }">
-              <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">{{ row.status === 'active' ? '出诊中' : '停诊' }}</el-tag>
+              <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '出诊中' : '停诊' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="160" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="openEditModal(row)">编辑</el-button>
-              <el-button v-if="row.status === 'active'" size="small" type="warning" plain @click="toggleDoctorStatus(row)">停用</el-button>
+              <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleDoctorStatus(row)">停用</el-button>
               <el-button v-else size="small" type="success" plain @click="toggleDoctorStatus(row)">启用</el-button>
             </template>
           </el-table-column>
@@ -58,7 +58,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="所属科室" required>
-              <el-select v-model="form.dept" style="width:100%">
+              <el-select v-model="form.departmentName" style="width:100%">
                 <el-option v-for="d in departments" :key="d" :value="d" :label="d" />
               </el-select>
             </el-form-item>
@@ -88,8 +88,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { mockDoctors, mockDepartments } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorAccounts } from '@/composables/useUsers'
+import { useDepartments } from '@/composables/useDepartments'
+
+const { doctors, fetchDoctors } = useDoctorAccounts()
+const { items: deptItems, fetch: fetchDepts } = useDepartments()
+onMounted(() => { fetchDoctors(); fetchDepts() })
 
 const searchQuery = ref('')
 const deptFilter = ref('all')
@@ -97,13 +102,13 @@ const titleFilter = ref('all')
 const modalOpen = ref(false)
 const editingDoctor = ref<any>(null)
 
-const departments = computed(() => [...new Set(mockDepartments.map((d: any) => d.name))])
-const form = ref({ name: '', dept: '神经内科', title: '主治医师', specialty: '' })
+const departments = computed(() => [...new Set(deptItems.value.map((d: any) => d.name))])
+const form = ref({ name: '', departmentName: '神经内科', title: '主治医师', specialty: '' })
 
 const filteredDoctors = computed(() => {
-  return mockDoctors.filter((d: any) => {
+  return doctors.value.filter((d: any) => {
     if (searchQuery.value && !d.name.includes(searchQuery.value)) return false
-    if (deptFilter.value !== 'all' && d.dept !== deptFilter.value) return false
+    if (deptFilter.value !== 'all' && d.departmentName !== deptFilter.value) return false
     if (titleFilter.value !== 'all' && d.title !== titleFilter.value) return false
     return true
   })
@@ -111,13 +116,13 @@ const filteredDoctors = computed(() => {
 
 function openAddModal() {
   editingDoctor.value = null
-  form.value = { name: '', dept: '神经内科', title: '主治医师', specialty: '' }
+  form.value = { name: '', departmentName: '神经内科', title: '主治医师', specialty: '' }
   modalOpen.value = true
 }
 
 function openEditModal(doc: any) {
   editingDoctor.value = doc
-  form.value = { name: doc.name, dept: doc.dept, title: doc.title, specialty: doc.specialty }
+  form.value = { name: doc.name, departmentName: doc.departmentName, title: doc.title, specialty: doc.specialty }
   modalOpen.value = true
 }
 
@@ -129,22 +134,22 @@ function closeModal() {
 function saveDoctor() {
   if (!form.value.name) return
   if (editingDoctor.value) {
-    Object.assign(editingDoctor.value, { name: form.value.name, dept: form.value.dept, title: form.value.title, specialty: form.value.specialty })
+    Object.assign(editingDoctor.value, { name: form.value.name, departmentName: form.value.departmentName, title: form.value.title, specialty: form.value.specialty })
   } else {
-    mockDoctors.unshift({
-      id: 'd-' + String(mockDoctors.length + 1).padStart(3, '0'),
+    doctors.value.unshift({
+      doctorAccountId: 'd-' + String(doctors.value.length + 1).padStart(3, '0'),
       name: form.value.name,
-      dept: form.value.dept,
+      departmentName: form.value.departmentName,
       title: form.value.title,
       specialty: form.value.specialty,
-      status: 'active',
+      enabled: true,
     })
   }
   closeModal()
 }
 
 function toggleDoctorStatus(doc: any) {
-  doc.status = doc.status === 'active' ? 'inactive' : 'active'
+  doc.enabled = !doc.enabled
 }
 </script>
 

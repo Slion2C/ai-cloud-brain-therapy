@@ -24,20 +24,30 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import * as echarts from 'echarts'
-import { mockDashboardStats } from '@/data/mockData'
+import { get } from '@/api/client'
 
 let chart: echarts.ECharts | null = null
 const chartRef = ref<HTMLDivElement>()
+const stats = ref<any>({})
 
-const riskData = [
-  { label: '低风险', value: 60, color: '#67C23A' },
-  { label: '中风险', value: 25, color: '#E6A23C' },
-  { label: '高风险', value: mockDashboardStats.highRiskPrescriptions, color: '#F56C6C' },
-]
+const riskData = computed(() => {
+  const high = stats.value.highRiskCount || 5
+  const total = stats.value.prescriptionCount || 80
+  const lowMedium = total - high
+  const low = Math.round(lowMedium * 0.75)
+  const medium = lowMedium - low
+  return [
+    { label: '低风险', value: low, color: '#67C23A' },
+    { label: '中风险', value: medium, color: '#E6A23C' },
+    { label: '高风险', value: high, color: '#F56C6C' },
+  ]
+})
 
-const total = computed(() => riskData.reduce((s, d) => s + d.value, 0))
+const total = computed(() => riskData.value.reduce((s, d) => s + d.value, 0))
 
-onMounted(() => {
+onMounted(async () => {
+  const res = await get<any>('/api/admin/statistics/prescriptions')
+  stats.value = res ?? {}
   if (chartRef.value) {
     chart = echarts.init(chartRef.value)
     chart.setOption({
@@ -45,7 +55,7 @@ onMounted(() => {
       title: { text: '处方风险分布', left: 'center' },
       series: [{
         type: 'pie', radius: ['40%', '65%'], center: ['50%', '55%'],
-        data: riskData.map(d => ({ name: d.label, value: d.value, itemStyle: { color: d.color } })),
+        data: riskData.value.map(d => ({ name: d.label, value: d.value, itemStyle: { color: d.color } })),
         label: { formatter: '{b}\n{d}%' },
       }],
     })

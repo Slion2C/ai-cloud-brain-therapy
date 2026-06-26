@@ -21,11 +21,13 @@
         </el-table-column>
         <el-table-column label="操作" width="280" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" @click="openEditModal(row)">编辑</el-button>
-            <el-button size="small" @click="openAddModal(row)">添加子菜单</el-button>
-            <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleStatus(row)">禁用</el-button>
-            <el-button v-else size="small" type="success" plain @click="toggleStatus(row)">启用</el-button>
-            <el-button size="small" type="danger" plain @click="deleteMenu(row)">删除</el-button>
+            <div style="display:flex;gap:4px;flex-wrap:nowrap;">
+              <el-button size="small" @click="openEditModal(row)">编辑</el-button>
+              <el-button size="small" @click="openAddModal(row)">子菜单</el-button>
+              <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleStatus(row)">禁用</el-button>
+              <el-button v-else size="small" type="success" plain @click="toggleStatus(row)">启用</el-button>
+              <el-button size="small" type="danger" plain @click="deleteMenu(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -74,12 +76,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { mockRbacMenus } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useRbacMenus } from '@/composables/useRbac'
 import type { RbacMenu } from '@/types'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
-const menus = ref<RbacMenu[]>(JSON.parse(JSON.stringify(mockRbacMenus)))
+const { items: menus, fetch: fetchMenus } = useRbacMenus()
+
+onMounted(() => {
+  fetchMenus()
+})
 const dialogOpen = ref(false)
 const editingItem = ref<RbacMenu | null>(null)
 const form = ref<Partial<RbacMenu>>({})
@@ -177,3 +183,9 @@ function removeMenu(items: RbacMenu[], menuId: number): boolean {
   return false
 }
 </script>
+
+
+<style scoped>
+.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+</style>

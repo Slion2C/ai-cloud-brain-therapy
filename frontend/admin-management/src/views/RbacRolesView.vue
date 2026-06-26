@@ -31,11 +31,13 @@
           </el-table-column>
           <el-table-column label="操作" width="280" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" @click="openEditModal(row)">编辑</el-button>
-              <el-button size="small" type="primary" plain @click="openMenuDialog(row)">分配菜单</el-button>
-              <el-button size="small" type="primary" plain @click="openPermissionDialog(row)">分配权限</el-button>
-              <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleStatus(row)">禁用</el-button>
-              <el-button v-else size="small" type="success" plain @click="toggleStatus(row)">启用</el-button>
+              <div style="display:flex;gap:4px;flex-wrap:nowrap;">
+                <el-button size="small" @click="openEditModal(row)">编辑</el-button>
+                <el-button size="small" type="primary" plain @click="openMenuDialog(row)">菜单</el-button>
+                <el-button size="small" type="primary" plain @click="openPermissionDialog(row)">权限</el-button>
+                <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleStatus(row)">禁用</el-button>
+                <el-button v-else size="small" type="success" plain @click="toggleStatus(row)">启用</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
@@ -68,7 +70,7 @@
     <el-dialog v-model="menuDialogOpen" title="分配菜单权限" width="400px">
       <el-tree
         ref="menuTreeRef"
-        :data="mockRbacMenus"
+        :data="menus"
         show-checkbox
         node-key="menuId"
         :props="{ label: 'menuName', children: 'children' }"
@@ -84,7 +86,7 @@
     <el-dialog v-model="permissionDialogOpen" title="分配权限" width="400px">
       <el-tree
         ref="permissionTreeRef"
-        :data="mockRbacPermissions"
+        :data="permissions"
         show-checkbox
         node-key="permissionId"
         :props="{ label: 'permissionName', children: 'children' }"
@@ -99,14 +101,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { mockRbacRoles, mockRbacMenus, mockRbacPermissions } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useRbacRoles, useRbacMenus, useRbacPermissions } from '@/composables/useRbac'
 import type { RbacRole } from '@/types'
 import { ElMessage } from 'element-plus'
 
+const { items, fetch: fetchRoles } = useRbacRoles()
+const { items: menus, fetch: fetchMenus } = useRbacMenus()
+const { items: permissions, fetch: fetchPermissions } = useRbacPermissions()
+
+onMounted(() => {
+  fetchRoles()
+  fetchMenus()
+  fetchPermissions()
+})
+
 const searchQuery = ref('')
 const statusFilter = ref('all')
-const items = ref<RbacRole[]>(JSON.parse(JSON.stringify(mockRbacRoles)))
 const modalOpen = ref(false)
 const menuDialogOpen = ref(false)
 const permissionDialogOpen = ref(false)
@@ -179,3 +190,9 @@ function confirmPermissionAssign() {
   ElMessage.success('权限已分配')
 }
 </script>
+
+
+<style scoped>
+.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+</style>

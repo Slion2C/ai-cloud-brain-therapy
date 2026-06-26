@@ -17,8 +17,8 @@
         </el-select>
         <el-select v-model="statusFilter" style="width:120px">
           <el-option value="all" label="全部状态" />
-          <el-option value="active" label="启用" />
-          <el-option value="inactive" label="禁用" />
+          <el-option :value="true" label="启用" />
+          <el-option :value="false" label="禁用" />
         </el-select>
         <span class="record-count">共 {{ filteredUsers.length }} 条记录</span>
         <el-button type="primary" size="small" @click="openAddModal">+ 新增用户</el-button>
@@ -26,25 +26,25 @@
 
       <div class="table-wrapper">
         <el-table :data="filteredUsers" stripe style="width:100%">
-          <el-table-column prop="id" label="ID" width="60" />
+          <el-table-column prop="patientId" label="ID" width="60" />
           <el-table-column prop="name" label="姓名" width="100">
             <template #default="{ row }"><strong>{{ row.name }}</strong></template>
           </el-table-column>
-          <el-table-column prop="account" label="账号" width="120" />
+          <el-table-column prop="username" label="账号" width="120" />
           <el-table-column label="角色" width="120">
             <template #default="{ row }"><el-tag type="primary" size="small">{{ row.role }}</el-tag></template>
           </el-table-column>
           <el-table-column prop="phone" label="手机号" width="130" />
           <el-table-column label="状态" width="80">
             <template #default="{ row }">
-              <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">{{ row.status === 'active' ? '启用' : '禁用' }}</el-tag>
+              <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '启用' : '禁用' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="createdAt" label="创建时间" width="110" />
           <el-table-column label="操作" width="160" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="openEditModal(row)">编辑</el-button>
-              <el-button v-if="row.status === 'active'" size="small" type="warning" plain @click="toggleUserStatus(row)">禁用</el-button>
+              <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleUserStatus(row)">禁用</el-button>
               <el-button v-else size="small" type="success" plain @click="toggleUserStatus(row)">启用</el-button>
             </template>
           </el-table-column>
@@ -60,7 +60,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="账号" required>
-              <el-input v-model="form.account" placeholder="登录账号" />
+              <el-input v-model="form.username" placeholder="登录账号" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -87,8 +87,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { mockUsers } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useUsers } from '@/composables/useUsers'
+
+const { users, fetchUsers } = useUsers()
+onMounted(() => fetchUsers())
 
 const searchQuery = ref('')
 const roleFilter = ref('all')
@@ -96,26 +99,26 @@ const statusFilter = ref('all')
 const modalOpen = ref(false)
 const editingUser = ref<any>(null)
 
-const form = ref({ name: '', account: '', phone: '', role: '系统管理员' })
+const form = ref({ name: '', username: '', phone: '', role: '系统管理员' })
 
 const filteredUsers = computed(() => {
-  return mockUsers.filter((u: any) => {
-    if (searchQuery.value && !u.name.includes(searchQuery.value) && !u.account.includes(searchQuery.value)) return false
+  return users.value.filter((u: any) => {
+    if (searchQuery.value && !u.name.includes(searchQuery.value) && !u.username.includes(searchQuery.value)) return false
     if (roleFilter.value !== 'all' && u.role !== roleFilter.value) return false
-    if (statusFilter.value !== 'all' && u.status !== statusFilter.value) return false
+    if (statusFilter.value !== 'all' && u.enabled !== statusFilter.value) return false
     return true
   })
 })
 
 function openAddModal() {
   editingUser.value = null
-  form.value = { name: '', account: '', phone: '', role: '系统管理员' }
+  form.value = { name: '', username: '', phone: '', role: '系统管理员' }
   modalOpen.value = true
 }
 
 function openEditModal(user: any) {
   editingUser.value = user
-  form.value = { name: user.name, account: user.account, phone: user.phone, role: user.role }
+  form.value = { name: user.name, username: user.username, phone: user.phone, role: user.role }
   modalOpen.value = true
 }
 
@@ -125,17 +128,17 @@ function closeModal() {
 }
 
 function saveUser() {
-  if (!form.value.name || !form.value.account) return
+  if (!form.value.name || !form.value.username) return
   if (editingUser.value) {
     Object.assign(editingUser.value, form.value)
   } else {
-    mockUsers.unshift({
-      id: mockUsers.length + 1,
+    users.value.unshift({
+      patientId: users.value.length + 1,
       name: form.value.name,
-      account: form.value.account,
+      username: form.value.username,
       role: form.value.role,
       phone: form.value.phone,
-      status: 'active',
+      enabled: true,
       createdAt: new Date().toISOString().slice(0, 10),
     })
   }
@@ -143,7 +146,7 @@ function saveUser() {
 }
 
 function toggleUserStatus(user: any) {
-  user.status = user.status === 'active' ? 'inactive' : 'active'
+  user.enabled = !user.enabled
 }
 </script>
 

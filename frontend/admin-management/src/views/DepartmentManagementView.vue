@@ -10,8 +10,8 @@
         <el-input v-model="searchQuery" placeholder="搜索科室名称…" clearable style="width:240px" />
         <el-select v-model="statusFilter" style="width:130px">
           <el-option value="all" label="全部状态" />
-          <el-option value="active" label="启用" />
-          <el-option value="inactive" label="禁用" />
+          <el-option :value="true" label="启用" />
+          <el-option :value="false" label="禁用" />
         </el-select>
         <span class="record-count">共 {{ filteredDepts.length }} 个科室</span>
         <el-button type="primary" size="small" @click="openAddModal">+ 新增科室</el-button>
@@ -19,23 +19,23 @@
 
       <div class="table-wrapper">
         <el-table :data="filteredDepts" stripe style="width:100%">
-          <el-table-column prop="id" label="科室 ID" width="100" />
+          <el-table-column prop="departmentId" label="科室 ID" width="100" />
           <el-table-column prop="name" label="科室名称" width="140">
             <template #default="{ row }"><strong>{{ row.name }}</strong></template>
           </el-table-column>
-          <el-table-column prop="parent" label="上级科室" width="120" />
+          <el-table-column prop="description" label="科室描述" width="120" />
           <el-table-column label="科室介绍" min-width="250">
-            <template #default="{ row }"><span :title="row.intro" class="truncate">{{ row.intro }}</span></template>
+            <template #default="{ row }"><span :title="row.description" class="truncate">{{ row.description }}</span></template>
           </el-table-column>
           <el-table-column label="状态" width="80">
             <template #default="{ row }">
-              <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">{{ row.status === 'active' ? '启用' : '禁用' }}</el-tag>
+              <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '启用' : '禁用' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="160" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="openEditModal(row)">编辑</el-button>
-              <el-button v-if="row.status === 'active'" size="small" type="warning" plain @click="toggleDeptStatus(row)">禁用</el-button>
+              <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleDeptStatus(row)">禁用</el-button>
               <el-button v-else size="small" type="success" plain @click="toggleDeptStatus(row)">启用</el-button>
             </template>
           </el-table-column>
@@ -57,7 +57,7 @@
           </el-select>
         </el-form-item>
         <el-form-item label="科室介绍">
-          <el-input v-model="form.intro" type="textarea" :rows="3" placeholder="简要介绍科室职能和诊疗范围" />
+          <el-input v-model="form.description" type="textarea" :rows="3" placeholder="简要介绍科室职能和诊疗范围" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -69,33 +69,36 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { mockDepartments } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDepartments } from '@/composables/useDepartments'
+
+const { items, fetch } = useDepartments()
+onMounted(() => fetch())
 
 const searchQuery = ref('')
 const statusFilter = ref('all')
 const modalOpen = ref(false)
 const editingDept = ref<any>(null)
 
-const form = ref({ name: '', parent: '内科', intro: '' })
+const form = ref({ name: '', parent: '内科', description: '' })
 
 const filteredDepts = computed(() => {
-  return mockDepartments.filter((d: any) => {
+  return items.value.filter((d: any) => {
     if (searchQuery.value && !d.name.includes(searchQuery.value)) return false
-    if (statusFilter.value !== 'all' && d.status !== statusFilter.value) return false
+    if (statusFilter.value !== 'all' && d.enabled !== statusFilter.value) return false
     return true
   })
 })
 
 function openAddModal() {
   editingDept.value = null
-  form.value = { name: '', parent: '内科', intro: '' }
+  form.value = { name: '', parent: '内科', description: '' }
   modalOpen.value = true
 }
 
 function openEditModal(dept: any) {
   editingDept.value = dept
-  form.value = { name: dept.name, parent: dept.parent, intro: dept.intro }
+  form.value = { name: dept.name, parent: dept.parent || '内科', description: dept.description }
   modalOpen.value = true
 }
 
@@ -109,19 +112,18 @@ function saveDept() {
   if (editingDept.value) {
     Object.assign(editingDept.value, form.value)
   } else {
-    mockDepartments.unshift({
-      id: 'dept-' + String(mockDepartments.length + 1).padStart(3, '0'),
+    items.value.unshift({
+      departmentId: 'dept-' + String(items.value.length + 1).padStart(3, '0'),
       name: form.value.name,
-      parent: form.value.parent,
-      intro: form.value.intro,
-      status: 'active',
+      description: form.value.description,
+      enabled: true,
     })
   }
   closeModal()
 }
 
 function toggleDeptStatus(dept: any) {
-  dept.status = dept.status === 'active' ? 'inactive' : 'active'
+  dept.enabled = !dept.enabled
 }
 </script>
 

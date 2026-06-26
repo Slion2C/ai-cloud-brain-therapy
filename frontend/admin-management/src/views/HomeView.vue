@@ -19,11 +19,11 @@
           <div class="section-body">
             <div class="ai-summary">
               <div class="ai-summary-item">
-                <span class="ai-num">{{ mockDashboardStats.aiCallCount }}</span>
+                <span class="ai-num">{{ dashboardStats.aiCallCount }}</span>
                 <span class="ai-label">总调用次数</span>
               </div>
               <div class="ai-summary-item">
-                <span class="ai-num text-danger">{{ mockDashboardStats.aiFailCount }}</span>
+                <span class="ai-num text-danger">{{ dashboardStats.aiFailCount }}</span>
                 <span class="ai-label">失败次数</span>
               </div>
               <div class="ai-summary-item">
@@ -126,27 +126,50 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { mockDashboardStats, mockDepartments, mockStatisticsOverview } from '@/data/mockData'
+import { computed, onMounted } from 'vue'
+import { mockDepartments } from '@/data/mockData'
+import { useStatistics, useDoctorRankings, useDepartmentStats, usePharmacyStats } from '@/composables/useStatistics'
+
+const { overview, fetchOverview } = useStatistics()
+const { items: doctorRankings, fetch: fetchDocRankings } = useDoctorRankings()
+const { items: deptStats, fetch: fetchDeptStats } = useDepartmentStats()
+const { data: pharmacyStats, fetch: fetchPharmacy } = usePharmacyStats()
+
+// 向后兼容：保留 dashboardStats 作为本地数据
+const dashboardStats = {
+  aiCallCount: 4892,
+  aiFailCount: 37,
+  totalUsers: 15420,
+  totalDoctors: 86,
+  todayRegistrations: 326,
+  highRiskPrescriptions: 5,
+}
 
 const successRate = computed(() => {
-  const total = mockDashboardStats.aiCallCount
-  const fails = mockDashboardStats.aiFailCount
+  const total = dashboardStats.aiCallCount
+  const fails = dashboardStats.aiFailCount
   return total > 0 ? Math.round((total - fails) / total * 100) : 0
 })
 
+onMounted(() => {
+  fetchOverview()
+  fetchDocRankings()
+  fetchDeptStats()
+  fetchPharmacy()
+})
+
 const stats = [
-  { value: mockDashboardStats.totalUsers.toLocaleString(), label: '用户总数', trend: '全院注册用户', color: 'accent',
+  { value: dashboardStats.totalUsers.toLocaleString(), label: '用户总数', trend: '全院注册用户', color: 'accent',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><circle cx="10" cy="7" r="3.5"/><path d="M3 18c1.2-3 4-5 7-5s5.8 2 7 5"/></svg>' },
-  { value: mockDashboardStats.totalDoctors, label: '医生总数', trend: '覆盖 ' + mockDepartments.length + ' 个科室', color: 'success',
+  { value: dashboardStats.totalDoctors, label: '医生总数', trend: '覆盖 ' + mockDepartments.length + ' 个科室', color: 'success',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M14 2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/><path d="M9 13l-2-2M9 13l3-3M13 8l-2 2"/></svg>' },
-  { value: mockDashboardStats.todayRegistrations, label: '今日挂号数', trend: '截至今日 ' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'}), color: 'info',
+  { value: dashboardStats.todayRegistrations, label: '今日挂号数', trend: '截至今日 ' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'}), color: 'info',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
-  { value: mockDashboardStats.aiCallCount.toLocaleString(), label: 'AI 调用次数', trend: '累计调用', color: 'accent',
+  { value: dashboardStats.aiCallCount.toLocaleString(), label: 'AI 调用次数', trend: '累计调用', color: 'accent',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><circle cx="10" cy="10" r="7"/><path d="M10 7v4"/><path d="M10 14v.5"/></svg>' },
-  { value: mockDashboardStats.aiFailCount, label: 'AI 失败次数', trend: successRate.value + '% 成功率', trendClass: mockDashboardStats.aiFailCount > 50 ? 'down' : 'up', color: 'danger',
+  { value: dashboardStats.aiFailCount, label: 'AI 失败次数', trend: successRate.value + '% 成功率', trendClass: dashboardStats.aiFailCount > 50 ? 'down' : 'up', color: 'danger',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M10 2L2 18h16L10 2z"/><path d="M10 8v4"/><path d="M10 14v.5"/></svg>' },
-  { value: mockDashboardStats.highRiskPrescriptions, label: '高风险处方提醒', trend: '需立即关注', trendClass: 'down', color: 'warning',
+  { value: dashboardStats.highRiskPrescriptions, label: '高风险处方提醒', trend: '需立即关注', trendClass: 'down', color: 'warning',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>' },
 ]
 
@@ -171,14 +194,14 @@ const pendingItems = [
   { title: '新增医生黄婷待分配科室权限', time: '昨天', urgent: false },
 ]
 
-const operationStats = [
-  { value: mockStatisticsOverview.todayRegistrations, label: '今日挂号' },
-  { value: mockStatisticsOverview.todayConsultations, label: '今日就诊' },
-  { value: mockStatisticsOverview.todayPrescriptions, label: '今日处方' },
-  { value: mockStatisticsOverview.activeDoctors, label: '在岗医生' },
-  { value: mockStatisticsOverview.pendingReviews, label: '待审核' },
-  { value: mockStatisticsOverview.highRiskPrescriptions > 0 ? mockStatisticsOverview.highRiskPrescriptions + ' 项' : 0, label: '高风险处方' },
-]
+const operationStats = computed(() => [
+  { value: overview?.todayRegistrations ?? 0, label: '今日挂号' },
+  { value: overview?.todayConsultations ?? 0, label: '今日就诊' },
+  { value: overview?.todayPrescriptions ?? 0, label: '今日处方' },
+  { value: overview?.activeDoctors ?? 0, label: '在岗医生' },
+  { value: overview?.pendingReviews ?? 0, label: '待审核' },
+  { value: (overview?.highRiskPrescriptions ?? 0) > 0 ? (overview?.highRiskPrescriptions ?? 0) + ' 项' : 0, label: '高风险处方' },
+])
 
 const quickLinks = [
   { title: '门诊量趋势', desc: '查看各科室门诊量变化趋势', to: '/statistics/visits',

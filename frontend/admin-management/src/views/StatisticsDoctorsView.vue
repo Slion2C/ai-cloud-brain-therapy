@@ -23,14 +23,17 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import * as echarts from 'echarts'
-import { mockDoctorRankings } from '@/data/mockData'
+import { useDoctorRankings } from '@/composables/useStatistics'
+
+const { items, fetch } = useDoctorRankings()
 
 let chart: echarts.ECharts | null = null
 const chartRef = ref<HTMLDivElement>()
 
-const sortedRankings = computed(() => [...mockDoctorRankings].sort((a, b) => b.consultationCount - a.consultationCount))
+const sortedRankings = computed(() => [...items.value].sort((a, b) => b.consultationCount - a.consultationCount))
 
-onMounted(() => {
+onMounted(async () => {
+  await fetch()
   if (chartRef.value) {
     chart = echarts.init(chartRef.value)
     chart.setOption({

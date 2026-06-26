@@ -1,0 +1,19 @@
+import { ref } from 'vue'
+import { get, post } from '@/api/client'
+import type { Schedule } from '@/types'
+
+export function useSchedules() {
+  const items = ref<Schedule[]>([])
+  const loading = ref(false)
+
+  async function fetch() {
+    loading.value = true
+    try { const r = await get<any>('/api/admin/schedules'); items.value = r.items ?? [] }
+    finally { loading.value = false }
+  }
+
+  async function save(data: Partial<Schedule>) { return post('/api/admin/schedule/save', data) }
+  async function toggleStatus(data: { id: string; status: string }) { return post('/api/admin/schedule/status', data) }
+
+  return { items, loading, fetch, save, toggleStatus }
+}

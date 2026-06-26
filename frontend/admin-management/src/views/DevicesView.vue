@@ -79,7 +79,7 @@
           <el-col :span="12">
             <el-form-item label="设备分类" required>
               <el-select v-model="form.categoryId" style="width:100%" placeholder="选择分类">
-                <el-option v-for="cat in mockDeviceCategories" :key="cat.categoryId" :value="cat.categoryId" :label="cat.categoryName" />
+                <el-option v-for="cat in catItems" :key="cat.categoryId" :value="cat.categoryId" :label="cat.categoryName" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -128,9 +128,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { mockDeviceCategories, mockDevices, mockDepartments } from '@/data/mockData'
+import { useDevices, useDeviceCategories } from '@/composables/useDevices'
+import { mockDepartments } from '@/mock/departments'
 import type { Device } from '@/types'
 
 type DeviceStatus = Device['status']
@@ -141,12 +142,18 @@ const searchQuery = ref('')
 const categoryFilter = ref('all')
 const departmentFilter = ref('all')
 const statusFilter = ref('all')
-const devices = ref<Device[]>(JSON.parse(JSON.stringify(mockDevices)))
+const { items: devices, fetch: fetchDevices, save: saveDevice, changeStatus } = useDevices()
+const { items: catItems, fetch: fetchCats } = useDeviceCategories()
 const modalOpen = ref(false)
 const editingItem = ref<Device | null>(null)
 const form = ref<Partial<Device>>({})
 
-const categoryOptions = computed(() => mockDeviceCategories)
+onMounted(() => {
+  fetchDevices()
+  fetchCats()
+})
+
+const categoryOptions = computed(() => catItems.value)
 const departmentOptions = computed(() => mockDepartments)
 
 const filteredDevices = computed(() => {
@@ -184,7 +191,7 @@ function openAddModal() {
   form.value = {
     deviceCode: '',
     deviceName: '',
-    categoryId: mockDeviceCategories[0]?.categoryId || 0,
+    categoryId: catItems.value[0]?.categoryId || 0,
     departmentId: mockDepartments[0]?.id || 0,
     manufacturer: '',
     model: '',
@@ -208,10 +215,8 @@ function saveItem() {
     updateCategoryName(editingItem.value)
     updateDepartmentName(editingItem.value)
   } else {
-    const maxId = Math.max(...devices.value.map(d => d.deviceId), 0)
     const newDevice: Device = {
       ...form.value as Device,
-      deviceId: maxId + 1,
       usageCount: 0,
       maintenanceCount: 0,
       abnormalCount: 0,
@@ -221,13 +226,13 @@ function saveItem() {
     }
     updateCategoryName(newDevice)
     updateDepartmentName(newDevice)
-    devices.value.push(newDevice)
+    saveDevice(newDevice, null)
   }
   modalOpen.value = false
 }
 
 function updateCategoryName(device: Device) {
-  const cat = mockDeviceCategories.find(c => c.categoryId === device.categoryId)
+  const cat = catItems.value.find(c => c.categoryId === device.categoryId)
   if (cat) device.categoryName = cat.categoryName
 }
 
@@ -237,11 +242,16 @@ function updateDepartmentName(device: Device) {
 }
 
 function changeDeviceStatus(device: Device, status: DeviceStatus) {
-  device.status = status
-  device.updatedAt = new Date().toISOString().slice(0, 10)
+  changeStatus(device, status)
 }
 
 function viewMaintenance(device: Device) {
   router.push({ path: '/device-maintenance', query: { deviceId: device.deviceId } })
 }
 </script>
+
+
+<style scoped>
+.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+</style>

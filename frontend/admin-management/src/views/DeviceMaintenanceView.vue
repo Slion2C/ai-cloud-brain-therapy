@@ -42,7 +42,7 @@
       <el-form label-position="top">
         <el-form-item label="设备" required>
           <el-select v-model="form.deviceId" style="width:100%" placeholder="选择设备">
-            <el-option v-for="device in mockDevices" :key="device.deviceId" :value="device.deviceId" :label="device.deviceName" />
+            <el-option v-for="device in devices" :key="device.deviceId" :value="device.deviceId" :label="device.deviceName" />
           </el-select>
         </el-form-item>
         <el-row :gutter="16">
@@ -88,28 +88,31 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { mockDevices, mockDeviceMaintenanceRecords } from '@/data/mockData'
+import { useDeviceMaintenance, useDevices } from '@/composables/useDevices'
 import type { DeviceMaintenanceRecord } from '@/types'
 
 const route = useRoute()
 
 const searchQuery = ref('')
-const records = ref<DeviceMaintenanceRecord[]>(JSON.parse(JSON.stringify(mockDeviceMaintenanceRecords)))
+const { items: records, fetch: fetchRecords, save: saveRecord } = useDeviceMaintenance()
+const { items: devices, fetch: fetchDevices } = useDevices()
 const modalOpen = ref(false)
 const form = ref<Partial<DeviceMaintenanceRecord>>({})
+
+onMounted(() => {
+  fetchRecords()
+  fetchDevices()
+  const deviceId = route.query.deviceId
+  if (deviceId) {
+    searchQuery.value = devices.value.find(d => d.deviceId === Number(deviceId))?.deviceName || ''
+  }
+})
 
 const filteredRecords = computed(() => {
   return records.value.filter(r => {
     if (!searchQuery.value) return true
     return r.deviceName.includes(searchQuery.value)
   })
-})
-
-onMounted(() => {
-  const deviceId = route.query.deviceId
-  if (deviceId) {
-    searchQuery.value = mockDevices.find(d => d.deviceId === Number(deviceId))?.deviceName || ''
-  }
 })
 
 function typeTagType(type: string): string {
@@ -132,7 +135,7 @@ function typeLabel(type: string): string {
 
 function openAddModal() {
   form.value = {
-    deviceId: mockDevices[0]?.deviceId || 0,
+    deviceId: devices.value[0]?.deviceId || 0,
     type: 'MAINTENANCE',
     description: '',
     handler: '',
@@ -143,10 +146,9 @@ function openAddModal() {
 }
 
 function saveItem() {
-  const device = mockDevices.find(d => d.deviceId === form.value.deviceId)
-  const maxId = Math.max(...records.value.map(r => r.recordId), 0)
-  const newRecord: DeviceMaintenanceRecord = {
-    recordId: maxId + 1,
+  const device = devices.value.find(d => d.deviceId === form.value.deviceId)
+  saveRecord({
+    recordId: 0,
     deviceId: form.value.deviceId!,
     deviceName: device?.deviceName || '',
     type: form.value.type as DeviceMaintenanceRecord['type'],
@@ -155,8 +157,13 @@ function saveItem() {
     cost: form.value.cost || 0,
     happenedAt: form.value.happenedAt || '',
     createdAt: new Date().toISOString().slice(0, 10),
-  }
-  records.value.push(newRecord)
+  })
   modalOpen.value = false
 }
 </script>
+
+
+<style scoped>
+.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+</style>

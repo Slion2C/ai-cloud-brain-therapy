@@ -8,9 +8,9 @@
     <div class="section-card">
       <div class="filter-bar">
         <el-input v-model="searchQuery" placeholder="搜索请求摘要…" clearable style="width:200px" />
-        <el-select v-model="moduleFilter" style="width:130px">
-          <el-option value="all" label="全部模块" />
-          <el-option v-for="m in modules" :key="m" :value="m" :label="m" />
+        <el-select v-model="modelFilter" style="width:130px">
+          <el-option value="all" label="全部模型" />
+          <el-option v-for="m in models" :key="m" :value="m" :label="m" />
         </el-select>
         <el-select v-model="statusFilter" style="width:110px">
           <el-option value="all" label="全部状态" />
@@ -28,22 +28,22 @@
       <div class="table-wrapper">
         <el-table :data="filteredLogs" stripe style="width:100%">
           <el-table-column prop="id" label="日志 ID" width="90" />
-          <el-table-column label="调用模块" width="100">
-            <template #default="{ row }"><el-tag size="small">{{ row.module || '-' }}</el-tag></template>
+          <el-table-column label="模型名称" width="120">
+            <template #default="{ row }"><el-tag size="small">{{ row.modelName || '-' }}</el-tag></template>
           </el-table-column>
-          <el-table-column prop="role" label="用户角色" width="100" />
+          <el-table-column prop="scene" label="场景" width="100" />
           <el-table-column label="请求摘要" min-width="200">
             <template #default="{ row }"><span :title="row.summary || ''" class="truncate">{{ row.summary || '' }}</span></template>
           </el-table-column>
           <el-table-column label="响应状态" width="80">
             <template #default="{ row }">
-              <el-tag :type="row.status === 'success' ? 'success' : 'danger'" size="small">{{ row.status === 'success' ? '成功' : '失败' }}</el-tag>
+              <el-tag :type="row.success ? 'success' : 'danger'" size="small">{{ row.success ? '成功' : '失败' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="duration" label="耗时" width="70" />
+          <el-table-column prop="durationMs" label="耗时(ms)" width="80" />
           <el-table-column label="Mock" width="70">
             <template #default="{ row }">
-              <el-tag v-if="row.isMock" type="warning" size="small">Mock</el-tag>
+              <el-tag v-if="row.mockUsed" type="warning" size="small">Mock</el-tag>
               <el-tag v-else type="info" size="small">真实</el-tag>
             </template>
           </el-table-column>
@@ -53,7 +53,7 @@
               <span v-else style="color:var(--el-text-color-secondary);font-size:12px;">-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="time" label="调用时间" width="150" />
+          <el-table-column prop="createdAt" label="调用时间" width="150" />
         </el-table>
       </div>
     </div>
@@ -61,22 +61,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { mockAiLogs } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useAiLogs } from '@/composables/useAiLogs'
+
+const { items, fetch } = useAiLogs()
+onMounted(() => fetch())
 
 const searchQuery = ref('')
-const moduleFilter = ref('all')
+const modelFilter = ref('all')
 const statusFilter = ref('all')
 const mockFilter = ref('all')
 
-const modules = computed(() => [...new Set(mockAiLogs.map((l: any) => l.module))] as string[])
+const models = computed(() => [...new Set(items.value.map((l: any) => l.modelName))] as string[])
 
 const filteredLogs = computed(() => {
-  return mockAiLogs.filter((log: any) => {
+  return items.value.filter((log: any) => {
     if (searchQuery.value && !(log.summary || '').includes(searchQuery.value)) return false
-    if (moduleFilter.value !== 'all' && (log.module || '') !== moduleFilter.value) return false
-    if (statusFilter.value !== 'all' && log.status !== statusFilter.value) return false
-    if (mockFilter.value !== 'all' && String(log.isMock) !== mockFilter.value) return false
+    if (modelFilter.value !== 'all' && (log.modelName || '') !== modelFilter.value) return false
+    if (statusFilter.value !== 'all') {
+      const wantSuccess = statusFilter.value === 'success'
+      if (log.success !== wantSuccess) return false
+    }
+    if (mockFilter.value !== 'all' && String(log.mockUsed) !== mockFilter.value) return false
     return true
   })
 })

@@ -1,0 +1,826 @@
+// ================================================================
+// Mock 数据处理器注册表
+// 严格对齐 docs/api/admin-api.md
+// ================================================================
+
+import { mockUsers } from '@/mock/users'
+import { mockDoctors } from '@/mock/doctors'
+import { mockDepartments } from '@/mock/departments'
+import { mockSchedules } from '@/mock/schedules'
+import { mockDrugs } from '@/mock/drugs'
+import { mockDocuments } from '@/mock/documents'
+import { mockAiLogs } from '@/mock/ai-logs'
+import { mockExamItems, mockLabItems } from '@/mock/exam-lab'
+import { mockNotificationTemplates, mockNotificationAudit } from '@/mock/notification'
+import { mockDeviceCategories, mockDevices, mockDeviceMaintenanceRecords, mockDeviceUsageRecords, mockDeviceStatistics } from '@/mock/device'
+import { mockDashboardStats, mockStatisticsOverview, mockDoctorRankings, mockDepartmentStats, mockPharmacyStats } from '@/mock/statistics'
+import { mockAdminAccounts } from '@/mock/admin-accounts'
+import { mockAiPrompts, mockDiseaseRules, mockIndicatorRules } from '@/mock/system'
+import { mockRbacRoles, mockRbacMenus, mockRbacPermissions } from '@/mock/rbac'
+
+type Handler = (params: Record<string, any>) => any
+
+// ---- 辅助函数 ----
+function mapItems(items: any[], mapper: (item: any) => any) {
+  return items.map(mapper)
+}
+function list(items: any[]) {
+  return { items }
+}
+
+const now = () => new Date().toISOString()
+
+const handlers: Record<string, Handler> = {
+
+  // ================================================================
+  // 认证
+  // ================================================================
+  'POST /api/admin/login': () => ({
+    token: 'admin-jwt',
+    admin: { id: 1, username: 'admin', name: '系统管理员', roleId: 'admin', enabled: true },
+  }),
+
+  // ================================================================
+  // 患者管理
+  // ================================================================
+  'GET /api/admin/users/patients': () => list(mapItems(mockUsers, (u: any) => ({
+    patientId: u.id,
+    username: u.account,
+    name: u.name,
+    phone: u.phone,
+    age: u.age || 35,
+    gender: u.gender || '男',
+    enabled: u.status === 'active',
+    // legacy fields
+    id: u.id,
+    account: u.account,
+    role: u.role,
+    status: u.status === 'active' ? 'active' : 'inactive',
+    createdAt: u.createdAt,
+  }))),
+  'POST /api/admin/patient/save': (p) => ({
+    patientId: p.patientId || Date.now(),
+    username: p.username,
+    name: p.name,
+    enabled: true,
+  }),
+  'POST /api/admin/patient/status': (p) => ({
+    patientId: p.patientId,
+    enabled: p.enabled,
+  }),
+
+  // ================================================================
+  // 医生账号管理
+  // ================================================================
+  'GET /api/admin/users/doctors': () => list(mapItems(mockDoctors, (d: any, i: number) => ({
+    doctorAccountId: i + 1,
+    username: `doctor00${i + 1}`,
+    name: d.name,
+    roleId: 'doctor',
+    roleName: '门诊医生',
+    departmentName: d.dept,
+    title: d.title,
+    linkedDoctorId: i + 1,
+    enabled: d.status === 'active',
+    // legacy fields
+    id: `d-${String(i + 1).padStart(3, '0')}`,
+    dept: d.dept,
+    status: d.status === 'active' ? 'active' : 'inactive',
+    specialty: d.specialty,
+  }))),
+  'POST /api/admin/doctor-account/save': (p) => ({
+    doctorAccountId: p.doctorAccountId || Date.now(),
+    username: p.username,
+    roleId: p.roleId,
+    enabled: true,
+  }),
+  'POST /api/admin/doctor-account/status': (p) => ({
+    doctorAccountId: p.doctorAccountId,
+    enabled: p.enabled,
+  }),
+
+  // ================================================================
+  // 管理员账号
+  // ================================================================
+  'GET /api/admin/users/admins': () => list(mapItems(mockAdminAccounts, (a: any) => ({
+    adminId: a.id,
+    username: a.account,
+    name: a.name,
+    roleId: 'admin',
+    enabled: a.status === 'active',
+  }))),
+
+  // ================================================================
+  // 科室管理
+  // ================================================================
+  'GET /api/admin/departments': () => list(mapItems(mockDepartments, (d: any) => ({
+    departmentId: Number(d.id?.replace('dept-', '')) || d.id,
+    name: d.name,
+    description: d.intro || '',
+    enabled: d.status === 'active',
+  }))),
+  'POST /api/admin/department/save': (p) => ({
+    departmentId: p.departmentId || Date.now(),
+    name: p.name,
+    enabled: true,
+  }),
+  'POST /api/admin/department/status': (p) => ({
+    departmentId: p.departmentId,
+    enabled: p.enabled,
+  }),
+
+  // ================================================================
+  // 排班管理
+  // ================================================================
+  'GET /api/admin/doctors': () => list(mapItems(mockDoctors, (d: any, i: number) => ({
+    doctorId: i + 1,
+    name: d.name,
+    departmentId: Number(d.dept?.replace('dept-', '')) || 1,
+    departmentName: d.dept,
+    title: d.title,
+    specialty: d.specialty,
+    enabled: d.status === 'active',
+  }))),
+  'GET /api/admin/schedules': () => list(mapItems(mockSchedules, (s: any) => ({
+    scheduleId: Number(s.id?.replace('sch-', '')) || s.id,
+    doctorId: 1,
+    doctorName: s.doctor,
+    scheduleDate: s.date,
+    timeSlot: s.timeSlot,
+    totalQuota: s.maxCount,
+    leftQuota: s.maxCount - (s.booked || 0),
+    enabled: s.status === 'active',
+  }))),
+  'POST /api/admin/schedule/save': (p) => ({
+    scheduleId: p.scheduleId || Date.now(),
+    doctorId: p.doctorId,
+    scheduleDate: p.scheduleDate,
+    timeSlot: p.timeSlot,
+    enabled: true,
+  }),
+  'POST /api/admin/schedule/status': (p) => ({
+    scheduleId: p.scheduleId,
+    enabled: p.enabled,
+  }),
+  'POST /api/admin/schedule/ai-generate': (p) => {
+    const results = []
+    const startDate = new Date(p.startDate || '2026-06-23')
+    const days = p.days || 7
+    const slots = p.timeSlots || ['08:00-12:00', '14:00-17:00']
+    for (let i = 0; i < days; i++) {
+      const d = new Date(startDate)
+      d.setDate(d.getDate() + i)
+      const dateStr = d.toISOString().slice(0, 10)
+      for (const ts of slots) {
+        results.push({
+          doctorId: p.doctorId,
+          scheduleDate: dateStr,
+          timeSlot: ts,
+          totalQuota: p.totalQuota || 30,
+          suggestionReason: '按常规门诊容量生成',
+        })
+      }
+    }
+    return results
+  },
+
+  // ================================================================
+  // 药品/库存管理
+  // ================================================================
+  'GET /api/admin/drugs': () => list(mapItems(mockDrugs, (d: any) => ({
+    drugId: d.id,
+    drugName: d.name,
+    specification: d.spec || '',
+    stockQuantity: d.stock ?? 0,
+    warningThreshold: Math.floor((d.stock ?? 100) * 0.2),
+    enabled: d.status !== 'inactive',
+  }))),
+  'POST /api/admin/drug/save': (p) => ({
+    drugId: p.drugId || Date.now(),
+    drugName: p.drugName,
+    enabled: true,
+  }),
+  'POST /api/admin/drug/status': (p) => ({
+    drugId: p.drugId,
+    enabled: p.enabled,
+  }),
+
+  // ================================================================
+  // 检查/检验项目管理
+  // ================================================================
+  'GET /api/admin/exam-items': () => list(mapItems(mockExamItems, (e: any) => ({
+    itemId: e.id,
+    itemName: e.name,
+    category: e.category,
+    price: e.price,
+    enabled: e.status === 'active',
+  }))),
+  'GET /api/admin/lab-items': () => list(mapItems(mockLabItems, (l: any) => ({
+    itemId: l.id,
+    itemName: l.name,
+    sampleType: l.sampleType,
+    price: l.price,
+    enabled: l.status === 'active',
+  }))),
+
+  // ================================================================
+  // AI 日志
+  // ================================================================
+  'GET /api/admin/ai-logs': () => list(mapItems(mockAiLogs, (l: any) => ({
+    id: l.id,
+    scene: (l.module || '').replace(/\s+/g, '_').toUpperCase(),
+    modelName: 'Qwen/Qwen2.5-72B-Instruct',
+    modelUsed: true,
+    mockUsed: !!l.isMock,
+    success: l.status === 'success',
+    durationMs: parseInt(l.duration) * 1000 || 1200,
+    createdAt: l.time || l.createdAt,
+  }))),
+
+  // ================================================================
+  // Prompt 模板管理
+  // ================================================================
+  'GET /api/admin/ai-prompts': () => list(mapItems(mockAiPrompts, (p: any) => ({
+    id: p.id,
+    scene: (p.module || '').toUpperCase(),
+    name: p.name,
+    templateContent: p.promptText,
+    version: 'v1',
+    enabled: !!p.enabled,
+  }))),
+  'POST /api/admin/ai-prompts/save': (p) => ({
+    id: p.id || Date.now(),
+    scene: p.scene,
+    enabled: true,
+  }),
+  'POST /api/admin/ai-prompts/status': (p) => ({
+    id: p.id,
+    enabled: p.enabled,
+  }),
+
+  // ================================================================
+  // RAG 知识库
+  // ================================================================
+  'GET /api/admin/rag-documents': () => list(mapItems(mockDocuments, (d: any) => ({
+    id: d.id,
+    title: d.name,
+    docType: 'MD',
+    scene: 'TRIAGE',
+    version: 'v1',
+    chunkCount: d.chunkStatus === 'completed' ? 12 : 0,
+    enabled: !!d.enabled,
+    vectorStatus: (d.vectorStatus || 'PENDING').toUpperCase(),
+    vectorSyncedAt: d.vectorStatus === 'completed' ? '2026-06-23 12:10' : '',
+    errorMessage: d.vectorStatus === 'failed' ? '向量化失败' : '',
+  }))),
+  'GET /api/admin/rag-documents/{documentId}': (p) => ({
+    id: Number(p.documentId),
+    title: '呼吸内科知识库',
+    originalFileName: 'respiratory.md',
+    fileSize: 2048,
+    docType: 'MD',
+    scene: 'TRIAGE',
+    version: 'v1',
+    source: '管理端上传',
+    keywords: '胸闷,气短',
+    chunkCount: 12,
+    enabled: true,
+    vectorStatus: 'SYNCED',
+  }),
+  'GET /api/admin/rag-documents/{documentId}/chunks': () => ([{
+    chunkId: 1, documentId: 1, chunkIndex: 0,
+    startOffset: 0, endOffset: 800,
+    keywords: '胸闷,气短',
+    content: '切片内容摘要...',
+    vectorStatus: 'SYNCED',
+    vectorSyncedAt: '2026-06-23 12:10',
+    errorMessage: '',
+  }]),
+  'POST /api/admin/rag-documents/upload': () => ({
+    id: Date.now(), title: '新上传文档',
+    chunkCount: 0, enabled: true, vectorStatus: 'PENDING',
+  }),
+  'POST /api/admin/rag-documents/{documentId}/status': (p) => ({
+    id: Number(p.documentId), enabled: p.enabled ?? true,
+  }),
+  'POST /api/admin/rag-documents/{documentId}/resync': (p) => ({
+    id: Number(p.documentId),
+    vectorStatus: 'SYNCING',
+    message: '已触发重新向量化',
+  }),
+
+  // ================================================================
+  // AI 配置
+  // ================================================================
+  'GET /api/admin/ai-config': () => ({
+    rag: { enabled: true, syncOnStartup: false, topK: 5 },
+    llm: { enabled: true, baseUrl: 'https://api.siliconflow.cn/v1', apiKeyMasked: 'sk-***', model: 'Qwen/Qwen2.5-72B-Instruct', timeoutSeconds: 60 },
+    embedding: { baseUrl: 'https://api.siliconflow.cn/v1', apiKeyMasked: 'sk-***', model: 'Qwen/Qwen3-Embedding-8B', timeoutSeconds: 60 },
+    chroma: { baseUrl: 'http://localhost:8000', collectionName: 'cloudbrain' },
+  }),
+  'POST /api/admin/ai-config/save': (p) => ({
+    ...p,
+    llm: { ...p.llm, apiKeyMasked: 'sk-***' },
+    embedding: { ...p.embedding, apiKeyMasked: 'sk-***' },
+  }),
+
+  // ================================================================
+  // 规则库
+  // ================================================================
+  'GET /api/admin/disease-rules': () => list(mapItems(mockDiseaseRules, (r: any) => ({
+    id: r.id,
+    diseaseName: r.diseaseName,
+    aliases: r.keywords,
+    departmentName: r.departmentName,
+    riskLevel: r.priority <= 1 ? '高风险' : r.priority <= 2 ? '中风险' : '低风险',
+    enabled: !!r.enabled,
+  }))),
+  'POST /api/admin/disease-rule/save': (p) => ({
+    id: p.id || Date.now(),
+    diseaseName: p.diseaseName,
+    enabled: true,
+  }),
+  'POST /api/admin/disease-rule/status': (p) => ({
+    id: p.id,
+    enabled: p.enabled,
+  }),
+  'GET /api/admin/indicator-rules': () => list(mapItems(mockIndicatorRules, (r: any) => ({
+    id: r.id,
+    resultType: r.itemType === 'exam' ? 'EXAM' : 'LAB',
+    itemName: r.indicatorName,
+    indicatorName: r.indicatorName,
+    riskLevel: '中风险',
+    enabled: !!r.enabled,
+  }))),
+  'POST /api/admin/indicator-rule/save': (p) => ({
+    id: p.id || Date.now(),
+    resultType: p.resultType,
+    enabled: true,
+  }),
+  'POST /api/admin/indicator-rule/status': (p) => ({
+    id: p.id,
+    enabled: p.enabled,
+  }),
+
+  // ================================================================
+  // 通知模板管理
+  // ================================================================
+  'GET /api/admin/notification-templates': () => list(mapItems(mockNotificationTemplates, (t: any) => ({
+    id: t.id,
+    messageType: (t.type || '').toUpperCase(),
+    receiverType: 'PATIENT',
+    sceneName: t.name,
+    titleTemplate: t.title,
+    contentTemplate: t.content,
+    templateEnabled: !!t.enabled,
+    websocketEnabled: true,
+    sseEnabled: true,
+    updatedAt: t.updatedAt,
+  }))),
+  'GET /api/admin/notification-templates/{id}': (p) => ({
+    id: Number(p.id),
+    messageType: 'EXAM_RESULT_COMPLETED',
+    receiverType: 'PATIENT',
+    sceneName: '检查结果完成通知',
+    titleTemplate: '检查结果已完成',
+    contentTemplate: '${content}',
+    templateEnabled: true,
+    websocketEnabled: true,
+    sseEnabled: true,
+    remark: '患者端检查结果提醒',
+  }),
+  'POST /api/admin/notification-templates/save': (p) => ({
+    id: p.id || Date.now(),
+    templateEnabled: true,
+    websocketEnabled: true,
+    sseEnabled: true,
+  }),
+  'POST /api/admin/notification-templates/status': (p) => ({
+    id: p.id,
+    templateEnabled: p.templateEnabled ?? true,
+    websocketEnabled: p.websocketEnabled ?? true,
+    sseEnabled: p.sseEnabled ?? true,
+  }),
+
+  // ================================================================
+  // 通知审计
+  // ================================================================
+  'GET /api/admin/notification-audit': () => list(mapItems(mockNotificationAudit, (a: any) => ({
+    id: a.id,
+    eventId: `NOTIFY-${String(a.id).padStart(3, '0')}`,
+    receiverType: a.recipient?.includes('@') ? 'PATIENT' : 'DOCTOR',
+    receiverId: a.id, messageType: (a.templateName || '').replace(/\s+/g, '_').toUpperCase(),
+    title: a.templateName,
+    content: a.templateName + ' 内容',
+    read: a.status === 'sent',
+    deliveryStatus: a.status === 'failed' ? 'FAILED' : a.status === 'pending' ? 'PENDING' : 'DELIVERED',
+    retryCount: a.status === 'failed' ? 2 : 0,
+    createdAt: a.sentAt,
+  }))),
+
+  // ================================================================
+  // 通用通知接口
+  // ================================================================
+  'GET /api/notifications': () => ([]),
+  'POST /api/notifications/{id}/read': () => ({ success: true }),
+
+  // ================================================================
+  // EXT-ADEV 设备管理
+  // ================================================================
+  'GET /api/admin/devices/categories': () => ({
+    items: mockDeviceCategories.map((c: any) => ({
+      categoryId: c.categoryId,
+      categoryName: c.categoryName,
+      categoryCode: c.categoryCode,
+      enabled: c.enabled,
+      deviceCount: c.deviceCount,
+      remark: c.remark,
+    })),
+  }),
+  'POST /api/admin/devices/category/save': (p) => ({
+    categoryId: p.categoryId || Date.now(),
+    categoryName: p.categoryName,
+    categoryCode: p.categoryCode,
+    enabled: p.enabled ?? true,
+    updatedAt: now(),
+  }),
+  'POST /api/admin/devices/category/status': (p) => ({
+    categoryId: p.categoryId,
+    enabled: p.enabled,
+    updatedAt: now(),
+  }),
+  'GET /api/admin/devices': () => ({
+    total: mockDevices.length,
+    items: mockDevices.map((d: any) => ({
+      deviceId: d.deviceId,
+      deviceCode: d.deviceCode,
+      deviceName: d.deviceName,
+      categoryId: d.categoryId,
+      categoryName: d.categoryName,
+      departmentId: d.departmentId,
+      departmentName: d.departmentName,
+      manufacturer: d.manufacturer,
+      model: d.model,
+      location: d.location,
+      status: d.status,
+      purchaseDate: d.purchaseDate,
+      lastMaintenanceAt: d.lastMaintenanceAt,
+      usageCount: d.usageCount,
+      maintenanceCount: d.maintenanceCount,
+      abnormalCount: d.abnormalCount,
+    })),
+  }),
+  'GET /api/admin/devices/{deviceId}': (p) => {
+    const d = mockDevices.find((d: any) => d.deviceId === Number(p.deviceId))
+    return d ? {
+      deviceId: d.deviceId, deviceCode: d.deviceCode, deviceName: d.deviceName,
+      categoryId: d.categoryId, categoryName: d.categoryName, departmentId: d.departmentId,
+      departmentName: d.departmentName, manufacturer: d.manufacturer, model: d.model,
+      location: d.location, status: d.status, purchaseDate: d.purchaseDate,
+      lastMaintenanceAt: d.lastMaintenanceAt, usageCount: d.usageCount,
+      maintenanceCount: d.maintenanceCount, abnormalCount: d.abnormalCount,
+      remark: d.remark || '', createdAt: d.createdAt, updatedAt: d.updatedAt,
+    } : null
+  },
+  'POST /api/admin/devices/save': (p) => ({
+    deviceId: p.deviceId || Date.now(),
+    deviceCode: p.deviceCode,
+    deviceName: p.deviceName,
+    categoryName: '影像设备',
+    departmentName: '影像科',
+    status: 'ENABLED',
+    updatedAt: now(),
+  }),
+  'POST /api/admin/devices/status': (p) => ({
+    deviceId: p.deviceId,
+    status: p.status,
+    updatedAt: now(),
+  }),
+  'POST /api/admin/devices/maintenance/save': (p) => ({
+    maintenanceId: p.maintenanceId || Date.now(),
+    deviceId: p.deviceId,
+    deviceName: '胸部 CT',
+    maintenanceType: p.maintenanceType,
+    result: p.result || '已完成维护',
+    maintenanceTime: p.maintenanceTime || now(),
+    deviceStatus: 'ENABLED',
+  }),
+  'GET /api/admin/devices/usage-records': () => ({
+    total: mockDeviceUsageRecords.length,
+    items: mockDeviceUsageRecords.map((r: any) => ({
+      usageId: r.recordId,
+      deviceId: r.deviceId,
+      deviceName: r.deviceName,
+      examOrderId: r.examOrderId,
+      examOrderNo: `EXO${String(r.examOrderId).padStart(10, '0')}`,
+      patientName: r.patientName,
+      doctorName: r.doctorName,
+      usedAt: r.usedAt,
+      resultStatus: 'COMPLETED',
+    })),
+  }),
+  'GET /api/admin/devices/statistics': () => ({
+    totalDevices: 20,
+    enabledDevices: 16,
+    maintenanceDevices: 2,
+    abnormalDevices: 2,
+    usageRate: 0.76,
+    maintenanceCount: mockDeviceStatistics.maintenanceCount,
+    abnormalCount: mockDeviceStatistics.abnormalCount,
+    topDevices: [
+      { deviceId: 1, deviceName: '胸部 CT', usageCount: 128 },
+      { deviceId: 2, deviceName: 'GE Signa MRI', usageCount: 96 },
+      { deviceId: 4, deviceName: '罗氏生化分析仪', usageCount: 85 },
+    ],
+  }),
+
+  // ================================================================
+  // EXT-ASCH 排班管理增强
+  // ================================================================
+  'EXT-ASCH1 GET /api/admin/schedules': () => list(mapItems(mockSchedules, (s: any) => ({
+    scheduleId: Number(s.id?.replace('sch-', '')) || s.id,
+    doctorId: 1,
+    doctorName: s.doctor,
+    departmentId: null,
+    departmentName: s.dept,
+    scheduleDate: s.date,
+    timeSlot: s.timeSlot,
+    shiftType: s.timeSlot?.startsWith('08') ? 'AM' : 'PM',
+    startTime: s.timeSlot?.split('-')[0] + ':00',
+    endTime: s.timeSlot?.split('-')[1] + ':00',
+    totalQuota: s.maxCount,
+    leftQuota: s.maxCount - (s.booked || 0),
+    maxVisitCount: s.maxCount,
+    leftVisitCount: s.maxCount - (s.booked || 0),
+    status: s.maxCount - (s.booked || 0) <= 0 ? 'FULL' : 'OPEN',
+    enabled: s.status === 'active',
+    slots: [
+      { slotId: 101, timeSlot: '08:00:00-08:30:00', slotStartTime: '08:00:00', slotEndTime: '08:30:00', maxVisitCount: 4, leftVisitCount: 3, enabled: true },
+      { slotId: 102, timeSlot: '08:30:00-09:00:00', slotStartTime: '08:30:00', slotEndTime: '09:00:00', maxVisitCount: 4, leftVisitCount: 4, enabled: true },
+    ],
+    updatedAt: null,
+  }))),
+  'EXT-ASCH2 POST /api/admin/schedule/save': (p) => ({
+    scheduleId: p.scheduleId || Date.now(), doctorId: p.doctorId,
+    doctorName: '张医生', departmentId: null, departmentName: '呼吸内科',
+    scheduleDate: p.scheduleDate, timeSlot: p.timeSlot,
+    shiftType: p.shiftType || 'AM', startTime: p.startTime || '08:00:00',
+    endTime: p.endTime || '12:00:00', totalQuota: p.totalQuota || 30,
+    leftQuota: p.leftQuota || 30, maxVisitCount: p.maxVisitCount || 30,
+    leftVisitCount: p.leftVisitCount || 30, status: 'OPEN', enabled: true,
+    slots: (p.slots || []).map((s: any, i: number) => ({
+      slotId: s.slotId || 101 + i, timeSlot: `${s.slotStartTime}-${s.slotEndTime}`,
+      slotStartTime: s.slotStartTime, slotEndTime: s.slotEndTime,
+      maxVisitCount: s.maxVisitCount || 4, leftVisitCount: s.leftVisitCount || 4,
+      enabled: true,
+    })),
+    updatedAt: null,
+  }),
+  'EXT-ASCH3 POST /api/admin/schedule/status': (p) => ({
+    scheduleId: p.scheduleId, doctorId: 2, doctorName: '张医生',
+    departmentId: null, departmentName: '呼吸内科',
+    scheduleDate: '2026-06-24', timeSlot: '08:00-12:00',
+    shiftType: 'AM', startTime: '08:00:00', endTime: '12:00:00',
+    totalQuota: 30, leftQuota: 28, maxVisitCount: 30, leftVisitCount: 28,
+    status: 'OPEN', enabled: false,
+    slots: [{ slotId: 101, timeSlot: '08:00:00-08:30:00', slotStartTime: '08:00:00', slotEndTime: '08:30:00', maxVisitCount: 4, leftVisitCount: 3, enabled: false }],
+    updatedAt: null,
+  }),
+  'EXT-ASCH4 POST /api/admin/schedule/ai-generate': (p) => {
+    const results = []
+    const start = new Date(p.startDate || '2026-06-24')
+    for (let i = 0; i < (p.days || 7); i++) {
+      const d = new Date(start)
+      d.setDate(d.getDate() + i)
+      const ds = d.toISOString().slice(0, 10)
+      for (const ts of (p.timeSlots || ['08:00-12:00', '14:00-17:00'])) {
+        results.push({
+          scheduleId: Date.now() + i, doctorId: p.doctorId || 2,
+          doctorName: '张医生', departmentId: null, departmentName: '呼吸内科',
+          scheduleDate: ds, timeSlot: ts,
+          shiftType: ts.startsWith('08') ? 'AM' : 'PM',
+          startTime: ts.split('-')[0] + ':00',
+          endTime: ts.split('-')[1] + ':00',
+          totalQuota: p.totalQuota || 30, leftQuota: p.totalQuota || 30,
+          maxVisitCount: p.totalQuota || 30, leftVisitCount: p.totalQuota || 30,
+          status: 'OPEN', enabled: true,
+          slots: [{ slotId: 101, timeSlot: '08:00:00-08:30:00', slotStartTime: '08:00:00', slotEndTime: '08:30:00', maxVisitCount: 4, leftVisitCount: 4, enabled: true }],
+          updatedAt: null,
+        })
+      }
+    }
+    return results
+  },
+
+  // ================================================================
+  // EXT-ASTAT 统计概览
+  // ================================================================
+  'GET /api/admin/statistics/overview': () => ({
+    visitCount: 120, completedVisitCount: 96, prescriptionCount: 80,
+    examOrderCount: 30, labOrderCount: 45, pharmacyDispenseCount: 70,
+    deviceUsageCount: 28, highRiskCount: 5,
+  }),
+  'GET /api/admin/statistics/visits/trend': () => ({
+    unit: '人次',
+    labels: ['2026-06-20', '2026-06-21', '2026-06-22', '2026-06-23', '2026-06-24', '2026-06-25'],
+    series: [
+      { name: '挂号量', data: [30, 42, 38, 45, 50, 36] },
+      { name: '完成门诊量', data: [24, 36, 32, 40, 44, 30] },
+    ],
+  }),
+  'GET /api/admin/statistics/departments': () => ({
+    items: (mockDepartmentStats || []).map((d: any, i: number) => ({
+      departmentId: i + 1,
+      departmentName: d.departmentName,
+      visitCount: d.registrationCount || 0,
+      completedVisitCount: d.consultationCount || 0,
+      prescriptionCount: Math.floor((d.consultationCount || 0) * 0.7),
+      examOrderCount: Math.floor((d.consultationCount || 0) * 0.3),
+      labOrderCount: Math.floor((d.consultationCount || 0) * 0.5),
+    })),
+  }),
+  'GET /api/admin/statistics/doctors': () => ({
+    items: (mockDoctorRankings || []).map((d: any) => ({
+      doctorId: 1, doctorName: d.doctorName,
+      departmentName: d.departmentName,
+      visitCount: d.consultationCount || 0,
+      completedVisitCount: Math.floor((d.consultationCount || 0) * (d.completionRate || 0.9)),
+      completionRate: d.completionRate || 0.9,
+      prescriptionCount: d.prescriptionCount || 0,
+      highRiskPrescriptionCount: Math.floor((d.prescriptionCount || 0) * 0.05),
+    })),
+  }),
+  'GET /api/admin/statistics/prescriptions': () => ({
+    prescriptionCount: 80, approvedCount: 70, rejectedCount: 3,
+    highRiskCount: 5,
+    topDrugs: [
+      { drugId: 10, drugName: '阿莫西林胶囊', quantity: 120, unit: '盒' },
+      { drugId: 5, drugName: '阿托伐他汀', quantity: 88, unit: '盒' },
+      { drugId: 7, drugName: '二甲双胍', quantity: 72, unit: '盒' },
+    ],
+  }),
+  'GET /api/admin/statistics/inspection': () => ({
+    examOrderCount: 30, examCompletedCount: 24,
+    labOrderCount: 45, labCompletedCount: 38,
+    abnormalResultCount: 8, completionRate: 0.8267,
+  }),
+  'GET /api/admin/statistics/pharmacy': () => ({
+    dispenseCount: 70, returnCount: 4,
+    inventoryWarningCount: 6, nearExpireBatchCount: 3, expiredBatchCount: 1,
+  }),
+  'GET /api/admin/statistics/devices': () => ({
+    totalDevices: 20, usageCount: 128,
+    maintenanceCount: 12, abnormalCount: 3, usageRate: 0.76,
+  }),
+
+  // ================================================================
+  // EXT-ACHART 统计图表
+  // ================================================================
+  'GET /api/admin/statistics/charts/visit-trend': () => ({
+    title: '门诊量趋势', chartType: 'LINE', unit: '人次',
+    labels: ['2026-06-20', '2026-06-21', '2026-06-22', '2026-06-23', '2026-06-24', '2026-06-25'],
+    series: [{ name: '挂号量', data: [30, 42, 38, 45, 50, 36] }],
+  }),
+  'GET /api/admin/statistics/charts/department-distribution': () => ({
+    title: '科室分布', chartType: 'PIE', unit: '人次',
+    labels: ['神经内科', '心血管内科', '呼吸内科', '消化内科', '内分泌科'],
+    series: [{ name: '挂号量', data: [42, 36, 28, 24, 20] }],
+  }),
+  'GET /api/admin/statistics/charts/doctor-ranking': () => ({
+    title: '医生接诊排行', chartType: 'BAR', unit: '人次',
+    labels: ['张明远', '王建国', '李慧文', '陈晓红', '赵丽华'],
+    series: [{ name: '接诊量', data: [32, 28, 24, 22, 18] }],
+  }),
+  'GET /api/admin/statistics/charts/prescription-risk': () => ({
+    title: '处方风险分布', chartType: 'PIE', unit: '张',
+    labels: ['低风险', '中风险', '高风险'],
+    series: [{ name: '处方数量', data: [60, 15, 5] }],
+  }),
+  'GET /api/admin/statistics/charts/device-usage': () => ({
+    title: '设备使用量', chartType: 'BAR', unit: '次',
+    labels: ['胸部 CT', 'GE Signa MRI', '罗氏生化分析仪', '飞利浦超声', '迈瑞监护'],
+    series: [{ name: '使用次数', data: [128, 96, 85, 72, 56] }],
+  }),
+
+  // ================================================================
+  // EXT-ARBAC RBAC 权限管理
+  // ================================================================
+  'GET /api/admin/rbac/roles': () => ({
+    items: mapItems(mockRbacRoles, (r: any) => ({
+      roleId: r.roleId,
+      roleCode: r.roleCode,
+      roleName: r.roleName,
+      enabled: !!r.enabled,
+      menus: ['dashboard', 'users'],
+      permissions: ['admin:user:list'],
+      updatedAt: '2026-06-24T12:00:00',
+    })),
+  }),
+  'POST /api/admin/rbac/role/save': (p) => ({
+    roleId: p.roleId || Date.now(),
+    roleCode: p.roleCode,
+    roleName: p.roleName,
+    enabled: true,
+    updatedAt: now(),
+  }),
+  'POST /api/admin/rbac/role/status': (p) => ({
+    roleId: p.roleId,
+    enabled: p.enabled,
+    updatedAt: now(),
+  }),
+  'GET /api/admin/rbac/menus': () => ({
+    items: (function flatten(menus: any[]): any[] {
+      const result: any[] = []
+      function walk(list: any[], parent: number | null) {
+        for (const m of list) {
+          result.push({
+            menuId: m.menuId,
+            parentId: m.parentId ?? parent,
+            menuCode: m.menuName?.replace(/\s+/g, '_').toLowerCase(),
+            menuName: m.menuName,
+            path: m.path,
+            component: m.icon ? 'View' : m.menuName + 'View',
+            icon: m.icon,
+            sortOrder: m.sort,
+            enabled: !!m.enabled,
+            children: [],
+          })
+          if (m.children) walk(m.children, m.menuId)
+        }
+      }
+      walk(menus, null)
+      return result
+    })(mockRbacMenus),
+  }),
+  'POST /api/admin/rbac/menu/save': (p) => ({
+    menuId: p.menuId || Date.now(),
+    menuCode: p.menuCode,
+    menuName: p.menuName,
+    enabled: true,
+    updatedAt: now(),
+  }),
+  'POST /api/admin/rbac/menu/status': (p) => ({
+    menuId: p.menuId,
+    enabled: p.enabled,
+    updatedAt: now(),
+  }),
+  'GET /api/admin/rbac/permissions': () => ({
+    items: mapItems(mockRbacPermissions, (p: any) => ({
+      permissionId: p.permissionId,
+      permissionCode: p.permissionCode,
+      permissionName: p.permissionName,
+      apiPattern: p.path,
+      method: p.method,
+      enabled: !!p.enabled,
+    })),
+  }),
+  'POST /api/admin/rbac/permission/save': (p) => ({
+    permissionId: p.permissionId || Date.now(),
+    permissionCode: p.permissionCode,
+    permissionName: p.permissionName,
+    enabled: true,
+    updatedAt: now(),
+  }),
+  'POST /api/admin/rbac/permission/status': (p) => ({
+    permissionId: p.permissionId,
+    enabled: p.enabled,
+    updatedAt: now(),
+  }),
+  'POST /api/admin/rbac/role/assign-menus': (p) => ({
+    roleId: p.roleId,
+    menuIds: p.menuIds,
+    updatedAt: now(),
+  }),
+  'POST /api/admin/rbac/role/assign-permissions': (p) => ({
+    roleId: p.roleId,
+    permissionIds: p.permissionIds,
+    updatedAt: now(),
+  }),
+  'POST /api/admin/rbac/account/assign-roles': (p) => ({
+    accountType: p.accountType,
+    accountId: p.accountId,
+    roleIds: p.roleIds,
+    updatedAt: now(),
+  }),
+}
+
+export function getMockHandler(method: string, path: string): Handler | undefined {
+  // 精确匹配
+  const key = `${method} ${path}`
+  if (handlers[key]) return handlers[key]
+
+  // 带路径参数匹配
+  for (const [pattern, handler] of Object.entries(handlers)) {
+    const regex = new RegExp('^' + pattern.replace(/\{[\w]+\}/g, '([^/]+)') + '$')
+    const match = key.match(regex)
+    if (match) {
+      const paramNames = [...pattern.matchAll(/\{([\w]+)\}/g)].map(m => m[1])
+      const paramValues = match.slice(1)
+      const params: Record<string, string> = {}
+      paramNames.forEach((name, i) => { params[name] = paramValues[i] })
+      return (body: any) => handler({ ...body, ...params })
+    }
+  }
+
+  return undefined
+}

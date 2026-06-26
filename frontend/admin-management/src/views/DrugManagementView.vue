@@ -10,8 +10,8 @@
         <el-input v-model="searchQuery" placeholder="搜索药品名称…" clearable style="width:240px" />
         <el-select v-model="statusFilter" style="width:130px">
           <el-option value="all" label="全部状态" />
-          <el-option value="active" label="在售" />
-          <el-option value="inactive" label="停用" />
+          <el-option :value="true" label="在售" />
+          <el-option :value="false" label="停用" />
         </el-select>
         <span class="record-count">共 {{ filteredDrugs.length }} 种药品</span>
         <el-button type="primary" size="small" @click="openAddModal">+ 新增药品</el-button>
@@ -19,19 +19,19 @@
 
       <div class="table-wrapper">
         <el-table :data="filteredDrugs" stripe style="width:100%">
-          <el-table-column prop="name" label="药品名称" width="200">
-            <template #default="{ row }"><strong>{{ row.name }}</strong></template>
+          <el-table-column prop="drugName" label="药品名称" width="200">
+            <template #default="{ row }"><strong>{{ row.drugName }}</strong></template>
           </el-table-column>
           <el-table-column prop="category" label="分类" width="120" />
-          <el-table-column prop="spec" label="规格" width="140" />
+          <el-table-column prop="specification" label="规格" width="140" />
           <el-table-column label="价格" width="80">
             <template #default="{ row }">￥{{ row.price }}</template>
           </el-table-column>
-          <el-table-column prop="stock" label="库存" width="70" />
+          <el-table-column prop="stockQuantity" label="库存" width="70" />
           <el-table-column prop="manufacturer" label="生产商" min-width="160" />
           <el-table-column label="状态" width="80">
             <template #default="{ row }">
-              <el-tag :type="row.status !== 'inactive' ? 'success' : 'info'" size="small">{{ row.status !== 'inactive' ? '在售' : '停用' }}</el-tag>
+              <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '在售' : '停用' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="120" fixed="right">
@@ -48,7 +48,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="药品名称" required>
-              <el-input v-model="form.name" placeholder="药品名称" />
+              <el-input v-model="form.drugName" placeholder="药品名称" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -60,7 +60,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="规格">
-              <el-input v-model="form.spec" placeholder="如：0.25g*12片" />
+              <el-input v-model="form.specification" placeholder="如：0.25g*12片" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -82,33 +82,36 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { mockDrugs } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDrugs } from '@/composables/useDrugs'
+
+const { items, fetch } = useDrugs()
+onMounted(() => fetch())
 
 const searchQuery = ref('')
 const statusFilter = ref('all')
 const modalOpen = ref(false)
 const editingDrug = ref<any>(null)
 
-const form = ref({ name: '', category: '', spec: '', manufacturer: '', price: 0 })
+const form = ref({ drugName: '', category: '', specification: '', manufacturer: '', price: 0 })
 
 const filteredDrugs = computed(() => {
-  return mockDrugs.filter((d: any) => {
-    if (searchQuery.value && !d.name.includes(searchQuery.value)) return false
-    if (statusFilter.value !== 'all' && d.status !== statusFilter.value) return false
+  return items.value.filter((d: any) => {
+    if (searchQuery.value && !d.drugName.includes(searchQuery.value)) return false
+    if (statusFilter.value !== 'all' && d.enabled !== statusFilter.value) return false
     return true
   })
 })
 
 function openAddModal() {
   editingDrug.value = null
-  form.value = { name: '', category: '', spec: '', manufacturer: '', price: 0 }
+  form.value = { drugName: '', category: '', specification: '', manufacturer: '', price: 0 }
   modalOpen.value = true
 }
 
 function openEditModal(drug: any) {
   editingDrug.value = drug
-  form.value = { name: drug.name, category: drug.category, spec: drug.spec, manufacturer: drug.manufacturer, price: drug.price }
+  form.value = { drugName: drug.drugName, category: drug.category, specification: drug.specification, manufacturer: drug.manufacturer, price: drug.price }
   modalOpen.value = true
 }
 
@@ -123,7 +126,7 @@ function saveDrug() {
     Object.assign(editingDrug.value, form.value)
   } else {
     // @ts-expect-error spread type mismatch
-    mockDrugs.unshift({ id: 'drug-' + Date.now(), ...form.value, stock: 0, status: 'active' })
+    items.value.unshift({ drugId: 'drug-' + Date.now(), ...form.value, stockQuantity: 0, enabled: true })
   }
   closeModal()
 }

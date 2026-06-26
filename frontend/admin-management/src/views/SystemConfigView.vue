@@ -145,7 +145,7 @@
           <el-input v-model="diseaseSearch" placeholder="搜索疾病名称…" clearable style="width:200px" size="small" />
           <el-select v-model="diseaseDeptFilter" placeholder="科室筛选" style="width:150px" size="small">
             <el-option value="all" label="全部科室" />
-            <el-option v-for="d in departments" :key="d.id" :value="d.id" :label="d.name" />
+            <el-option v-for="d in depts" :key="d.id" :value="d.id" :label="d.name" />
           </el-select>
           <span style="color:var(--muted);font-size:12px;">共 {{ filteredDiseaseRules.length }} 条</span>
           <el-button type="primary" size="small" @click="openDiseaseAdd">+ 新增规则</el-button>
@@ -256,7 +256,7 @@
         </el-form-item>
         <el-form-item label="所属科室" required>
           <el-select v-model="diseaseForm.departmentId" style="width:100%" placeholder="请选择科室">
-            <el-option v-for="d in departments" :key="d.id" :value="d.id" :label="d.name" />
+            <el-option v-for="d in depts" :key="d.id" :value="d.id" :label="d.name" />
           </el-select>
         </el-form-item>
         <el-form-item label="关键词" required>
@@ -317,9 +317,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, reactive } from 'vue'
+import { ref, computed, reactive, onMounted } from 'vue'
 import type { AiPrompt, DiseaseRule, IndicatorRule } from '@/types'
-import { mockAiPrompts, mockDiseaseRules, mockIndicatorRules, mockDepartments } from '@/data/mockData'
+import { useAiPrompts, useDiseaseRules, useIndicatorRules } from '@/composables/useSystem'
+import { useDepartments } from '@/composables/useDepartments'
+
+const { items: prompts, fetch: fetchPrompts } = useAiPrompts()
+const { items: diseaseRules, fetch: fetchDiseaseRules } = useDiseaseRules()
+const { items: indicatorRules, fetch: fetchIndicatorRules } = useIndicatorRules()
+const { items: depts, fetch: fetchDepts } = useDepartments()
+
+onMounted(() => {
+  fetchPrompts()
+  fetchDiseaseRules()
+  fetchIndicatorRules()
+  fetchDepts()
+})
 
 const config = reactive({
   aiEnabled: true,
@@ -337,7 +350,6 @@ const config = reactive({
 const promptExpanded = ref(false)
 const promptSearch = ref('')
 const promptModuleFilter = ref('all')
-const prompts = ref<AiPrompt[]>(JSON.parse(JSON.stringify(mockAiPrompts)))
 const promptDialogOpen = ref(false)
 const promptEditing = ref<AiPrompt | null>(null)
 const promptForm = ref<Partial<AiPrompt>>({})
@@ -389,12 +401,9 @@ function togglePrompt(item: AiPrompt) {
 const diseaseExpanded = ref(false)
 const diseaseSearch = ref('')
 const diseaseDeptFilter = ref('all')
-const diseaseRules = ref<DiseaseRule[]>(JSON.parse(JSON.stringify(mockDiseaseRules)))
 const diseaseDialogOpen = ref(false)
 const diseaseEditing = ref<DiseaseRule | null>(null)
 const diseaseForm = ref<Partial<DiseaseRule>>({})
-
-const departments = computed(() => mockDepartments)
 
 const filteredDiseaseRules = computed(() => diseaseRules.value.filter(r => {
   const matchSearch = !diseaseSearch.value || r.diseaseName.includes(diseaseSearch.value)
@@ -415,7 +424,7 @@ function openDiseaseEdit(item: DiseaseRule) {
 }
 
 function saveDisease() {
-  const dept = mockDepartments.find(d => d.id === diseaseForm.value.departmentId)
+  const dept = depts.value.find(d => d.id === diseaseForm.value.departmentId)
   if (dept) {
     diseaseForm.value.departmentName = dept.name
   }
@@ -436,7 +445,6 @@ function toggleDisease(item: DiseaseRule) {
 const indicatorExpanded = ref(false)
 const indicatorSearch = ref('')
 const indicatorTypeFilter = ref('all')
-const indicatorRules = ref<IndicatorRule[]>(JSON.parse(JSON.stringify(mockIndicatorRules)))
 const indicatorDialogOpen = ref(false)
 const indicatorEditing = ref<IndicatorRule | null>(null)
 const indicatorForm = ref<Partial<IndicatorRule>>({})
