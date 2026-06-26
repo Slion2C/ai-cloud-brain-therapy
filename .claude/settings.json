@@ -23,10 +23,14 @@
       "Bash(xxd)",
       "Bash(timeout 10 npm run dev)",
       "Bash(git ls-remote *)",
-      "Bash(git ls-tree *)"
+      "Bash(git ls-tree *)",
+      "Bash(cat > *)",
+      "Bash(playwright-cli goto *)",
+      "Bash(playwright-cli screenshot *)"
     ],
     "additionalDirectories": [
-      "d:\\project\\ai-cloud-brain-therapy\\frontend\\ai-cloud-brain-therapy\\src\\{router,assets\\styles,components,composables,views"
+      "d:\\project\\ai-cloud-brain-therapy\\frontend\\ai-cloud-brain-therapy\\src\\{router,assets\\styles,components,composables,views",
+      "\\tmp"
     ]
   }
 }

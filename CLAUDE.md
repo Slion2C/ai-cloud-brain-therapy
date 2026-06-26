@@ -76,18 +76,6 @@ Before writing code / 每次开始写代码前：
 - **干净退出 (clean restart)**: 下一个会话必须能立即运行 `./init.sh`
 - **产品文档优先**: 任何视觉/文案决策必须先查 `docs/PRODUCT.md`
 
-### TypeScript 迁移规则
-- `.js` → `.ts` 文件重命名要求：同时更新所有引用该文件的 import 路径
-- Composable 优先迁移，其次是 mock 数据模型，最后是视图
-- 核心领域类型定义在 `src/types/` 下（如不存在则创建）
-- 允许逐步通过 `// @ts-expect-error` 过渡，在任务完成时统一清理
-
-### Element Plus 迁移规则
-- 不替换自定义 AppShell/Sidebar 布局
-- 不替换自定义仪表盘统计卡
-- 先替换高频基础组件（表格/输入框/按钮/弹窗/徽章）
-- 主题变量映射到现有 OKLCH 设计令牌系统
-
 ---
 
 ## Definition of Done
