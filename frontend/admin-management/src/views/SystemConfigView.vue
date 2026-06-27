@@ -321,17 +321,20 @@ import { ref, computed, reactive, onMounted } from 'vue'
 import type { AiPrompt, DiseaseRule, IndicatorRule } from '@/types'
 import { useAiPrompts, useDiseaseRules, useIndicatorRules } from '@/composables/useSystem'
 import { useDepartments } from '@/composables/useDepartments'
+import { useAiConfig } from '@/composables/useAiConfig'
 
 const { items: prompts, fetch: fetchPrompts } = useAiPrompts()
 const { items: diseaseRules, fetch: fetchDiseaseRules } = useDiseaseRules()
 const { items: indicatorRules, fetch: fetchIndicatorRules } = useIndicatorRules()
 const { items: depts, fetch: fetchDepts } = useDepartments()
+const aiConfig = useAiConfig()
 
 onMounted(() => {
   fetchPrompts()
   fetchDiseaseRules()
   fetchIndicatorRules()
   fetchDepts()
+  aiConfig.fetch()
 })
 
 const config = reactive({
@@ -481,9 +484,13 @@ function toggleIndicator(item: IndicatorRule) {
   item.enabled = !item.enabled
 }
 
-function saveConfig() {
-  // In a real app this would save to backend
-  showToast('配置已保存', 'success')
+async function saveConfig() {
+  try {
+    await aiConfig.save(config)
+    showToast('配置已保存', 'success')
+  } catch {
+    showToast('配置保存失败', 'error')
+  }
 }
 
 function showToast(msg: string, type?: string) {

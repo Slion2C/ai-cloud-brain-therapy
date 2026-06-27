@@ -107,7 +107,7 @@ import type { RbacRole } from '@/types'
 import { ElMessage } from 'element-plus'
 import { post } from '@/api/client'
 
-const { items, fetch: fetchRoles } = useRbacRoles()
+const { items, fetch: fetchRoles, save: saveRoleApi, toggleStatus: toggleRoleStatusApi } = useRbacRoles()
 const { items: menus, fetch: fetchMenus } = useRbacMenus()
 const { items: permissions, fetch: fetchPermissions } = useRbacPermissions()
 
@@ -150,25 +150,35 @@ function openEditModal(item: RbacRole) {
   modalOpen.value = true
 }
 
-function saveItem() {
-  if (editingItem.value) {
-    Object.assign(editingItem.value, form.value)
-  } else {
-    const maxId = Math.max(...items.value.map(r => r.roleId), 0)
-    items.value.push({
-      ...form.value as RbacRole,
-      roleId: maxId + 1,
-      userCount: 0,
-      createdAt: new Date().toISOString().slice(0, 10),
-    })
+async function saveItem() {
+  try {
+    await saveRoleApi(form.value)
+    if (editingItem.value) {
+      Object.assign(editingItem.value, form.value)
+    } else {
+      const maxId = Math.max(...items.value.map(r => r.roleId), 0)
+      items.value.push({
+        ...form.value as RbacRole,
+        roleId: maxId + 1,
+        userCount: 0,
+        createdAt: new Date().toISOString().slice(0, 10),
+      })
+    }
+    modalOpen.value = false
+    ElMessage.success('保存成功')
+  } catch {
+    ElMessage.error('保存失败')
   }
-  modalOpen.value = false
-  ElMessage.success(editingItem.value ? '角色已更新' : '角色已创建')
 }
 
-function toggleStatus(item: RbacRole) {
-  item.enabled = !item.enabled
-  ElMessage.success(`角色已${item.enabled ? '启用' : '禁用'}`)
+async function toggleStatus(item: RbacRole) {
+  try {
+    await toggleRoleStatusApi({ roleId: item.roleId, enabled: !item.enabled })
+    item.enabled = !item.enabled
+    ElMessage.success(`角色已${item.enabled ? '启用' : '禁用'}`)
+  } catch {
+    ElMessage.error('状态切换失败')
+  }
 }
 
 function openMenuDialog(item: RbacRole) {

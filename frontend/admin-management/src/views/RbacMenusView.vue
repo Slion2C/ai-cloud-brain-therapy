@@ -81,7 +81,7 @@ import { useRbacMenus } from '@/composables/useRbac'
 import type { RbacMenu } from '@/types'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
-const { items: menus, fetch: fetchMenus } = useRbacMenus()
+const { items: menus, fetch: fetchMenus, save: saveMenuApi } = useRbacMenus()
 
 onMounted(() => {
   fetchMenus()
@@ -114,28 +114,33 @@ function openEditModal(item: RbacMenu) {
   dialogOpen.value = true
 }
 
-function saveItem() {
-  if (editingItem.value) {
-    Object.assign(editingItem.value, form.value)
-    ElMessage.success('菜单已更新')
-  } else {
-    const maxId = Math.max(...flatMenus.value.map(m => m.menuId), 0)
-    const newItem: RbacMenu = {
-      ...form.value as RbacMenu,
-      menuId: maxId + 1,
-    }
-    if (newItem.parentId) {
-      const parent = findMenuById(menus.value, newItem.parentId)
-      if (parent) {
-        if (!parent.children) parent.children = []
-        parent.children.push(newItem)
-      }
+async function saveItem() {
+  try {
+    await saveMenuApi(form.value)
+    if (editingItem.value) {
+      Object.assign(editingItem.value, form.value)
+      ElMessage.success('菜单已更新')
     } else {
-      menus.value.push(newItem)
+      const maxId = Math.max(...flatMenus.value.map(m => m.menuId), 0)
+      const newItem: RbacMenu = {
+        ...form.value as RbacMenu,
+        menuId: maxId + 1,
+      }
+      if (newItem.parentId) {
+        const parent = findMenuById(menus.value, newItem.parentId)
+        if (parent) {
+          if (!parent.children) parent.children = []
+          parent.children.push(newItem)
+        }
+      } else {
+        menus.value.push(newItem)
+      }
+      ElMessage.success('菜单已创建')
     }
-    ElMessage.success('菜单已创建')
+    dialogOpen.value = false
+  } catch {
+    ElMessage.error('保存失败')
   }
-  dialogOpen.value = false
 }
 
 function findMenuById(items: RbacMenu[], id: number): RbacMenu | null {

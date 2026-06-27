@@ -108,7 +108,7 @@ import { useRbacPermissions } from '@/composables/useRbac'
 import type { RbacPermission } from '@/types'
 import { ElMessage } from 'element-plus'
 
-const { items, fetch: fetchPermissions } = useRbacPermissions()
+const { items, fetch: fetchPermissions, save: savePermissionApi } = useRbacPermissions()
 
 onMounted(() => {
   fetchPermissions()
@@ -151,13 +151,18 @@ function openEditModal(item: RbacPermission) {
   dialogOpen.value = true
 }
 
-function saveItem() {
-  const item = items.value.find(p => p.permissionId === form.value.permissionId)
-  if (item) {
-    Object.assign(item, form.value)
-    ElMessage.success('权限点已更新')
+async function saveItem() {
+  try {
+    await savePermissionApi(form.value)
+    const item = items.value.find(p => p.permissionId === form.value.permissionId)
+    if (item) {
+      Object.assign(item, form.value)
+      ElMessage.success('权限点已更新')
+    }
+    dialogOpen.value = false
+  } catch {
+    ElMessage.error('保存失败')
   }
-  dialogOpen.value = false
 }
 
 function toggleStatus(item: RbacPermission) {
