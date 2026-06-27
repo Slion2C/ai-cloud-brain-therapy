@@ -521,12 +521,14 @@ const handlers: Record<string, Handler> = {
   'GET /api/admin/devices/usage-records': () => ({
     total: mockDeviceUsageRecords.length,
     items: mockDeviceUsageRecords.map((r: any) => ({
-      recordId: r.recordId,
+      usageId: r.recordId,
       deviceId: r.deviceId,
       deviceName: r.deviceName,
+      examOrderNo: r.examOrderNo || 'EXO' + String(r.examOrderId).padStart(10, '0'),
       examOrderId: r.examOrderId,
       patientName: r.patientName,
       doctorName: r.doctorName,
+      resultStatus: 'COMPLETED',
       usedAt: r.usedAt,
       duration: r.duration ?? 0,
     })),
