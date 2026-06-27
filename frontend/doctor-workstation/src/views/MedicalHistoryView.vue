@@ -36,9 +36,6 @@
             </div>
             <div class="pick-line2">{{ p.complaint }}</div>
           </div>
-          <div class="pick-records" v-if="getByPatient(p.id).length > 0">
-            {{ getByPatient(p.id).length }} 条病历
-          </div>
           <span class="pick-arrow" aria-hidden="true">→</span>
         </button>
       </div>
@@ -120,33 +117,53 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { mockPatients } from '@/data/mockData'
-import { useMedicalRecord } from '@/composables/useMedicalRecord'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
+import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
 
-const { records, getByPatient } = useMedicalRecord()
+const { fetchDoctorPatientQueue } = useDoctorPatient()
+const { fetchDoctorMedicalRecords } = useDoctorConsultation()
 
 const searchQuery = ref('')
 const selectedPatientId = ref(null)
 const selectedRecordId = ref(null)
+const queuePatients = ref([])
+const records = ref([])
+
+onMounted(async () => {
+  try {
+    const data = await fetchDoctorPatientQueue()
+    queuePatients.value = (data || []).map(p => ({
+      id: p.patientId,
+      name: p.patientName,
+      queNo: p.queueNo,
+      risk: p.riskLevel,
+      complaint: p.chiefComplaint,
+      patientId: p.patientId,
+      registrationId: p.registrationId,
+    }))
+  } catch {
+    // API failure — keep empty list
+  }
+})
 
 const allPatients = computed(() => {
   const q = (searchQuery.value || '').trim()
   const riskWeight = { high: 3, mid: 2, low: 1 }
   const list = q
-    ? mockPatients.filter(p => p.name.includes(q) || p.queNo.includes(q) || String(p.id).includes(q))
-    : [...mockPatients]
+    ? queuePatients.value.filter(p => p.name.includes(q) || p.queNo.includes(q) || String(p.id).includes(q))
+    : [...queuePatients.value]
   return list.sort((a, b) => riskWeight[b.risk] - riskWeight[a.risk] || a.queNo.localeCompare(b.queNo))
 })
 
 const selectedPatient = computed(() =>
   selectedPatientId.value
-    ? mockPatients.find(p => p.id === selectedPatientId.value)
+    ? queuePatients.value.find(p => p.id === selectedPatientId.value)
     : null
 )
 
 const patientRecords = computed(() =>
-  selectedPatient.value ? getByPatient(selectedPatient.value.id) : []
+  selectedPatient.value ? records.value : []
 )
 
 const selectedRecord = computed(() =>
@@ -155,16 +172,43 @@ const selectedRecord = computed(() =>
     : null
 )
 
+async function loadPatientRecords(patient) {
+  try {
+    const data = await fetchDoctorMedicalRecords(patient.id)
+    records.value = (data || []).map(r => ({
+      id: 'rec-' + r.recordId,
+      patientId: patient.id,
+      patientName: patient.name,
+      queNo: patient.queNo,
+      doctorId: 0,
+      doctorName: r.doctorName || '',
+      createdAt: r.visitTime || '',
+      status: 'confirmed',
+      fields: {
+        chiefComplaint: r.chiefComplaint || '',
+        presentHistory: r.presentIllness || '',
+        pastHistory: r.pastHistory || '',
+        physicalExam: r.physicalExam || '',
+        diagnosis: r.diagnosis || '',
+      },
+    }))
+  } catch {
+    records.value = []
+  }
+}
+
 function selectPatient(p) {
   selectedPatientId.value = p.id
   searchQuery.value = ''
   selectedRecordId.value = null
+  loadPatientRecords(p)
 }
 
 function clearSelection() {
   selectedPatientId.value = null
   selectedRecordId.value = null
   searchQuery.value = ''
+  records.value = []
 }
 
 function selectRecord(id) {
