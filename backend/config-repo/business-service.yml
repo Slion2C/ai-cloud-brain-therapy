@@ -1,0 +1,48 @@
+spring:
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/cloudbrain?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+cloudbrain:
+  internal-auth:
+    enabled: ${INTERNAL_AUTH_ENABLED:true}
+    trusted-service-name: gateway-service
+    shared-secret: ${INTERNAL_SERVICE_SECRET:cloudbrain-demo-internal-secret-please-change}
+    timestamp-tolerance-seconds: ${INTERNAL_SIGNATURE_TOLERANCE_SECONDS:300}
+  auth:
+    jwt-secret: ${JWT_SECRET:cloudbrain-demo-jwt-secret-key-please-change-in-production-2026}
+    jwt-expire-seconds: ${JWT_EXPIRE_SECONDS:7200}
+    remember-expire-days: ${REMEMBER_EXPIRE_DAYS:30}
+    aes-secret: ${AES_SECRET:cloudbrain-demo-aes-secret-32bit}
+    mock-captcha-code: ${MOCK_CAPTCHA_CODE:123456}
+  rag:
+    enabled: ${RAG_ENABLED:true}
+    sync-on-startup: ${RAG_SYNC_ON_STARTUP:true}
+    top-k: ${RAG_TOP_K:3}
+  embedding:
+    base-url: ${SILICONFLOW_BASE_URL:https://api.siliconflow.cn/v1}
+    api-key: ${SILICONFLOW_API_KEY:}
+    model: ${SILICONFLOW_EMBEDDING_MODEL:Qwen/Qwen3-Embedding-8B}
+    timeout-seconds: ${SILICONFLOW_TIMEOUT_SECONDS:15}
+  chroma:
+    base-url: ${CHROMA_BASE_URL:http://localhost:8000}
+    collection-name: ${CHROMA_COLLECTION:cloudbrain_triage}
+  llm:
+    enabled: ${LLM_ENABLED:true}
+    base-url: ${LLM_BASE_URL:https://api.siliconflow.cn/v1}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:Qwen/Qwen2.5-72B-Instruct}
+    timeout-seconds: ${LLM_TIMEOUT_SECONDS:20}

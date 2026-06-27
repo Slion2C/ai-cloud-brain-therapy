@@ -1,0 +1,336 @@
+package com.cloudbrain.registration.service;
+
+import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.department.domain.Department;
+import com.cloudbrain.department.repository.DepartmentRepository;
+import com.cloudbrain.doctor.domain.Doctor;
+import com.cloudbrain.doctor.repository.DoctorRepository;
+import com.cloudbrain.patient.domain.Patient;
+import com.cloudbrain.registration.domain.DoctorSchedule;
+import com.cloudbrain.registration.domain.DoctorScheduleSlot;
+import com.cloudbrain.registration.domain.Registration;
+import com.cloudbrain.registration.dto.AvailableScheduleResponse;
+import com.cloudbrain.registration.dto.QueueEstimateResponse;
+import com.cloudbrain.registration.dto.RegistrationCreateRequest;
+import com.cloudbrain.registration.dto.RegistrationResponse;
+import com.cloudbrain.registration.repository.DoctorScheduleRepository;
+import com.cloudbrain.registration.repository.DoctorScheduleSlotRepository;
+import com.cloudbrain.registration.repository.RegistrationRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+
+@Service
+public class RegistrationService {
+
+    private static final int DEFAULT_INTERVAL_MINUTES = 8;
+    private static final Set<String> ACTIVE_STATUSES = Set.of("PENDING", "IN_PROGRESS");
+
+    private final RegistrationRepository registrationRepository;
+    private final DoctorScheduleRepository doctorScheduleRepository;
+    private final DoctorScheduleSlotRepository doctorScheduleSlotRepository;
+    private final DepartmentRepository departmentRepository;
+    private final DoctorRepository doctorRepository;
+
+    public RegistrationService(RegistrationRepository registrationRepository,
+                               DoctorScheduleRepository doctorScheduleRepository,
+                               DoctorScheduleSlotRepository doctorScheduleSlotRepository,
+                               DepartmentRepository departmentRepository,
+                               DoctorRepository doctorRepository) {
+        this.registrationRepository = registrationRepository;
+        this.doctorScheduleRepository = doctorScheduleRepository;
+        this.doctorScheduleSlotRepository = doctorScheduleSlotRepository;
+        this.departmentRepository = departmentRepository;
+        this.doctorRepository = doctorRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AvailableScheduleResponse> availableSchedules(Long departmentId, String visitDate) {
+        Department department = departmentRepository.findById(departmentId)
+                .orElseThrow(() -> new BusinessException(404, "科室不存在"));
+        LocalDate date = parseDate(visitDate);
+        return doctorScheduleRepository.findByScheduleDateBetweenOrderByScheduleDateAscTimeSlotAsc(date, date).stream()
+                .filter(schedule -> schedule.getDoctor() != null)
+                .filter(schedule -> schedule.getDoctor().getDepartment() != null)
+                .filter(schedule -> department.getId().equals(schedule.getDoctor().getDepartment().getId()))
+                .filter(schedule -> Boolean.TRUE.equals(schedule.getEnabled()))
+                .filter(schedule -> Boolean.TRUE.equals(schedule.getDoctor().getEnabled()))
+                .filter(schedule -> schedule.getLeftVisitCount() != null && schedule.getLeftVisitCount() > 0)
+                .map(schedule -> AvailableScheduleResponse.from(
+                        schedule,
+                        doctorScheduleSlotRepository.findByScheduleIdOrderBySlotStartTimeAsc(schedule.getId()).stream()
+                                .filter(slot -> Boolean.TRUE.equals(slot.getEnabled()))
+                                .filter(slot -> slot.getLeftVisitCount() != null && slot.getLeftVisitCount() > 0)
+                                .toList()
+                ))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public QueueEstimateResponse estimate(Long doctorId, String visitDate, String timeSlot) {
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .orElseThrow(() -> new BusinessException(404, "医生不存在"));
+        LocalDate date = parseDate(visitDate);
+        int interval = averageCallIntervalMinutes(doctor.getId());
+        int queueAhead = (int) registrationRepository.countByDoctorIdAndVisitDateAndTimeSlotAndStatusIn(
+                doctor.getId(), date, timeSlot, ACTIVE_STATUSES
+        );
+        int waitMinutes = queueAhead * interval;
+        LocalDateTime start = baseDateTime(date, timeSlot).plusMinutes(waitMinutes);
+        return new QueueEstimateResponse(doctor.getId(), date.toString(), timeSlot, queueAhead, interval, waitMinutes, start);
+    }
+
+    @Transactional
+    public RegistrationResponse create(Patient patient, RegistrationCreateRequest request) {
+        Department department = departmentRepository.findById(request.departmentId())
+                .orElseThrow(() -> new BusinessException(404, "科室不存在"));
+        Doctor doctor = doctorRepository.findById(request.doctorId())
+                .orElseThrow(() -> new BusinessException(404, "医生不存在"));
+        if (doctor.getDepartment() == null || !doctor.getDepartment().getId().equals(department.getId())) {
+            throw new BusinessException("医生不属于所选科室");
+        }
+
+        LocalDate date = parseDate(request.visitDate());
+        DoctorScheduleSlot slot = resolveSlot(doctor.getId(), date, request);
+        DoctorSchedule schedule = slot.getSchedule();
+        if (!doctor.getId().equals(schedule.getDoctor().getId())) {
+            throw new BusinessException(400, "所选时间段不属于当前医生");
+        }
+        if (!date.equals(schedule.getScheduleDate())) {
+            throw new BusinessException(400, "所选时间段不属于当前就诊日期");
+        }
+
+        String concreteTimeSlot = slot.getSlotStartTime() + "-" + slot.getSlotEndTime();
+        schedule.occupyQuota();
+        slot.occupyQuota();
+
+        QueueEstimateResponse estimate = estimate(doctor.getId(), date.toString(), concreteTimeSlot);
+        long sameSlotCount = registrationRepository.countByDoctorIdAndVisitDateAndTimeSlot(
+                doctor.getId(), date, concreteTimeSlot
+        );
+        String queueNo = "A" + String.format("%03d", sameSlotCount + 1);
+        Registration registration = new Registration(
+                generateRegistrationNo(),
+                patient,
+                department,
+                doctor,
+                schedule,
+                slot,
+                date,
+                concreteTimeSlot,
+                request.symptomDescription(),
+                queueNo,
+                estimate.queueAheadCount(),
+                estimate.estimatedWaitMinutes(),
+                estimate.estimatedStartTime(),
+                request.paymentMethod(),
+                floorFor(department.getName()),
+                roomFor(department.getName(), doctor.getId())
+        );
+        doctorScheduleRepository.save(schedule);
+        doctorScheduleSlotRepository.save(slot);
+        return RegistrationResponse.of(registrationRepository.save(registration));
+    }
+
+    @Transactional(readOnly = true)
+    public RegistrationResponse detail(Patient patient, Long registrationId) {
+        Registration registration = requireOwnedRegistration(patient, registrationId);
+        return RegistrationResponse.of(registration);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RegistrationResponse> list(Patient patient) {
+        return registrationRepository.findByPatientIdOrderByCreatedAtDesc(patient.getId()).stream()
+                .map(RegistrationResponse::of)
+                .toList();
+    }
+
+    @Transactional
+    public RegistrationResponse cancel(Patient patient, Long registrationId) {
+        Registration registration = requireOwnedRegistration(patient, registrationId);
+        if (!"PENDING".equals(registration.getStatus())) {
+            throw new BusinessException("只有待就诊挂号可以取消");
+        }
+        registration.cancel();
+        if (registration.getSchedule() != null) {
+            registration.getSchedule().releaseQuota();
+            doctorScheduleRepository.save(registration.getSchedule());
+        } else {
+            doctorScheduleRepository
+                    .findByDoctorIdAndScheduleDateAndTimeSlot(registration.getDoctor().getId(),
+                            registration.getVisitDate(), registration.getTimeSlot())
+                    .ifPresent(schedule -> {
+                        schedule.releaseQuota();
+                        doctorScheduleRepository.save(schedule);
+                    });
+        }
+        if (registration.getSlot() != null) {
+            registration.getSlot().releaseQuota();
+            doctorScheduleSlotRepository.save(registration.getSlot());
+        }
+        return RegistrationResponse.of(registration);
+    }
+
+    private DoctorScheduleSlot resolveSlot(Long doctorId, LocalDate date, RegistrationCreateRequest request) {
+        if (request.slotId() != null) {
+            return doctorScheduleSlotRepository.findById(request.slotId())
+                    .orElseThrow(() -> new BusinessException(400, "所选小时间段不存在"));
+        }
+        if (request.scheduleId() != null) {
+            DoctorSchedule schedule = doctorScheduleRepository.findById(request.scheduleId())
+                    .orElseThrow(() -> new BusinessException(400, "所选排班不存在"));
+            return resolveCompatibleSlotFromSchedule(schedule, request.timeSlot());
+        }
+        return resolveCompatibleSlotByLegacyTimeSlot(doctorId, date, request.timeSlot());
+    }
+
+    private DoctorScheduleSlot resolveCompatibleSlotFromSchedule(DoctorSchedule schedule, String timeSlot) {
+        LocalTime start = parseTimeSlotStart(timeSlot);
+        LocalTime end = parseTimeSlotEnd(timeSlot, start);
+        return doctorScheduleSlotRepository.findByScheduleIdAndSlotStartTimeAndSlotEndTime(schedule.getId(), start, end)
+                .orElseGet(() -> firstAvailableSlot(schedule));
+    }
+
+    private DoctorScheduleSlot resolveCompatibleSlotByLegacyTimeSlot(Long doctorId, LocalDate date, String timeSlot) {
+        LocalTime start = parseTimeSlotStart(timeSlot);
+        LocalTime end = parseTimeSlotEnd(timeSlot, start);
+        DoctorSchedule schedule = doctorScheduleRepository
+                .findByDoctorIdAndScheduleDateAndShiftType(doctorId, date, start.isBefore(LocalTime.NOON) ? "AM" : "PM")
+                .or(() -> doctorScheduleRepository.findByDoctorIdAndScheduleDateAndTimeSlot(doctorId, date, timeSlot))
+                .orElseThrow(() -> new BusinessException(400, "该医生当前日期暂无排班"));
+        return doctorScheduleSlotRepository.findByScheduleIdAndSlotStartTimeAndSlotEndTime(schedule.getId(), start, end)
+                .orElseGet(() -> firstAvailableSlot(schedule));
+    }
+
+    private DoctorScheduleSlot firstAvailableSlot(DoctorSchedule schedule) {
+        return doctorScheduleSlotRepository.findByScheduleIdOrderBySlotStartTimeAsc(schedule.getId()).stream()
+                .filter(slot -> Boolean.TRUE.equals(slot.getEnabled()))
+                .filter(slot -> slot.getLeftVisitCount() != null && slot.getLeftVisitCount() > 0)
+                .min(Comparator.comparing(DoctorScheduleSlot::getSlotStartTime))
+                .orElseThrow(() -> new BusinessException(400, "该排班下暂无可用小时间段号源"));
+    }
+
+    private DoctorScheduleSlot resolveSlotFromSchedule(DoctorSchedule schedule, String timeSlot) {
+        LocalTime start = parseTimeSlotStart(timeSlot);
+        LocalTime end = parseTimeSlotEnd(timeSlot, start);
+        return doctorScheduleSlotRepository.findByScheduleIdAndSlotStartTimeAndSlotEndTime(schedule.getId(), start, end)
+                .orElseThrow(() -> new BusinessException(400, "所选排班下暂无该小时间段"));
+    }
+
+    private DoctorScheduleSlot resolveSlotByLegacyTimeSlot(Long doctorId, LocalDate date, String timeSlot) {
+        LocalTime start = parseTimeSlotStart(timeSlot);
+        LocalTime end = parseTimeSlotEnd(timeSlot, start);
+        DoctorSchedule schedule = doctorScheduleRepository
+                .findByDoctorIdAndScheduleDateAndShiftType(doctorId, date, start.isBefore(LocalTime.NOON) ? "AM" : "PM")
+                .or(() -> doctorScheduleRepository.findByDoctorIdAndScheduleDateAndTimeSlot(doctorId, date, timeSlot))
+                .orElseThrow(() -> new BusinessException(400, "该医生当前日期暂无排班"));
+        return doctorScheduleSlotRepository.findByScheduleIdAndSlotStartTimeAndSlotEndTime(schedule.getId(), start, end)
+                .orElseThrow(() -> new BusinessException(400, "该医生当前时间段暂无号源"));
+    }
+
+    private Registration requireOwnedRegistration(Patient patient, Long registrationId) {
+        Registration registration = registrationRepository.findById(registrationId)
+                .orElseThrow(() -> new BusinessException(404, "挂号记录不存在"));
+        if (!registration.getPatient().getId().equals(patient.getId())) {
+            throw new BusinessException(403, "无权访问该挂号记录");
+        }
+        return registration;
+    }
+
+    private int averageCallIntervalMinutes(Long doctorId) {
+        List<Registration> completed = registrationRepository
+                .findTop20ByDoctorIdAndCalledAtIsNotNullAndCompletedAtIsNotNullOrderByCompletedAtDesc(doctorId);
+        if (completed.isEmpty()) {
+            return DEFAULT_INTERVAL_MINUTES;
+        }
+        double average = completed.stream()
+                .mapToLong(registration -> Duration.between(registration.getCalledAt(), registration.getCompletedAt()).toMinutes())
+                .filter(minutes -> minutes > 0)
+                .average()
+                .orElse(DEFAULT_INTERVAL_MINUTES);
+        return Math.max(1, (int) Math.round(average));
+    }
+
+    private LocalDate parseDate(String value) {
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException exception) {
+            throw new BusinessException("就诊日期格式错误");
+        }
+    }
+
+    private LocalDateTime baseDateTime(LocalDate date, String timeSlot) {
+        return LocalDateTime.of(date, parseTimeSlotStart(timeSlot));
+    }
+
+    private LocalTime parseTimeSlotStart(String timeSlot) {
+        String value = normalizeTimeSlot(timeSlot);
+        if ("上午".equals(value)) {
+            return LocalTime.of(8, 0);
+        }
+        if ("下午".equals(value)) {
+            return LocalTime.of(14, 0);
+        }
+        String start = value.contains("-") ? value.split("-", 2)[0].trim()
+                : value.contains("~") ? value.split("~", 2)[0].trim()
+                : value;
+        try {
+            return LocalTime.parse(start);
+        } catch (Exception exception) {
+            throw new BusinessException("就诊时间格式错误");
+        }
+    }
+
+    private LocalTime parseTimeSlotEnd(String timeSlot, LocalTime start) {
+        String value = normalizeTimeSlot(timeSlot);
+        if ("上午".equals(value)) {
+            return LocalTime.of(12, 0);
+        }
+        if ("下午".equals(value)) {
+            return LocalTime.of(17, 0);
+        }
+        try {
+            if (value.contains("-")) {
+                return LocalTime.parse(value.split("-", 2)[1].trim());
+            }
+            if (value.contains("~")) {
+                return LocalTime.parse(value.split("~", 2)[1].trim());
+            }
+            return start.plusMinutes(30);
+        } catch (Exception exception) {
+            throw new BusinessException("就诊时间格式错误");
+        }
+    }
+
+    private String normalizeTimeSlot(String timeSlot) {
+        if (timeSlot == null || timeSlot.isBlank()) {
+            throw new BusinessException("就诊时间不能为空");
+        }
+        return timeSlot.trim();
+    }
+
+    private String generateRegistrationNo() {
+        return "REG" + LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS"));
+    }
+
+    private String floorFor(String departmentName) {
+        if (departmentName.contains("神经")) return "门诊楼 4 层";
+        if (departmentName.contains("消化")) return "门诊楼 2 层";
+        return "门诊楼 3 层";
+    }
+
+    private String roomFor(String departmentName, Long doctorId) {
+        int roomNo = 300 + Math.toIntExact((doctorId % 20) + 1);
+        if (departmentName.contains("神经")) roomNo = 400 + Math.toIntExact((doctorId % 20) + 1);
+        if (departmentName.contains("消化")) roomNo = 200 + Math.toIntExact((doctorId % 20) + 1);
+        return roomNo + " 诊室";
+    }
+}
