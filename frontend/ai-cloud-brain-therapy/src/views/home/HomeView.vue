@@ -39,15 +39,15 @@
           <!-- 有挂号 -->
           <div v-else-if="apptState === 'has'" class="queue-display">
             <p class="queue-label">当前排队</p>
-            <div class="queue-number num">A023</div>
+            <div class="queue-number">{{ homeSummary?.latestRegistration?.queueNo || '--' }}</div>
             <div class="queue-stats">
               <div class="queue-stat">
-                <span class="queue-stat-value">3</span>
+                <span class="queue-stat-value">{{ pendingCount }}</span>
                 <span class="queue-stat-label">前面患者</span>
               </div>
               <span class="queue-dot"></span>
               <div class="queue-stat">
-                <span class="queue-stat-value">10:40</span>
+                <span class="queue-stat-value">{{ estimatedTime }}</span>
                 <span class="queue-stat-label">预计就诊</span>
               </div>
             </div>
@@ -221,6 +221,11 @@ function retryLoad() {
 
 const apptState = ref('loading')
 const homeSummary = ref<HomeSummary | null>(null)
+
+// HARDCODED — 无后端 API（前面排队人数）
+const pendingCount = ref(3)
+// HARDCODED — 无后端 API（预计就诊时间）
+const estimatedTime = ref('10:40')
 
 // 就诊动态数据
 const medicalRecords = ref<MedicalRecordSummary[]>([])

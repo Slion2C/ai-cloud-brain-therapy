@@ -9,7 +9,13 @@
         <span class="rx-count">共 {{ filteredRx.length }} 项</span>
       </div>
 
-      <div v-if="filteredRx.length === 0" class="state-box">
+      <div v-if="loading" class="state-box">
+        <div class="spinner"></div>
+        <h3>加载中...</h3>
+        <p>正在获取处方列表</p>
+      </div>
+
+      <div v-else-if="filteredRx.length === 0" class="state-box">
         <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
         <h3>暂无待处理处方</h3>
         <p>所有处方已处理完毕</p>
@@ -43,24 +49,31 @@
         </table>
       </div>
     </div>
+
+    <Teleport to="body">
+      <div class="toast" :class="[toastClass, toastVisible ? 'show' : '']" role="alert" aria-live="polite">{{ toastMsg }}</div>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorPharmacy } from '@/composables/useDoctorPharmacy'
+
+const { fetchPharmacyDispenseList, confirmPharmacyDispense } = useDoctorPharmacy()
+
+const loading = ref(false)
+const allRx = ref([])
+const activeTab = ref('approved')
+const toastVisible = ref(false)
+const toastMsg = ref('')
+const toastClass = ref('info')
 
 const tabs = [
   { key: 'approved', label: '待发药' },
   { key: 'dispensed', label: '已发药' },
   { key: 'all', label: '全部' },
 ]
-const activeTab = ref('approved')
-
-const allRx = ref([
-  { id: 1, patient: '王建国', drug: '甘露醇注射液 250ml', doctor: '张明远', date: '2026-06-16', status: 'approved' },
-  { id: 2, patient: '王建国', drug: '氨甲环酸注射液 5ml', doctor: '张明远', date: '2026-06-16', status: 'approved' },
-  { id: 3, patient: '李秀英', drug: '氯吡格雷 75mg', doctor: '张明远', date: '2026-06-16', status: 'dispensed' },
-])
 
 const filteredRx = computed(() => {
   if (activeTab.value === 'all') return allRx.value
@@ -70,14 +83,55 @@ const filteredRx = computed(() => {
 function statusClass(rx) {
   return rx.status === 'dispensed' ? 'done' : (rx.status === 'approved' ? 'wait' : '')
 }
+
 function statusLabel(rx) {
-  const map = { approved: '待发药', dispensed: '已发药', created: '待审核' }
+  const map = { approved: '待发药', dispensed: '已发药' }
   return map[rx.status] || rx.status
 }
 
-function dispenseRx(id) {
-  const rx = allRx.value.find(r => r.id === id)
-  if (rx) rx.status = 'dispensed'
+function showToastMsg(msg, type) {
+  toastMsg.value = msg
+  toastClass.value = type || 'info'
+  toastVisible.value = true
+  setTimeout(() => { toastVisible.value = false }, 3000)
+}
+
+function mapApiStatus(apiStatus) {
+  if (apiStatus === 'PENDING_DISPENSE') return 'approved'
+  if (apiStatus === 'DISPENSED') return 'dispensed'
+  return apiStatus
+}
+
+onMounted(async () => {
+  loading.value = true
+  try {
+    const data = await fetchPharmacyDispenseList()
+    allRx.value = data.map(rx => ({
+      id: rx.prescriptionId,
+      patient: rx.patientName,
+      drug: (rx.items || []).map(i => i.drugName).join('、') || rx.diagnosis,
+      doctor: '',
+      date: '',
+      status: mapApiStatus(rx.status),
+    }))
+  } catch (e) {
+    console.error('获取发药列表失败', e)
+    allRx.value = []
+  } finally {
+    loading.value = false
+  }
+})
+
+async function dispenseRx(id) {
+  try {
+    await confirmPharmacyDispense({ prescriptionId: id })
+    const rx = allRx.value.find(r => r.id === id)
+    if (rx) rx.status = 'dispensed'
+    showToastMsg('发药成功', 'success')
+  } catch (e) {
+    console.error('发药失败', e)
+    showToastMsg('发药失败，请重试', 'danger')
+  }
 }
 </script>
 

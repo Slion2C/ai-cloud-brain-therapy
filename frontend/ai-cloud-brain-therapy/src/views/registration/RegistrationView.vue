@@ -198,7 +198,7 @@
         <!-- 支付方式 -->
         <div class="section-surface">
           <h3 class="group-title">支付方式</h3>
-          <p class="payment-note">挂号费 <strong>¥20.00</strong>（本平台不接入真实支付）</p>
+          <p class="payment-note">挂号费 <strong>¥{{ registrationFee.toFixed(2) }}</strong>（本平台不接入真实支付）</p>
           <div class="payment-row">
             <button
               v-for="p in paymentOptions"
@@ -265,6 +265,9 @@ const paymentOptions = ['医保支付', '微信支付', '支付宝', '自费']
 const timeSlots = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '14:00', '14:30', '15:00']
 const stepLabels = ['选择科室', '选择医生', '确认挂号']
 
+// HARDCODED — 无后端 API（挂号费用）
+const registrationFee = ref(20.00)
+
 const popularDepts = computed(() => departments.value.slice(0, 6).map(d => d.name))
 
 const filteredDepts = computed(() => {
@@ -306,7 +309,7 @@ const confirmFields = computed(() => [
   { label: '就诊医生', value: selectedDoctor.value ? `${selectedDoctor.value.name} ${selectedDoctor.value.title || ''}` : '—' },
   { label: '就诊日期', value: selectedDate.value || '—' },
   { label: '就诊时间', value: selectedDoctor.value?.time || '—' },
-  { label: '挂号费', value: '¥20.00', highlight: true },
+  { label: '挂号费', value: `¥${registrationFee.value.toFixed(2)}`, highlight: true },
   { label: '排队人数', value: queueEstimate.value ? `${queueEstimate.value.queueCount} 人` : '查询中…' },
 ])
 
@@ -354,7 +357,7 @@ async function selectDocSlot(doc, time) {
 }
 
 function getTimeSlots(doc) {
-  return timeSlots
+  return doc.timeSlots || timeSlots
 }
 
 function getRemaining(doc) {
@@ -397,6 +400,7 @@ async function loadDoctors() {
   doctors.value = list.map(doc => ({
     ...doc,
     dept: doc.departmentName,
+    // HARDCODED — 无后端 API（医生评分）
     rating: doc.title ? '4.8' : '4.5',
   }))
 }

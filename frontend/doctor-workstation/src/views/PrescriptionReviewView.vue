@@ -5,7 +5,13 @@
       <p>药物相互作用分析及用药风险提示</p>
     </div>
 
-    <div class="grid-2-1">
+    <div v-if="loading" class="state-box">
+      <div class="spinner"></div>
+      <h3>AI 审核中...</h3>
+      <p>正在分析处方药物相互作用</p>
+    </div>
+
+    <div v-else class="grid-2-1">
       <div class="review-stack">
         <div v-for="drug in reviewedDrugs" :key="drug.name" class="section-card fade-in">
           <div class="section-title">
@@ -45,7 +51,7 @@
           <div class="section-body">
             <p class="review-hint">根据 AI 审核结果，建议：</p>
             <div class="review-actions">
-              <button type="button" class="btn btn-primary action-btn" @click="confirmRx">确认处方</button>
+              <button type="button" class="btn btn-primary action-btn" @click="confirmRx" :disabled="!allowSubmit">确认处方</button>
               <button type="button" class="btn btn-secondary action-btn" @click="backToEdit">返回修改</button>
               <router-link to="/dashboard" class="btn btn-ghost btn-sm action-btn">暂不处理</router-link>
             </div>
@@ -61,28 +67,105 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useDoctorPrescription } from '@/composables/useDoctorPrescription'
 
+const route = useRoute()
 const router = useRouter()
+const { checkPrescription, fetchDoctorPrescriptionDetail } = useDoctorPrescription()
+
+const loading = ref(false)
+const reviewedDrugs = ref([])
+const verdict = ref({ level: 'low', icon: '✓', title: '审核通过', desc: '' })
+const allowSubmit = ref(false)
 const toastVisible = ref(false)
 const toastMsg = ref('')
 const toastClass = ref('info')
 
 function riskLabel(r) { return { high: '高风险', mid: '中风险', low: '低风险' }[r] || '' }
+function verdictIcon(level) { return { high: '✗', mid: '⚠', low: '✓' }[level] || '✓' }
+function mapRiskLevel(level) { return level === '高风险' ? 'high' : level === '中风险' ? 'mid' : 'low' }
 
-const reviewedDrugs = ref([
-  { name: '甘露醇注射液 250ml:50g', spec: '250ml:50g', dosage: '250ml 每日 2 次', route: '静脉滴注', risk: 'low', interactions: [] },
-  { name: '氨甲环酸注射液 5ml:0.5g', spec: '5ml:0.5g', dosage: '1g 每日 2 次', route: '静脉滴注', risk: 'mid', interactions: [
-    { text: '与甘露醇联用增加肾损伤风险', level: 'mid' }
-  ]},
-])
+onMounted(async () => {
+  loading.value = true
+  try {
+    const patientId = Number(route.query.patientId) || 0
+    const registrationId = Number(route.query.registrationId) || 0
+    const prescriptionId = Number(route.query.prescriptionId) || 0
 
-const verdict = ref({
-  level: 'mid',
-  icon: '⚠',
-  title: '审核通过，有注意事项',
-  desc: '处方整体合理。氨甲环酸与甘露醇联用时建议监测肾功能。未检测到严重药物相互作用。'
+    // 1. Fetch prescription detail for drug items
+    let drugItems = []
+    if (prescriptionId) {
+      const detail = await fetchDoctorPrescriptionDetail(prescriptionId)
+      drugItems = detail.items || []
+    }
+
+    // 2. Run AI check on the prescription
+    const checkPayload = {
+      registrationId,
+      patientId,
+      diagnosis: route.query.diagnosis || '',
+      items: drugItems.map(i => ({
+        drugName: i.drugName,
+        specification: i.specification,
+        dosage: i.dosage,
+        frequency: i.frequency,
+        usageMethod: i.usageMethod,
+        quantity: i.quantity,
+      })),
+    }
+
+    const checkResult = await checkPrescription(checkPayload)
+    allowSubmit.value = checkResult.allowSubmit !== false
+
+    // 3. Map drugs for display
+    const riskLevel = mapRiskLevel(checkResult.riskLevel)
+    reviewedDrugs.value = drugItems.map(item => ({
+      name: item.drugName,
+      spec: item.specification,
+      dosage: [item.dosage, item.frequency].filter(Boolean).join(' '),
+      route: item.usageMethod,
+      risk: riskLevel,
+      interactions: (checkResult.interactions || [])
+        .filter(intx => !intx.drugName || intx.drugName === item.drugName)
+        .map(intx => ({
+          text: intx.description || intx.text || (typeof intx === 'string' ? intx : ''),
+          level: intx.level || riskLevel,
+        })),
+    }))
+
+    // Handle case where no prescription ID was available (show placeholder)
+    if (!drugItems.length) {
+      reviewedDrugs.value = [{
+        name: '处方待确认',
+        spec: '-',
+        dosage: '-',
+        route: '-',
+        risk: riskLevel,
+        interactions: [],
+      }]
+    }
+
+    // 4. Build verdict
+    verdict.value = {
+      level: riskLevel,
+      icon: verdictIcon(checkResult.riskLevel),
+      title: checkResult.reviewResult || '审核通过',
+      desc: checkResult.reviewSuggestion || '处方已通过 AI 审核。',
+    }
+  } catch (e) {
+    console.error('处方审核失败', e)
+    verdict.value = {
+      level: 'high',
+      icon: '✗',
+      title: '审核异常',
+      desc: '无法完成 AI 审核，请稍后重试或联系技术支持。',
+    }
+    allowSubmit.value = false
+  } finally {
+    loading.value = false
+  }
 })
 
 function showToastMsg(msg, type) {
@@ -95,6 +178,7 @@ function showToastMsg(msg, type) {
 function confirmRx() {
   showToastMsg('处方已确认', 'success')
 }
+
 function backToEdit() { router.push('/prescription') }
 </script>
 
