@@ -8,23 +8,23 @@ export const mockRbacRoles = [
 ]
 
 // ─── RBAC 菜单数据（树形）───
-export const mockRbacMenus: RbacMenu[] = [
-  { menuId: 1, parentId: null, menuName: '首页概览', path: '/', icon: 'home', sort: 1, enabled: true },
-  { menuId: 2, parentId: null, menuName: '用户管理', path: '/users', icon: 'users', sort: 2, enabled: true },
-  { menuId: 3, parentId: null, menuName: '医生管理', path: '/doctors', icon: 'doctor', sort: 3, enabled: true },
-  { menuId: 4, parentId: null, menuName: '排班管理', path: '/schedules', icon: 'calendar', sort: 4, enabled: true },
-  { menuId: 5, parentId: null, menuName: '设备管理', path: '/devices', icon: 'device', sort: 5, enabled: true,
+export const mockRbacMenus = [
+  { menuId: 1, parentId: null, menuName: '首页概览', path: '/', icon: 'home', sortOrder: 1, enabled: true },
+  { menuId: 2, parentId: null, menuName: '用户管理', path: '/users', icon: 'users', sortOrder: 2, enabled: true },
+  { menuId: 3, parentId: null, menuName: '医生管理', path: '/doctors', icon: 'doctor', sortOrder: 3, enabled: true },
+  { menuId: 4, parentId: null, menuName: '排班管理', path: '/schedules', icon: 'calendar', sortOrder: 4, enabled: true },
+  { menuId: 5, parentId: null, menuName: '设备管理', path: '/devices', icon: 'device', sortOrder: 5, enabled: true,
     children: [
-      { menuId: 51, parentId: 5, menuName: '设备分类', path: '/device-categories', icon: 'list', sort: 1, enabled: true },
-      { menuId: 52, parentId: 5, menuName: '设备列表', path: '/devices', icon: 'table', sort: 2, enabled: true },
+      { menuId: 51, parentId: 5, menuName: '设备分类', path: '/device-categories', icon: 'list', sortOrder: 1, enabled: true },
+      { menuId: 52, parentId: 5, menuName: '设备列表', path: '/devices', icon: 'table', sortOrder: 2, enabled: true },
     ]
   },
-  { menuId: 6, parentId: null, menuName: '系统配置', path: '/system-config', icon: 'settings', sort: 99, enabled: true },
-  { menuId: 7, parentId: null, menuName: '权限管理', path: '/rbac/roles', icon: 'shield', sort: 98, enabled: true,
+  { menuId: 6, parentId: null, menuName: '系统配置', path: '/system-config', icon: 'settings', sortOrder: 99, enabled: true },
+  { menuId: 7, parentId: null, menuName: '权限管理', path: '/rbac/roles', icon: 'shield', sortOrder: 98, enabled: true,
     children: [
-      { menuId: 71, parentId: 7, menuName: '角色管理', path: '/rbac/roles', icon: 'role', sort: 1, enabled: true },
-      { menuId: 72, parentId: 7, menuName: '菜单管理', path: '/rbac/menus', icon: 'menu', sort: 2, enabled: true },
-      { menuId: 73, parentId: 7, menuName: '权限点管理', path: '/rbac/permissions', icon: 'key', sort: 3, enabled: true },
+      { menuId: 71, parentId: 7, menuName: '角色管理', path: '/rbac/roles', icon: 'role', sortOrder: 1, enabled: true },
+      { menuId: 72, parentId: 7, menuName: '菜单管理', path: '/rbac/menus', icon: 'menu', sortOrder: 2, enabled: true },
+      { menuId: 73, parentId: 7, menuName: '权限点管理', path: '/rbac/permissions', icon: 'key', sortOrder: 3, enabled: true },
     ]
   },
 ]

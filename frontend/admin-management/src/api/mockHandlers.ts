@@ -21,7 +21,7 @@ import { mockRbacRoles, mockRbacMenus, mockRbacPermissions } from '@/mock/rbac'
 type Handler = (params: Record<string, any>) => any
 
 // ---- 辅助函数 ----
-function mapItems(items: any[], mapper: (item: any) => any) {
+function mapItems(items: any[], mapper: (...args: any[]) => any) {
   return items.map(mapper)
 }
 function list(items: any[]) {
@@ -51,12 +51,6 @@ const handlers: Record<string, Handler> = {
     age: u.age || 35,
     gender: u.gender || '男',
     enabled: u.status === 'active',
-    // legacy fields
-    id: u.id,
-    account: u.account,
-    role: u.role,
-    status: u.status === 'active' ? 'active' : 'inactive',
-    createdAt: u.createdAt,
   }))),
   'POST /api/admin/patient/save': (p) => ({
     patientId: p.patientId || Date.now(),
@@ -82,11 +76,6 @@ const handlers: Record<string, Handler> = {
     title: d.title,
     linkedDoctorId: i + 1,
     enabled: d.status === 'active',
-    // legacy fields
-    id: `d-${String(i + 1).padStart(3, '0')}`,
-    dept: d.dept,
-    status: d.status === 'active' ? 'active' : 'inactive',
-    specialty: d.specialty,
   }))),
   'POST /api/admin/doctor-account/save': (p) => ({
     doctorAccountId: p.doctorAccountId || Date.now(),
@@ -102,19 +91,22 @@ const handlers: Record<string, Handler> = {
   // ================================================================
   // 管理员账号
   // ================================================================
-  'GET /api/admin/users/admins': () => list(mapItems(mockAdminAccounts, (a: any) => ({
-    adminId: a.id,
-    username: a.account,
-    name: a.name,
-    roleId: 'admin',
-    enabled: a.status === 'active',
-  }))),
+  'GET /api/admin/users/admins': () => {
+    return list(mapItems(mockAdminAccounts, (a: any) => ({
+      adminId: a.id,
+      username: a.account,
+      name: a.name,
+      roleId: a.role,
+      roleName: a.role,
+      enabled: a.status === 'active',
+    })))
+  },
 
   // ================================================================
   // 科室管理
   // ================================================================
   'GET /api/admin/departments': () => list(mapItems(mockDepartments, (d: any) => ({
-    departmentId: Number(d.id?.replace('dept-', '')) || d.id,
+    departmentId: Number(d.id?.toString().replace('dept-', '')) || 999,
     name: d.name,
     description: d.intro || '',
     enabled: d.status === 'active',
@@ -145,6 +137,7 @@ const handlers: Record<string, Handler> = {
     scheduleId: Number(s.id?.replace('sch-', '')) || s.id,
     doctorId: 1,
     doctorName: s.doctor,
+    departmentName: s.dept || '',
     scheduleDate: s.date,
     timeSlot: s.timeSlot,
     totalQuota: s.maxCount,
@@ -242,11 +235,11 @@ const handlers: Record<string, Handler> = {
   // ================================================================
   'GET /api/admin/ai-prompts': () => list(mapItems(mockAiPrompts, (p: any) => ({
     id: p.id,
-    scene: (p.module || '').toUpperCase(),
     name: p.name,
-    templateContent: p.promptText,
-    version: 'v1',
+    module: (p.module || '').toUpperCase(),
+    promptText: p.promptText,
     enabled: !!p.enabled,
+    updatedAt: p.updatedAt || now(),
   }))),
   'POST /api/admin/ai-prompts/save': (p) => ({
     id: p.id || Date.now(),
@@ -468,6 +461,9 @@ const handlers: Record<string, Handler> = {
       usageCount: d.usageCount,
       maintenanceCount: d.maintenanceCount,
       abnormalCount: d.abnormalCount,
+      remark: d.remark || '',
+      createdAt: d.createdAt,
+      updatedAt: d.updatedAt,
     })),
   }),
   'GET /api/admin/devices/{deviceId}': (p) => {
@@ -497,41 +493,35 @@ const handlers: Record<string, Handler> = {
     updatedAt: now(),
   }),
   'POST /api/admin/devices/maintenance/save': (p) => ({
-    maintenanceId: p.maintenanceId || Date.now(),
+    recordId: p.recordId || Date.now(),
     deviceId: p.deviceId,
     deviceName: '胸部 CT',
-    maintenanceType: p.maintenanceType,
-    result: p.result || '已完成维护',
-    maintenanceTime: p.maintenanceTime || now(),
-    deviceStatus: 'ENABLED',
+    type: p.type || 'MAINTENANCE',
+    description: p.description || '已完成维护',
+    handler: p.handler || '设备管理员',
+    cost: p.cost ?? 0,
+    happenedAt: p.happenedAt || now(),
+    createdAt: now(),
   }),
   'GET /api/admin/devices/usage-records': () => ({
     total: mockDeviceUsageRecords.length,
     items: mockDeviceUsageRecords.map((r: any) => ({
-      usageId: r.recordId,
+      recordId: r.recordId,
       deviceId: r.deviceId,
       deviceName: r.deviceName,
       examOrderId: r.examOrderId,
-      examOrderNo: `EXO${String(r.examOrderId).padStart(10, '0')}`,
       patientName: r.patientName,
       doctorName: r.doctorName,
       usedAt: r.usedAt,
-      resultStatus: 'COMPLETED',
+      duration: r.duration ?? 0,
     })),
   }),
   'GET /api/admin/devices/statistics': () => ({
     totalDevices: 20,
-    enabledDevices: 16,
-    maintenanceDevices: 2,
-    abnormalDevices: 2,
-    usageRate: 0.76,
+    usageCount: 128,
     maintenanceCount: mockDeviceStatistics.maintenanceCount,
     abnormalCount: mockDeviceStatistics.abnormalCount,
-    topDevices: [
-      { deviceId: 1, deviceName: '胸部 CT', usageCount: 128 },
-      { deviceId: 2, deviceName: 'GE Signa MRI', usageCount: 96 },
-      { deviceId: 4, deviceName: '罗氏生化分析仪', usageCount: 85 },
-    ],
+    usageRate: 0.76,
   }),
 
   // ================================================================
@@ -736,12 +726,12 @@ const handlers: Record<string, Handler> = {
           result.push({
             menuId: m.menuId,
             parentId: m.parentId ?? parent,
-            menuCode: m.menuName?.replace(/\s+/g, '_').toLowerCase(),
+            menuCode: m.menuCode || '',
             menuName: m.menuName,
             path: m.path,
-            component: m.icon ? 'View' : m.menuName + 'View',
-            icon: m.icon,
-            sortOrder: m.sort,
+            component: m.component || '',
+            icon: m.icon || '',
+            sortOrder: m.sortOrder ?? 0,
             enabled: !!m.enabled,
             children: [],
           })
