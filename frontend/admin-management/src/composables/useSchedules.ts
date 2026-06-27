@@ -13,7 +13,7 @@ export function useSchedules() {
   }
 
   async function save(data: Partial<Schedule>) { return post('/api/admin/schedule/save', data) }
-  async function toggleStatus(data: { id: string; status: string }) { return post('/api/admin/schedule/status', data) }
+  async function toggleStatus(data: { scheduleId: number; enabled: boolean }) { return post('/api/admin/schedule/status', data) }
 
   return { items, loading, fetch, save, toggleStatus }
 }
