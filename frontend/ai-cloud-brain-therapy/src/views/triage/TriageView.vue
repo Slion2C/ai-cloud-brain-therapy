@@ -27,7 +27,65 @@
               <div class="msg-avatar" :class="msg.type">{{ msg.type === 'ai' ? 'AI' : '我' }}</div>
               <div class="msg-bubble">
                 <div v-html="formatText(msg.content)"></div>
-                <div v-if="msg.extras?.recommendedDepartment" class="ai-extras">
+
+                <!-- 内联分诊结果卡片（含医生名片 + 确认/挂号操作） -->
+                <div v-if="msg.extras?.draftTriageId" class="ir-card" :class="{ 'ir-card--confirmed': confirmedTriageId === msg.extras.draftTriageId }">
+                  <!-- 风险 + 科室 -->
+                  <div class="ir-top">
+                    <span class="ir-risk" :class="irRiskClass(msg.extras.riskLevel)">{{ msg.extras.riskLevel || '未评估' }}</span>
+                    <span class="ir-dept">{{ msg.extras.recommendedDepartment }}</span>
+                    <span v-if="msg.extras.modelUsed === false" class="ir-mock">Mock</span>
+                  </div>
+
+                  <!-- 医生名片 -->
+                  <div v-if="msg.extras.recommendedDoctor" class="ir-doctor-card">
+                    <div class="ir-doc-avatar">{{ msg.extras.recommendedDoctor[0] }}</div>
+                    <div class="ir-doc-info">
+                      <div class="ir-doc-name">
+                        {{ msg.extras.recommendedDoctor }}
+                        <span v-if="msg.extras.doctorTitle" class="ir-doc-title">{{ msg.extras.doctorTitle }}</span>
+                      </div>
+                      <div class="ir-doc-dept">{{ msg.extras.recommendedDepartment }}</div>
+                      <div v-if="msg.extras.doctorSpecialty" class="ir-doc-tags">
+                        <span v-for="tag in (msg.extras.doctorSpecialty as string).split('、')" :key="tag" class="ir-doc-tag">{{ tag }}</span>
+                      </div>
+                      <div class="ir-doc-meta">
+                        <span v-if="msg.extras.doctorQueueCount !== undefined" class="ir-doc-queue">排队 {{ msg.extras.doctorQueueCount }} 人</span>
+                        <span v-if="msg.extras.doctorEstimatedWait" class="ir-doc-wait">预计 {{ msg.extras.doctorEstimatedWait }} min</span>
+                        <span v-if="msg.extras.doctorAvailable !== undefined" class="ir-doc-available" :class="msg.extras.doctorAvailable ? 'avail' : 'full'">
+                          {{ msg.extras.doctorAvailable ? '可预约' : '今日约满' }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 分诊依据 -->
+                  <div v-if="msg.extras.evidence" class="ir-row">
+                    <span class="ir-label">分诊依据</span>
+                    <p class="ir-evidence">{{ msg.extras.evidence }}</p>
+                  </div>
+
+                  <!-- 操作按钮 -->
+                  <div class="ir-actions">
+                    <button
+                      v-if="confirmedTriageId !== msg.extras.draftTriageId"
+                      class="ir-btn ir-btn-primary"
+                      :disabled="confirmingId === msg.extras.draftTriageId"
+                      @click.stop="handleInlineConfirm(msg.extras.draftTriageId)"
+                    >
+                      {{ confirmingId === msg.extras.draftTriageId ? '确认中…' : '确认分诊结果' }}
+                    </button>
+                    <template v-else>
+                      <span class="ir-badge-ok">✓ 已确认</span>
+                      <button class="ir-btn ir-btn-accent" @click.stop="handleGoToRegistration">
+                        去挂号 →
+                      </button>
+                    </template>
+                  </div>
+                </div>
+
+                <!-- 无草稿的简易标签（降级/错误场景） -->
+                <div v-else-if="msg.extras?.recommendedDepartment" class="ai-extras">
                   <div class="extra-tag">{{ msg.extras.recommendedDepartment }}</div>
                   <div class="extra-tag extra-tag--risk" :class="riskClass(msg.extras.riskLevel)">{{ msg.extras.riskLevel }}</div>
                   <div v-if="msg.extras.modelUsed === false" class="extra-tag extra-tag--mock">Mock 结果</div>
@@ -68,9 +126,16 @@
           </div>
 
           <div v-if="draftTriageId" class="sidebar-card sidebar-card--action">
-            <button class="btn btn-primary btn-lg" style="width:100%;" :disabled="isWaiting" @click="handleConfirmTriage">
-              确认分诊结果
-            </button>
+            <template v-if="!confirmedTriageId">
+              <button class="btn btn-primary btn-lg" style="width:100%;" :disabled="!!confirmingId" @click="handleInlineConfirm(draftTriageId)">
+                {{ confirmingId ? '确认中…' : '确认分诊结果' }}
+              </button>
+            </template>
+            <template v-else>
+              <button class="btn btn-accent btn-lg" style="width:100%;" @click="handleGoToRegistration">
+                去挂号 →
+              </button>
+            </template>
           </div>
 
           <div class="sidebar-card sidebar-card--tip">
@@ -92,11 +157,13 @@ import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTriage } from '@/composables/useTriage'
 
-const { messages, consultChat, confirmTriage, draftTriageId, isWaiting, isCompleted, aiStatus, reset } = useTriage()
+const { messages, consultChat, confirmTriage, draftTriageId, isWaiting, isCompleted, aiStatus, reset, currentTriageResult } = useTriage()
 
 const router = useRouter()
 const chatRef = ref<HTMLElement | null>(null)
 const inputText = ref('')
+const confirmedTriageId = ref<number | null>(null)
+const confirmingId = ref<number | null>(null)
 
 const statusText = computed(() => {
   const map: Record<string, string> = { online: '在线', generating: 'AI 分析中…', error: '响应异常' }
@@ -115,6 +182,13 @@ function riskClass(level?: string) {
   return ''
 }
 
+function irRiskClass(level?: string) {
+  if (!level) return ''
+  if (level.includes('高')) return 'ir-risk--high'
+  if (level.includes('中')) return 'ir-risk--medium'
+  return 'ir-risk--low'
+}
+
 async function sendMessage() {
   const text = inputText.value.trim()
   if (!text || isWaiting.value || isCompleted.value) return
@@ -129,18 +203,30 @@ async function sendMessage() {
   }
 }
 
-async function handleConfirmTriage() {
-  if (!draftTriageId.value) return
+async function handleInlineConfirm(draftId: number) {
+  if (confirmingId.value) return
+  confirmingId.value = draftId
   try {
-    const result = await confirmTriage(draftTriageId.value)
+    const result = await confirmTriage(draftId)
+    confirmedTriageId.value = draftId
     sessionStorage.setItem('latestTriageId', String(result.triageId))
     sessionStorage.setItem('latestTriageResult', JSON.stringify(result))
-    setTimeout(() => {
-      router.push(`/triage/result?triageId=${result.triageId}`)
-    }, 500)
   } catch {
-    // Error handled in composable
+    // Error handled in composable — keep confirm button available
+  } finally {
+    confirmingId.value = null
   }
+}
+
+function handleGoToRegistration() {
+  const confirmedMsg = messages.value.find(m => m.extras?.draftTriageId === confirmedTriageId.value)
+  if (confirmedMsg?.extras?.recommendedDepartment) {
+    sessionStorage.setItem('triageDept', confirmedMsg.extras.recommendedDepartment)
+  }
+  if (confirmedMsg?.extras?.recommendedDoctor) {
+    sessionStorage.setItem('triageDoctor', confirmedMsg.extras.recommendedDoctor)
+  }
+  router.push('/registration')
 }
 
 watch(messages, async () => {
@@ -281,6 +367,88 @@ onMounted(() => {
 .extra-tag--high { background: var(--danger-soft); color: var(--danger); }
 .extra-tag--medium { background: var(--warn-soft); color: var(--warn); }
 .extra-tag--mock { background: var(--fg-soft); color: var(--muted); }
+
+/* 内联分诊结果卡片（含医生名片） */
+.ir-card {
+  margin-top: var(--gap-sm);
+  padding: var(--gap-sm) var(--gap-md);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-size: 13px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.ir-card--confirmed {
+  border-color: var(--success);
+  background: color-mix(in oklch, var(--success) 4%, var(--bg));
+}
+.ir-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--gap-sm);
+}
+.ir-risk {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ir-risk--low { background: var(--success-soft); color: var(--success); }
+.ir-risk--medium { background: var(--warn-soft); color: var(--warn); }
+.ir-risk--high { background: var(--danger-soft); color: var(--danger); }
+.ir-dept { font-weight: 600; font-size: 14px; }
+.ir-mock { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--fg-soft); color: var(--muted); margin-left: auto; }
+
+/* 医生名片 */
+.ir-doctor-card {
+  display: flex;
+  gap: var(--gap-sm);
+  padding: var(--gap-sm);
+  margin-bottom: var(--gap-sm);
+  background: color-mix(in oklch, var(--accent) 3%, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.ir-doc-avatar {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.ir-doc-info { flex: 1; min-width: 0; }
+.ir-doc-name { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ir-doc-title { font-size: 11px; font-weight: 500; color: var(--accent); background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; }
+.ir-doc-dept { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.ir-doc-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ir-doc-tag { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--fg-soft); color: var(--muted); }
+.ir-doc-meta { display: flex; align-items: center; gap: var(--gap-sm); margin-top: 4px; font-size: 11px; flex-wrap: wrap; }
+.ir-doc-queue { color: var(--muted); }
+.ir-doc-wait { color: var(--muted); }
+.ir-doc-available { font-weight: 600; padding: 0 4px; }
+.ir-doc-available.avail { color: var(--success); }
+.ir-doc-available.full { color: var(--danger); }
+
+.ir-row { display: flex; gap: 6px; margin-top: 4px; font-size: 12px; line-height: 1.5; }
+.ir-label { color: var(--muted); flex-shrink: 0; min-width: 56px; }
+.ir-evidence { margin: 0; color: var(--muted); }
+.ir-actions { display: flex; align-items: center; gap: var(--gap-sm); margin-top: var(--gap-sm); padding-top: var(--gap-sm); border-top: 1px solid var(--border); }
+.ir-btn {
+  padding: 5px 14px; border: none; border-radius: var(--radius); font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s; line-height: 1.5;
+}
+.ir-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ir-btn-primary { background: var(--accent); color: white; }
+.ir-btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
+.ir-btn-accent { background: var(--success); color: white; }
+.ir-btn-accent:hover { filter: brightness(1.1); }
+.ir-badge-ok { font-size: 12px; font-weight: 600; color: var(--success); display: flex; align-items: center; gap: 3px; }
 
 .chat-input-area {
   padding: 12px 16px;

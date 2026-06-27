@@ -31,6 +31,8 @@ import type {
   PatientInfo,
 } from '@/types'
 
+import { mockDoctors } from '@/mock/triage'
+
 type MockHandler = (params?: any) => any
 
 function delay(ms: number) {
@@ -173,14 +175,19 @@ const handlers: Record<string, MockHandler> = {
 
   'POST /api/ai/consult/chat': async (body?: { sessionId: string; message: string; answers?: any[] }): Promise<{ data: ConsultChatResponse }> => {
     await delay(1000)
+    // 仅返回后端实际字段，医生详情由后续 /api/doctor/* 查询补全
+    const deptName = '呼吸内科'
+    const doctorId = 1
+    const doctorName = '张明华'
     return {
       data: {
-        reply: '建议优先选择呼吸内科或心内科进一步评估。',
+        reply: '根据您描述的症状，建议优先就诊呼吸内科。\n\n推荐医生 **' + doctorName + '**，该医生在相关领域有丰富经验。',
         draftTriageId: 1,
-        recommendedDepartment: '呼吸内科',
-        recommendedDoctor: '张医生',
+        recommendedDepartment: deptName,
+        recommendedDoctor: doctorName,
+        doctorId: doctorId,
         riskLevel: '中风险',
-        evidence: '命中胸闷、气短关键词',
+        evidence: '根据您描述的"胸闷气短"症状，与呼吸内科诊疗范围高度匹配。',
         modelUsed: false,
         mockUsed: true,
         ragHit: true,
@@ -237,15 +244,31 @@ const handlers: Record<string, MockHandler> = {
   'GET /api/doctor/list': async (params?: { departmentId?: number }): Promise<{ data: Doctor[] }> => {
     await delay(300)
     const allDoctors: Doctor[] = [
-      { doctorId: 1, name: '张医生', departmentId: 1, departmentName: '呼吸内科', title: '副主任医师', specialty: '呼吸系统疾病', available: true, queueCount: 3, estimatedWaitMinutes: 30, timeSlots: ['09:30', '10:00', '10:30'] },
-      { doctorId: 2, name: '李医生', departmentId: 1, departmentName: '呼吸内科', title: '主治医师', specialty: '慢性阻塞性肺疾病', available: true, queueCount: 5, estimatedWaitMinutes: 45, timeSlots: ['09:00', '09:30'] },
-      { doctorId: 3, name: '王医生', departmentId: 2, departmentName: '心内科', title: '主任医师', specialty: '冠心病、高血压', available: true, queueCount: 2, estimatedWaitMinutes: 20, timeSlots: ['10:00', '10:30', '14:00'] },
-      { doctorId: 4, name: '赵医生', departmentId: 3, departmentName: '消化内科', title: '副主任医师', specialty: '胃肠疾病', available: true, queueCount: 0, estimatedWaitMinutes: 0, timeSlots: ['09:00', '14:30'] },
+      { doctorId: 1, name: '张明华', departmentId: 1, departmentName: '呼吸内科', title: '主任医师', specialty: '肺部疾病、支气管镜、肺癌筛查', available: true, queueCount: 3, estimatedWaitMinutes: 30, timeSlots: ['09:30', '10:00', '10:30'] },
+      { doctorId: 2, name: '李敏', departmentId: 1, departmentName: '呼吸内科', title: '副主任医师', specialty: '呼吸道感染、慢性咳嗽、哮喘', available: true, queueCount: 5, estimatedWaitMinutes: 45, timeSlots: ['09:00', '09:30', '14:00'] },
+      { doctorId: 3, name: '王丽', departmentId: 1, departmentName: '呼吸内科', title: '主治医师', specialty: '感冒发热、咽炎、支气管炎', available: true, queueCount: 2, estimatedWaitMinutes: 20, timeSlots: ['10:00', '10:30', '14:30'] },
+      { doctorId: 4, name: '陈建国', departmentId: 3, departmentName: '消化内科', title: '主任医师', specialty: '胃肠镜、肝胆疾病', available: true, queueCount: 4, estimatedWaitMinutes: 40, timeSlots: ['09:00', '09:30', '10:00'] },
+      { doctorId: 5, name: '赵强', departmentId: 2, departmentName: '心内科', title: '主治医师', specialty: '高血压、冠心病', available: true, queueCount: 2, estimatedWaitMinutes: 20, timeSlots: ['10:00', '10:30', '14:00'] },
     ]
     if (params?.departmentId) {
       return { data: allDoctors.filter(d => d.departmentId === Number(params.departmentId)) }
     }
     return { data: allDoctors }
+  },
+
+  // 医生详情（通配匹配 /api/doctor/1 /api/doctor/5 等）
+  'GET /api/doctor/*': async (_params?: any, path?: string): Promise<{ data: Doctor | null }> => {
+    await delay(200)
+    const doctorId = Number(path?.split('/').pop()) || 0
+    const allDoctors: Doctor[] = [
+      { doctorId: 1, name: '张明华', departmentId: 1, departmentName: '呼吸内科', title: '主任医师', specialty: '肺部疾病、支气管镜、肺癌筛查', available: true, queueCount: 3, estimatedWaitMinutes: 30, timeSlots: ['09:30', '10:00', '10:30'] },
+      { doctorId: 2, name: '李敏', departmentId: 1, departmentName: '呼吸内科', title: '副主任医师', specialty: '呼吸道感染、慢性咳嗽、哮喘', available: true, queueCount: 5, estimatedWaitMinutes: 45, timeSlots: ['09:00', '09:30', '14:00'] },
+      { doctorId: 3, name: '王丽', departmentId: 1, departmentName: '呼吸内科', title: '主治医师', specialty: '感冒发热、咽炎、支气管炎', available: true, queueCount: 2, estimatedWaitMinutes: 20, timeSlots: ['10:00', '10:30', '14:30'] },
+      { doctorId: 4, name: '陈建国', departmentId: 3, departmentName: '消化内科', title: '主任医师', specialty: '胃肠镜、肝胆疾病', available: true, queueCount: 4, estimatedWaitMinutes: 40, timeSlots: ['09:00', '09:30', '10:00'] },
+      { doctorId: 5, name: '赵强', departmentId: 2, departmentName: '心内科', title: '主治医师', specialty: '高血压、冠心病', available: true, queueCount: 2, estimatedWaitMinutes: 20, timeSlots: ['10:00', '10:30', '14:00'] },
+    ]
+    const doctor = allDoctors.find(d => d.doctorId === doctorId) || null
+    return { data: doctor }
   },
 
   // ===== 挂号 =====
@@ -530,7 +553,7 @@ export function getMockHandler(method: string, path: string): MockHandler | unde
   // 用调试日志包裹 handler
   return async (params?: any) => {
     try {
-      const result = await handler!(params)
+      const result = await handler!(params, cleanPath)
       console.log(`[Mock] ${method} ${cleanPath}`, result?.data ?? result)
       return result
     } catch (err) {

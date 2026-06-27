@@ -95,6 +95,8 @@ export interface ConsultChatResponse {
   draftTriageId: number
   recommendedDepartment: string
   recommendedDoctor: string
+  /** 医生 ID，方便后续挂号等操作。当前部分后端未返回，可用 recommendedDoctor 从 /api/doctor/list 匹配 */
+  doctorId?: number
   riskLevel: string
   evidence: string
   modelUsed: boolean

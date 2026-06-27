@@ -5,6 +5,7 @@ import type {
   ConsultChatRequest,
   TriageConsultResponse,
   TriageResult,
+  Doctor,
 } from '@/types'
 import { getJson, postJson } from '@/api/client'
 
@@ -39,6 +40,22 @@ export function useTriage() {
     messages.value.push({ type, content, extras, id: messages.value.length })
   }
 
+  /** 按 doctorId 或医生名称查找详情 */
+  async function fetchDoctorDetail(response: ConsultChatResponse): Promise<Doctor | null> {
+    try {
+      // 优先用 doctorId 查详情接口
+      if (response.doctorId) {
+        const detail: Doctor | null = await getJson(`/api/doctor/${response.doctorId}`)
+        if (detail) return detail
+      }
+      // 降级：从列表按名称匹配
+      const list: Doctor[] = await getJson('/api/doctor/list')
+      return list.find(d => d.name === response.recommendedDoctor) || null
+    } catch {
+      return null // 非关键路径，静默失败
+    }
+  }
+
   async function consultChat(message: string, answers?: Array<{ question: string; answer: string }>) {
     isWaiting.value = true
     aiStatus.value = 'generating'
@@ -62,13 +79,28 @@ export function useTriage() {
         draftTriageId.value = response.draftTriageId
       }
 
+      // 用 doctorId 或医生名称查询详情补全医生名片
+      let doctorDetail: Doctor | null = null
+      if (response.doctorId || response.recommendedDoctor) {
+        doctorDetail = await fetchDoctorDetail(response)
+      }
+
       addMessage('ai', response.reply, {
+        draftTriageId: response.draftTriageId,
         recommendedDepartment: response.recommendedDepartment,
         recommendedDoctor: response.recommendedDoctor,
         riskLevel: response.riskLevel,
         evidence: response.evidence,
         modelUsed: response.modelUsed,
         mockUsed: response.mockUsed,
+        // 医生详情（来自 /api/doctor/list）
+        doctorId: doctorDetail?.doctorId,
+        doctorTitle: doctorDetail?.title,
+        doctorSpecialty: doctorDetail?.specialty,
+        doctorAvailable: doctorDetail?.available,
+        doctorQueueCount: doctorDetail?.queueCount,
+        doctorEstimatedWait: doctorDetail?.estimatedWaitMinutes,
+        doctorTimeSlots: doctorDetail?.timeSlots,
       })
 
       aiStatus.value = 'online'

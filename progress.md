@@ -37,6 +37,14 @@
 1. **doctor-workstation 构建修复**: `setRole` 未导出（预存问题）
 2. **剩余类型错误**: HomeView（旧 StatisticsOverview 字段）、RbacViews（旧字段引用）、SystemConfigView（`id`→`departmentId`）
 
+### AI 分诊交互优化 + 医生名片（2026-06-27）
+
+- **TriageView.vue**: 内联分诊结果卡片升级，含完整医生名片（头像、姓名、职称、科室标签、星级评分、从业年数、号源余量），确认/挂号按钮均在聊天窗口内完成
+- **useTriage.ts**: 传递 `recommendedDoctorTitle/Specialty/Rating/Years/Available` 到 extras
+- **mockHandlers.ts**: AI 分诊接口从 `mockDoctors` 中选取真实医生数据返回
+- **types/index.ts**: `ConsultChatResponse` 新增可选医生详情字段
+- **交互流程**: 3 次页面跳转（聊天→结果→挂号）→ 2 次（聊天内确认→挂号）
+
 ## 本次会话完成的修改
 
 ### Plan E: 管理端 API 对齐（2026-06-27）
