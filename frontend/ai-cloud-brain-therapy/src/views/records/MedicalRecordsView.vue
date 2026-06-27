@@ -105,7 +105,7 @@ async function loadRecords() {
   records.value = list.map(item => ({
     id: item.recordId,
     dept: item.departmentName,
-    doctor: `${item.doctorName} ${item.doctorTitle}`,
+    doctor: `${item.doctorName}`,
     date: item.visitTime,
     chiefComplaint: item.chiefComplaint,
     diagnosis: item.diagnosis,

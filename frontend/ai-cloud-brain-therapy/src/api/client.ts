@@ -28,10 +28,17 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
 
   // Mock 模式：查找处理器并返回 Mock 数据
   if (config.useMock) {
+    const queryParams: Record<string, string> = {}
+    const qIdx = path.indexOf('?')
+    if (qIdx >= 0) {
+      const searchParams = new URLSearchParams(path.slice(qIdx))
+      searchParams.forEach((v, k) => { queryParams[k] = v })
+      path = path.slice(0, qIdx)  // 去掉 query 再查找 handler
+    }
     const handler = getMockHandler(method, path)
     if (handler) {
       const body = options.body ? JSON.parse(options.body) : undefined
-      const mockResult = await handler(body)
+      const mockResult = await handler(body || queryParams)
       return mockResult.data
     }
     // 无匹配 handler 时返回空数据，避免连接不上后端导致页面崩溃

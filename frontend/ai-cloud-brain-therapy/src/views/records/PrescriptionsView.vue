@@ -61,7 +61,6 @@
           <!-- Footer -->
           <div class="rx-foot">
             <span class="badge badge-neutral">AI 审核</span>
-            <span class="badge badge-neutral">{{ rx.reviewRiskLevel }}</span>
             <span v-if="rx.status === 'pending'" class="rx-remain">{{ rx.remaining }} 天后到期</span>
           </div>
         </div>
@@ -73,9 +72,8 @@
           <button class="btn btn-ghost" @click="selectedPrescription = null">关闭</button>
         </div>
         <div class="review-box">
-          <strong>{{ selectedPrescription.reviewRiskLevel }}</strong>
-          <p>{{ selectedPrescription.reviewResult }}</p>
-          <p>{{ selectedPrescription.reviewSuggestion }}</p>
+          <strong>{{ selectedPrescription.statusText }}</strong>
+          <p>{{ selectedPrescription.diagnosis }}</p>
         </div>
         <div class="detail-meds">
           <div v-for="item in selectedPrescription.items" :key="item.itemId" class="detail-med">
@@ -125,7 +123,6 @@ async function loadPrescriptions() {
     status: mapStatus(item.status),
     statusLabel: item.statusLabel,
     remaining: 2,
-    reviewRiskLevel: item.reviewRiskLevel,
     medications: item.items.map(med => ({
       name: med.drugName,
       dosage: med.dosage,

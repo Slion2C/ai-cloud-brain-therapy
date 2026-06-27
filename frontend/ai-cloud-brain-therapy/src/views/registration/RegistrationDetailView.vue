@@ -39,7 +39,7 @@
               <p style="color:var(--muted);font-size:14px">
                 挂号编号：<span class="num">{{ detail.registrationNo }}</span>
               </p>
-              <span class="badge badge-accent" style="margin-top:6px">{{ detail.statusLabel }}</span>
+              <span class="badge badge-accent" style="margin-top:6px">{{ detail.statusText }}</span>
             </div>
           </div>
         </div>

@@ -183,11 +183,9 @@
         <div class="section-surface">
           <h3 class="group-title">排队情况</h3>
           <div class="queue-line">
-            <span>当前排队 <strong>{{ queueEstimate?.queueAheadCount ?? 0 }}</strong> 人</span>
+            <span>当前排队 <strong>{{ queueEstimate?.queueCount ?? 0 }}</strong> 人</span>
             <span class="q-sep"></span>
-            <span>预计等待 <strong>≈{{ queueEstimate?.estimatedWaitMinutes ?? 0 }} min</strong></span>
-            <span class="q-sep"></span>
-            <span>预计就诊 <strong>{{ formatTime(queueEstimate?.estimatedStartTime) }}</strong></span>
+            <span>预计等待 <strong>≈{{ queueEstimate?.estimatedWaitMinutes ?? 0 }} 分钟</strong></span>
           </div>
         </div>
 
@@ -361,7 +359,7 @@ function getTimeSlots(doc) {
 
 function getRemaining(doc) {
   if (selectedDoctor.value?.doctorId === doc.doctorId && queueEstimate.value) {
-    return Math.max(1, 20 - queueEstimate.value.queueAheadCount)
+    return Math.max(1, 20 - queueEstimate.value.queueCount)
   }
   return '可约'
 }
