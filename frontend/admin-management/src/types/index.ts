@@ -1,12 +1,12 @@
-// 用户
+// 患者（管理端用户管理）
 export interface AdminUser {
-  id: number
+  patientId: number
+  username: string
   name: string
-  account: string
-  role: string
   phone: string
-  status: 'active' | 'inactive'
-  createdAt: string
+  age?: number
+  gender?: string
+  enabled: boolean
 }
 
 // 医生
@@ -95,15 +95,12 @@ export interface SystemConfig {
 
 // 管理员账号（管理端登录账号）
 export interface AdminAccount {
-  id: number
+  adminId: number
+  username: string
   name: string
-  account: string
-  role: string
-  phone: string
-  email: string
-  lastLoginAt: string
-  status: 'active' | 'inactive'
-  createdAt: string
+  roleId: string
+  roleName?: string
+  enabled: boolean
 }
 
 // 检查项目
@@ -279,9 +276,11 @@ export interface RbacMenu {
   menuId: number
   parentId: number | null
   menuName: string
+  menuCode: string
   path: string
+  component: string
   icon: string
-  sort: number
+  sortOrder: number
   enabled: boolean
   children?: RbacMenu[]
 }
@@ -291,9 +290,8 @@ export interface RbacPermission {
   permissionId: number
   permissionName: string
   permissionCode: string
-  module: string
+  apiPattern: string
   method: string
-  path: string
   enabled: boolean
 }
 
