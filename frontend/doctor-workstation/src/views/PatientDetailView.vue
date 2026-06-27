@@ -1,23 +1,27 @@
 <template>
-  <div>
+  <div v-if="loading" class="loading-state">加载中...</div>
+  <div v-else-if="!patient" class="empty-state">未找到患者信息</div>
+  <div v-else>
     <!-- Patient header -->
     <div class="section-card">
       <div class="patient-header">
-        <div class="big-avatar" aria-hidden="true">王</div>
+        <div class="big-avatar" aria-hidden="true">{{ patient.name?.[0] || '患' }}</div>
         <div class="patient-header-info">
-          <h2>王建国 <span class="badge badge-danger">高风险</span></h2>
-          <div class="meta">男 · 67 岁 · 门诊号: M20260616001</div>
-          <div class="meta triage-suggestion">
-            <span class="risk-indicator high"><span class="dot"></span> AI 分诊建议: 神经内科优先接诊</span>
+          <h2>{{ patient.name || '患者' }}
+            <span class="badge" :class="'badge-' + riskBadgeClass">{{ triageResult?.riskLevel || '—' }}</span>
+          </h2>
+          <div class="meta">{{ genderText }} &middot; {{ patient.age }} 岁 &middot; 门诊号: {{ registration?.registrationNo || '—' }}</div>
+          <div class="meta triage-suggestion" v-if="triageResult">
+            <span class="risk-indicator" :class="riskLevelClass"><span class="dot"></span> AI 分诊建议: {{ triageResult.recommendedDepartment }}优先接诊</span>
           </div>
         </div>
         <div class="patient-header-actions">
-          <router-link to="/consultation-record?patientId=1" class="btn btn-primary">开始问诊</router-link>
-          <router-link to="/orders/exam/create?patientId=1" class="btn btn-outline">
+          <router-link :to="'/consultation-record?patientId=' + patient.patientId" class="btn btn-primary" v-if="visitActions?.canStartConsultation">开始问诊</router-link>
+          <router-link :to="'/orders/exam/create?patientId=' + patient.patientId" class="btn btn-outline" v-if="visitActions?.canCreateExamOrder">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" style="vertical-align:-2px;margin-right:4px;"><path d="M8 3v10M3 8h10"/><circle cx="8" cy="8" r="7"/></svg>
             申请检查
           </router-link>
-          <router-link to="/prescription?patientId=1" class="btn btn-primary">开具处方</router-link>
+          <router-link :to="'/prescription?patientId=' + patient.patientId" class="btn btn-primary" v-if="visitActions?.canCreatePrescription">开具处方</router-link>
           <router-link to="/patient-list" class="btn btn-secondary">返回列表</router-link>
         </div>
       </div>
@@ -44,8 +48,7 @@
       <div class="section-card">
         <div class="section-title">主诉</div>
         <div class="section-body">
-          <p class="chief-complaint-text">突发性头痛伴呕吐 2 小时</p>
-          <p class="chief-complaint-detail">患者于 2 小时前无明显诱因出现剧烈头痛，呈持续性胀痛，伴恶心呕吐 2 次，呕吐物为胃内容物。无发热、无意识障碍。</p>
+          <p class="chief-complaint-text">{{ chiefComplaintText }}</p>
         </div>
       </div>
       <div class="section-card">
@@ -59,16 +62,16 @@
       </div>
     </div>
 
-    <!-- AI Risk -->
-    <div class="ai-risk-card" role="alert">
+    <!-- AI Risk card -->
+    <div class="ai-risk-card" role="alert" v-if="triageResult?.riskLevel === '高风险'">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--danger)" stroke-width="1.8" class="risk-alert-icon" aria-hidden="true"><path d="M12 2L2 18h20L12 2z"/><path d="M12 10v4"/><path d="M12 16v.5"/></svg>
       <div class="ai-risk-content">
         <h3 class="risk-alert-heading">AI 风险提醒</h3>
-        <p>患者年龄 67 岁，突发剧烈头痛伴呕吐，需排除脑出血/蛛网膜下腔出血可能。建议立即进行头颅 CT 检查。患者有青霉素过敏史，用药时需注意规避。</p>
+        <p>患者年龄 {{ patient.age }} 岁，{{ triageResult.basis || '需密切关注' }}。{{ patient.allergyHistory ? '患者有' + patient.allergyHistory + '过敏史，用药时需注意规避。' : '' }}</p>
       </div>
     </div>
 
-    <!-- Exam Results -->
+    <!-- Exam / Lab Results -->
     <div class="section-card exam-results-section">
       <div class="section-title">检查/检验结果</div>
       <div class="section-body card-list-body">
@@ -76,7 +79,7 @@
           <div class="order-item-header">
             <span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '影像' }}</span>
             <strong>{{ o.category }}</strong>
-            <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'" style="margin-left:auto;">{{ o.status === 'completed' ? '已完成' : '待结果' }}</span>
+            <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'" style="margin-left:auto;">{{ o.statusText }}</span>
           </div>
           <div v-if="o.status === 'completed' && o.result" class="order-result">
             <p>{{ o.result }}</p>
@@ -109,6 +112,7 @@
             </div>
             <span class="badge badge-success">已用</span>
           </div>
+          <div v-if="prescriptions.length === 0" class="empty-hint">暂无处方记录</div>
         </div>
       </div>
     </div>
@@ -116,44 +120,165 @@
 </template>
 
 <script setup>
-import { mockOrders } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
+import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
 
-const patientOrders = mockOrders.filter(o => o.patientId === 1)
+const route = useRoute()
+const { fetchDoctorPatientDetail } = useDoctorPatient()
+const { fetchDoctorMedicalRecords } = useDoctorConsultation()
+const { fetchDoctorExamResults, fetchDoctorLabResults } = useDoctorOrder()
 
-const basicInfo = [
-  { label: '姓名', value: '王建国' },
-  { label: '性别', value: '男' },
-  { label: '年龄', value: '67 岁' },
-  { label: '联系电话', value: '138****5678' },
-  { label: '过敏史', value: '青霉素过敏', danger: true },
-]
+const registrationId = route.query.registrationId
 
-const regInfo = [
-  { label: '挂号科室', value: '神经内科' },
-  { label: '挂号医生', value: '张明远 主任医师' },
-  { label: '排队号', value: '01 号' },
-  { label: '挂号时间', value: '2026-06-16 08:30' },
-  { label: '就诊状态', value: '<span class="badge badge-warning">待诊</span>' },
-]
+const patient = ref(null)
+const registration = ref(null)
+const triageResult = ref(null)
+const visitActions = ref(null)
+const medicalRecords = ref([])
+const prescriptionsList = ref([])
+const patientOrders = ref([])
+const loading = ref(true)
 
-const triageInfo = [
-  { label: '分诊科室', value: '神经内科' },
-  { label: '风险等级', value: '<span class="badge badge-danger">高危</span>' },
-  { label: '推荐医生', value: '张明远 主任医师' },
-  { label: '分诊依据', value: '突发性剧烈头痛 + 年龄 > 60 岁 + 呕吐，疑似脑血管意外', last: true },
-]
+onMounted(async () => {
+  if (!registrationId) {
+    loading.value = false
+    return
+  }
+  try {
+    const detail = await fetchDoctorPatientDetail(registrationId)
+    if (!detail) {
+      loading.value = false
+      return
+    }
+    patient.value = detail.patient
+    registration.value = detail.registration
+    triageResult.value = detail.triageResult
+    visitActions.value = detail.visitActions
+    prescriptionsList.value = (detail.prescriptions || [])
 
-const history = [
-  { date: '2025-12-03', diagnosis: '高血压病 2 级（中危组）', dept: '心血管内科 · 李明医生' },
-  { date: '2025-08-15', diagnosis: '2 型糖尿病', dept: '内分泌科 · 王芳医生' },
-  { date: '2024-06-20', diagnosis: '腔隙性脑梗死', dept: '神经内科 · 张明远医生', last: true },
-]
+    // Fetch medical records
+    const records = await fetchDoctorMedicalRecords(detail.patient.patientId)
+    medicalRecords.value = records || (detail.medicalRecords || [])
 
-const prescriptions = [
-  { name: '硝苯地平控释片 30mg', detail: '每日 1 次 · 2025-12 开具' },
-  { name: '盐酸二甲双胍 500mg', detail: '每日 2 次 · 2025-08 开具' },
-  { name: '阿司匹林肠溶片 100mg', detail: '每日 1 次 · 2024-06 开具', last: true },
-]
+    // Fetch exam + lab results
+    const [examResults, labResults] = await Promise.all([
+      fetchDoctorExamResults({ patientId: detail.patient.patientId }),
+      fetchDoctorLabResults({ patientId: detail.patient.patientId }),
+    ])
+
+    const combined = []
+    if (examResults && examResults.length) {
+      examResults.forEach(r => {
+        combined.push({
+          id: r.orderId,
+          type: 'imaging',
+          category: r.itemName,
+          status: r.status === 'COMPLETED' ? 'completed' : 'pending',
+          statusText: r.status === 'COMPLETED' ? '已完成' : '待结果',
+          result: r.resultSummary || '',
+          createdAt: r.completedAt || '',
+        })
+      })
+    }
+    if (labResults && labResults.length) {
+      labResults.forEach(r => {
+        combined.push({
+          id: r.orderId,
+          type: 'lab',
+          category: r.itemName,
+          status: r.status === 'COMPLETED' ? 'completed' : 'pending',
+          statusText: r.status === 'COMPLETED' ? '已完成' : '待结果',
+          result: r.resultSummary || '',
+          createdAt: r.completedAt || '',
+        })
+      })
+    }
+    patientOrders.value = combined
+  } catch (err) {
+    console.error('Failed to load patient detail:', err)
+  } finally {
+    loading.value = false
+  }
+})
+
+const genderText = computed(() => {
+  if (!patient.value) return ''
+  const g = patient.value.gender
+  if (g === 'MALE' || g === '男') return '男'
+  if (g === 'FEMALE' || g === '女') return '女'
+  return g || ''
+})
+
+const riskBadgeClass = computed(() => {
+  if (!triageResult.value) return 'info'
+  const map = { '高风险': 'danger', '中风险': 'warning', '低风险': 'info' }
+  return map[triageResult.value.riskLevel] || 'info'
+})
+
+const riskLevelClass = computed(() => {
+  if (!triageResult.value) return 'low'
+  const map = { '高风险': 'high', '中风险': 'mid', '低风险': 'low' }
+  return map[triageResult.value.riskLevel] || 'low'
+})
+
+const basicInfo = computed(() => {
+  if (!patient.value) return []
+  return [
+    { label: '姓名', value: patient.value.name || '—' },
+    { label: '性别', value: genderText.value },
+    { label: '年龄', value: patient.value.age + ' 岁' },
+    { label: '联系电话', value: patient.value.phone || '—' },
+    { label: '过敏史', value: patient.value.allergyHistory || '无', danger: !!patient.value.allergyHistory },
+  ]
+})
+
+const regInfo = computed(() => {
+  if (!registration.value) return []
+  return [
+    { label: '挂号科室', value: registration.value.departmentName || '—' },
+    { label: '挂号医生', value: registration.value.doctorName || '—' },
+    { label: '排队号', value: registration.value.queueNo ? registration.value.queueNo + ' 号' : '—' },
+    { label: '挂号时间', value: [registration.value.visitDate, registration.value.visitTime].filter(Boolean).join(' ') || '—' },
+    { label: '就诊状态', value: '<span class="badge badge-warning">' + (registration.value.statusText || registration.value.status || '—') + '</span>' },
+  ]
+})
+
+const triageInfo = computed(() => {
+  if (!triageResult.value) return []
+  return [
+    { label: '分诊科室', value: triageResult.value.recommendedDepartment || '—' },
+    { label: '风险等级', value: '<span class="badge badge-danger">' + (triageResult.value.riskLevel || '—') + '</span>' },
+    { label: '推荐医生', value: registration.value?.doctorName || '—' },
+    { label: '分诊依据', value: triageResult.value.basis || '—', last: true },
+  ]
+})
+
+const chiefComplaintText = computed(() => {
+  if (medicalRecords.value.length > 0 && medicalRecords.value[0].chiefComplaint) {
+    return medicalRecords.value[0].chiefComplaint
+  }
+  return '—'
+})
+
+const history = computed(() => {
+  return medicalRecords.value.map((r, i) => ({
+    date: r.visitTime ? r.visitTime.slice(0, 10) : '—',
+    diagnosis: r.diagnosis || r.chiefComplaint || '—',
+    dept: [r.departmentName, r.doctorName].filter(Boolean).join(' · ') || '—',
+    last: i === medicalRecords.value.length - 1,
+  }))
+})
+
+const prescriptions = computed(() => {
+  return prescriptionsList.value.map((rx, i) => ({
+    name: rx.prescriptionNo || '处方 #' + (rx.prescriptionId || rx.id || ''),
+    detail: rx.diagnosis || '',
+    last: i === prescriptionsList.value.length - 1,
+  }))
+})
 </script>
 
 <style scoped>
@@ -167,7 +292,6 @@ const prescriptions = [
 .text-danger { color: var(--danger); }
 
 .chief-complaint-text { font: 400 15px/1.6 var(--font-body); }
-.chief-complaint-detail { font: 400 13px/1.5 var(--font-body); color: var(--muted); margin-top: 8px; }
 
 .ai-risk-card { background: var(--danger-soft); border: 1px solid color-mix(in oklch, var(--danger) 15%, transparent); border-radius: var(--radius-md); padding: 16px 20px; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 20px; }
 .risk-alert-icon { flex-shrink: 0; margin-top: 2px; }
@@ -192,4 +316,5 @@ const prescriptions = [
 .order-result { font: 400 13px/1.5 var(--font-body); color: var(--fg); background: var(--accent-bg); padding: 10px 12px; border-radius: 6px; margin: 6px 0; }
 .order-meta { font: 400 11px/1 var(--font-body); color: var(--muted); margin-top: 4px; }
 .empty-hint { font: 400 12px/1.4 var(--font-body); color: var(--muted); padding: 12px 0; text-align: center; }
+.loading-state, .empty-state { text-align: center; padding: 60px 20px; font: 400 14px/1.5 var(--font-body); color: var(--muted); }
 </style>

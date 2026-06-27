@@ -9,9 +9,9 @@
     <div class="section-card mb-md">
       <div class="patient-select-bar">
         <label for="patient-select" class="select-label">选择患者：</label>
-        <select id="patient-select" class="form-control patient-select" v-model="selectedPatientId" @change="onPatientChange">
-          <option v-for="p in activePatients" :key="p.id" :value="p.id">
-            {{ p.queNo }} {{ p.name }} ({{ p.gender }} · {{ p.age }}岁) — {{ p.complaint.slice(0, 12) }}…
+        <select id="patient-select" class="form-control patient-select" v-model="selectedRegistrationId" @change="onPatientChange">
+          <option v-for="p in activePatients" :key="p.registrationId" :value="p.registrationId">
+            {{ p.queueNo }} {{ p.patientName }} ({{ p.gender }} &middot; {{ p.age }}岁) &mdash; {{ p.chiefComplaint.slice(0, 12) }}&hellip;
           </option>
         </select>
       </div>
@@ -23,21 +23,17 @@
         <div class="section-card">
           <div class="section-title">患者信息</div>
           <div class="section-body">
-            <div class="detail-row"><span class="detail-label">姓名</span><span class="detail-value">{{ currentPatient.name }}</span></div>
-            <div class="detail-row"><span class="detail-label">性别/年龄</span><span class="detail-value">{{ currentPatient.gender }} · {{ currentPatient.age }} 岁</span></div>
-            <div class="detail-row"><span class="detail-label">主诉</span><span class="detail-value">{{ currentPatient.complaint }}</span></div>
-            <div v-if="currentPatient.allergy" class="detail-row no-border">
-              <span class="detail-label">过敏史</span>
-              <span class="detail-value text-danger">{{ currentPatient.allergy }}</span>
-            </div>
+            <div class="detail-row"><span class="detail-label">姓名</span><span class="detail-value">{{ currentPatient.patientName }}</span></div>
+            <div class="detail-row"><span class="detail-label">性别/年龄</span><span class="detail-value">{{ currentPatient.gender }} &middot; {{ currentPatient.age }} 岁</span></div>
+            <div class="detail-row"><span class="detail-label">主诉</span><span class="detail-value">{{ currentPatient.chiefComplaint }}</span></div>
           </div>
         </div>
         <div class="section-card">
           <div class="section-title">就诊摘要</div>
           <div class="section-body">
             <div class="detail-row"><span class="detail-label">诊断</span><span class="detail-value">{{ diagnosis }}</span></div>
-            <div class="detail-row"><span class="detail-label">已开检查</span><span class="detail-value">{{ patientOrders.filter(o => o.type === 'imaging').length }} 项</span></div>
-            <div class="detail-row"><span class="detail-label">已开检验</span><span class="detail-value">{{ patientOrders.filter(o => o.type === 'lab').length }} 项</span></div>
+            <div class="detail-row"><span class="detail-label">已开检查</span><span class="detail-value">{{ examOrders.length }} 项</span></div>
+            <div class="detail-row"><span class="detail-label">已开检验</span><span class="detail-value">{{ labOrders.length }} 项</span></div>
             <div class="detail-row no-border"><span class="detail-label">就诊状态</span><span class="detail-value"><span class="badge badge-warning">{{ statusText }}</span></span></div>
           </div>
         </div>
@@ -52,7 +48,7 @@
               <span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '检查' }}</span>
               <strong>{{ o.category }}</strong>
               <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'" style="margin-left:auto;">
-                {{ o.status === 'completed' ? '已完成' : '待结果' }}
+                {{ o.statusText }}
               </span>
             </div>
             <div class="order-row-date">{{ o.createdAt }}</div>
@@ -70,7 +66,7 @@
         <div class="confirm-actions">
           <button class="btn btn-secondary" @click="$router.push('/patient-list')">返回患者列表</button>
           <button class="btn btn-primary" @click="confirmVisit" :disabled="confirmed">
-            <span v-if="confirmed">✓ 已确认</span>
+            <span v-if="confirmed">&check; 已确认</span>
             <span v-else>确认完成就诊</span>
           </button>
         </div>
@@ -84,48 +80,104 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { mockPatients, mockOrders } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
 
-const selectedPatientId = ref(1)
+const { fetchDoctorPatientQueue, completeDoctorVisit } = useDoctorPatient()
+const { fetchDoctorExamOrders, fetchDoctorLabOrders } = useDoctorOrder()
+
+const activePatients = ref([])
+const selectedRegistrationId = ref(null)
 const confirmed = ref(false)
 const toastVisible = ref(false)
 const toastMsg = ref('')
 const toastClass = ref('info')
 
-const activePatients = computed(() =>
-  mockPatients.filter(p => p.status === 'wait' || p.status === 'treating')
-)
+const examOrders = ref([])
+const labOrders = ref([])
 
-const currentPatient = computed(() =>
-  mockPatients.find(p => p.id === selectedPatientId.value)
-)
+onMounted(async () => {
+  try {
+    const queue = await fetchDoctorPatientQueue()
+    if (queue && queue.length > 0) {
+      activePatients.value = queue
+      selectedRegistrationId.value = queue[0].registrationId
+      await loadOrders(queue[0])
+    }
+  } catch (err) {
+    console.error('Failed to load patient queue:', err)
+  }
+})
+
+const currentPatient = computed(() => {
+  if (!selectedRegistrationId.value) return null
+  return activePatients.value.find(p => p.registrationId === selectedRegistrationId.value) || null
+})
 
 const statusText = computed(() => {
   if (!currentPatient.value) return ''
-  const map = { wait: '待诊', treating: '就诊中', done: '已完成' }
-  return map[currentPatient.value.status] || ''
+  return currentPatient.value.statusText || currentPatient.value.status || ''
 })
 
-const patientOrders = computed(() =>
-  mockOrders.filter(o => o.patientId === selectedPatientId.value)
-)
+const patientOrders = computed(() => {
+  const combined = []
+  examOrders.value.forEach(o => {
+    combined.push({
+      id: o.orderId,
+      type: 'imaging',
+      category: o.itemName,
+      status: o.status === 'COMPLETED' ? 'completed' : 'pending',
+      statusText: o.statusText || (o.status === 'COMPLETED' ? '已完成' : '待结果'),
+      createdAt: o.createdAt || '',
+    })
+  })
+  labOrders.value.forEach(o => {
+    combined.push({
+      id: o.orderId,
+      type: 'lab',
+      category: o.itemName,
+      status: o.status === 'COMPLETED' ? 'completed' : 'pending',
+      statusText: o.statusText || (o.status === 'COMPLETED' ? '已完成' : '待结果'),
+      createdAt: o.createdAt || '',
+    })
+  })
+  return combined
+})
 
 const diagnosis = computed(() => {
-  const orders = patientOrders.value
-  if (orders.length === 0) return '—'
-  // Mock diagnosis based on patient
+  if (patientOrders.value.length === 0) return '—'
   const diagnoses = {
     1: '疑似脑出血？蛛网膜下腔出血待排',
     2: '右侧肢体麻木待查',
     5: '脑梗死急性期？',
     7: '行走不稳原因待查',
   }
-  return diagnoses[selectedPatientId.value] || '待确定'
+  return diagnoses[selectedRegistrationId.value] || '待确定'
 })
 
-function onPatientChange() {
+async function loadOrders(patient) {
+  if (!patient) return
+  try {
+    const [examResult, labResult] = await Promise.all([
+      fetchDoctorExamOrders({ patientId: patient.patientId }),
+      fetchDoctorLabOrders({ patientId: patient.patientId }),
+    ])
+    examOrders.value = examResult || []
+    labOrders.value = labResult || []
+  } catch (err) {
+    console.error('Failed to load orders:', err)
+    examOrders.value = []
+    labOrders.value = []
+  }
+}
+
+async function onPatientChange() {
   confirmed.value = false
+  const patient = currentPatient.value
+  if (patient) {
+    await loadOrders(patient)
+  }
 }
 
 function showToast(msg, type) {
@@ -135,11 +187,16 @@ function showToast(msg, type) {
   setTimeout(() => { toastVisible.value = false }, 3000)
 }
 
-function confirmVisit() {
-  if (confirmed.value) return
-  // In real app: update patient status to 'done'
-  confirmed.value = true
-  showToast('就诊已完成！患者状态已更新', 'success')
+async function confirmVisit() {
+  if (confirmed.value || !selectedRegistrationId.value) return
+  try {
+    await completeDoctorVisit(selectedRegistrationId.value)
+    confirmed.value = true
+    showToast('就诊已完成！患者状态已更新', 'success')
+  } catch (err) {
+    console.error('Failed to complete visit:', err)
+    showToast('操作失败：' + (err.message || '请重试'), 'error')
+  }
 }
 </script>
 
