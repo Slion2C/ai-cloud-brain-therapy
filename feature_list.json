@@ -188,6 +188,15 @@
       "status": "completed",
       "evidence": "npm run build 通过（admin-management），SystemConfigView-BQbPM5p7.js 18.44 kB，1652 modules transformed",
       "scope": "admin-management"
+    },
+    {
+      "id": "feat-admin-mock-api-alignment",
+      "name": "管理端 Mock API 与文档对齐",
+      "description": "对齐 admin-management 全部 TypeScript 接口、Mock 处理器输出、视图模板字段和 composable 签名与 API 文档一致，并连接视图保存/状态操作到真实 API 调用",
+      "dependencies": ["feat-admin-migration", "feat-admin-system-config-extension", "feat-api-service"],
+      "status": "completed",
+      "evidence": "types/index.ts 全部 30+ 接口对齐 API 文档；mockHandlers.ts 全域修复；25+ 视图字段对齐；所有 POST 保存/状态切换接入 API 调用；npm run build 通过",
+      "scope": "admin-management"
     }
   ]
 }

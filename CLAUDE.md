@@ -22,8 +22,8 @@ d:/project/ai-cloud-brain-therapy/
 │       ├── specs/                      # 设计规格文档
 │       │   ├── 2026-06-19-landing-page-design.md
 │       │   └── 2026-06-20-service-layer-design.md
-│       └── plans/                      # 实施计划
-│           └── 2026-06-19-landing-page.md
+│       ├── plans/                      # 实施计划
+│       └── sdd/                        # Subagent-Driven 执行记录
 ├── frontend/
 │   ├── doctor-workstation/    # 医生工作站（Vue 3 + Vite + TS + EP）
 │   ├── admin-management/      # 后台管理（Vue 3 + Vite + TS + EP）
@@ -36,9 +36,9 @@ d:/project/ai-cloud-brain-therapy/
 └── init.sh                  # 启动和环境验证
 ```
 
-**当前分支**: `prototype-doctor-admin-optimization`  
+**当前分支**: `master`  
 **主分支**: `master`  
-**当前焦点**: 医生工作站 + 后台管理 → TypeScript + Element Plus 技术迁移
+**当前焦点**: 全端联调准备 + 剩余类型错误修复
 
 ---
 
@@ -61,7 +61,7 @@ Before writing code / 每次开始写代码前：
 ## 技术栈
 
 ### 通用
-- **语言**: JavaScript（当前）→ **TypeScript**（迁移目标）
+- **语言**: TypeScript（admin-management、ai-cloud-brain-therapy、doctor-workstation）
 - **运行时**: Node.js 18+
 - **包管理**: npm
 
@@ -69,7 +69,7 @@ Before writing code / 每次开始写代码前：
 - **框架**: Vue 3 (`<script setup>` + Composition API)
 - **构建工具**: Vite 5
 - **路由**: Vue Router 4
-- **UI 库**: 无（当前）→ **Element Plus**（迁移目标）
+- **UI 库**: Element Plus（admin-management、ai-cloud-brain-therapy、doctor-workstation）
 - **样式**: 自定义 OKLCH 设计令牌系统（design-tokens.css）
 
 ---
@@ -116,6 +116,7 @@ cd frontend/admin-management && npm run build
 
 # 类型检查（迁移后）
 cd frontend/doctor-workstation && npx vue-tsc --noEmit
+cd frontend/admin-management && npx vue-tsc --noEmit
 ```
 
 ## 升级路径
