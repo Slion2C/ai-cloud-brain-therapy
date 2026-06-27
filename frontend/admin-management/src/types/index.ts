@@ -263,15 +263,15 @@ export interface DeviceStatistics {
 
 // ─── RBAC 权限管理 ───
 
-// RBAC 角色
+// ─── RBAC 角色 ───
 export interface RbacRole {
   roleId: number
   roleName: string
   roleCode: string
-  description: string
   enabled: boolean
-  userCount: number
-  createdAt: string
+  menus: string[]
+  permissions: string[]
+  updatedAt: string
 }
 
 // RBAC 菜单
