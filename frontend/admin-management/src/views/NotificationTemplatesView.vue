@@ -17,7 +17,7 @@
           <el-option value="ai_diagnosis" label="AI诊断完成通知" />
           <el-option value="inventory_warning" label="药品库存预警" />
         </el-select>
-        <el-select v-model="channelFilter" style="width:120px">
+        <el-select v-model="receiverTypeFilter" style="width:120px">
           <el-option value="all" label="全部接收方" />
           <el-option value="PATIENT" label="患者" />
           <el-option value="DOCTOR" label="医生" />
@@ -146,7 +146,7 @@ const receiverTypeLabels: Record<string, string> = {
 
 const searchQuery = ref('')
 const typeFilter = ref('all')
-const channelFilter = ref('all')
+const receiverTypeFilter = ref('all')
 const statusFilter = ref('all')
 const { items, fetch } = useNotificationTemplates()
 onMounted(() => fetch())
@@ -158,11 +158,11 @@ const filteredItems = computed(() => {
   return items.value.filter(a => {
     const matchSearch = !searchQuery.value || a.sceneName.includes(searchQuery.value)
     const matchType = typeFilter.value === 'all' || a.messageType === typeFilter.value
-    const matchChannel = channelFilter.value === 'all' || a.receiverType === channelFilter.value
+    const matchReceiverType = receiverTypeFilter.value === 'all' || a.receiverType === receiverTypeFilter.value
     const matchStatus = statusFilter.value === 'all'
       || (statusFilter.value === 'enabled' && a.templateEnabled)
       || (statusFilter.value === 'disabled' && !a.templateEnabled)
-    return matchSearch && matchType && matchChannel && matchStatus
+    return matchSearch && matchType && matchReceiverType && matchStatus
   })
 })
 

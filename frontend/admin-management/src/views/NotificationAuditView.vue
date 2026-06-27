@@ -8,7 +8,7 @@
     <div class="section-card">
       <div class="filter-bar">
         <el-input v-model="searchQuery" placeholder="搜索收件人ID…" clearable style="width:200px" />
-        <el-select v-model="channelFilter" style="width:120px">
+        <el-select v-model="receiverTypeFilter" style="width:120px">
           <el-option value="all" label="全部接收方" />
           <el-option value="PATIENT" label="患者" />
           <el-option value="DOCTOR" label="医生" />
@@ -46,7 +46,7 @@
           <el-table-column prop="createdAt" label="发送时间" width="160" />
           <el-table-column label="错误信息" min-width="180">
             <template #default="{ row }">
-              <span v-if="row.deliveryStatus === 'FAILED' && row.error" style="color:var(--el-color-danger);font-size:12px;">{{ row.error }}</span>
+              <span v-if="row.deliveryStatus === 'FAILED'" style="color:var(--el-color-danger);font-size:12px;">查看详情</span>
               <span v-else style="color:var(--el-text-color-secondary);font-size:12px;">-</span>
             </template>
           </el-table-column>
@@ -79,7 +79,7 @@ const statusType: Record<string, string> = {
 }
 
 const searchQuery = ref('')
-const channelFilter = ref('all')
+const receiverTypeFilter = ref('all')
 const statusFilter = ref('all')
 const { items, fetch } = useNotificationAudit()
 onMounted(() => fetch())
@@ -87,7 +87,7 @@ onMounted(() => fetch())
 const filteredItems = computed(() => {
   return items.value.filter(item => {
     if (searchQuery.value && !String(item.receiverId).includes(searchQuery.value)) return false
-    if (channelFilter.value !== 'all' && item.receiverType !== channelFilter.value) return false
+    if (receiverTypeFilter.value !== 'all' && item.receiverType !== receiverTypeFilter.value) return false
     if (statusFilter.value !== 'all' && item.deliveryStatus !== statusFilter.value) return false
     return true
   })
