@@ -179,6 +179,7 @@ const basicInfo = ref([
   { label: '既往史', value: '—' },
 ])
 
+// HARDCODED — 无后端 API。需决策：删除或新增 /api/patient/history-tags
 const historyTags = [
   { name: '高血压（2023 年确诊）' },
   { name: '无糖尿病史', neutral: true },
@@ -186,6 +187,7 @@ const historyTags = [
   { name: '无手术史', neutral: true },
 ]
 
+// HARDCODED — 无后端 API。需决策：删除或新增 /api/patient/current-meds
 const currentMeds = [
   { name: '硝苯地平缓释片', detail: '30mg · 每日一次 · 口服', type: '服用中' },
   { name: '阿莫西林胶囊', detail: '0.5g · 每日三次 · 口服 · 剩余 2 天', type: '按需服用' },

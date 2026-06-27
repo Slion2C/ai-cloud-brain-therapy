@@ -29,7 +29,7 @@
           </thead>
           <tbody>
             <tr v-for="o in filteredOrders" :key="o.id">
-              <td><strong>{{ patientName(o.patientId) }}</strong></td>
+              <td><strong>{{ o.patientName }}</strong></td>
               <td>{{ o.category }}</td>
               <td><span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '影像' }}</span></td>
               <td>{{ o.createdAt }}</td>
@@ -49,12 +49,26 @@
   </div>
 </template>
 
-<script setup>
-import { ref, computed } from 'vue'
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
 import { useRole } from '@/composables/useRole'
-import { mockOrders } from '@/data/mockData'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import type { ExamDoctorOrder, LabDoctorOrder } from '@/types'
 
 const { isRole } = useRole()
+const { fetchExamDoctorOrders, fetchLabDoctorOrders } = useDoctorOrder()
+
+interface OrderItem {
+  id: number
+  patientName: string
+  category: string
+  type: 'lab' | 'imaging'
+  status: string
+  createdAt: string
+}
+
+const orders = ref<OrderItem[]>([])
+const loading = ref(false)
 
 const tabs = computed(() => {
   if (isRole('lab') || isRole('imaging')) {
@@ -66,7 +80,7 @@ const tabs = computed(() => {
 const activeTab = ref('pending')
 
 const filteredOrders = computed(() => {
-  let list = mockOrders
+  let list = orders.value
   if (isRole('lab')) list = list.filter(o => o.type === 'lab')
   if (isRole('imaging')) list = list.filter(o => o.type === 'imaging')
   if (activeTab.value !== 'all') {
@@ -75,8 +89,45 @@ const filteredOrders = computed(() => {
   return list
 })
 
-const patients = { 1: '王建国', 5: '刘伟' }
-function patientName(id) { return patients[id] || '未知' }
+function normalizeStatus(s: string): string {
+  if (s === 'PENDING' || s === 'PROCESSING') return 'pending'
+  if (s === 'COMPLETED') return 'completed'
+  return s
+}
+
+async function loadOrders() {
+  loading.value = true
+  try {
+    const [examOrders, labOrders] = await Promise.all([
+      fetchExamDoctorOrders().catch(() => [] as ExamDoctorOrder[]),
+      fetchLabDoctorOrders().catch(() => [] as LabDoctorOrder[]),
+    ])
+    orders.value = [
+      ...(examOrders || []).map((o: ExamDoctorOrder) => ({
+        id: o.orderId,
+        patientName: o.patientName,
+        category: o.examItemName,
+        type: 'imaging' as const,
+        status: normalizeStatus(o.status),
+        createdAt: o.createdAt,
+      })),
+      ...(labOrders || []).map((o: LabDoctorOrder) => ({
+        id: o.orderId,
+        patientName: o.patientName,
+        category: o.labItemName,
+        type: 'lab' as const,
+        status: normalizeStatus(o.status),
+        createdAt: o.createdAt,
+      })),
+    ]
+  } catch (e) {
+    console.error('Failed to load orders', e)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadOrders)
 </script>
 
 <style scoped>

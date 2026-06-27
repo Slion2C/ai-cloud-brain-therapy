@@ -16,24 +16,6 @@ let notificationIdCounter = 0
 /**
  * 调试日志
  */
-function logMockRequest(method: string, path: string, params?: any) {
-  const style = 'color:#0ea5e9;font-weight:bold'
-  console.group(`%c[Mock] ${method} ${path}`, style)
-  if (params !== undefined) {
-    console.log('Params:', params)
-  }
-}
-
-function logMockResponse(data: any) {
-  console.log('%cResponse:', 'color:#22c55e', data)
-  console.groupEnd()
-}
-
-function logMockError(err: any) {
-  console.log('%cError:', 'color:#ef4444', err)
-  console.groupEnd()
-}
-
 const handlers: Record<string, MockHandler> = {
   // ===== 通用接口 =====
 
@@ -159,10 +141,7 @@ const handlers: Record<string, MockHandler> = {
 
   'POST /api/consultation/save': async (params: any) => {
     await delay(300)
-    logMockRequest('POST', '/api/consultation/save', params)
-    const response = { data: { consultationId: Date.now(), registrationId: params?.registrationId || 1, registrationStatus: 'IN_PROGRESS' } }
-    logMockResponse(response.data)
-    return response
+    return { data: { consultationId: Date.now(), registrationId: params?.registrationId || 1, registrationStatus: 'IN_PROGRESS' } }
   },
 
   'POST /api/medical-record/generate': async (params: any) => {
@@ -654,13 +633,12 @@ export function getMockHandler(method: string, path: string): MockHandler | unde
 
 function wrapHandler(method: string, path: string, handler: MockHandler): MockHandler {
   return async (params?: any) => {
-    logMockRequest(method, path, params)
     try {
       const result = await handler(params)
-      logMockResponse(result?.data ?? result)
+      console.log(`[Mock] ${method} ${path}`, result?.data ?? result)
       return result
     } catch (err) {
-      logMockError(err)
+      console.error(`[Mock] ❌ ${method} ${path}`, err)
       throw err
     }
   }

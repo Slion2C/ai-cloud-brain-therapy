@@ -2,9 +2,9 @@
   <div>
     <div class="section-card mb-md">
       <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;">
-        <div class="result-avatar">王</div>
+        <div class="result-avatar">{{ (order?.patientName || '?')[0] }}</div>
         <div>
-          <div style="font:600 14px/1 var(--font-body);">王建国 <span style="font:400 12px/1 var(--font-body);color:var(--muted);margin-left:8px;">{{ order?.category }} · {{ order?.type === 'lab' ? '检验科' : '影像科' }}</span></div>
+          <div style="font:600 14px/1 var(--font-body);">{{ order?.patientName || '未知' }} <span style="font:400 12px/1 var(--font-body);color:var(--muted);margin-left:8px;">{{ order?.examItemName || order?.labItemName || order?.category }} · {{ orderType === 'lab' ? '检验科' : '影像科' }}</span></div>
           <div style="font:400 12px/1 var(--font-body);color:var(--muted);margin-top:4px;">开单时间: {{ order?.createdAt }}</div>
         </div>
       </div>
@@ -32,26 +32,72 @@
   </div>
 </template>
 
-<script setup>
-import { ref, computed } from 'vue'
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { mockOrders } from '@/data/mockData'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import type { ExamDoctorOrderDetail, LabDoctorOrderDetail } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
+const { fetchExamDoctorOrderDetail, fetchLabDoctorOrderDetail, completeExamOrder, completeLabOrder } = useDoctorOrder()
+
 const submitting = ref(false)
 const result = ref('')
 const attachment = ref('')
+const order = ref<any>(null)
+const orderType = ref<'exam' | 'lab'>('exam')
 
-const order = computed(() => mockOrders.find(o => o.id === route.params.id))
+onMounted(async () => {
+  const orderId = route.params.id as string
+  let detail: any
+  try {
+    detail = await fetchExamDoctorOrderDetail(orderId)
+    if (detail && detail.orderId) {
+      order.value = detail
+      orderType.value = 'exam'
+      return
+    }
+  } catch { /* fall through to lab */ }
+  try {
+    detail = await fetchLabDoctorOrderDetail(orderId)
+    if (detail && detail.orderId) {
+      order.value = detail
+      orderType.value = 'lab'
+    }
+  } catch { /* ignore */ }
+})
 
-function submitResult() {
-  if (!result.value.trim()) return
+async function submitResult() {
+  if (!result.value.trim() || !order.value) return
   submitting.value = true
-  setTimeout(() => {
-    submitting.value = false
+  try {
+    const orderId = Number(route.params.id)
+    if (orderType.value === 'exam') {
+      await completeExamOrder({
+        orderId,
+        summary: result.value,
+        abnormalFlags: '',
+        doctorInterpretation: '',
+        aiInterpretation: '',
+        remark: attachment.value || undefined,
+      })
+    } else {
+      await completeLabOrder({
+        orderId,
+        resultSummary: result.value,
+        abnormalFlags: '',
+        doctorInterpretation: '',
+        aiInterpretation: '',
+        remark: attachment.value || undefined,
+      })
+    }
     router.push('/orders')
-  }, 800)
+  } catch (e: any) {
+    console.error('Submit failed', e)
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 

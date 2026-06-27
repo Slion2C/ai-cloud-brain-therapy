@@ -108,6 +108,7 @@ const generating = ref(false)
 const error = ref('')
 const advice = ref<HealthAdvice | null>(null)
 
+// HARDCODED — 无后端 API。需求待决策：删除此区块或后端新增 /api/patient/health-stats 接口
 const todayStats = [
   { label: '步数', value: '6,842', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/></svg>' },
   { label: '睡眠', value: '6.5h', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>' },
@@ -115,6 +116,7 @@ const todayStats = [
   { label: '心率', value: '72', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>' },
 ]
 
+// HARDCODED — 无后端 API。需求待决策：删除此区块或后端新增 /api/patient/health-habits 接口
 const habits = [
   { name: '运动', desc: '每日运动目标 30 分钟', percent: 75, color: 'var(--accent)' },
   { name: '饮食', desc: '饮食记录完成率', percent: 60, color: 'var(--warn)' },

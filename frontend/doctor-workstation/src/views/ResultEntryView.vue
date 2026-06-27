@@ -34,7 +34,7 @@
           </thead>
           <tbody>
             <tr v-for="o in filteredOrders" :key="o.id">
-              <td><strong>{{ getPatientName(o.patientId) }}</strong></td>
+              <td><strong>{{ o.patientName }}</strong></td>
               <td>{{ o.category }}</td>
               <td><span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '影像' }}</span></td>
               <td class="time-cell">{{ formatTime(o.createdAt) }}</td>
@@ -51,9 +51,25 @@
   </div>
 </template>
 
-<script setup>
-import { ref, computed } from 'vue'
-import { mockOrders, mockPatients } from '@/data/mockData'
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import type { ExamDoctorOrder, LabDoctorOrder } from '@/types'
+
+const { fetchExamDoctorOrders, fetchLabDoctorOrders } = useDoctorOrder()
+
+interface OrderItem {
+  id: number
+  patientName: string
+  category: string
+  type: 'lab' | 'imaging'
+  status: string
+  createdAt: string
+  notes: string
+}
+
+const orders = ref<OrderItem[]>([])
+const loading = ref(false)
 
 const activeTab = ref('pending')
 
@@ -64,18 +80,56 @@ const tabs = [
 ]
 
 const filteredOrders = computed(() => {
-  let list = mockOrders
+  let list = orders.value
   if (activeTab.value !== 'all') {
     list = list.filter(o => o.status === activeTab.value)
   }
   return list
 })
 
-function getPatientName(id) {
-  return mockPatients.find(p => p.id === id)?.name || '未知患者'
+function normalizeStatus(s: string): string {
+  if (s === 'PENDING' || s === 'PROCESSING') return 'pending'
+  if (s === 'COMPLETED') return 'completed'
+  return s
 }
 
-function formatTime(t) {
+async function loadOrders() {
+  loading.value = true
+  try {
+    const [examOrders, labOrders] = await Promise.all([
+      fetchExamDoctorOrders().catch(() => [] as ExamDoctorOrder[]),
+      fetchLabDoctorOrders().catch(() => [] as LabDoctorOrder[]),
+    ])
+    orders.value = [
+      ...(examOrders || []).map((o: ExamDoctorOrder) => ({
+        id: o.orderId,
+        patientName: o.patientName,
+        category: o.examItemName,
+        type: 'imaging' as const,
+        status: normalizeStatus(o.status),
+        createdAt: o.createdAt,
+        notes: o.clinicalDiagnosis || '',
+      })),
+      ...(labOrders || []).map((o: LabDoctorOrder) => ({
+        id: o.orderId,
+        patientName: o.patientName,
+        category: o.labItemName,
+        type: 'lab' as const,
+        status: normalizeStatus(o.status),
+        createdAt: o.createdAt,
+        notes: o.clinicalDiagnosis || '',
+      })),
+    ]
+  } catch (e) {
+    console.error('Failed to load orders', e)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadOrders)
+
+function formatTime(t: string): string {
   if (!t) return ''
   const d = new Date(t)
   return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`

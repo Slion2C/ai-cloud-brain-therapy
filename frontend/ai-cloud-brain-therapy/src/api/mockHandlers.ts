@@ -37,38 +37,6 @@ function delay(ms: number) {
   return new Promise(r => setTimeout(r, ms))
 }
 
-// ===== 调试日志 =====
-
-let logCounter = 0
-const LOG_STYLE = 'color:#6abf69;font-weight:bold'
-const LOG_STYLE_REQ = 'color:#8ab4f8'
-const LOG_STYLE_RESP = 'color:#a8d8a8'
-const LOG_STYLE_ERR = 'color:#f28b82'
-
-function formatForLog(value: any): string {
-  try { return JSON.stringify(value, null, 2) }
-  catch { return String(value) }
-}
-
-function logMockRequest(method: string, path: string, params?: any) {
-  logCounter++
-  const id = String(logCounter).padStart(3, '0')
-  console.group(`%c[Mock] #${id} ${method} ${path}`, LOG_STYLE)
-  if (params !== undefined) {
-    console.log('%cRequest:', LOG_STYLE_REQ, params)
-  }
-}
-
-function logMockResponse(data: any) {
-  console.log('%cResponse:', LOG_STYLE_RESP, data)
-  console.groupEnd()
-}
-
-function logMockError(err: unknown) {
-  console.log('%cError:', LOG_STYLE_ERR, err)
-  console.groupEnd()
-}
-
 const handlers: Record<string, MockHandler> = {
 
   // ===== 验证码 =====
@@ -561,13 +529,12 @@ export function getMockHandler(method: string, path: string): MockHandler | unde
 
   // 用调试日志包裹 handler
   return async (params?: any) => {
-    logMockRequest(method, cleanPath, params)
     try {
       const result = await handler!(params)
-      logMockResponse(result?.data ?? result)
+      console.log(`[Mock] ${method} ${cleanPath}`, result?.data ?? result)
       return result
     } catch (err) {
-      logMockError(err)
+      console.error(`[Mock] ❌ ${method} ${cleanPath}`, err)
       throw err
     }
   }

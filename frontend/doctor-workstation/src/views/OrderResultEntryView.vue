@@ -4,21 +4,21 @@
     <div class="section-card">
       <div class="order-info-bar">
         <div>
-          <h2>{{ order.category }}</h2>
+          <h2>{{ order.examItemName || order.labItemName || order.category || '未知项目' }}</h2>
           <div class="order-meta">
-            <span>{{ order.id }}</span>
+            <span>{{ order.orderNo || order.orderId }}</span>
             <span class="sep">·</span>
-            <span>{{ patient.name }} · {{ patient.queNo }} 号</span>
+            <span>{{ order.patientName || '未知患者' }}</span>
             <span class="sep">·</span>
-            <span class="badge" :class="order.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ order.type === 'lab' ? '检验' : typeLabel(order.type) }}</span>
+            <span class="badge" :class="orderType === 'lab' ? 'badge-info' : 'badge-accent'">{{ orderType === 'lab' ? '检验' : '影像' }}</span>
           </div>
         </div>
-        <span v-if="order.status === 'completed'" class="done-badge">已录入</span>
+        <span v-if="order.status === 'COMPLETED'" class="done-badge">已录入</span>
       </div>
     </div>
 
     <!-- 结果表单 -->
-    <div class="section-card" v-if="order.status === 'pending'">
+    <div class="section-card" v-if="order.status === 'PENDING'">
       <div class="section-title">录入结果</div>
       <div class="section-body">
         <div class="form-group">
@@ -53,15 +53,11 @@
       <div class="section-body">
         <div class="field">
           <div class="field-label">检查结果</div>
-          <div class="field-value">{{ order.result || '—' }}</div>
-        </div>
-        <div v-if="order.resultFile" class="field">
-          <div class="field-label">附件</div>
-          <div class="field-value">{{ order.resultFile }}</div>
+          <div class="field-value">结果已录入完成</div>
         </div>
         <div class="field">
-          <div class="field-label">完成时间</div>
-          <div class="field-value">{{ formatDateTime(order.completedAt) }}</div>
+          <div class="field-label">状态</div>
+          <div class="field-value">{{ order.statusText || '已完成' }}</div>
         </div>
       </div>
     </div>
@@ -70,34 +66,47 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
-import { ref, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { mockOrders, mockPatients } from '@/data/mockData'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
 
 const route = useRoute()
 const router = useRouter()
+const { fetchExamDoctorOrderDetail, fetchLabDoctorOrderDetail, completeExamOrder, completeLabOrder } = useDoctorOrder()
 
-const orderId = route.params.id
+const orderId = route.params.id as string
+const order = ref<any>(null)
+const orderType = ref<'exam' | 'lab'>('exam')
 
-const order = computed(() =>
-  mockOrders.find(o => o.id === orderId) || { id: orderId, category: '未知项目', type: 'imaging', status: 'pending', result: '', resultFile: null, patientId: 0, notes: '', createdAt: '', completedAt: null }
-)
-
-const patient = computed(() =>
-  mockPatients.find(p => p.id === order.value.patientId) || { name: '未知患者', queNo: '' }
-)
-
-const TYPE_LABELS = { imaging: '影像', functional: '功能', endoscopy: '内镜', procedure: '操作', lab: '检验' }
-function typeLabel(t) { return TYPE_LABELS[t] || t }
-
-const resultText = ref(order.value.result || '')
-const fileName = ref(order.value.resultFile || '')
+const resultText = ref('')
+const fileName = ref('')
 const submitting = ref(false)
 
-function onFileChange(e) {
-  const f = e.target.files?.[0]
+async function loadOrder() {
+  let detail: any
+  try {
+    detail = await fetchExamDoctorOrderDetail(orderId)
+    if (detail && detail.orderId) {
+      order.value = detail
+      orderType.value = 'exam'
+      return
+    }
+  } catch { /* fall through to lab */ }
+  try {
+    detail = await fetchLabDoctorOrderDetail(orderId)
+    if (detail && detail.orderId) {
+      order.value = detail
+      orderType.value = 'lab'
+    }
+  } catch { /* ignore */ }
+}
+
+onMounted(loadOrder)
+
+function onFileChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const f = input.files?.[0]
   if (f) fileName.value = f.name
 }
 
@@ -105,29 +114,39 @@ function saveDraft() {
   ElMessage.info('结果已暂存')
 }
 
-function submitResult() {
-  if (!resultText.value.trim()) return
+async function submitResult() {
+  if (!resultText.value.trim() || !order.value) return
   submitting.value = true
-  setTimeout(() => {
-    submitting.value = false
-    // 更新 mock 数据
-    const o = mockOrders.find(o => o.id === orderId)
-    if (o) {
-      o.result = resultText.value
-      o.resultFile = fileName.value || null
-      o.status = 'completed'
-      o.completedAt = new Date().toISOString()
+  try {
+    const oid = Number(orderId)
+    if (orderType.value === 'exam') {
+      await completeExamOrder({
+        orderId: oid,
+        summary: resultText.value,
+        abnormalFlags: '',
+        doctorInterpretation: '',
+        aiInterpretation: '',
+        remark: fileName.value || undefined,
+      })
+    } else {
+      await completeLabOrder({
+        orderId: oid,
+        resultSummary: resultText.value,
+        abnormalFlags: '',
+        doctorInterpretation: '',
+        aiInterpretation: '',
+        remark: fileName.value || undefined,
+      })
     }
     ElMessage.success('结果已提交')
     setTimeout(() => router.back(), 800)
-  }, 1000)
+  } catch (e: any) {
+    ElMessage.error(e.message || '提交失败')
+  } finally {
+    submitting.value = false
+  }
 }
 
-function formatDateTime(iso) {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
-}
 </script>
 
 <style scoped>
