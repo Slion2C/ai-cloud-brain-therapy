@@ -34,7 +34,7 @@
       >
         <ScheduleCard
           v-for="item in cellItems(date, slot)"
-          :key="item.id"
+          :key="item.scheduleId"
           :schedule="item"
           @click="onCardClick"
           @delete="onCardDelete"

@@ -31,8 +31,9 @@
           </el-table-column>
           <el-table-column prop="departmentName" label="所属科室" width="120" />
           <el-table-column prop="title" label="职称" width="120" />
-          <el-table-column label="擅长方向" min-width="200">
-            <template #default="{ row }"><span :title="row.specialty" class="truncate">{{ row.specialty }}</span></template>
+          <el-table-column prop="username" label="账号" min-width="120" />
+          <el-table-column prop="roleName" label="角色" width="100">
+            <template #default="{ row }"><el-tag type="primary" size="small">{{ row.roleName || '医生' }}</el-tag></template>
           </el-table-column>
           <el-table-column label="出诊状态" width="100">
             <template #default="{ row }">
@@ -55,6 +56,9 @@
         <el-form-item label="医生姓名" required>
           <el-input v-model="form.name" placeholder="请输入姓名" />
         </el-form-item>
+        <el-form-item label="账号" required>
+          <el-input v-model="form.username" placeholder="登录账号" />
+        </el-form-item>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="所属科室" required>
@@ -75,8 +79,13 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="擅长方向">
-          <el-input v-model="form.specialty" placeholder="如：脑血管病、癫痫" />
+        <el-form-item label="角色" required>
+          <el-select v-model="form.roleId" style="width:100%">
+            <el-option v-for="r in roleOptions" :key="r.roleId" :value="r.roleId" :label="r.roleName" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="关联医生 ID">
+          <el-input-number v-model="form.linkedDoctorId" :min="0" style="width:100%" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -91,10 +100,12 @@
 import { ref, computed, onMounted } from 'vue'
 import { useDoctorAccounts } from '@/composables/useUsers'
 import { useDepartments } from '@/composables/useDepartments'
+import { useRbacRoles } from '@/composables/useRbac'
 
 const { doctors, fetchDoctors } = useDoctorAccounts()
 const { items: deptItems, fetch: fetchDepts } = useDepartments()
-onMounted(() => { fetchDoctors(); fetchDepts() })
+const { items: rbacRoles, fetch: fetchRoles } = useRbacRoles()
+onMounted(() => { fetchDoctors(); fetchDepts(); fetchRoles() })
 
 const searchQuery = ref('')
 const deptFilter = ref('all')
@@ -103,11 +114,12 @@ const modalOpen = ref(false)
 const editingDoctor = ref<any>(null)
 
 const departments = computed(() => [...new Set(deptItems.value.map((d: any) => d.name))])
-const form = ref({ name: '', departmentName: '神经内科', title: '主治医师', specialty: '' })
+const roleOptions = computed(() => rbacRoles.value.filter((r: any) => r.enabled))
+const form = ref({ name: '', username: '', departmentName: '神经内科', title: '主治医师', roleId: '', linkedDoctorId: 0 })
 
 const filteredDoctors = computed(() => {
   return doctors.value.filter((d: any) => {
-    if (searchQuery.value && !d.name.includes(searchQuery.value)) return false
+    if (searchQuery.value && !d.name.includes(searchQuery.value) && !d.username.includes(searchQuery.value)) return false
     if (deptFilter.value !== 'all' && d.departmentName !== deptFilter.value) return false
     if (titleFilter.value !== 'all' && d.title !== titleFilter.value) return false
     return true
@@ -116,13 +128,13 @@ const filteredDoctors = computed(() => {
 
 function openAddModal() {
   editingDoctor.value = null
-  form.value = { name: '', departmentName: '神经内科', title: '主治医师', specialty: '' }
+  form.value = { name: '', username: '', departmentName: '神经内科', title: '主治医师', roleId: '', linkedDoctorId: 0 }
   modalOpen.value = true
 }
 
 function openEditModal(doc: any) {
   editingDoctor.value = doc
-  form.value = { name: doc.name, departmentName: doc.departmentName, title: doc.title, specialty: doc.specialty }
+  form.value = { name: doc.name, username: doc.username, departmentName: doc.departmentName, title: doc.title, roleId: doc.roleId, linkedDoctorId: doc.linkedDoctorId || 0 }
   modalOpen.value = true
 }
 
@@ -132,16 +144,20 @@ function closeModal() {
 }
 
 function saveDoctor() {
-  if (!form.value.name) return
+  if (!form.value.name || !form.value.username) return
   if (editingDoctor.value) {
-    Object.assign(editingDoctor.value, { name: form.value.name, departmentName: form.value.departmentName, title: form.value.title, specialty: form.value.specialty })
+    Object.assign(editingDoctor.value, { name: form.value.name, username: form.value.username, departmentName: form.value.departmentName, title: form.value.title, roleId: form.value.roleId, linkedDoctorId: form.value.linkedDoctorId })
   } else {
+    const role = roleOptions.value.find((r: any) => r.roleId === form.value.roleId)
     doctors.value.unshift({
-      doctorAccountId: 'd-' + String(doctors.value.length + 1).padStart(3, '0'),
+      doctorAccountId: doctors.value.length + 1,
+      username: form.value.username,
       name: form.value.name,
+      roleId: form.value.roleId,
+      roleName: role?.roleName || '',
       departmentName: form.value.departmentName,
       title: form.value.title,
-      specialty: form.value.specialty,
+      linkedDoctorId: form.value.linkedDoctorId,
       enabled: true,
     })
   }

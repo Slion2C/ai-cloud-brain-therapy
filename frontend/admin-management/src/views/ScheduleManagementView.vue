@@ -57,8 +57,8 @@
         </el-select>
         <el-select v-model="statusFilter" size="small" style="width: 110px;">
           <el-option value="all" label="全部状态" />
-          <el-option value="active" label="生效" />
-          <el-option value="inactive" label="停用" />
+          <el-option :value="true" label="生效" />
+          <el-option :value="false" label="停用" />
         </el-select>
       </div>
     </div>
@@ -104,21 +104,21 @@
           <el-row :gutter="16">
             <el-col :span="12">
               <el-form-item label="科室" required>
-                <el-select v-model="form.dept" style="width:100%" :disabled="drawerMode === 'edit'">
+                <el-select v-model="form.departmentName" style="width:100%" :disabled="drawerMode === 'edit'">
                   <el-option v-for="d in departments" :key="d" :value="d" :label="d" />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item label="医生" required>
-                <el-input v-model="form.doctor" placeholder="医生姓名" />
+                <el-input v-model="form.doctorName" placeholder="医生姓名" />
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="16">
             <el-col :span="12">
               <el-form-item label="日期" required>
-                <el-date-picker v-model="form.date" type="date" style="width:100%" value-format="YYYY-MM-DD" />
+                <el-date-picker v-model="form.scheduleDate" type="date" style="width:100%" value-format="YYYY-MM-DD" />
               </el-form-item>
             </el-col>
             <el-col :span="12">
@@ -133,20 +133,20 @@
           <el-row :gutter="16">
             <el-col :span="12">
               <el-form-item label="号源数量" required>
-                <el-input-number v-model="form.maxCount" :min="1" :max="100" style="width:100%" />
+                <el-input-number v-model="form.totalQuota" :min="1" :max="100" style="width:100%" />
               </el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item label="状态">
-                <el-select v-model="form.status" style="width:100%">
-                  <el-option value="active" label="生效" />
-                  <el-option value="inactive" label="停用" />
+                <el-select v-model="form.enabled" style="width:100%">
+                  <el-option :value="true" label="生效" />
+                  <el-option :value="false" label="停用" />
                 </el-select>
               </el-form-item>
             </el-col>
           </el-row>
           <el-form-item label="已预约号">
-            <el-input-number v-model="form.booked" :min="0" :max="form.maxCount" style="width:100%" />
+            <el-input-number v-model="form.booked" :min="0" :max="form.totalQuota" style="width:100%" />
           </el-form-item>
         </el-form>
 
@@ -178,12 +178,11 @@ const timeSlots = ['08:00-12:00', '13:00-17:00']
 // ─── 筛选 ───
 const searchQuery = ref('')
 const deptFilter = ref('all')
-const statusFilter = ref('all')
+const statusFilter = ref<string | boolean>('all')
 
 const departments = computed(() => [...new Set(deptItems.value.map((d) => d.name))])
 
 // ─── 周次状态 ───
-// mock 数据范围 2026-06-15（周一）~ 06-21（周日），当前周 + 06-22（周一）下一周开始
 // 使用本地时间构造避免 ISO 字符串被解析为 UTC 导致日期偏移
 const today = formatDate(new Date(2026, 5, 22))
 const weekStart = ref<Date>(getMonday(new Date(2026, 5, 15)))
@@ -249,13 +248,13 @@ function onWeekPickerChange(val: string | null) {
 const filteredForWeek = computed(() => {
   const weekSet = new Set(weekDates.value)
   return items.value.filter((s) => {
-    if (!weekSet.has(s.date)) return false
+    if (!weekSet.has(s.scheduleDate)) return false
     if (searchQuery.value) {
       const q = searchQuery.value
-      if (!s.doctor.includes(q) && !s.dept.includes(q)) return false
+      if (!s.doctorName.includes(q) && !s.departmentName.includes(q)) return false
     }
-    if (deptFilter.value !== 'all' && s.dept !== deptFilter.value) return false
-    if (statusFilter.value !== 'all' && s.status !== statusFilter.value) return false
+    if (deptFilter.value !== 'all' && s.departmentName !== deptFilter.value) return false
+    if (statusFilter.value !== 'all' && s.enabled !== statusFilter.value) return false
     return true
   })
 })
@@ -263,16 +262,16 @@ const filteredForWeek = computed(() => {
 const scheduleMap = computed(() => {
   const m = new Map<string, Schedule[]>()
   for (const s of filteredForWeek.value as Schedule[]) {
-    const key = `${s.date}|${s.timeSlot}`
+    const key = `${s.scheduleDate}|${s.timeSlot}`
     if (!m.has(key)) m.set(key, [])
     m.get(key)!.push(s)
   }
   return m
 })
 
-const uniqueDoctors = computed(() => new Set(filteredForWeek.value.map((s) => s.doctor)).size)
-const totalBooked = computed(() => filteredForWeek.value.reduce((acc, s) => acc + (s.booked ?? 0), 0))
-const totalMax = computed(() => filteredForWeek.value.reduce((acc, s) => acc + s.maxCount, 0))
+const uniqueDoctors = computed(() => new Set(filteredForWeek.value.map((s) => s.doctorName)).size)
+const totalBooked = computed(() => filteredForWeek.value.reduce((acc, s) => acc + (s.totalQuota - s.leftQuota), 0))
+const totalMax = computed(() => filteredForWeek.value.reduce((acc, s) => acc + s.totalQuota, 0))
 
 // ─── 抽屉与表单 ───
 const drawerOpen = ref(false)
@@ -280,30 +279,30 @@ const drawerMode = ref<'add' | 'edit'>('add')
 const editingSchedule = ref<Schedule | null>(null)
 
 const form = reactive<{
-  dept: string
-  doctor: string
-  date: string
+  departmentName: string
+  doctorName: string
+  scheduleDate: string
   timeSlot: string
-  maxCount: number
-  status: 'active' | 'inactive'
+  totalQuota: number
+  enabled: boolean
   booked: number
 }>({
-  dept: '神经内科',
-  doctor: '',
-  date: '',
+  departmentName: '神经内科',
+  doctorName: '',
+  scheduleDate: '',
   timeSlot: '08:00-12:00',
-  maxCount: 20,
-  status: 'active',
+  totalQuota: 20,
+  enabled: true,
   booked: 0,
 })
 
 function resetForm() {
-  form.dept = '神经内科'
-  form.doctor = ''
-  form.date = ''
+  form.departmentName = '神经内科'
+  form.doctorName = ''
+  form.scheduleDate = ''
   form.timeSlot = '08:00-12:00'
-  form.maxCount = 20
-  form.status = 'active'
+  form.totalQuota = 20
+  form.enabled = true
   form.booked = 0
 }
 
@@ -318,7 +317,7 @@ function onCellAdd({ date, timeSlot }: { date: string; timeSlot: string }) {
   drawerMode.value = 'add'
   editingSchedule.value = null
   resetForm()
-  form.date = date
+  form.scheduleDate = date
   form.timeSlot = timeSlot
   drawerOpen.value = true
 }
@@ -326,13 +325,13 @@ function onCellAdd({ date, timeSlot }: { date: string; timeSlot: string }) {
 function onCardEdit(s: Schedule) {
   drawerMode.value = 'edit'
   editingSchedule.value = s
-  form.dept = s.dept
-  form.doctor = s.doctor
-  form.date = s.date
+  form.departmentName = s.departmentName
+  form.doctorName = s.doctorName
+  form.scheduleDate = s.scheduleDate
   form.timeSlot = s.timeSlot
-  form.maxCount = s.maxCount
-  form.status = s.status
-  form.booked = s.booked ?? 0
+  form.totalQuota = s.totalQuota
+  form.enabled = s.enabled
+  form.booked = s.totalQuota - s.leftQuota
   drawerOpen.value = true
 }
 
@@ -342,45 +341,46 @@ function closeDrawer() {
 }
 
 function onSave() {
-  if (!form.doctor.trim() || !form.date) {
+  if (!form.doctorName.trim() || !form.scheduleDate) {
     ElMessage.warning('请填写医生姓名和日期')
     return
   }
-  if (form.booked > form.maxCount) {
+  if (form.booked > form.totalQuota) {
     ElMessage.warning('已预约号不能超过号源总数')
     return
   }
   if (drawerMode.value === 'edit' && editingSchedule.value) {
     Object.assign(editingSchedule.value, {
-      dept: form.dept,
-      doctor: form.doctor,
-      date: form.date,
+      departmentName: form.departmentName,
+      doctorName: form.doctorName,
+      scheduleDate: form.scheduleDate,
       timeSlot: form.timeSlot,
-      maxCount: form.maxCount,
-      status: form.status,
-      booked: form.booked,
+      totalQuota: form.totalQuota,
+      leftQuota: form.totalQuota - form.booked,
+      enabled: form.enabled,
     })
     ElMessage.success('排班已更新')
   } else {
     items.value.unshift({
-      id: 'sch-' + Date.now(),
-      dept: form.dept,
-      doctor: form.doctor,
-      date: form.date,
+      scheduleId: 'sch-' + Date.now(),
+      doctorId: 1,
+      doctorName: form.doctorName,
+      departmentName: form.departmentName,
+      scheduleDate: form.scheduleDate,
       timeSlot: form.timeSlot,
-      maxCount: form.maxCount,
-      status: form.status,
-      booked: form.booked,
-    })
+      totalQuota: form.totalQuota,
+      leftQuota: form.totalQuota - form.booked,
+      enabled: form.enabled,
+    } as unknown as Schedule)
     ElMessage.success('排班已创建')
   }
   closeDrawer()
 }
 
 function onCardDelete(s: Schedule) {
-  const idx = items.value.findIndex((x) => x.id === s.id)
+  const idx = items.value.findIndex((x) => x.scheduleId === s.scheduleId)
   if (idx > -1) {
-    mockSchedules.splice(idx, 1)
+    items.value.splice(idx, 1)
     ElMessage.success('排班已删除')
   }
 }
@@ -390,24 +390,25 @@ function onCopyWeek() {
   let created = 0
   let skipped = 0
   for (const sch of source) {
-    const targetDate = shiftDateStr(sch.date, 7)
+    const targetDate = shiftDateStr(sch.scheduleDate, 7)
     const conflict = items.value.find(
-      (s) => s.date === targetDate && s.doctor === sch.doctor && s.timeSlot === sch.timeSlot
+      (s) => s.scheduleDate === targetDate && s.doctorName === sch.doctorName && s.timeSlot === sch.timeSlot
     )
     if (conflict) {
       skipped++
       continue
     }
     items.value.unshift({
-      id: 'sch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      dept: sch.dept,
-      doctor: sch.doctor,
-      date: targetDate,
+      scheduleId: 'sch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      doctorId: 1,
+      doctorName: sch.doctorName,
+      departmentName: sch.departmentName,
+      scheduleDate: targetDate,
       timeSlot: sch.timeSlot,
-      maxCount: sch.maxCount,
-      status: 'active',
-      booked: 0,
-    })
+      totalQuota: sch.totalQuota,
+      leftQuota: sch.totalQuota,
+      enabled: true,
+    } as unknown as Schedule)
     created++
   }
   ElMessage.success(`已复制 ${created} 条${skipped ? `，跳过 ${skipped} 条冲突` : ''}`)

@@ -3,17 +3,17 @@
     class="sch-card"
     :class="cardClass"
     role="button"
-    :tabindex="schedule.status === 'inactive' ? -1 : 0"
+    :tabindex="schedule.enabled ? 0 : -1"
     :aria-label="cardAriaLabel"
     @click="onClick"
     @keydown.enter.prevent="onClick"
     @keydown.space.prevent="onClick"
   >
     <div class="sch-head">
-      <div class="sch-doctor">{{ schedule.doctor }}</div>
+      <div class="sch-doctor">{{ schedule.doctorName }}</div>
       <el-popconfirm
-        v-if="canEdit"
-        :title="`删除 ${schedule.doctor} ${schedule.date} ${schedule.timeSlot} 的排班？`"
+        v-if="schedule.enabled"
+        :title="`删除 ${schedule.doctorName} ${schedule.scheduleDate} ${schedule.timeSlot} 的排班？`"
         confirm-button-text="删除"
         cancel-button-text="取消"
         width="260"
@@ -25,15 +25,15 @@
       </el-popconfirm>
     </div>
     <div class="sch-meta">
-      <span class="sch-dept">{{ schedule.dept }}</span>
-      <span v-if="schedule.status === 'inactive'" class="sch-tag">已停诊</span>
+      <span class="sch-dept">{{ schedule.departmentName }}</span>
+      <span v-if="!schedule.enabled" class="sch-tag">已停诊</span>
     </div>
     <div class="sch-progress" :class="progressClass">
       <div class="fill" :style="{ width: progressPercent + '%' }"></div>
     </div>
     <div class="sch-foot">
-      <span class="sch-count">{{ booked }}/{{ schedule.maxCount }}</span>
-      <span v-if="schedule.status === 'inactive'" class="sch-status-muted">停诊</span>
+      <span class="sch-count">{{ booked }}/{{ schedule.totalQuota }}</span>
+      <span v-if="!schedule.enabled" class="sch-status-muted">停诊</span>
     </div>
   </div>
 </template>
@@ -51,16 +51,17 @@ const emit = defineEmits<{
   (e: 'delete', schedule: Schedule): void
 }>()
 
-const booked = computed(() => props.schedule.booked ?? 0)
-const isFull = computed(() => booked.value >= props.schedule.maxCount)
-const progressPercent = computed(() =>
-  Math.min(100, Math.round((booked.value / props.schedule.maxCount) * 100))
-)
+const booked = computed(() => (props.schedule.totalQuota ?? 0) - (props.schedule.leftQuota ?? 0))
+const isFull = computed(() => booked.value >= (props.schedule.totalQuota ?? 0))
+const progressPercent = computed(() => {
+  const total = props.schedule.totalQuota ?? 1
+  return Math.min(100, Math.round((booked.value / total) * 100))
+})
 
 const cardClass = computed(() => ({
-  disabled: props.schedule.status === 'inactive',
+  disabled: !props.schedule.enabled,
   full: isFull.value,
-  'can-click': props.schedule.status !== 'inactive',
+  'can-click': props.schedule.enabled,
 }))
 
 const progressClass = computed(() => ({
@@ -68,13 +69,13 @@ const progressClass = computed(() => ({
   full: isFull.value,
 }))
 
-const canEdit = computed(() => props.schedule.status !== 'inactive')
+const canEdit = computed(() => props.schedule.enabled)
 const cardAriaLabel = computed(() =>
-  `${props.schedule.doctor} ${props.schedule.dept} ${props.schedule.timeSlot}，已约 ${booked.value} / ${props.schedule.maxCount}`
+  `${props.schedule.doctorName} ${props.schedule.departmentName} ${props.schedule.timeSlot}，已约 ${booked.value} / ${props.schedule.totalQuota}`
 )
 
 function onClick(event: Event) {
-  if (props.schedule.status === 'inactive') return
+  if (!props.schedule.enabled) return
   // 阻止冒泡，避免触发外层 cell 的「点击空白格新增」逻辑
   event.stopPropagation()
   emit('click', props.schedule)

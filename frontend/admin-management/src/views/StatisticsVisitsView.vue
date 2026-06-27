@@ -22,29 +22,52 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import * as echarts from 'echarts'
+import { get } from '@/api/client'
+
+interface TrendRow {
+  date: string
+  registrations: number
+  consultations: number
+  completionRate: number
+}
+
+interface TrendSeries {
+  name: string
+  data: number[]
+}
+
+interface TrendResponse {
+  unit?: string
+  labels?: string[]
+  series?: TrendSeries[]
+}
 
 let chart: echarts.ECharts | null = null
 const chartRef = ref<HTMLDivElement>()
 const dateRange = ref<[Date, Date]>([new Date('2026-06-01'), new Date('2026-06-25')])
+const trendData = ref<TrendRow[]>([])
 
-const trendData = computed(() => {
-  const data = []
-  const start = new Date(dateRange.value[0])
-  const end = new Date(dateRange.value[1])
-  let day = new Date(start)
-  while (day <= end) {
-    data.push({
-      date: day.toISOString().slice(0, 10),
-      registrations: Math.floor(Math.random() * 50) + 80,
-      consultations: Math.floor(Math.random() * 40) + 60,
-      completionRate: Math.random() * 0.15 + 0.82,
-    })
-    day.setDate(day.getDate() + 1)
-  }
-  return data
-})
+async function fetchTrendData() {
+  const res = await get<TrendResponse>('/api/admin/statistics/visits/trend')
+  const raw = res as any
+  const labels: string[] = raw.labels ?? []
+  const series: TrendSeries[] = raw.series ?? []
+  const registrationSeries = series.find((s: TrendSeries) => s.name.includes('挂号'))
+  const consultationSeries = series.find((s: TrendSeries) => s.name.includes('门诊'))
+  trendData.value = labels.map((date, i) => {
+    const registrations = registrationSeries?.data[i] ?? 0
+    const consultations = consultationSeries?.data[i] ?? 0
+    return {
+      date,
+      registrations,
+      consultations,
+      completionRate: registrations > 0 ? consultations / registrations : 0,
+    }
+  })
+  renderChart()
+}
 
 function renderChart() {
   if (!chartRef.value) return
@@ -62,7 +85,7 @@ function renderChart() {
   })
 }
 
-onMounted(() => { renderChart(); window.addEventListener('resize', () => chart?.resize()) })
+onMounted(() => { fetchTrendData(); window.addEventListener('resize', () => chart?.resize()) })
 onBeforeUnmount(() => { chart?.dispose(); chart = null })
 </script>
 
