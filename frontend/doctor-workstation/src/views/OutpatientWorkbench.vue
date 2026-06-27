@@ -458,13 +458,20 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { mockPatients, mockOrders, EXAM_CATEGORIES, LAB_CATEGORIES, getConversationByPatient } from '@/data/mockData'
 import { useAiRecord } from '@/composables/useAiRecord'
 import { useMedicalRecord } from '@/composables/useMedicalRecord'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
 import ChatPanel from '@/components/consultation/ChatPanel.vue'
 
 const router = useRouter()
 const route = useRoute()
+
+// ═══ Composables ═══
+const { fetchDoctorPatientQueue, completeDoctorVisit } = useDoctorPatient()
+const { fetchExamItems, fetchLabItems, createExamOrder, createLabOrder, fetchDoctorExamOrders, fetchDoctorLabOrders } = useDoctorOrder()
+const { saveConsultation } = useDoctorConsultation()
 
 // ═══ 候诊列表 ═══
 const loading = ref(true)
@@ -478,8 +485,11 @@ const riskFilters = [
   { value: 'low', label: '低风险' },
 ]
 
+// 从 API 获取的患者列表（映射到旧 Patient 形状以保持模板兼容）
+const patients = ref([])
+
 const filteredPatients = computed(() =>
-  mockPatients.filter(p => {
+  patients.value.filter(p => {
     if (searchQuery.value && !p.name.includes(searchQuery.value) && !p.complaint.includes(searchQuery.value)) return false
     if (riskFilter.value !== 'all' && p.risk !== riskFilter.value) return false
     return true
@@ -493,12 +503,39 @@ const sortedPatients = computed(() => {
 })
 
 const currentPatient = computed(() =>
-  selectedId.value ? mockPatients.find(p => p.id === selectedId.value) : null
+  selectedId.value ? patients.value.find(p => p.id === selectedId.value) : null
 )
 
-const patientOrders = computed(() =>
-  currentPatient.value ? mockOrders.filter(o => o.patientId === currentPatient.value.id) : []
-)
+// ═══ 患者订单（来自 API） ═══
+const patientOrders = ref([])
+
+async function loadPatientOrders(patientId) {
+  if (!patientId) { patientOrders.value = []; return }
+  try {
+    const [examOrders, labOrders] = await Promise.all([
+      fetchDoctorExamOrders({ patientId }),
+      fetchDoctorLabOrders({ patientId }),
+    ])
+    patientOrders.value = [
+      ...(examOrders || []).map(o => ({
+        id: 'exam-' + o.orderId,
+        patientId,
+        type: 'exam',
+        category: o.itemName || '',
+        status: o.status === 'COMPLETED' ? 'completed' : 'pending',
+      })),
+      ...(labOrders || []).map(o => ({
+        id: 'lab-' + o.orderId,
+        patientId,
+        type: 'lab',
+        category: o.itemName || '',
+        status: o.status === 'COMPLETED' ? 'completed' : 'pending',
+      })),
+    ]
+  } catch {
+    patientOrders.value = []
+  }
+}
 
 const aiRiskAlert = computed(() => {
   if (!currentPatient.value) return ''
@@ -512,6 +549,53 @@ const aiRiskAlert = computed(() => {
 })
 
 function statusText(s) { return { wait: '待诊', treating: '就诊中', done: '已完成' }[s] || '' }
+
+// ═══ 问诊对话种子数据（本地内联，不再依赖 mockData） ═══
+const conversationSeed = {
+  1: [
+    { id: 'msg-1-1', sender: 'patient', text: '医生您好，我父亲2小时前突然剧烈头痛，还吐了2次', ts: '2026-06-17T08:35:12.000Z' },
+    { id: 'msg-1-2', sender: 'doctor',  text: '好的，头是哪个位置痛？是一跳一跳的还是持续的？', ts: '2026-06-17T08:36:01.000Z' },
+    { id: 'msg-1-3', sender: 'patient', text: '整个头都疼，胀痛那种，一阵一阵加重', ts: '2026-06-17T08:36:45.000Z' },
+    { id: 'msg-1-4', sender: 'doctor',  text: '之前有没有高血压、糖尿病这些？', ts: '2026-06-17T08:37:20.000Z' },
+    { id: 'msg-1-5', sender: 'patient', text: '高血压10年了，糖尿病3年，以前还有一次脑梗', ts: '2026-06-17T08:38:00.000Z' },
+    { id: 'msg-1-6', sender: 'doctor',  text: '眼睛看东西清楚吗？手脚发麻吗？', ts: '2026-06-17T08:38:42.000Z' },
+    { id: 'msg-1-7', sender: 'patient', text: '眼睛还行，腿有点软', ts: '2026-06-17T08:39:15.000Z' },
+    { id: 'msg-1-8', sender: 'doctor',  text: '青霉素过敏吗？', ts: '2026-06-17T08:39:50.000Z' },
+    { id: 'msg-1-9', sender: 'patient', text: '对，青霉素过敏，用了会起疹子', ts: '2026-06-17T08:40:20.000Z' },
+  ],
+  2: [
+    { id: 'msg-2-1', sender: 'patient', text: '医生，我右侧手脚发麻3天了', ts: '2026-06-17T09:05:00.000Z' },
+    { id: 'msg-2-2', sender: 'doctor',  text: '麻木是从什么时候开始的？是突然出现还是慢慢加重？', ts: '2026-06-17T09:05:30.000Z' },
+    { id: 'msg-2-3', sender: 'patient', text: '慢慢加重的，先是手指尖，然后整只手', ts: '2026-06-17T09:06:10.000Z' },
+    { id: 'msg-2-4', sender: 'doctor',  text: '有没有头晕、说话不清楚？', ts: '2026-06-17T09:06:45.000Z' },
+    { id: 'msg-2-5', sender: 'patient', text: '说话没问题，就是右手写字拿不住筷子', ts: '2026-06-17T09:07:20.000Z' },
+    { id: 'msg-2-6', sender: 'doctor',  text: 'BP 145/90 mmHg，我先给你查一下体', ts: '2026-06-17T09:08:00.000Z' },
+  ],
+  3: [
+    { id: 'msg-3-1', sender: 'patient', text: '医生，我反复头晕1个礼拜了', ts: '2026-06-17T09:30:00.000Z' },
+    { id: 'msg-3-2', sender: 'doctor',  text: '什么情况下晕？站起来的时候还是一直晕？', ts: '2026-06-17T09:30:30.000Z' },
+    { id: 'msg-3-3', sender: 'patient', text: '站起来会晕，眼前发黑', ts: '2026-06-17T09:31:00.000Z' },
+    { id: 'msg-3-4', sender: 'doctor',  text: '吃过什么药吗？', ts: '2026-06-17T09:31:30.000Z' },
+    { id: 'msg-3-5', sender: 'patient', text: '没吃过，磺胺类过敏所以一直没敢乱吃', ts: '2026-06-17T09:32:00.000Z' },
+  ],
+  5: [
+    { id: 'msg-5-1', sender: 'patient', text: '大夫，我脸麻嘴歪4个小时了', ts: '2026-06-17T10:00:00.000Z' },
+    { id: 'msg-5-2', sender: 'doctor',  text: '眼睛能闭紧吗？喝水会漏吗？', ts: '2026-06-17T10:00:30.000Z' },
+    { id: 'msg-5-3', sender: 'patient', text: '右眼闭不紧，喝水会漏', ts: '2026-06-17T10:01:00.000Z' },
+    { id: 'msg-5-4', sender: 'doctor',  text: '考虑面神经麻痹，需要做头颅 MRI 排除脑梗', ts: '2026-06-17T10:02:00.000Z' },
+  ],
+  7: [
+    { id: 'msg-7-1', sender: 'patient', text: '医生，我走路不稳，讲话也说不利索', ts: '2026-06-17T10:30:00.000Z' },
+    { id: 'msg-7-2', sender: 'doctor',  text: '什么时候开始的？有没有跌倒？', ts: '2026-06-17T10:30:30.000Z' },
+    { id: 'msg-7-3', sender: 'patient', text: '今天早上起床开始的，走路往一边偏', ts: '2026-06-17T10:31:00.000Z' },
+    { id: 'msg-7-4', sender: 'doctor',  text: '阿司匹林过敏是吗？', ts: '2026-06-17T10:31:30.000Z' },
+    { id: 'msg-7-5', sender: 'patient', text: '对，吃阿司匹林会胃出血', ts: '2026-06-17T10:32:00.000Z' },
+  ],
+}
+
+function getConversationByPatient(patientId) {
+  return conversationSeed[patientId] || []
+}
 
 // ═══ 草稿缓存（切换患者保留） ═══
 const draftCache = ref({})
@@ -594,9 +678,9 @@ function formatDate(iso) {
 }
 
 // ═══ 病历草稿表单（内嵌在右栏，AI 填充驱动） ═══
-const recordForm = ref(createEmptyRecord())       // { chiefComplaint, presentHistory, pastHistory, physicalExam, diagnosis }
-const recordErrors = ref([])                        // 校验错误信息
-const recordBaseline = ref(createEmptyRecord())    // 用于检测"未保存修改"
+const recordForm = ref(createEmptyRecord())
+const recordErrors = ref([])
+const recordBaseline = ref(createEmptyRecord())
 
 function createEmptyRecord() {
   return {
@@ -632,14 +716,28 @@ function validateRecord() {
   return errors.length === 0
 }
 
-function onSaveRecord() {
+async function onSaveRecord() {
   if (!validateRecord() || !currentPatient.value) return
-  const rec = createRecord({
-    patientId: currentPatient.value.id,
-    fields: { ...recordForm.value },
-  })
-  recordBaseline.value = { ...recordForm.value }
-  showToast(`病历已保存 (${rec.id})`, 'success')
+  try {
+    const response = await saveConsultation({
+      registrationId: currentPatient.value.registrationId,
+      patientId: currentPatient.value.id,
+      chiefComplaint: recordForm.value.chiefComplaint,
+      presentIllness: recordForm.value.presentHistory,
+      pastHistory: recordForm.value.pastHistory,
+      physicalExam: recordForm.value.physicalExam,
+      initialDiagnosis: recordForm.value.diagnosis,
+    })
+    // 同时写入本地缓存以便 computed 立即反映
+    createRecord({
+      patientId: currentPatient.value.id,
+      fields: { ...recordForm.value },
+    })
+    recordBaseline.value = { ...recordForm.value }
+    showToast(`病历已保存 (会诊记录 #${response.consultationId})`, 'success')
+  } catch {
+    showToast('保存病历失败', 'danger')
+  }
 }
 
 function onRecordReset() {
@@ -654,7 +752,14 @@ function onRecordReset() {
 
 // 监听选中患者变化
 watch(selectedId, async (newId) => {
-  if (newId) await syncFromApi(Number(newId))
+  if (newId) {
+    await Promise.all([
+      syncFromApi(Number(newId)),
+      loadPatientOrders(Number(newId)),
+    ])
+  } else {
+    patientOrders.value = []
+  }
   if (newId && draftCache.value[newId]) {
     localMessages.value = [...draftCache.value[newId]]
   } else if (newId) {
@@ -684,54 +789,93 @@ const orderSearch = ref('')
 const selectedOrders = ref([])
 const orderNotes = ref('')
 
-const totalExamItems = computed(() =>
-  Object.values(EXAM_CATEGORIES).reduce((n, arr) => n + arr.length, 0)
-)
-const totalLabItems = computed(() =>
-  Object.values(LAB_CATEGORIES).reduce((n, arr) => n + arr.length, 0)
-)
+// 来自 API 的检查/检验项目
+const examItems = ref([])
+const labItems = ref([])
 
-const examGroups = [
-  { key: 'imaging', label: '影像类检查', items: EXAM_CATEGORIES.imaging },
-  { key: 'functional', label: '功能检查', items: EXAM_CATEGORIES.functional },
-  { key: 'endoscopy', label: '内镜微创', items: EXAM_CATEGORIES.endoscopy },
-  { key: 'procedure', label: '专科操作', items: EXAM_CATEGORIES.procedure },
-]
-const labGroups = [
-  { key: 'blood', label: '血液检验', items: LAB_CATEGORIES.blood },
-  { key: 'urine', label: '尿液检验', items: LAB_CATEGORIES.urine },
-  { key: 'stool', label: '粪便检验', items: LAB_CATEGORIES.stool },
-  { key: 'microbiology', label: '微生物检验', items: LAB_CATEGORIES.microbiology },
-  { key: 'pathology', label: '病理检验', items: LAB_CATEGORIES.pathology },
-  { key: 'other', label: '其他检验', items: LAB_CATEGORIES.other },
-]
+const totalExamItems = computed(() => examItems.value.length)
+const totalLabItems = computed(() => labItems.value.length)
+
+// 根据 API 数据动态分组（按 category / sampleType）
+const examGroups = computed(() => {
+  const groups = {}
+  examItems.value.forEach(item => {
+    const cat = item.category || 'other'
+    if (!groups[cat]) groups[cat] = []
+    groups[cat].push({ id: item.itemId, name: item.itemName, dept: '', group: cat })
+  })
+  return Object.entries(groups).map(([key, items]) => ({
+    key: key.replace(/\s+/g, '-'),
+    label: key,
+    items,
+  }))
+})
+
+const labGroups = computed(() => {
+  const groups = {}
+  labItems.value.forEach(item => {
+    const cat = item.sampleType || '其他'
+    if (!groups[cat]) groups[cat] = []
+    groups[cat].push({ id: item.itemId, name: item.itemName, dept: '', group: cat })
+  })
+  return Object.entries(groups).map(([key, items]) => ({
+    key: key.replace(/\s+/g, '-'),
+    label: key,
+    items,
+  }))
+})
 
 const filteredOrderGroups = computed(() => {
-  const groups = orderType.value === 'exam' ? examGroups : labGroups
+  const groups = orderType.value === 'exam' ? examGroups.value : labGroups.value
   if (!orderSearch.value) return groups
   const q = orderSearch.value.toLowerCase()
   return groups.map(g => ({
     ...g,
-    items: g.items.filter(i => i.name.toLowerCase().includes(q) || i.id.includes(q)),
+    items: g.items.filter(i => i.name.toLowerCase().includes(q) || String(i.id).includes(q)),
   })).filter(g => g.items.length > 0)
 })
 
 const allOrderItems = computed(() => {
   const map = {}
-  ;[...Object.values(EXAM_CATEGORIES), ...Object.values(LAB_CATEGORIES)].flat().forEach(i => { map[i.id] = i.name })
+  examItems.value.forEach(i => { map[i.itemId] = i.itemName })
+  labItems.value.forEach(i => { map[i.itemId] = i.itemName })
   return map
 })
-function getItemName(id) { return allOrderItems.value[id] || id }
+function getItemName(id) { return allOrderItems.value[id] || String(id) }
 
 function openOrderDrawer() { orderDrawerOpen.value = true; rxDrawerOpen.value = false }
 function closeOrderDrawer() { orderDrawerOpen.value = false }
 
-function submitOrders() {
-  selectedOrders.value = []
-  orderNotes.value = ''
-  orderSearch.value = ''
-  orderDrawerOpen.value = false
-  showToast('检查/检验单已开具', 'success')
+async function submitOrders() {
+  if (!currentPatient.value || selectedOrders.value.length === 0) return
+  try {
+    if (orderType.value === 'exam') {
+      await createExamOrder({
+        registrationId: currentPatient.value.registrationId,
+        patientId: currentPatient.value.id,
+        itemIds: selectedOrders.value,
+        clinicalDiagnosis: currentPatient.value.complaint || '',
+        purpose: orderNotes.value,
+      })
+    } else {
+      await createLabOrder({
+        registrationId: currentPatient.value.registrationId,
+        patientId: currentPatient.value.id,
+        itemIds: selectedOrders.value,
+        clinicalDiagnosis: currentPatient.value.complaint || '',
+        purpose: orderNotes.value,
+      })
+    }
+    selectedOrders.value = []
+    orderNotes.value = ''
+    orderSearch.value = ''
+    orderDrawerOpen.value = false
+    showToast('检查/检验单已开具', 'success')
+    // 刷新当前患者的订单列表
+    await loadPatientOrders(currentPatient.value.id)
+  } catch {
+    showToast('开单失败，请重试', 'danger')
+  }
 }
 
 // ═══ 处方（抽屉） ═══
@@ -804,19 +948,56 @@ function submitPrescription() {
 
 // ═══ 完成就诊 ═══
 const visitConfirmed = ref(false)
-function confirmVisit() {
-  if (!confirm('确认完成本次就诊？')) return
-  visitConfirmed.value = true
-  showToast('就诊已完成', 'success')
-  setTimeout(() => router.push('/queue'), 600)
+async function confirmVisit() {
+  if (!confirm('确认完成本次就诊？') || !currentPatient.value) return
+  try {
+    await completeDoctorVisit(currentPatient.value.registrationId)
+    visitConfirmed.value = true
+    showToast('就诊已完成', 'success')
+    setTimeout(() => router.push('/queue'), 600)
+  } catch {
+    showToast('完成就诊失败', 'danger')
+  }
 }
 
-onMounted(() => {
-  const pid = Number(route.query.patientId)
-  if (pid && mockPatients.find(p => p.id === pid)) {
-    selectedId.value = pid
+onMounted(async () => {
+  try {
+    // 并发加载患者队列 + 检查/检验项目
+    const [queue, exams, labs] = await Promise.all([
+      fetchDoctorPatientQueue(),
+      fetchExamItems(),
+      fetchLabItems(),
+    ])
+
+    // 映射 API QueuePatient 到旧 Patient 形状以保持模板兼容
+    patients.value = (queue || []).map(p => ({
+      id: p.patientId,
+      registrationId: p.registrationId,
+      name: p.patientName,
+      age: p.age,
+      gender: p.gender,
+      complaint: p.chiefComplaint,
+      risk: p.riskLevel === '高风险' ? 'high' : p.riskLevel === '中风险' ? 'mid' : 'low',
+      queNo: p.queueNo,
+      status: p.status === 'PENDING' ? 'wait' : p.status === 'IN_PROGRESS' ? 'treating' : 'done',
+      phone: '',
+      allergy: '',
+    }))
+
+    examItems.value = exams || []
+    labItems.value = labs || []
+
+    const pid = Number(route.query.patientId)
+    if (pid && patients.value.find(p => p.id === pid)) {
+      selectedId.value = pid
+    }
+  } catch {
+    patients.value = []
+    examItems.value = []
+    labItems.value = []
+  } finally {
+    loading.value = false
   }
-  setTimeout(() => { loading.value = false }, 400)
 })
 </script>
 
