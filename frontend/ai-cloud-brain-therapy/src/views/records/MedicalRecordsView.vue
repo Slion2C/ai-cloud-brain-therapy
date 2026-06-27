@@ -26,7 +26,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载病历记录失败，请重试</p>
-        <button class="btn btn-primary" @click="retryLoad">重新加载</button>
+        <button type="primary" size="small" @click="retryLoad">重新加载</button>
       </div>
 
       <!-- Empty -->
@@ -57,46 +57,84 @@
         </div>
       </div>
 
+      <div v-if="selectedRecord" class="detail-panel" v-animate>
+        <div class="detail-head">
+          <h2 class="group-title">病历详情</h2>
+          <button class="btn btn-ghost" @click="selectedRecord = null">关闭</button>
+        </div>
+        <div class="detail-grid">
+          <div><span>主诉</span><p>{{ selectedRecord.chiefComplaint }}</p></div>
+          <div><span>现病史</span><p>{{ selectedRecord.presentIllness }}</p></div>
+          <div><span>既往史</span><p>{{ selectedRecord.pastHistory }}</p></div>
+          <div><span>体格检查</span><p>{{ selectedRecord.physicalExam }}</p></div>
+          <div><span>初步诊断</span><p>{{ selectedRecord.diagnosis }}</p></div>
+          <div><span>治疗意见</span><p>{{ selectedRecord.treatmentAdvice }}</p></div>
+        </div>
+      </div>
+
     </div>
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
+// @ts-nocheck
 import { ref, onMounted } from 'vue'
+import { useRecords } from '@/composables/useRecords'
+
+const { getMedicalRecordList, getMedicalRecordDetail } = useRecords()
 
 const loading = ref(true)
 const error = ref(false)
+const selectedRecord = ref(null)
 
-const records = ref([
-  { id: 1, dept: '呼吸内科', doctor: '李敏 副主任医师', date: '2026-06-16', chiefComplaint: '咳嗽、咳痰伴发热 3 天', diagnosis: '急性上呼吸道感染', treatment: '口服抗生素，对症支持治疗，随诊', aiGenerated: true },
-  { id: 2, dept: '消化内科', doctor: '陈建国 主任医师', date: '2026-06-10', chiefComplaint: '上腹部隐痛 1 周', diagnosis: '慢性胃炎', treatment: '口服抑酸药物，注意饮食，定期复查', aiGenerated: true },
-  { id: 3, dept: '心血管内科', doctor: '赵强 主治医师', date: '2026-06-03', chiefComplaint: '头晕、心悸 2 天', diagnosis: '高血压 1 级', treatment: '口服降压药物，低盐饮食，监测血压', aiGenerated: false },
-])
+const records = ref([])
 
 function formatDate(iso) {
+  if (!iso) return '—'
+  iso = iso.slice(0, 10)
   const [y, m, d] = iso.split('-')
   return `${y}/${m}/${d}`
 }
 
-function openRecord(rec) {
-  // Future: navigate to detail
+async function openRecord(rec) {
+  selectedRecord.value = await getMedicalRecordDetail(rec.id)
 }
 
-function retryLoad() {
+async function loadRecords() {
+  const list = await getMedicalRecordList()
+  records.value = list.map(item => ({
+    id: item.recordId,
+    dept: item.departmentName,
+    doctor: `${item.doctorName} ${item.doctorTitle}`,
+    date: item.visitTime,
+    chiefComplaint: item.chiefComplaint,
+    diagnosis: item.diagnosis,
+    treatment: item.treatmentAdvice,
+    aiGenerated: item.aiGenerated,
+    doctorConfirmed: item.doctorConfirmed
+  }))
+}
+
+async function retryLoad() {
   error.value = false
   loading.value = true
-  setTimeout(() => { loading.value = false }, 600)
+  try {
+    await loadRecords()
+    loading.value = false
+  } catch (err) {
+    loading.value = false
+    error.value = true
+  }
 }
 
-onMounted(() => {
-  setTimeout(() => {
-    if (Math.random() > 0.1) {
-      loading.value = false
-    } else {
-      loading.value = false
-      error.value = true
-    }
-  }, 500)
+onMounted(async () => {
+  try {
+    await loadRecords()
+    loading.value = false
+  } catch (err) {
+    loading.value = false
+    error.value = true
+  }
 })
 </script>
 
@@ -179,6 +217,38 @@ onMounted(() => {
   gap: 6px;
 }
 
+.detail-panel {
+  margin-top: var(--gap-lg);
+  padding: var(--gap-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap-md);
+  margin-bottom: var(--gap-md);
+}
+.detail-head .group-title { margin-bottom: 0; }
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-md);
+}
+.detail-grid span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.detail-grid p {
+  margin: 0;
+  line-height: 1.6;
+  font-size: 14px;
+}
+
 /* ═══ States ═══ */
 .state-empty {
   text-align: center;
@@ -240,5 +310,6 @@ onMounted(() => {
   .rec-date { margin-left: 0; width: 100%; }
   .rd { flex-direction: column; gap: 0; }
   .rd-label { min-width: auto; }
+  .detail-grid { grid-template-columns: 1fr; }
 }
 </style>

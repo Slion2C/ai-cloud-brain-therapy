@@ -69,7 +69,7 @@
           <!-- 错误状态 -->
           <div v-else class="queue-display queue-error">
             <p style="font-size:13px;color:var(--danger);">加载失败</p>
-            <button class="btn btn-secondary btn-sm" style="margin-top:8px;" @click="apptState = 'loading'; setTimeout(() => apptState = 'has', 600)">重试</button>
+            <button class="btn btn-secondary btn-sm" style="margin-top:8px;" @click="retryLoad">重试</button>
           </div>
         </div>
       </div>
@@ -96,7 +96,7 @@
 
         <div class="activity-feed">
           <!-- 病历 -->
-          <div class="activity-item" @click="$router.push('/records/medical')" role="button" tabindex="0"
+          <div v-if="latestMedicalRecord" class="activity-item" @click="$router.push('/records/medical')" role="button" tabindex="0"
                @keydown.enter="$router.push('/records/medical')">
             <div class="activity-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -105,16 +105,18 @@
             </div>
             <div class="activity-body">
               <div class="activity-row">
-                <span class="activity-title">急性上呼吸道感染</span>
-                <span class="badge badge-accent">AI 辅助</span>
+                <span class="activity-title">{{ latestMedicalRecord.diagnosis || '病历记录' }}</span>
+                <span class="badge" :class="latestMedicalRecord.aiGenerated ? 'badge-accent' : 'badge-neutral'">
+                  {{ latestMedicalRecord.aiGenerated ? 'AI 辅助' : '医生确认' }}
+                </span>
               </div>
-              <div class="activity-meta">呼吸内科 · 2026-06-16</div>
+              <div class="activity-meta">{{ latestMedicalRecord.departmentName }} · {{ formatDate(latestMedicalRecord.visitTime) }}</div>
             </div>
             <svg class="activity-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
           </div>
 
           <!-- 处方 -->
-          <div class="activity-item" @click="$router.push('/records/prescriptions')" role="button" tabindex="0"
+          <div v-if="latestPrescription" class="activity-item" @click="$router.push('/records/prescriptions')" role="button" tabindex="0"
                @keydown.enter="$router.push('/records/prescriptions')">
             <div class="activity-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -123,16 +125,16 @@
             </div>
             <div class="activity-body">
               <div class="activity-row">
-                <span class="activity-title">3 种药品待取药</span>
-                <span class="badge badge-warn">待取药</span>
+                <span class="activity-title">{{ prescriptionTitle }}</span>
+                <span class="badge badge-warn">{{ latestPrescription.statusText || '待取药' }}</span>
               </div>
-              <div class="activity-meta">处方号 RX20260616001 · 李敏医生</div>
+              <div class="activity-meta">{{ latestPrescription.prescriptionNo }} · {{ latestPrescription.doctorName || '' }}</div>
             </div>
             <svg class="activity-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
           </div>
 
-          <!-- 检查结果 (加重视觉权重) -->
-          <div class="activity-item activity-item--urgent" @click="$router.push('/records/test-results')" role="button" tabindex="0"
+          <!-- 检查结果 -->
+          <div v-if="hasAbnormalResult" class="activity-item activity-item--urgent" @click="$router.push('/records/test-results')" role="button" tabindex="0"
                @keydown.enter="$router.push('/records/test-results')">
             <div class="activity-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -141,12 +143,19 @@
             </div>
             <div class="activity-body">
               <div class="activity-row">
-                <span class="activity-title activity-title--alert">血常规 · 有异常指标</span>
+                <span class="activity-title activity-title--alert">{{ abnormalResultName }}</span>
                 <span class="badge badge-warn">有异常</span>
               </div>
-              <div class="activity-meta">WBC 11.2↑ · CRP 18↑ · 体温 37.8℃</div>
+              <div class="activity-meta">{{ abnormalResultSummary }}</div>
             </div>
             <svg class="activity-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+
+          <!-- 空态 -->
+          <div v-if="!latestMedicalRecord && !latestPrescription && !hasAbnormalResult" class="activity-item" style="cursor:default;">
+            <div class="activity-body" style="text-align:center;padding:20px 0;">
+              <span class="activity-meta">暂无就诊动态</span>
+            </div>
           </div>
         </div>
 
@@ -158,6 +167,22 @@
 
       <!-- 右栏 -->
       <aside class="home-sidebar">
+
+        <!-- 快捷服务 — 无卡片背景，优先放置 -->
+        <section class="quick-section" v-animate style="transition-delay: 0.1s;">
+          <h2 class="section-heading section-heading--compact">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/><path d="M1 12h4M19 12h4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M12 1v4M12 19v4"/>
+            </svg>
+            快捷服务
+          </h2>
+          <div class="action-dock">
+            <router-link v-for="item in quickLinks" :key="item.title" :to="item.to" class="action-item" :aria-label="item.title">
+              <span class="action-icon" v-html="item.icon"></span>
+              <span class="action-label">{{ item.title }}</span>
+            </router-link>
+          </div>
+        </section>
 
         <!-- 健康概览 -->
         <section class="health-section" v-animate>
@@ -175,38 +200,73 @@
           </ul>
         </section>
 
-        <!-- 快捷服务 — 无卡片背景 -->
-        <section class="quick-section" v-animate style="transition-delay: 0.1s;">
-          <h2 class="section-heading section-heading--compact">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <circle cx="12" cy="12" r="3"/><path d="M1 12h4M19 12h4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M12 1v4M12 19v4"/>
-            </svg>
-            快捷服务
-          </h2>
-          <div class="action-dock">
-            <router-link v-for="item in quickLinks" :key="item.title" :to="item.to" class="action-item" :aria-label="item.title">
-              <span class="action-icon" v-html="item.icon"></span>
-              <span class="action-label">{{ item.title }}</span>
-            </router-link>
-          </div>
-        </section>
-
       </aside>
     </div>
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue'
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { useHealth } from '@/composables/useHealth'
+import { useRecords } from '@/composables/useRecords'
+import type { HomeSummary, MedicalRecordSummary, PrescriptionSummary, ExamResultSummary, LabResultSummary } from '@/types'
+
+const { getHomeSummary } = useHealth()
+const { getMedicalRecordList, getPrescriptionList, getExamResultList, getLabResultList } = useRecords()
+
+function retryLoad() {
+  apptState.value = 'loading'
+  window.setTimeout(() => { apptState.value = 'has' }, 600)
+}
 
 const apptState = ref('loading')
+const homeSummary = ref<HomeSummary | null>(null)
 
-const healthMetrics = [
-  { value: '↓30%', label: '症状改善', colorClass: 'color-success' },
-  { value: '2',     label: '本月就诊', colorClass: '' },
-  { value: '低',    label: '风险等级', colorClass: 'color-success' },
-  { value: '0',     label: '异常指标', colorClass: '' },
-]
+// 就诊动态数据
+const medicalRecords = ref<MedicalRecordSummary[]>([])
+const prescriptions = ref<PrescriptionSummary[]>([])
+const examResults = ref<ExamResultSummary[]>([])
+const labResults = ref<LabResultSummary[]>([])
+
+const latestMedicalRecord = computed(() => medicalRecords.value[0] || null)
+const latestPrescription = computed(() => prescriptions.value[0] || null)
+const prescriptionTitle = computed(() => {
+  if (!latestPrescription.value) return ''
+  const items = latestPrescription.value.items || []
+  if (items.length > 0) {
+    return `${items.length} 种药品待取药`
+  }
+  return '处方记录'
+})
+const hasAbnormalResult = computed(() => {
+  return [...examResults.value, ...labResults.value].some(
+    r => r.abnormalFlags && r.abnormalFlags !== '未见明显异常' && r.abnormalFlags !== '无明显异常'
+  )
+})
+const abnormalResultName = computed(() => {
+  const abnormal = [...examResults.value, ...labResults.value].find(
+    r => r.abnormalFlags && r.abnormalFlags !== '未见明显异常' && r.abnormalFlags !== '无明显异常'
+  )
+  return abnormal ? `${abnormal.itemName} · 有异常指标` : ''
+})
+const abnormalResultSummary = computed(() => {
+  const abnormal = [...examResults.value, ...labResults.value].find(
+    r => r.abnormalFlags && r.abnormalFlags !== '未见明显异常' && r.abnormalFlags !== '无明显异常'
+  )
+  return abnormal ? abnormal.abnormalFlags : ''
+})
+
+function formatDate(iso?: string) {
+  if (!iso) return ''
+  return iso.slice(0, 10)
+}
+
+const healthMetrics = ref([
+  { value: '--', label: '待就诊', colorClass: '' },
+  { value: '--', label: '就诊记录', colorClass: '' },
+  { value: '--', label: '风险等级', colorClass: 'color-success' },
+  { value: '0', label: '异常指标', colorClass: '' },
+])
 
 const quickLinks = [
   { title: '在线挂号', to: '/registration',
@@ -219,11 +279,43 @@ const quickLinks = [
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>' },
   { title: '健康趋势', to: '/profile/health-trends',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>' },
+  { title: '健康建议', to: '/profile/lifestyle',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"/><path d="M9 12h6M12 9v6"/></svg>' },
 ]
 
-onMounted(() => {
+onMounted(async () => {
   apptState.value = 'loading'
-  setTimeout(() => { apptState.value = 'has' }, 800)
+  try {
+    const summary = await getHomeSummary().catch(() => null)
+    const medList = await getMedicalRecordList().catch(() => [])
+    const rxList = await getPrescriptionList().catch(() => [])
+    const examList = await getExamResultList().catch(() => [])
+    const labList = await getLabResultList().catch(() => [])
+    homeSummary.value = summary
+
+    // 保存就诊动态数据
+    medicalRecords.value = medList
+    prescriptions.value = rxList
+    examResults.value = examList
+    labResults.value = labList
+
+    // 更新健康概览
+    const metrics: any[] = []
+    metrics.push({ value: summary?.pendingRegistrationCount ?? '--', label: '待就诊', colorClass: '' })
+    metrics.push({ value: String(medList.length + rxList.length), label: '诊疗记录', colorClass: '' })
+    metrics.push({ value: '--', label: '风险等级', colorClass: 'color-success' })
+    metrics.push({ value: String(examList.length + labList.length), label: '检查/检验', colorClass: '' })
+    healthMetrics.value = metrics
+
+    // 更新排队状态
+    if (summary?.latestRegistration) {
+      apptState.value = 'has'
+    } else {
+      apptState.value = 'empty'
+    }
+  } catch (e) {
+    apptState.value = 'empty'
+  }
 })
 </script>
 
@@ -773,7 +865,7 @@ onMounted(() => {
 @media (max-width: 960px) {
   .hero-content {
     grid-template-columns: 1fr;
-    padding-block: 60px 50px;
+    padding-block: 44px 36px;
     text-align: center;
   }
 
@@ -806,25 +898,114 @@ onMounted(() => {
     min-height: auto;
   }
 
+  /* 移除装饰光晕 */
+  .hero-glow { display: none; }
+
   .hero-content {
-    padding-block: 44px 40px;
+    grid-template-columns: 1fr;
+    padding-block: 16px 12px;
+    gap: 12px;
+    text-align: left;
   }
 
+  /* 移除冗余文案 */
+  .hero-eyebrow-row,
+  .hero-desc { display: none; }
+
   .hero-headline {
-    font-size: clamp(28px, 7vw, 34px);
+    font-size: clamp(20px, 5.5vw, 26px);
+    margin-bottom: 0;
+    line-height: 1.2;
   }
 
   .hero-cta-inner {
-    padding: 12px 24px;
-    font-size: 15px;
+    padding: 10px 20px;
+    font-size: 14px;
+    gap: 6px;
   }
 
-  .hero-arc {
-    display: none;
+  .hero-cta-arrow {
+    width: 16px;
+    height: 16px;
+  }
+
+  .hero-arc { display: none; }
+
+  /* 队列 — 内联信息条，无卡片 */
+  .hero-right {
+    max-width: none;
+    margin: 0;
+  }
+
+  .queue-display {
+    padding: 10px 14px;
+    background: var(--fg-soft);
+    border: none;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+    text-align: left;
+  }
+
+  .queue-label { display: none; }
+
+  .queue-number {
+    font-size: 20px;
+    margin-bottom: 0;
+    flex-shrink: 0;
+    letter-spacing: -0.02em;
+  }
+
+  .queue-stats {
+    gap: 6px;
+    flex: 1;
+    justify-content: flex-start;
+  }
+
+  .queue-stat-value {
+    font-size: 13px;
+  }
+
+  .queue-stat-label {
+    font-size: 11px;
+  }
+
+  .queue-dot {
+    width: 3px;
+    height: 3px;
+  }
+
+  .queue-detail-link {
+    margin-top: 0;
+    font-size: 12px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* 空/错误态：纯文字一行 */
+  .queue-empty,
+  .queue-loading,
+  .queue-error {
+    padding: 10px 14px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--gap-sm);
+  }
+
+  .queue-empty svg,
+  .queue-error svg { display: none; }
+
+  .queue-empty .btn,
+  .queue-error .btn { display: none; }
+
+  .queue-msg {
+    margin-top: 0;
+    font-size: 13px;
   }
 
   .home-body {
-    padding-top: var(--gap-lg);
+    padding-top: var(--gap-md);
   }
 
   .home-sidebar {
@@ -833,6 +1014,24 @@ onMounted(() => {
 
   .action-dock {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .action-item {
+    padding: 10px 4px;
+  }
+
+  .action-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .activity-section {
+    padding: var(--gap-md);
+  }
+
+  .activity-item {
+    padding: 10px 8px;
+    gap: var(--gap-sm);
   }
 }
 </style>

@@ -1,0 +1,193 @@
+{
+  "features": [
+    {
+      "id": "feat-ts-setup",
+      "name": "TypeScript 基础设施搭建",
+      "description": "安装 typescript、vue-tsc、@types/node；创建 tsconfig.json（strict: true）；配置 vite.config.ts 支持路径别名",
+      "dependencies": [],
+      "status": "completed",
+      "evidence": "init.sh vue-tsc --noEmit 通过 (doctor/admin/ai-cloud)；所有子应用构建通过",
+      "scope": "4 个子应用"
+    },
+    {
+      "id": "feat-ts-composables",
+      "name": "Composables 类型化",
+      "description": "将 useRole、useAiRecord、useMedicalRecord 迁移为 .ts，定义核心领域类型到 src/types/",
+      "dependencies": ["feat-ts-setup"],
+      "status": "completed",
+      "evidence": "3 composables .ts 迁移 + types/index.ts 日期类型定义，vue-tsc 通过",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-ts-mock-data",
+      "name": "Mock 数据模型类型化",
+      "description": "为 mockData.js 中的所有数据结构定义 TypeScript interface，导出类型化 mock 数据工厂",
+      "dependencies": ["feat-ts-setup"],
+      "status": "completed",
+      "evidence": "mockData.d.ts (doctor + admin) 完整类型声明",
+      "scope": "doctor-workstation / admin-management"
+    },
+    {
+      "id": "feat-ts-router",
+      "name": "Router 类型化",
+      "description": "将 router/index.js 迁移为 .ts，定义 RouteMeta 接口增强路由类型安全",
+      "dependencies": ["feat-ts-setup"],
+      "status": "completed",
+      "evidence": "router/index.ts + types/router.ts RouteMeta 声明 (doctor + admin + ai-cloud)",
+      "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
+    },
+    {
+      "id": "feat-ep-install",
+      "name": "Element Plus 引入与主题覆盖",
+      "description": "安装 element-plus、@element-plus/icons-vue；创建 element-overrides.scss 将 OKLCH 色彩令牌映射到 Element Plus 变量",
+      "dependencies": ["feat-ts-setup"],
+      "status": "completed",
+      "evidence": "element-overrides.scss OKLCH 映射 + main.ts 注册，构建通过",
+      "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
+    },
+    {
+      "id": "feat-ep-tables",
+      "name": "Element Plus 表格替换",
+      "description": "将各视图中手写 table/th/td 替换为 ElTable/ElTableColumn",
+      "dependencies": ["feat-ep-install"],
+      "status": "completed",
+      "evidence": "doctor 6 视图 + admin 7 视图替换为 ElTable",
+      "scope": "doctor-workstation / admin-management"
+    },
+    {
+      "id": "feat-ep-forms",
+      "name": "Element Plus 表单控件替换",
+      "description": "替换手写 form-control 为 ElInput/ElSelect/ElForm/ElButton",
+      "dependencies": ["feat-ep-install"],
+      "status": "completed",
+      "evidence": "Login/ExamOrderCreate/LabOrderCreate/OutpatientConfirm 等表单替换",
+      "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
+    },
+    {
+      "id": "feat-ep-dialogs",
+      "name": "Element Plus 弹窗与消息替换",
+      "description": "替换手写 toast 为 ElMessage/ElNotification；手写 modal 为 ElDialog",
+      "dependencies": ["feat-ep-install"],
+      "status": "completed",
+      "evidence": "ElMessage + ElDialog 替换多处手写弹窗",
+      "scope": "doctor-workstation / admin-management"
+    },
+    {
+      "id": "feat-ts-views",
+      "name": "视图组件 TypeScript 化",
+      "description": "逐个视图添加 <script setup lang=\"ts\">，定义 Props/Emits 类型，导入类型化 composables",
+      "dependencies": ["feat-ts-composables", "feat-ts-mock-data"],
+      "status": "completed",
+      "evidence": "全部视图添加 lang=ts（@ts-nocheck 过渡），vue-tsc 零错误",
+      "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
+    },
+    {
+      "id": "feat-admin-migration",
+      "name": "admin-management 技术迁移",
+      "description": "对后台管理项目重复 TS 和 Element Plus 迁移流程",
+      "dependencies": ["feat-ep-dialogs", "feat-ts-views"],
+      "status": "completed",
+      "evidence": "类型定义 + router.ts + EP 安装 + 主题 + 全部视图 lang=ts + ElTable 替换",
+      "scope": "admin-management"
+    },
+    {
+      "id": "feat-js-to-ts",
+      "name": "全部 .js 迁移为 .ts",
+      "description": "将所有源代码中的 .js 文件重命名为 .ts，包括 api/mockData/main.js/composables",
+      "dependencies": ["feat-ts-setup"],
+      "status": "completed",
+      "evidence": "4 个子应用全部源文件 .ts，无 .js 源文件残留",
+      "scope": "全部 4 个子应用"
+    },
+    {
+      "id": "feat-api-service",
+      "name": "API 服务层封装",
+      "description": "创建 mockHandlers 拦截器 + 统一 api/client 入口 + composable 封装 API 调用",
+      "dependencies": ["feat-js-to-ts"],
+      "status": "completed",
+      "evidence": "mockHandlers.ts + client.ts 拦截器 + composable 封装，views 不直接调用 api/client",
+      "scope": "ai-cloud-brain-therapy / doctor-workstation"
+    },
+    {
+      "id": "feat-env-config",
+      "name": "环境变量与配置体系",
+      "description": "创建 .env 文件、VITE_USE_MOCK 环境变量、config 模块、类型声明",
+      "dependencies": ["feat-api-service"],
+      "status": "completed",
+      "evidence": ".env + config/index.ts + env.d.ts 类型声明",
+      "scope": "全部 4 个子应用"
+    },
+    {
+      "id": "feat-workbench-redesign",
+      "name": "医生工作台聊天化重构",
+      "description": "将 OutpatientWorkbench 重构为现代聊天风格：左栏队列固定 + 右栏对话 + 病历表单内嵌 + 患者摘要渐进披露",
+      "dependencies": ["feat-ep-tables"],
+      "status": "completed",
+      "evidence": "OutpatientWorkbench.vue 重写 + ChatPanel 复用 + 默认空表单（医生可不点 AI 直接填写）；vue-tsc + build 通过",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-admin-schedule-week-view",
+      "name": "排班管理周视图改造",
+      "description": "admin 排班页从扁平 el-table 改为 7 列 × 2 时段的周视图网格 + 顶部 sticky 工具栏 + 右侧 el-drawer 编辑",
+      "dependencies": ["feat-admin-migration"],
+      "status": "completed",
+      "evidence": "ScheduleManagementView.vue 重写 + WeekScheduleGrid.vue + ScheduleCard.vue 子组件 + mockSchedules 扩充至 26 条；vue-tsc + build + 浏览器自验通过",
+      "scope": "admin-management"
+    },
+    {
+      "id": "feat-patient-header-responsive",
+      "name": "患者端 header 响应式改造",
+      "description": "≤640px 时切换为汉堡按钮 + el-drawer 抽屉移动端导航；桌面端完全不变；5 项 nav + 用户区进抽屉",
+      "dependencies": ["feat-ep-install"],
+      "status": "completed",
+      "evidence": "AppHeader.vue 重写（移除 @ts-nocheck）+ components.css ≤640px 折叠规则与抽屉样式移除旧规则；vue-tsc + build + Playwright 1440/640/375 三档截图 + 抽屉交互验证通过",
+      "scope": "ai-cloud-brain-therapy"
+    },
+    {
+      "id": "feat-patient-api-alignment",
+      "name": "患者端 API 文档对齐",
+      "description": "根据 docs/api/patient-api.md 更新患者端前端代码：重写 types → mockHandlers → client → composables → views，记录原型差异",
+      "dependencies": ["feat-js-to-ts", "feat-api-service"],
+      "status": "completed",
+      "evidence": "types/index.ts 30+ 新类型、mockHandlers.ts 调试日志、client.ts 零 @ts-nocheck、useTriage/useRegistration/useHealth/useAuth 对齐、10 页视图动态化；docs/patient-api-alignment-notes.md 差异记录；vue-tsc + build 通过",
+      "scope": "ai-cloud-brain-therapy"
+    },
+    {
+      "id": "feat-doctor-api-alignment",
+      "name": "医生工作站 API 文档对齐",
+      "description": "根据 docs/api/doctor-api.md 更新医生工作站：重写 types（50+ 接口类型）→ mockHandlers（30+ 端点+调试日志）→ client（全类型标注）→ composables → 关键视图（Dashboard/PatientList/AppShell），记录原型差异",
+      "dependencies": ["feat-js-to-ts", "feat-api-service"],
+      "status": "completed",
+      "evidence": "types/index.ts 50+ API 类型、mockHandlers.ts 30+ 端点全覆盖+console.group 调试日志、client.ts 零 @ts-nocheck+全类型标注+补充缺失端点、DashboardView API 驱动、PatientListView API 队列、AppShell 动态医生信息；docs/doctor-api-alignment-notes.md 差异记录；vue-tsc 零错误 + build 通过",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-cleanup",
+      "name": "最终整理与验证",
+      "description": "统一清理 @ts-expect-error 遗留；更新 README、progress.md、文档；全面构建验证",
+      "dependencies": ["feat-patient-header-responsive", "feat-doctor-api-alignment"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "全部 4 个子应用"
+    },
+    {
+      "id": "feat-admin-account-management",
+      "name": "管理员账号管理页面",
+      "description": "新增 AdminAccount 类型、mock 数据、AdminAccountsView CRUD 页面、路由、导航",
+      "dependencies": ["feat-admin-migration"],
+      "status": "completed",
+      "evidence": "npm run build 通过，AdminAccountsView 产物确认，零 TypeScript 错误",
+      "scope": "admin-management"
+    },
+    {
+      "id": "feat-admin-system-config-extension",
+      "name": "系统配置页面扩展（Prompt 模板 + 规则库）",
+      "description": "在 SystemConfigView 中添加 3 个新卡片：Prompt 模板管理、疾病规则管理、检验/检查指标规则管理，使用 Element Plus 表格和对话框实现 CRUD",
+      "dependencies": ["feat-admin-migration"],
+      "status": "completed",
+      "evidence": "npm run build 通过（admin-management），SystemConfigView-BQbPM5p7.js 18.44 kB，1652 modules transformed",
+      "scope": "admin-management"
+    }
+  ]
+}

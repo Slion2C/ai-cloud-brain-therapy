@@ -7,141 +7,98 @@
 
     <div class="section-card">
       <div class="filter-bar">
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-          <input type="text" class="search-input" v-model="searchQuery" placeholder="搜索用户姓名或账号…" />
-        </div>
-        <select class="form-control filter-select" v-model="roleFilter">
-          <option value="all">全部角色</option>
-          <option value="超级管理员">超级管理员</option>
-          <option value="系统管理员">系统管理员</option>
-          <option value="运营管理员">运营管理员</option>
-          <option value="审计管理员">审计管理员</option>
-        </select>
-        <select class="form-control filter-select" v-model="statusFilter">
-          <option value="all">全部状态</option>
-          <option value="active">启用</option>
-          <option value="inactive">禁用</option>
-        </select>
+        <el-input v-model="searchQuery" placeholder="搜索用户姓名或账号…" clearable style="width:200px" />
+        <el-select v-model="statusFilter" style="width:120px">
+          <el-option value="all" label="全部状态" />
+          <el-option :value="true" label="启用" />
+          <el-option :value="false" label="禁用" />
+        </el-select>
         <span class="record-count">共 {{ filteredUsers.length }} 条记录</span>
-        <button class="btn btn-primary btn-sm" @click="openAddModal">+ 新增用户</button>
+        <el-button type="primary" size="small" @click="openAddModal">+ 新增用户</el-button>
       </div>
 
       <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th v-for="col in columns" :key="col.key">{{ col.label }}</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="user in filteredUsers" :key="user.id">
-              <td>{{ user.id }}</td>
-              <td><strong>{{ user.name }}</strong></td>
-              <td>{{ user.account }}</td>
-              <td><span class="badge badge-accent">{{ user.role }}</span></td>
-              <td>{{ user.phone }}</td>
-              <td><span class="status-tag" :class="user.status === 'active' ? 'active' : 'inactive'">{{ user.status === 'active' ? '启用' : '禁用' }}</span></td>
-              <td>{{ user.createdAt }}</td>
-              <td>
-                <div class="table-actions">
-                  <button class="btn btn-sm btn-ghost" @click="openEditModal(user)">编辑</button>
-                  <button v-if="user.status === 'active'" class="btn btn-sm btn-ghost" style="color:var(--warning);" @click="toggleUserStatus(user)">禁用</button>
-                  <button v-else class="btn btn-sm btn-ghost" style="color:var(--success);" @click="toggleUserStatus(user)">启用</button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <el-table :data="filteredUsers" stripe style="width:100%">
+          <el-table-column prop="patientId" label="ID" width="60" />
+          <el-table-column prop="name" label="姓名" width="100">
+            <template #default="{ row }"><strong>{{ row.name }}</strong></template>
+          </el-table-column>
+          <el-table-column prop="username" label="账号" width="120" />
+          <el-table-column prop="phone" label="手机号" width="130" />
+          <el-table-column label="状态" width="80">
+            <template #default="{ row }">
+              <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '启用' : '禁用' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="160" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" @click="openEditModal(row)">编辑</el-button>
+              <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleUserStatus(row)">禁用</el-button>
+              <el-button v-else size="small" type="success" plain @click="toggleUserStatus(row)">启用</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
     </div>
 
-    <!-- Add/Edit Modal -->
-    <div class="modal-overlay" :class="modalOpen ? 'open' : ''" @click.self="closeModal">
-      <div class="modal">
-        <div class="modal-header">
-          <h3>{{ editingUser ? '编辑用户' : '新增用户' }}</h3>
-          <button class="modal-close" @click="closeModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div class="form-group">
-            <label class="required">用户姓名</label>
-            <input type="text" class="form-control" v-model="form.name" placeholder="请输入姓名" />
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="required">账号</label>
-              <input type="text" class="form-control" v-model="form.account" placeholder="登录账号" />
-            </div>
-            <div class="form-group">
-              <label>手机号</label>
-              <input type="text" class="form-control" v-model="form.phone" placeholder="手机号码" />
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="required">角色</label>
-            <select class="form-control" v-model="form.role">
-              <option value="超级管理员">超级管理员</option>
-              <option value="系统管理员">系统管理员</option>
-              <option value="运营管理员">运营管理员</option>
-              <option value="审计管理员">审计管理员</option>
-            </select>
-          </div>
-          <div v-if="!editingUser" class="form-group">
-            <label class="required">初始密码</label>
-            <input type="password" class="form-control" v-model="form.password" placeholder="设置初始密码" />
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary" @click="closeModal">取消</button>
-          <button class="btn btn-primary" @click="saveUser">{{ editingUser ? '保存' : '创建' }}</button>
-        </div>
-      </div>
-    </div>
+    <el-dialog v-model="modalOpen" :title="editingUser ? '编辑用户' : '新增用户'" width="500px">
+      <el-form label-position="top">
+        <el-form-item label="用户姓名" required>
+          <el-input v-model="form.name" placeholder="请输入姓名" />
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="账号" required>
+              <el-input v-model="form.username" placeholder="登录账号" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="手机号">
+              <el-input v-model="form.phone" placeholder="手机号码" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+      <template #footer>
+        <el-button @click="closeModal">取消</el-button>
+        <el-button type="primary" @click="saveUser">{{ editingUser ? '保存' : '创建' }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
-<script setup>
-import { ref, computed } from 'vue'
-import { mockUsers } from '@/data/mockData'
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { useUsers } from '@/composables/useUsers'
+
+const { users, fetchUsers, saveUser: saveUserApi, toggleUserStatus: toggleUserStatusApi } = useUsers()
+onMounted(() => fetchUsers())
 
 const searchQuery = ref('')
-const roleFilter = ref('all')
 const statusFilter = ref('all')
 const modalOpen = ref(false)
-const editingUser = ref(null)
+const editingUser = ref<any>(null)
 
-const columns = [
-  { key: 'id', label: '用户 ID' },
-  { key: 'name', label: '用户姓名' },
-  { key: 'account', label: '账号' },
-  { key: 'role', label: '角色' },
-  { key: 'phone', label: '手机号' },
-  { key: 'status', label: '状态' },
-  { key: 'createdAt', label: '创建时间' },
-]
-
-const form = ref({ name: '', account: '', phone: '', role: '运营管理员', password: '' })
+const form = ref({ name: '', username: '', phone: '' })
 
 const filteredUsers = computed(() => {
-  return mockUsers.filter(u => {
-    if (searchQuery.value && !u.name.includes(searchQuery.value) && !u.account.includes(searchQuery.value)) return false
-    if (roleFilter.value !== 'all' && u.role !== roleFilter.value) return false
-    if (statusFilter.value !== 'all' && u.status !== statusFilter.value) return false
+  return users.value.filter((u: any) => {
+    if (searchQuery.value && !u.name.includes(searchQuery.value) && !u.username.includes(searchQuery.value)) return false
+    if (statusFilter.value !== 'all' && u.enabled !== statusFilter.value) return false
     return true
   })
 })
 
 function openAddModal() {
   editingUser.value = null
-  form.value = { name: '', account: '', phone: '', role: '运营管理员', password: '' }
+  form.value = { name: '', username: '', phone: '' }
   modalOpen.value = true
 }
 
-function openEditModal(user) {
+function openEditModal(user: any) {
   editingUser.value = user
-  form.value = { name: user.name, account: user.account, phone: user.phone, role: user.role, password: '' }
+  form.value = { name: user.name, username: user.username, phone: user.phone }
   modalOpen.value = true
 }
 
@@ -150,36 +107,42 @@ function closeModal() {
   editingUser.value = null
 }
 
-function saveUser() {
-  if (!form.value.name || !form.value.account) return
-  if (editingUser.value) {
-    Object.assign(editingUser.value, { name: form.value.name, account: form.value.account, phone: form.value.phone, role: form.value.role })
-  } else {
-    mockUsers.unshift({
-      id: mockUsers.length + 1,
-      name: form.value.name,
-      account: form.value.account,
-      role: form.value.role,
-      phone: form.value.phone || '-',
-      status: 'active',
-      createdAt: new Date().toISOString().slice(0, 10),
-    })
+async function saveUser() {
+  if (!form.value.name || !form.value.username) return
+  try {
+    const data: any = { ...form.value }
+    if (editingUser.value) {
+      data.patientId = editingUser.value.patientId
+    }
+    await saveUserApi(data)
+    if (editingUser.value) {
+      Object.assign(editingUser.value, form.value)
+    } else {
+      users.value.unshift({
+        patientId: users.value.length + 1,
+        name: form.value.name,
+        username: form.value.username,
+        phone: form.value.phone,
+        enabled: true,
+      })
+    }
+    closeModal()
+    ElMessage.success(editingUser.value ? '用户已更新' : '用户已创建')
+  } catch {
+    ElMessage.error('保存失败')
   }
-  closeModal()
 }
 
-function toggleUserStatus(user) {
-  user.status = user.status === 'active' ? 'inactive' : 'active'
+function toggleUserStatus(user: any) {
+  const newEnabled = !user.enabled
+  toggleUserStatusApi({ patientId: user.patientId, enabled: newEnabled }).then(() => {
+    user.enabled = newEnabled
+    ElMessage.success(`用户已${newEnabled ? '启用' : '禁用'}`)
+  })
 }
 </script>
 
 <style scoped>
 .filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.search-wrap { position: relative; flex: 1; min-width: 180px; }
-.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.search-input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); transition: border-color 0.15s; }
-.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.filter-select { width: auto; min-width: 110px; padding: 7px 28px 7px 10px; font-size: 13px; }
 .record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
-.table-actions { display: flex; gap: 4px; }
 </style>

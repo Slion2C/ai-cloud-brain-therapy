@@ -7,121 +7,121 @@
 
     <div class="section-card">
       <div class="filter-bar">
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-          <input type="text" class="search-input" v-model="searchQuery" placeholder="搜索医生姓名…" />
-        </div>
-        <select class="form-control filter-select" v-model="deptFilter">
-          <option value="all">全部科室</option>
-          <option v-for="d in departments" :key="d" :value="d">{{ d }}</option>
-        </select>
-        <select class="form-control filter-select" v-model="titleFilter">
-          <option value="all">全部职称</option>
-          <option value="主任医师">主任医师</option>
-          <option value="副主任医师">副主任医师</option>
-          <option value="主治医师">主治医师</option>
-          <option value="主管检验师">主管检验师</option>
-        </select>
+        <el-input v-model="searchQuery" placeholder="搜索医生姓名…" clearable style="width:200px" />
+        <el-select v-model="deptFilter" style="width:140px">
+          <el-option value="all" label="全部科室" />
+          <el-option v-for="d in departments" :key="d" :value="d" :label="d" />
+        </el-select>
+        <el-select v-model="titleFilter" style="width:130px">
+          <el-option value="all" label="全部职称" />
+          <el-option value="主任医师" label="主任医师" />
+          <el-option value="副主任医师" label="副主任医师" />
+          <el-option value="主治医师" label="主治医师" />
+          <el-option value="主管检验师" label="主管检验师" />
+        </el-select>
         <span class="record-count">共 {{ filteredDoctors.length }} 位医生</span>
-        <button class="btn btn-primary btn-sm" @click="openAddModal">+ 新增医生</button>
+        <el-button type="primary" size="small" @click="openAddModal">+ 新增医生</el-button>
       </div>
 
       <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>医生 ID</th>
-              <th>医生姓名</th>
-              <th>所属科室</th>
-              <th>职称</th>
-              <th>擅长方向</th>
-              <th>出诊状态</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="doc in filteredDoctors" :key="doc.id">
-              <td>{{ doc.id }}</td>
-              <td><strong>{{ doc.name }}</strong></td>
-              <td>{{ doc.dept }}</td>
-              <td>{{ doc.title }}</td>
-              <td class="truncate" :title="doc.specialty" style="max-width:200px;">{{ doc.specialty }}</td>
-              <td><span class="status-tag" :class="doc.status === 'active' ? 'active' : 'inactive'">{{ doc.status === 'active' ? '出诊中' : '停诊' }}</span></td>
-              <td>
-                <div class="table-actions">
-                  <button class="btn btn-sm btn-ghost" @click="openEditModal(doc)">编辑</button>
-                  <button v-if="doc.status === 'active'" class="btn btn-sm btn-ghost" style="color:var(--warning);" @click="toggleDoctorStatus(doc)">停用</button>
-                  <button v-else class="btn btn-sm btn-ghost" style="color:var(--success);" @click="toggleDoctorStatus(doc)">启用</button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <el-table :data="filteredDoctors" stripe style="width:100%">
+          <el-table-column prop="doctorAccountId" label="医生 ID" width="90" />
+          <el-table-column prop="name" label="医生姓名" width="120">
+            <template #default="{ row }"><strong>{{ row.name }}</strong></template>
+          </el-table-column>
+          <el-table-column prop="departmentName" label="所属科室" width="120" />
+          <el-table-column prop="title" label="职称" width="120" />
+          <el-table-column prop="username" label="账号" min-width="120" />
+          <el-table-column prop="roleName" label="角色" width="100">
+            <template #default="{ row }"><el-tag type="primary" size="small">{{ row.roleName || '医生' }}</el-tag></template>
+          </el-table-column>
+          <el-table-column label="出诊状态" width="100">
+            <template #default="{ row }">
+              <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '出诊中' : '停诊' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="160" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" @click="openEditModal(row)">编辑</el-button>
+              <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleDoctorStatus(row)">停用</el-button>
+              <el-button v-else size="small" type="success" plain @click="toggleDoctorStatus(row)">启用</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
     </div>
 
-    <!-- Add/Edit Modal -->
-    <div class="modal-overlay" :class="modalOpen ? 'open' : ''" @click.self="closeModal">
-      <div class="modal">
-        <div class="modal-header">
-          <h3>{{ editingDoctor ? '编辑医生' : '新增医生' }}</h3>
-          <button class="modal-close" @click="closeModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div class="form-group">
-            <label class="required">医生姓名</label>
-            <input type="text" class="form-control" v-model="form.name" placeholder="请输入姓名" />
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="required">所属科室</label>
-              <select class="form-control" v-model="form.dept">
-                <option v-for="d in departments" :key="d" :value="d">{{ d }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="required">职称</label>
-              <select class="form-control" v-model="form.title">
-                <option value="主任医师">主任医师</option>
-                <option value="副主任医师">副主任医师</option>
-                <option value="主治医师">主治医师</option>
-                <option value="住院医师">住院医师</option>
-                <option value="主管检验师">主管检验师</option>
-              </select>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>擅长方向</label>
-            <input type="text" class="form-control" v-model="form.specialty" placeholder="如：脑血管病、癫痫" />
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary" @click="closeModal">取消</button>
-          <button class="btn btn-primary" @click="saveDoctor">{{ editingDoctor ? '保存' : '创建' }}</button>
-        </div>
-      </div>
-    </div>
+    <el-dialog v-model="modalOpen" :title="editingDoctor ? '编辑医生' : '新增医生'" width="500px">
+      <el-form label-position="top">
+        <el-form-item label="医生姓名" required>
+          <el-input v-model="form.name" placeholder="请输入姓名" />
+        </el-form-item>
+        <el-form-item label="账号" required>
+          <el-input v-model="form.username" placeholder="登录账号" />
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="所属科室" required>
+              <el-select v-model="form.departmentName" style="width:100%">
+                <el-option v-for="d in departments" :key="d" :value="d" :label="d" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="职称" required>
+              <el-select v-model="form.title" style="width:100%">
+                <el-option value="主任医师" label="主任医师" />
+                <el-option value="副主任医师" label="副主任医师" />
+                <el-option value="主治医师" label="主治医师" />
+                <el-option value="住院医师" label="住院医师" />
+                <el-option value="主管检验师" label="主管检验师" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="角色" required>
+          <el-select v-model="form.roleId" style="width:100%">
+            <el-option v-for="r in roleOptions" :key="r.roleId" :value="r.roleId" :label="r.roleName" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="关联医生 ID">
+          <el-input-number v-model="form.linkedDoctorId" :min="0" style="width:100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="closeModal">取消</el-button>
+        <el-button type="primary" @click="saveDoctor">{{ editingDoctor ? '保存' : '创建' }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
-<script setup>
-import { ref, computed } from 'vue'
-import { mockDoctors, mockDepartments } from '@/data/mockData'
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { useDoctorAccounts } from '@/composables/useUsers'
+import { useDepartments } from '@/composables/useDepartments'
+import { useRbacRoles } from '@/composables/useRbac'
+
+const { doctors, fetchDoctors, saveDoctor: saveDoctorApi, toggleDoctorStatus: toggleDoctorStatusApi } = useDoctorAccounts()
+const { items: deptItems, fetch: fetchDepts } = useDepartments()
+const { items: rbacRoles, fetch: fetchRoles } = useRbacRoles()
+onMounted(() => { fetchDoctors(); fetchDepts(); fetchRoles() })
 
 const searchQuery = ref('')
 const deptFilter = ref('all')
 const titleFilter = ref('all')
 const modalOpen = ref(false)
-const editingDoctor = ref(null)
+const editingDoctor = ref<any>(null)
 
-const departments = computed(() => [...new Set(mockDepartments.map(d => d.name))])
-
-const form = ref({ name: '', dept: '神经内科', title: '主治医师', specialty: '' })
+const departments = computed(() => [...new Set(deptItems.value.map((d: any) => d.name))])
+const roleOptions = computed(() => rbacRoles.value.filter((r: any) => r.enabled))
+const form = ref({ name: '', username: '', departmentName: '神经内科', title: '主治医师', roleId: '', linkedDoctorId: 0 })
 
 const filteredDoctors = computed(() => {
-  return mockDoctors.filter(d => {
-    if (searchQuery.value && !d.name.includes(searchQuery.value)) return false
-    if (deptFilter.value !== 'all' && d.dept !== deptFilter.value) return false
+  return doctors.value.filter((d: any) => {
+    if (searchQuery.value && !d.name.includes(searchQuery.value) && !d.username.includes(searchQuery.value)) return false
+    if (deptFilter.value !== 'all' && d.departmentName !== deptFilter.value) return false
     if (titleFilter.value !== 'all' && d.title !== titleFilter.value) return false
     return true
   })
@@ -129,13 +129,13 @@ const filteredDoctors = computed(() => {
 
 function openAddModal() {
   editingDoctor.value = null
-  form.value = { name: '', dept: '神经内科', title: '主治医师', specialty: '' }
+  form.value = { name: '', username: '', departmentName: '神经内科', title: '主治医师', roleId: '', linkedDoctorId: 0 }
   modalOpen.value = true
 }
 
-function openEditModal(doc) {
+function openEditModal(doc: any) {
   editingDoctor.value = doc
-  form.value = { name: doc.name, dept: doc.dept, title: doc.title, specialty: doc.specialty }
+  form.value = { name: doc.name, username: doc.username, departmentName: doc.departmentName, title: doc.title, roleId: doc.roleId, linkedDoctorId: doc.linkedDoctorId || 0 }
   modalOpen.value = true
 }
 
@@ -144,35 +144,47 @@ function closeModal() {
   editingDoctor.value = null
 }
 
-function saveDoctor() {
-  if (!form.value.name) return
-  if (editingDoctor.value) {
-    Object.assign(editingDoctor.value, { name: form.value.name, dept: form.value.dept, title: form.value.title, specialty: form.value.specialty })
-  } else {
-    mockDoctors.unshift({
-      id: 'd-' + String(mockDoctors.length + 1).padStart(3, '0'),
-      name: form.value.name,
-      dept: form.value.dept,
-      title: form.value.title,
-      specialty: form.value.specialty,
-      status: 'active',
-    })
+async function saveDoctor() {
+  if (!form.value.name || !form.value.username) return
+  try {
+    const data: any = { ...form.value }
+    if (editingDoctor.value) {
+      data.doctorAccountId = editingDoctor.value.doctorAccountId
+    }
+    await saveDoctorApi(data)
+    if (editingDoctor.value) {
+      Object.assign(editingDoctor.value, { name: form.value.name, username: form.value.username, departmentName: form.value.departmentName, title: form.value.title, roleId: form.value.roleId, linkedDoctorId: form.value.linkedDoctorId })
+    } else {
+      const role = roleOptions.value.find((r: any) => r.roleId === form.value.roleId)
+      doctors.value.unshift({
+        doctorAccountId: doctors.value.length + 1,
+        username: form.value.username,
+        name: form.value.name,
+        roleId: form.value.roleId,
+        roleName: role?.roleName || '',
+        departmentName: form.value.departmentName,
+        title: form.value.title,
+        linkedDoctorId: form.value.linkedDoctorId,
+        enabled: true,
+      })
+    }
+    closeModal()
+    ElMessage.success(editingDoctor.value ? '医生已更新' : '医生已创建')
+  } catch {
+    ElMessage.error('保存失败')
   }
-  closeModal()
 }
 
-function toggleDoctorStatus(doc) {
-  doc.status = doc.status === 'active' ? 'inactive' : 'active'
+function toggleDoctorStatus(doc: any) {
+  const newEnabled = !doc.enabled
+  toggleDoctorStatusApi({ doctorAccountId: doc.doctorAccountId, enabled: newEnabled }).then(() => {
+    doc.enabled = newEnabled
+    ElMessage.success(`医生已${newEnabled ? '启用' : '停用'}`)
+  })
 }
 </script>
 
 <style scoped>
 .filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.search-wrap { position: relative; flex: 1; min-width: 180px; }
-.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.search-input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
-.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.filter-select { width: auto; min-width: 110px; padding: 7px 28px 7px 10px; font-size: 13px; }
 .record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
-.table-actions { display: flex; gap: 4px; }
 </style>

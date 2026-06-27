@@ -1,0 +1,27 @@
+/* Element Plus 主题覆盖 — ai-cloud-brain-therapy */
+:root {
+  --el-color-primary: oklch(54% 0.12 160);
+  --el-color-primary-light-3: oklch(64% 0.10 160);
+  --el-color-primary-light-5: oklch(74% 0.08 160);
+  --el-color-primary-light-7: oklch(84% 0.06 160);
+  --el-color-primary-light-8: oklch(89% 0.04 160);
+  --el-color-primary-light-9: oklch(94% 0.02 160);
+  --el-color-primary-dark-2: oklch(44% 0.12 160);
+  --el-color-success: oklch(55% 0.15 150);
+  --el-color-warning: oklch(65% 0.14 85);
+  --el-color-danger: oklch(55% 0.18 30);
+  --el-bg-color: oklch(97.5% 0.006 160);
+  --el-bg-color-overlay: oklch(99% 0.004 160);
+  --el-fill-color: oklch(93% 0.008 160);
+  --el-text-color-primary: oklch(18% 0.015 160);
+  --el-text-color-regular: oklch(30% 0.012 160);
+  --el-border-color: oklch(89% 0.007 160);
+  --el-border-radius-base: 8px;
+}
+
+/* el-drawer body padding 覆盖 — 搭配 append-to-body 使用，
+   当 drawer 被传送到 <body> 时，scoped :deep() 选择器不生效，
+   需要在全局层覆盖 EP 默认 20px padding */
+.el-drawer__body {
+  padding: 0 !important;
+}

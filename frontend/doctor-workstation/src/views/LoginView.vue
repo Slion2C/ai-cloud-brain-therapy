@@ -41,6 +41,10 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useDoctorAuth } from '@/composables/useDoctorAuth'
+import { setRole } from '@/composables/useRole'
+
+const { doctorLogin, saveDoctorSession } = useDoctorAuth()
 
 const router = useRouter()
 const username = ref('')
@@ -49,7 +53,7 @@ const remember = ref(true)
 const loggingIn = ref(false)
 const errorMsg = ref('')
 
-function handleLogin() {
+async function handleLogin() {
   if (!username.value.trim()) {
     errorMsg.value = '请输入工号'
     return
@@ -60,7 +64,16 @@ function handleLogin() {
   }
   errorMsg.value = ''
   loggingIn.value = true
-  setTimeout(() => { router.push('/dashboard') }, 800)
+  try {
+    const result = await doctorLogin(username.value, password.value)
+    saveDoctorSession(result)
+    setRole(result.doctor.roleId)
+    router.push('/dashboard')
+  } catch (error) {
+    errorMsg.value = error.message || '登录失败'
+  } finally {
+    loggingIn.value = false
+  }
 }
 </script>
 

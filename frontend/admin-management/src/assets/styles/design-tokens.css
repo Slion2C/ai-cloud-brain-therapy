@@ -113,6 +113,10 @@ h1, h2, h3, h4 { text-wrap: balance; }
   padding: 12px 8px;
   display: flex; flex-direction: column; gap: 2px;
 }
+.sidebar-nav::-webkit-scrollbar { width: 4px; }
+.sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+.sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+.sidebar-nav::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
 .sidebar-nav .nav-label {
   font: 500 10px/1 var(--font-body);
   color: rgba(255,255,255,0.35);

@@ -49,7 +49,7 @@
 const workflowCards = [
   { title: '医生登录', desc: '身份验证与安全登录', to: '/login', tag: '入口', tagClass: 'primary',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-2.8 4-4.5 7-4.5s5.8 1.7 7 4.5"/><path d="M15 3l4 4-4 4"/><path d="M19 7h-8"/></svg>' },
-  { title: '工作台首页', desc: '今日诊疗任务概览、统计数据与待办', to: '/dashboard', tag: '核心', tagClass: 'primary',
+  { title: '仪表盘首页', desc: '今日诊疗任务概览、统计数据与待办', to: '/dashboard', tag: '核心', tagClass: 'primary',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>' },
   { title: '今日挂号患者', desc: '待诊队列，风险标记，快速操作', to: '/patient-list', tag: '核心', tagClass: 'primary',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>' },

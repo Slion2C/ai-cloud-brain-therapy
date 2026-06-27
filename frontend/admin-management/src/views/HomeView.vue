@@ -19,11 +19,11 @@
           <div class="section-body">
             <div class="ai-summary">
               <div class="ai-summary-item">
-                <span class="ai-num">{{ mockDashboardStats.aiCallCount }}</span>
+                <span class="ai-num">{{ dashboardStats.aiCallCount }}</span>
                 <span class="ai-label">总调用次数</span>
               </div>
               <div class="ai-summary-item">
-                <span class="ai-num text-danger">{{ mockDashboardStats.aiFailCount }}</span>
+                <span class="ai-num text-danger">{{ dashboardStats.aiFailCount }}</span>
                 <span class="ai-label">失败次数</span>
               </div>
               <div class="ai-summary-item">
@@ -93,31 +93,83 @@
         </div>
       </div>
     </div>
+
+    <!-- 今日运营数据 -->
+    <div class="section-card" style="margin-top:24px;">
+      <div class="section-title">今日运营数据</div>
+      <div class="section-body">
+        <div class="op-stats-grid">
+          <div v-for="(item, i) in operationStats" :key="i" class="op-stat-card">
+            <div class="op-stat-value">{{ item.value }}</div>
+            <div class="op-stat-label">{{ item.label }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 快捷统计入口 -->
+    <div class="section-card" style="margin-top:20px;">
+      <div class="section-title">快捷统计入口</div>
+      <div class="section-body">
+        <div class="quick-links-grid">
+          <el-card v-for="(link, i) in quickLinks" :key="i" shadow="hover" class="quick-link-card">
+            <router-link :to="link.to" class="ql-link">
+              <div class="ql-icon" v-html="link.icon"></div>
+              <div class="ql-title">{{ link.title }}</div>
+              <div class="ql-desc">{{ link.desc }}</div>
+            </router-link>
+          </el-card>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
-<script setup>
-import { computed } from 'vue'
-import { mockDashboardStats, mockDepartments } from '@/data/mockData'
+<script setup lang="ts">
+import { computed, onMounted } from 'vue'
+import { mockDepartments } from '@/data/mockData'
+import { useStatistics, useDoctorRankings, useDepartmentStats, usePharmacyStats } from '@/composables/useStatistics'
+
+const { overview, fetchOverview } = useStatistics()
+const { items: doctorRankings, fetch: fetchDocRankings } = useDoctorRankings()
+const { items: deptStats, fetch: fetchDeptStats } = useDepartmentStats()
+const { data: pharmacyStats, fetch: fetchPharmacy } = usePharmacyStats()
+
+// 向后兼容：保留 dashboardStats 作为本地数据
+const dashboardStats = {
+  aiCallCount: 4892,
+  aiFailCount: 37,
+  totalUsers: 15420,
+  totalDoctors: 86,
+  todayRegistrations: 326,
+  highRiskPrescriptions: 5,
+}
 
 const successRate = computed(() => {
-  const total = mockDashboardStats.aiCallCount
-  const fails = mockDashboardStats.aiFailCount
+  const total = dashboardStats.aiCallCount
+  const fails = dashboardStats.aiFailCount
   return total > 0 ? Math.round((total - fails) / total * 100) : 0
 })
 
+onMounted(() => {
+  fetchOverview()
+  fetchDocRankings()
+  fetchDeptStats()
+  fetchPharmacy()
+})
+
 const stats = [
-  { value: mockDashboardStats.totalUsers.toLocaleString(), label: '用户总数', trend: '全院注册用户', color: 'accent',
+  { value: dashboardStats.totalUsers.toLocaleString(), label: '用户总数', trend: '全院注册用户', color: 'accent',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><circle cx="10" cy="7" r="3.5"/><path d="M3 18c1.2-3 4-5 7-5s5.8 2 7 5"/></svg>' },
-  { value: mockDashboardStats.totalDoctors, label: '医生总数', trend: '覆盖 ' + mockDepartments.length + ' 个科室', color: 'success',
+  { value: dashboardStats.totalDoctors, label: '医生总数', trend: '覆盖 ' + mockDepartments.length + ' 个科室', color: 'success',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M14 2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/><path d="M9 13l-2-2M9 13l3-3M13 8l-2 2"/></svg>' },
-  { value: mockDashboardStats.todayRegistrations, label: '今日挂号数', trend: '截至今日 ' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'}), color: 'info',
+  { value: dashboardStats.todayRegistrations, label: '今日挂号数', trend: '截至今日 ' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'}), color: 'info',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
-  { value: mockDashboardStats.aiCallCount.toLocaleString(), label: 'AI 调用次数', trend: '累计调用', color: 'accent',
+  { value: dashboardStats.aiCallCount.toLocaleString(), label: 'AI 调用次数', trend: '累计调用', color: 'accent',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><circle cx="10" cy="10" r="7"/><path d="M10 7v4"/><path d="M10 14v.5"/></svg>' },
-  { value: mockDashboardStats.aiFailCount, label: 'AI 失败次数', trend: successRate.value + '% 成功率', trendClass: mockDashboardStats.aiFailCount > 50 ? 'down' : 'up', color: 'danger',
+  { value: dashboardStats.aiFailCount, label: 'AI 失败次数', trend: successRate.value + '% 成功率', trendClass: dashboardStats.aiFailCount > 50 ? 'down' : 'up', color: 'danger',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M10 2L2 18h16L10 2z"/><path d="M10 8v4"/><path d="M10 14v.5"/></svg>' },
-  { value: mockDashboardStats.highRiskPrescriptions, label: '高风险处方提醒', trend: '需立即关注', trendClass: 'down', color: 'warning',
+  { value: dashboardStats.highRiskPrescriptions, label: '高风险处方提醒', trend: '需立即关注', trendClass: 'down', color: 'warning',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>' },
 ]
 
@@ -140,6 +192,26 @@ const pendingItems = [
   { title: 'AI 日志中有 3 条调用失败记录待排查', time: '1 小时前', urgent: false },
   { title: '系统配置备份任务已成功完成', time: '2 小时前', urgent: false },
   { title: '新增医生黄婷待分配科室权限', time: '昨天', urgent: false },
+]
+
+const operationStats = computed(() => [
+  { value: overview?.todayRegistrations ?? 0, label: '今日挂号' },
+  { value: overview?.todayConsultations ?? 0, label: '今日就诊' },
+  { value: overview?.todayPrescriptions ?? 0, label: '今日处方' },
+  { value: overview?.activeDoctors ?? 0, label: '在岗医生' },
+  { value: overview?.pendingReviews ?? 0, label: '待审核' },
+  { value: (overview?.highRiskPrescriptions ?? 0) > 0 ? (overview?.highRiskPrescriptions ?? 0) + ' 项' : 0, label: '高风险处方' },
+])
+
+const quickLinks = [
+  { title: '门诊量趋势', desc: '查看各科室门诊量变化趋势', to: '/statistics/visits',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/></svg>' },
+  { title: '科室分布', desc: '科室挂号与收入统计', to: '/statistics/departments',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><rect x="3" y="3" width="7" height="18"/><rect x="14" y="8" width="7" height="13"/></svg>' },
+  { title: '医生排行', desc: '医生接诊量及完成率排行', to: '/statistics/doctors',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>' },
+  { title: '处方风险', desc: '高风险处方及用药安全监控', to: '/statistics/prescriptions',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M9 12h6"/><path d="M9 16h4"/><path d="M9 8h6"/></svg>' },
 ]
 </script>
 
@@ -178,4 +250,64 @@ const pendingItems = [
 .action-btn { justify-content: center; width: 100%; }
 
 .card-list-body { padding: 0 20px; }
+
+.op-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+.op-stat-card {
+  text-align: center;
+  padding: 16px 12px;
+  background: var(--accent-bg);
+  border-radius: 8px;
+}
+.op-stat-value {
+  font: 700 22px/1 var(--font-display);
+  color: var(--accent);
+}
+.op-stat-label {
+  font: 400 12px/1 var(--font-body);
+  color: var(--muted);
+  margin-top: 6px;
+}
+.quick-links-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+.quick-link-card {
+  cursor: pointer;
+}
+.quick-link-card :deep(.el-card__body) {
+  padding: 20px;
+}
+.ql-link {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.ql-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-bg);
+  border-radius: 10px;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.ql-title {
+  font: 600 14px/1 var(--font-display);
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+.ql-desc {
+  font: 400 11px/1.4 var(--font-body);
+  color: var(--muted);
+}
 </style>

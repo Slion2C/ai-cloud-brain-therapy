@@ -1,182 +1,478 @@
 <template>
-  <div>
-    <div class="content-header fade-in">
+  <div class="schedule-view fade-in">
+    <div class="content-header">
       <h2>排班管理</h2>
-      <p>管理医生排班、出诊时间与接诊量</p>
+      <p>管理医生出诊排班与号源，按周查看与调整</p>
     </div>
 
-    <div class="section-card">
-      <div class="filter-bar">
-        <div class="search-wrap" style="max-width:160px;">
-          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><rect x="3" y="4" width="10" height="10" rx="1.5"/><path d="M3 7h10M6 4V2M10 4V2"/></svg>
-          <input type="date" class="search-input" v-model="dateFilter" placeholder="选择日期" style="padding-left:30px;" />
-        </div>
-        <select class="form-control filter-select" v-model="deptFilter">
-          <option value="all">全部科室</option>
-          <option v-for="d in departments" :key="d" :value="d">{{ d }}</option>
-        </select>
-        <select class="form-control filter-select" v-model="doctorFilter">
-          <option value="all">全部医生</option>
-          <option v-for="doc in doctors" :key="doc.id" :value="doc.name">{{ doc.name }}</option>
-        </select>
-        <span class="record-count">共 {{ filteredSchedules.length }} 条排班</span>
-        <button class="btn btn-primary btn-sm" @click="openAddModal">+ 新增排班</button>
+    <!-- 顶部工具栏 (sticky) -->
+    <div class="schedule-toolbar">
+      <div class="toolbar-group">
+        <el-button type="primary" size="small" @click="onAdd">+ 新增排班</el-button>
+        <el-popconfirm
+          :title="`将本周 ${filteredForWeek.length} 条排班复制到下周？`"
+          confirm-button-text="复制"
+          cancel-button-text="取消"
+          width="280"
+          @confirm="onCopyWeek"
+        >
+          <template #reference>
+            <el-button :disabled="!filteredForWeek.length" size="small">复制本周到下周</el-button>
+          </template>
+        </el-popconfirm>
       </div>
 
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>排班 ID</th>
-              <th>科室</th>
-              <th>医生</th>
-              <th>出诊日期</th>
-              <th>出诊时间段</th>
-              <th>最大接诊量</th>
-              <th>排班状态</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="sch in filteredSchedules" :key="sch.id">
-              <td>{{ sch.id }}</td>
-              <td>{{ sch.dept }}</td>
-              <td><strong>{{ sch.doctor }}</strong></td>
-              <td>{{ sch.date }}</td>
-              <td>{{ sch.timeSlot }}</td>
-              <td>{{ sch.maxCount }} 人</td>
-              <td><span class="status-tag" :class="sch.status === 'active' ? 'active' : 'inactive'">{{ sch.status === 'active' ? '正常' : '已取消' }}</span></td>
-              <td>
-                <div class="table-actions">
-                  <button class="btn btn-sm btn-ghost" @click="openEditModal(sch)">编辑</button>
-                  <button class="btn btn-sm btn-ghost" style="color:var(--danger);" @click="deleteSchedule(sch)">删除</button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="toolbar-divider"></div>
+
+      <div class="toolbar-group week-nav">
+        <el-button size="small" :icon="ArrowLeft" circle @click="shiftWeek(-1)" aria-label="上一周" />
+        <span class="week-range">{{ weekRangeLabel }}</span>
+        <el-button size="small" :icon="ArrowRight" circle @click="shiftWeek(1)" aria-label="下一周" />
+        <el-button size="small" plain @click="goToday">今天</el-button>
+        <el-date-picker
+          v-model="weekPickerValue"
+          type="week"
+          format="YYYY 第 ww 周"
+          value-format="YYYY-MM-DD"
+          placeholder="选择周"
+          size="small"
+          style="width: 140px;"
+          @change="onWeekPickerChange"
+        />
+      </div>
+
+      <div class="toolbar-spacer"></div>
+
+      <div class="toolbar-group">
+        <el-input
+          v-model="searchQuery"
+          placeholder="搜索医生或科室…"
+          clearable
+          size="small"
+          style="width: 180px;"
+        />
+        <el-select v-model="deptFilter" size="small" style="width: 130px;">
+          <el-option value="all" label="全部科室" />
+          <el-option v-for="d in departments" :key="d" :value="d" :label="d" />
+        </el-select>
+        <el-select v-model="statusFilter" size="small" style="width: 110px;">
+          <el-option value="all" label="全部状态" />
+          <el-option :value="true" label="生效" />
+          <el-option :value="false" label="停用" />
+        </el-select>
       </div>
     </div>
 
-    <!-- Add/Edit Modal -->
-    <div class="modal-overlay" :class="modalOpen ? 'open' : ''" @click.self="closeModal">
-      <div class="modal">
-        <div class="modal-header">
-          <h3>{{ editingSchedule ? '编辑排班' : '新增排班' }}</h3>
-          <button class="modal-close" @click="closeModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div class="form-row">
-            <div class="form-group">
-              <label class="required">科室</label>
-              <select class="form-control" v-model="form.dept">
-                <option v-for="d in departments" :key="d" :value="d">{{ d }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="required">医生</label>
-              <select class="form-control" v-model="form.doctor">
-                <option v-for="doc in doctors" :key="doc.id" :value="doc.name">{{ doc.name }}</option>
-              </select>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="required">出诊日期</label>
-              <input type="date" class="form-control" v-model="form.date" />
-            </div>
-            <div class="form-group">
-              <label class="required">出诊时间段</label>
-              <select class="form-control" v-model="form.timeSlot">
-                <option value="08:00-12:00">08:00-12:00（上午）</option>
-                <option value="13:00-17:00">13:00-17:00（下午）</option>
-                <option value="08:00-17:00">08:00-17:00（全天）</option>
-                <option value="18:00-21:00">18:00-21:00（晚间）</option>
-              </select>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>最大接诊量</label>
-            <input type="number" class="form-control" v-model.number="form.maxCount" min="1" max="50" />
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary" @click="closeModal">取消</button>
-          <button class="btn btn-primary" @click="saveSchedule">{{ editingSchedule ? '保存' : '创建' }}</button>
+    <!-- 周视图统计条 -->
+    <div class="week-summary">
+      <span class="summary-item">
+        <span class="summary-num">{{ filteredForWeek.length }}</span>
+        <span class="summary-label">本周排班</span>
+      </span>
+      <span class="summary-item">
+        <span class="summary-num">{{ uniqueDoctors }}</span>
+        <span class="summary-label">出诊医生</span>
+      </span>
+      <span class="summary-item">
+        <span class="summary-num">{{ totalBooked }}/{{ totalMax }}</span>
+        <span class="summary-label">号源使用</span>
+      </span>
+    </div>
+
+    <!-- 周视图网格 -->
+    <WeekScheduleGrid
+      :week-dates="weekDates"
+      :time-slots="timeSlots"
+      :schedule-map="scheduleMap"
+      :today="today"
+      @cell-click="onCellAdd"
+      @card-click="onCardEdit"
+      @card-delete="onCardDelete"
+    />
+
+    <!-- 新增/编辑抽屉 -->
+    <el-drawer
+      v-model="drawerOpen"
+      :direction="'rtl'"
+      :size="420"
+      :title="drawerMode === 'add' ? '新增排班' : '编辑排班'"
+      :close-on-click-modal="false"
+      destroy-on-close
+    >
+      <div class="drawer-form">
+        <el-form label-position="top" size="default">
+          <el-row :gutter="16">
+            <el-col :span="12">
+              <el-form-item label="科室" required>
+                <el-select v-model="form.departmentName" style="width:100%" :disabled="drawerMode === 'edit'">
+                  <el-option v-for="d in departments" :key="d" :value="d" :label="d" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="医生" required>
+                <el-input v-model="form.doctorName" placeholder="医生姓名" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="16">
+            <el-col :span="12">
+              <el-form-item label="日期" required>
+                <el-date-picker v-model="form.scheduleDate" type="date" style="width:100%" value-format="YYYY-MM-DD" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="时段" required>
+                <el-select v-model="form.timeSlot" style="width:100%">
+                  <el-option value="08:00-12:00" label="上午 08:00-12:00" />
+                  <el-option value="13:00-17:00" label="下午 13:00-17:00" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="16">
+            <el-col :span="12">
+              <el-form-item label="号源数量" required>
+                <el-input-number v-model="form.totalQuota" :min="1" :max="100" style="width:100%" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="状态">
+                <el-select v-model="form.enabled" style="width:100%">
+                  <el-option :value="true" label="生效" />
+                  <el-option :value="false" label="停用" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-form-item label="已预约号">
+            <el-input-number v-model="form.booked" :min="0" :max="form.totalQuota" style="width:100%" />
+          </el-form-item>
+        </el-form>
+
+        <div class="drawer-footer">
+          <el-button @click="closeDrawer">取消</el-button>
+          <el-button type="primary" @click="onSave">{{ drawerMode === 'add' ? '创建' : '保存' }}</el-button>
         </div>
       </div>
-    </div>
+    </el-drawer>
   </div>
 </template>
 
-<script setup>
-import { ref, computed } from 'vue'
-import { mockSchedules, mockDepartments, mockDoctors } from '@/data/mockData'
+<script setup lang="ts">
+import { ref, computed, reactive, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
+import WeekScheduleGrid from '@/components/WeekScheduleGrid.vue'
+import type { Schedule } from '@/types'
+import { useSchedules } from '@/composables/useSchedules'
+import { useDepartments } from '@/composables/useDepartments'
 
-const dateFilter = ref('')
+const { items, fetch, save } = useSchedules()
+const { items: deptItems, fetch: fetchDepts } = useDepartments()
+onMounted(() => { fetch(); fetchDepts() })
+
+// ─── 时段定义 ───
+const timeSlots = ['08:00-12:00', '13:00-17:00']
+
+// ─── 筛选 ───
+const searchQuery = ref('')
 const deptFilter = ref('all')
-const doctorFilter = ref('all')
-const modalOpen = ref(false)
-const editingSchedule = ref(null)
+const statusFilter = ref<string | boolean>('all')
 
-const departments = computed(() => [...new Set(mockDepartments.map(d => d.name))])
-const doctors = computed(() => mockDoctors.filter(d => d.status === 'active'))
+const departments = computed(() => [...new Set(deptItems.value.map((d) => d.name))])
 
-const form = ref({ dept: '神经内科', doctor: '', date: '', timeSlot: '08:00-12:00', maxCount: 20 })
+// ─── 周次状态 ───
+// 使用本地时间构造避免 ISO 字符串被解析为 UTC 导致日期偏移
+const today = formatDate(new Date(2026, 5, 22))
+const weekStart = ref<Date>(getMonday(new Date(2026, 5, 15)))
 
-const filteredSchedules = computed(() => {
-  return mockSchedules.filter(s => {
-    if (dateFilter.value && s.date !== dateFilter.value) return false
-    if (deptFilter.value !== 'all' && s.dept !== deptFilter.value) return false
-    if (doctorFilter.value !== 'all' && s.doctor !== doctorFilter.value) return false
+const weekPickerValue = ref<string>(formatDate(weekStart.value))
+
+function formatDate(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function getMonday(d: Date): Date {
+  const date = new Date(d)
+  const dow = date.getDay() // 0=Sun, 1=Mon, ..., 6=Sat
+  const diff = dow === 0 ? -6 : 1 - dow
+  date.setDate(date.getDate() + diff)
+  date.setHours(0, 0, 0, 0)
+  return date
+}
+
+function shiftDateStr(s: string, days: number): string {
+  const d = new Date(s)
+  d.setDate(d.getDate() + days)
+  return formatDate(d)
+}
+
+const weekDates = computed<string[]>(() => {
+  const arr: string[] = []
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(weekStart.value)
+    d.setDate(d.getDate() + i)
+    arr.push(formatDate(d))
+  }
+  return arr
+})
+
+const weekRangeLabel = computed(() => {
+  const a = weekDates.value[0].slice(5)
+  const b = weekDates.value[6].slice(5)
+  return `${a} ~ ${b}`
+})
+
+function shiftWeek(delta: number) {
+  const d = new Date(weekStart.value)
+  d.setDate(d.getDate() + delta * 7)
+  weekStart.value = d
+  weekPickerValue.value = formatDate(d)
+}
+
+function goToday() {
+  weekStart.value = getMonday(new Date(today))
+  weekPickerValue.value = formatDate(weekStart.value)
+}
+
+function onWeekPickerChange(val: string | null) {
+  if (!val) return
+  weekStart.value = getMonday(new Date(val))
+}
+
+// ─── 数据筛选与分组 ───
+const filteredForWeek = computed(() => {
+  const weekSet = new Set(weekDates.value)
+  return items.value.filter((s) => {
+    if (!weekSet.has(s.scheduleDate)) return false
+    if (searchQuery.value) {
+      const q = searchQuery.value
+      if (!s.doctorName.includes(q) && !s.departmentName.includes(q)) return false
+    }
+    if (deptFilter.value !== 'all' && s.departmentName !== deptFilter.value) return false
+    if (statusFilter.value !== 'all' && s.enabled !== statusFilter.value) return false
     return true
   })
 })
 
-function openAddModal() {
-  editingSchedule.value = null
-  form.value = { dept: '神经内科', doctor: doctors.value[0]?.name || '', date: '', timeSlot: '08:00-12:00', maxCount: 20 }
-  modalOpen.value = true
-}
-
-function openEditModal(sch) {
-  editingSchedule.value = sch
-  form.value = { dept: sch.dept, doctor: sch.doctor, date: sch.date, timeSlot: sch.timeSlot, maxCount: sch.maxCount }
-  modalOpen.value = true
-}
-
-function closeModal() {
-  modalOpen.value = false
-  editingSchedule.value = null
-}
-
-function saveSchedule() {
-  if (!form.value.doctor || !form.value.date) return
-  if (editingSchedule.value) {
-    Object.assign(editingSchedule.value, form.value)
-  } else {
-    mockSchedules.unshift({
-      id: 'sch-' + String(mockSchedules.length + 1).padStart(3, '0'),
-      ...form.value,
-      status: 'active',
-    })
+const scheduleMap = computed(() => {
+  const m = new Map<string, Schedule[]>()
+  for (const s of filteredForWeek.value as Schedule[]) {
+    const key = `${s.scheduleDate}|${s.timeSlot}`
+    if (!m.has(key)) m.set(key, [])
+    m.get(key)!.push(s)
   }
-  closeModal()
+  return m
+})
+
+const uniqueDoctors = computed(() => new Set(filteredForWeek.value.map((s) => s.doctorName)).size)
+const totalBooked = computed(() => filteredForWeek.value.reduce((acc, s) => acc + (s.totalQuota - s.leftQuota), 0))
+const totalMax = computed(() => filteredForWeek.value.reduce((acc, s) => acc + s.totalQuota, 0))
+
+// ─── 抽屉与表单 ───
+const drawerOpen = ref(false)
+const drawerMode = ref<'add' | 'edit'>('add')
+const editingSchedule = ref<Schedule | null>(null)
+
+const form = reactive<{
+  departmentName: string
+  doctorName: string
+  scheduleDate: string
+  timeSlot: string
+  totalQuota: number
+  enabled: boolean
+  booked: number
+}>({
+  departmentName: '神经内科',
+  doctorName: '',
+  scheduleDate: '',
+  timeSlot: '08:00-12:00',
+  totalQuota: 20,
+  enabled: true,
+  booked: 0,
+})
+
+function resetForm() {
+  form.departmentName = '神经内科'
+  form.doctorName = ''
+  form.scheduleDate = ''
+  form.timeSlot = '08:00-12:00'
+  form.totalQuota = 20
+  form.enabled = true
+  form.booked = 0
 }
 
-function deleteSchedule(sch) {
-  const idx = mockSchedules.indexOf(sch)
-  if (idx > -1) mockSchedules.splice(idx, 1)
+function onAdd() {
+  drawerMode.value = 'add'
+  editingSchedule.value = null
+  resetForm()
+  drawerOpen.value = true
+}
+
+function onCellAdd({ date, timeSlot }: { date: string; timeSlot: string }) {
+  drawerMode.value = 'add'
+  editingSchedule.value = null
+  resetForm()
+  form.scheduleDate = date
+  form.timeSlot = timeSlot
+  drawerOpen.value = true
+}
+
+function onCardEdit(s: Schedule) {
+  drawerMode.value = 'edit'
+  editingSchedule.value = s
+  form.departmentName = s.departmentName
+  form.doctorName = s.doctorName
+  form.scheduleDate = s.scheduleDate
+  form.timeSlot = s.timeSlot
+  form.totalQuota = s.totalQuota
+  form.enabled = s.enabled
+  form.booked = s.totalQuota - s.leftQuota
+  drawerOpen.value = true
+}
+
+function closeDrawer() {
+  drawerOpen.value = false
+  editingSchedule.value = null
+}
+
+function onSave() {
+  if (!form.doctorName.trim() || !form.scheduleDate) {
+    ElMessage.warning('请填写医生姓名和日期')
+    return
+  }
+  if (form.booked > form.totalQuota) {
+    ElMessage.warning('已预约号不能超过号源总数')
+    return
+  }
+  const scheduleData: Record<string, any> = {
+    departmentName: form.departmentName,
+    doctorName: form.doctorName,
+    scheduleDate: form.scheduleDate,
+    timeSlot: form.timeSlot,
+    totalQuota: form.totalQuota,
+    leftQuota: form.totalQuota - form.booked,
+    enabled: form.enabled,
+  }
+  if (drawerMode.value === 'edit' && editingSchedule.value) {
+    scheduleData.scheduleId = editingSchedule.value.scheduleId
+  }
+  save(scheduleData).then(() => {
+    if (drawerMode.value === 'edit' && editingSchedule.value) {
+      Object.assign(editingSchedule.value, scheduleData)
+      ElMessage.success('排班已更新')
+    } else {
+      fetch()
+      ElMessage.success('排班已创建')
+    }
+  }).catch(() => {
+    ElMessage.error('保存失败')
+  })
+  closeDrawer()
+}
+
+function onCardDelete(s: Schedule) {
+  const idx = items.value.findIndex((x) => x.scheduleId === s.scheduleId)
+  if (idx > -1) {
+    items.value.splice(idx, 1)
+    ElMessage.success('排班已删除')
+  }
+}
+
+function onCopyWeek() {
+  const source = filteredForWeek.value
+  let created = 0
+  let skipped = 0
+  for (const sch of source) {
+    const targetDate = shiftDateStr(sch.scheduleDate, 7)
+    const conflict = items.value.find(
+      (s) => s.scheduleDate === targetDate && s.doctorName === sch.doctorName && s.timeSlot === sch.timeSlot
+    )
+    if (conflict) {
+      skipped++
+      continue
+    }
+    items.value.unshift({
+      scheduleId: 'sch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      doctorId: 1,
+      doctorName: sch.doctorName,
+      departmentName: sch.departmentName,
+      scheduleDate: targetDate,
+      timeSlot: sch.timeSlot,
+      totalQuota: sch.totalQuota,
+      leftQuota: sch.totalQuota,
+      enabled: true,
+    } as unknown as Schedule)
+    created++
+  }
+  ElMessage.success(`已复制 ${created} 条${skipped ? `，跳过 ${skipped} 条冲突` : ''}`)
+  // 跳转到下周
+  shiftWeek(1)
 }
 </script>
 
 <style scoped>
-.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.search-wrap { position: relative; flex: 1; min-width: 140px; }
-.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.search-input { width: 100%; padding: 7px 10px 7px 30px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
-.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.filter-select { width: auto; min-width: 110px; padding: 7px 28px 7px 10px; font-size: 13px; }
-.record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
-.table-actions { display: flex; gap: 4px; }
+.schedule-view { display: flex; flex-direction: column; gap: 16px; }
+
+/* ─── 工具栏 ─── */
+.schedule-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--surface);
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+}
+.toolbar-group { display: flex; align-items: center; gap: 8px; }
+.toolbar-divider { width: 1px; height: 22px; background: var(--border); }
+.toolbar-spacer { flex: 1; }
+.week-nav .week-range {
+  font: 600 13px/1.2 var(--font-display);
+  color: var(--fg);
+  letter-spacing: 0.02em;
+  min-width: 110px;
+  text-align: center;
+}
+
+/* ─── 顶部统计条 ─── */
+.week-summary {
+  display: flex;
+  gap: 24px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  color: var(--muted);
+}
+.summary-item { display: inline-flex; align-items: baseline; gap: 6px; }
+.summary-num { font: 700 16px/1 var(--font-display); color: var(--fg); letter-spacing: -0.01em; }
+.summary-label { font: 400 12px/1 var(--font-body); }
+
+/* ─── 抽屉 ─── */
+.drawer-form { padding: 4px 0 12px; }
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+:deep(.el-drawer__header) {
+  font: 600 16px/1.3 var(--font-display);
+  margin-bottom: 4px;
+}
+:deep(.el-drawer__body) { padding: 16px 24px; }
 </style>

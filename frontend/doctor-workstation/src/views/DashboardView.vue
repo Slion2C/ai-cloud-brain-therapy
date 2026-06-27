@@ -29,7 +29,7 @@
                 </div>
                 <div class="list-row-detail">{{ p.detail }}</div>
               </div>
-              <router-link :to="p.to" class="btn btn-sm btn-secondary" aria-label="查看 {{ p.name }} 详情">查看</router-link>
+              <router-link :to="p.to" class="btn btn-sm btn-secondary" :aria-label="'查看 ' + p.name + ' 详情'">查看</router-link>
             </div>
           </div>
           <div class="card-footer">
@@ -79,62 +79,108 @@
   </div>
 </template>
 
-<script setup>
-import { computed } from 'vue'
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
 import { useRole } from '@/composables/useRole'
-import { getOrdersByRole } from '@/data/mockData'
+import { useDoctorAuth } from '@/composables/useDoctorAuth'
+import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
+import { fetchNotifications } from '@/api/client'
+import type { WorkbenchResponse, NotificationListResponse } from '@/types'
 
 const { currentRole, isRole } = useRole()
+const { fetchDoctorTodayStatistics } = useDoctorAuth()
+const { fetchDoctorWorkbench } = useDoctorConsultation()
+
+const loading = ref(true)
+const workbenchData = ref<WorkbenchResponse | null>(null)
+const todayStats = ref<any>(null)
+const notifications = ref<NotificationListResponse | null>(null)
 
 // Role-filtered stats
 const filteredStats = computed(() => {
-  if (isRole('lab') || isRole('imaging')) {
-    const pending = getOrdersByRole(currentRole.value).length
+  if (isRole('lab')) {
     return [
-      { value: String(pending), label: '待处理申请', trend: '', color: 'accent',
+      { value: String(todayStats.value?.pendingCount ?? 0), label: '待处理检验申请', trend: '', color: 'accent',
+        icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
+    ]
+  }
+  if (isRole('exam')) {
+    return [
+      { value: String(todayStats.value?.pendingCount ?? 0), label: '待处理检查申请', trend: '', color: 'accent',
         icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
     ]
   }
   if (isRole('pharmacy')) {
     return [
-      { value: '2', label: '待发药处方', trend: '', color: 'warning',
+      { value: String(todayStats.value?.pendingCount ?? 0), label: '待发药处方', trend: '', color: 'warning',
         icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>' },
     ]
   }
-  return stats
+  // doctor role
+  const s = workbenchData.value?.stats
+  return [
+    { value: String(s?.pendingCount ?? 0), label: '今日待诊人数', trend: s?.pendingCount ? `待诊 ${s.pendingCount} 人` : '', trendClass: s?.pendingCount ? 'up' : '', color: 'accent',
+      icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
+    { value: String(s?.completedCount ?? 0), label: '已完成就诊', trend: '', color: 'success', progress: s?.completedCount ? 70 : 0,
+      icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M4 10l4 4 8-8"/></svg>' },
+    { value: String(s?.highRiskCount ?? 0), label: '高风险提醒', trend: s?.highRiskCount ? '需立即关注' : '', trendClass: s?.highRiskCount ? 'down' : '', color: 'danger',
+      icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M10 2L2 18h16L10 2z"/><path d="M10 8v4"/><path d="M10 14v.5"/></svg>' },
+    { value: String(s?.pendingPrescriptionReviewCount ?? 0), label: '待处理处方审核', trend: s?.pendingPrescriptionReviewCount ? '等待 AI 审核' : '', color: 'warning',
+      icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>' },
+  ]
 })
 
-const stats = [
-  { value: '12', label: '今日待诊人数', trend: '↑ 较昨日 +2', trendClass: 'up', color: 'accent',
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
-  { value: '28', label: '已完成就诊', trend: '', color: 'success', progress: 70,
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M4 10l4 4 8-8"/></svg>' },
-  { value: '3', label: '高风险提醒', trend: '需立即关注', trendClass: 'down', color: 'danger',
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M10 2L2 18h16L10 2z"/><path d="M10 8v4"/><path d="M10 14v.5"/></svg>' },
-  { value: '5', label: '待处理处方审核', trend: '等待 AI 审核', color: 'warning',
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>' },
-]
+const recentPatients = computed(() => {
+  if (!workbenchData.value?.recentPatients) return []
+  return workbenchData.value.recentPatients.map((p: any) => ({
+    name: p.patientName,
+    badge: p.riskLevel === '高风险' ? '高风险' : p.riskLevel === '中风险' ? '中风险' : '',
+    badgeClass: p.riskLevel === '高风险' ? 'badge-danger' : p.riskLevel === '中风险' ? 'badge-warning' : '',
+    detail: `${p.gender} · ${p.age}岁 · ${p.chiefComplaint}`,
+    to: `/patient-detail?registrationId=${p.registrationId}`,
+  }))
+})
 
-const recentPatients = [
-  { name: '王建国', badge: '高风险', badgeClass: 'badge-danger', detail: '男 · 67岁 · 突发性头痛伴呕吐 2h', to: '/patient-detail?id=wg001' },
-  { name: '李秀英', badge: '', detail: '女 · 52岁 · 右侧肢体麻木 3天', to: '/patient-detail?id=lxy002' },
-  { name: '陈志强', badge: '待诊', badgeClass: 'badge-warning', detail: '男 · 43岁 · 反复头晕 1周', to: '/patient-detail?id=czq003' },
-  { name: '赵丽华', badge: '已完成', badgeClass: 'badge-success', detail: '女 · 35岁 · 睡眠障碍 2月', to: '/patient-detail?id=zlh004' },
-]
+const pendingRx = computed(() => {
+  const count = workbenchData.value?.stats?.pendingPrescriptionReviewCount ?? 0
+  if (count === 0) return []
+  return [
+    { drug: '待审核处方', patient: `${count} 张处方待处理`, duration: '', badge: '待审核', badgeClass: 'badge-warning' },
+  ]
+})
 
-const pendingRx = [
-  { drug: '阿司匹林肠溶片 100mg', patient: '王建国', duration: '30天用量', badge: '待审核', badgeClass: 'badge-warning' },
-  { drug: '氯吡格雷 75mg', patient: '李秀英', duration: '14天用量', badge: '待审核', badgeClass: 'badge-warning' },
-  { drug: '硝苯地平控释片 30mg', patient: '陈志强', duration: '28天用量', badge: '待审核', badgeClass: 'badge-info' },
-]
+const notices = computed(() => {
+  if (!notifications.value?.items) return []
+  return notifications.value.items.slice(0, 5).map((n: any) => ({
+    title: `${n.title}: ${n.content}`,
+    time: n.createdAt ? formatTimeAgo(n.createdAt) : '',
+    unread: !n.read,
+  }))
+})
 
-const notices = [
-  { title: 'AI 分诊提醒: 患者王建国分诊为高危，建议优先接诊', time: '10 分钟前', unread: true },
-  { title: '处方审核完成: 患者张伟的处方已通过 AI 审核', time: '25 分钟前', unread: true },
-  { title: '系统通知: 今日下午 14:30 有科室例会', time: '1 小时前', unread: false },
-  { title: 'AI 病历生成完成: 患者李秀英的病历已生成待确认', time: '2 小时前', unread: false },
-  { title: '排班提醒: 您本周五有门诊排班调整', time: '昨天', unread: false },
-]
+function formatTimeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime()
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 1) return '刚刚'
+  if (minutes < 60) return `${minutes} 分钟前`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} 小时前`
+  return `${Math.floor(hours / 24)} 天前`
+}
+
+onMounted(async () => {
+  try {
+    const roleId = currentRole.value as string
+    workbenchData.value = await fetchDoctorWorkbench(roleId)
+  } catch { /* workbench 失败不影响页面 */ }
+  try {
+    todayStats.value = await fetchDoctorTodayStatistics()
+  } catch { /* 统计失败不影响页面 */ }
+  try {
+    notifications.value = await fetchNotifications()
+  } catch { /* 通知失败不影响页面 */ }
+  loading.value = false
+})
 </script>
 
 <style scoped>

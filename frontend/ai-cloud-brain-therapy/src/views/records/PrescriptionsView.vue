@@ -26,7 +26,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载处方记录失败</p>
-        <button class="btn btn-primary" @click="retryLoad">重新加载</button>
+        <button type="primary" size="small" @click="retryLoad">重新加载</button>
       </div>
 
       <!-- Empty -->
@@ -39,7 +39,7 @@
 
       <!-- Prescription list -->
       <div v-else class="rx-list">
-        <div v-for="(rx, i) in prescriptions" :key="rx.id" class="rx-row" :class="rx.status" :style="{ '--i': i }">
+        <div v-for="(rx, i) in prescriptions" :key="rx.id" class="rx-row" :class="rx.status" :style="{ '--i': i }" @click="openPrescription(rx)">
           <!-- Header -->
           <div class="rx-head">
             <span class="status-pill" :class="rx.status">{{ rx.statusLabel }}</span>
@@ -61,7 +61,27 @@
           <!-- Footer -->
           <div class="rx-foot">
             <span class="badge badge-neutral">AI 审核</span>
+            <span class="badge badge-neutral">{{ rx.reviewRiskLevel }}</span>
             <span v-if="rx.status === 'pending'" class="rx-remain">{{ rx.remaining }} 天后到期</span>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="selectedPrescription" class="detail-panel" v-animate>
+        <div class="detail-head">
+          <h2 class="group-title">处方详情</h2>
+          <button class="btn btn-ghost" @click="selectedPrescription = null">关闭</button>
+        </div>
+        <div class="review-box">
+          <strong>{{ selectedPrescription.reviewRiskLevel }}</strong>
+          <p>{{ selectedPrescription.reviewResult }}</p>
+          <p>{{ selectedPrescription.reviewSuggestion }}</p>
+        </div>
+        <div class="detail-meds">
+          <div v-for="item in selectedPrescription.items" :key="item.itemId" class="detail-med">
+            <strong>{{ item.drugName }}</strong>
+            <span>{{ item.specification }} · {{ item.dosage }} · {{ item.frequency }} · {{ item.usageMethod }} · {{ item.quantity }}</span>
+            <small>{{ item.notes }}</small>
           </div>
         </div>
       </div>
@@ -70,47 +90,74 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
+// @ts-nocheck
 import { ref, onMounted } from 'vue'
+import { useRecords } from '@/composables/useRecords'
+
+const { getPrescriptionList, getPrescriptionDetail } = useRecords()
 
 const loading = ref(true)
 const error = ref(false)
+const selectedPrescription = ref(null)
 
-const prescriptions = ref([
-  { id: 1, no: 'RX20260616001', dept: '呼吸内科', doctor: '李敏', date: '2026-06-16', status: 'pending', statusLabel: '待取药', remaining: 2, medications: [
-    { name: '硝苯地平缓释片', dosage: '30mg', frequency: '每日一次 · 口服' },
-    { name: '阿莫西林胶囊', dosage: '0.5g', frequency: '每日三次 · 口服' },
-    { name: '氨溴索片', dosage: '30mg', frequency: '每日两次 · 口服' },
-  ]},
-  { id: 2, no: 'RX20260603002', dept: '心血管内科', doctor: '赵强', date: '2026-06-03', status: 'done', statusLabel: '已完成', remaining: 0, medications: [
-    { name: '硝苯地平缓释片', dosage: '30mg', frequency: '每日一次 · 口服' },
-  ]},
-])
-
-function statusClass(status) {
-  return status === 'pending' ? 'badge-warn' : 'badge-success'
-}
+const prescriptions = ref([])
 
 function formatDate(iso) {
+  if (!iso) return '—'
+  iso = iso.slice(0, 10)
   const [y, m, d] = iso.split('-')
   return `${y}/${m}/${d}`
 }
 
-function retryLoad() {
-  error.value = false
-  loading.value = true
-  setTimeout(() => { loading.value = false }, 500)
+function mapStatus(status) {
+  return status === 'PENDING_DISPENSE' ? 'pending' : 'done'
 }
 
-onMounted(() => {
-  setTimeout(() => {
-    if (Math.random() > 0.1) {
-      loading.value = false
-    } else {
-      loading.value = false
-      error.value = true
-    }
-  }, 500)
+async function loadPrescriptions() {
+  const list = await getPrescriptionList()
+  prescriptions.value = list.map(item => ({
+    id: item.prescriptionId,
+    no: item.prescriptionNo,
+    dept: item.departmentName,
+    doctor: item.doctorName,
+    date: item.createdAt,
+    status: mapStatus(item.status),
+    statusLabel: item.statusLabel,
+    remaining: 2,
+    reviewRiskLevel: item.reviewRiskLevel,
+    medications: item.items.map(med => ({
+      name: med.drugName,
+      dosage: med.dosage,
+      frequency: `${med.frequency} · ${med.usageMethod}`
+    }))
+  }))
+}
+
+async function openPrescription(rx) {
+  selectedPrescription.value = await getPrescriptionDetail(rx.id)
+}
+
+async function retryLoad() {
+  error.value = false
+  loading.value = true
+  try {
+    await loadPrescriptions()
+    loading.value = false
+  } catch (err) {
+    loading.value = false
+    error.value = true
+  }
+}
+
+onMounted(async () => {
+  try {
+    await loadPrescriptions()
+    loading.value = false
+  } catch (err) {
+    loading.value = false
+    error.value = true
+  }
 })
 </script>
 
@@ -275,6 +322,49 @@ onMounted(() => {
   color: var(--warn);
   font-weight: 600;
   font-size: 13px;
+}
+
+.detail-panel {
+  margin-top: var(--gap-lg);
+  padding: var(--gap-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap-md);
+  margin-bottom: var(--gap-md);
+}
+.detail-head .group-title { margin-bottom: 0; }
+.review-box {
+  padding: var(--gap-md);
+  border-radius: var(--radius);
+  background: var(--accent-bg);
+  margin-bottom: var(--gap-md);
+}
+.review-box p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.detail-meds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-sm);
+}
+.detail-med {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--gap-sm) 0;
+  border-bottom: 1px solid var(--border);
+}
+.detail-med span, .detail-med small {
+  color: var(--muted);
+  line-height: 1.5;
 }
 
 /* ═══ States ═══ */

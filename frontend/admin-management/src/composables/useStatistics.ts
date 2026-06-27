@@ -1,0 +1,47 @@
+// ================================================================
+// 统计相关 API 封装
+// ================================================================
+
+import { ref } from 'vue'
+import { get } from '@/api/client'
+import type { StatisticsOverview, DoctorRanking, DepartmentStats, PharmacyStats } from '@/types'
+
+export function useStatistics() {
+  const overview = ref<StatisticsOverview | null>(null)
+  const loading = ref(false)
+
+  async function fetchOverview() {
+    loading.value = true
+    try {
+      const res = await get<any>('/api/admin/statistics/overview')
+      overview.value = res ?? null
+    } finally { loading.value = false }
+  }
+
+  return { overview, loading, fetchOverview }
+}
+
+export function useDoctorRankings() {
+  const items = ref<DoctorRanking[]>([])
+  const loading = ref(false)
+
+  async function fetch() {
+    loading.value = true
+    try { const r = await get<any>('/api/admin/statistics/doctors'); items.value = r.items ?? [] }
+    finally { loading.value = false }
+  }
+
+  return { items, loading, fetch }
+}
+
+export function useDepartmentStats() {
+  const items = ref<DepartmentStats[]>([])
+  async function fetch() { const r = await get<any>('/api/admin/statistics/departments'); items.value = r.items ?? [] }
+  return { items, fetch }
+}
+
+export function usePharmacyStats() {
+  const data = ref<PharmacyStats | null>(null)
+  async function fetch() { data.value = (await get<any>('/api/admin/statistics/pharmacy')) ?? null }
+  return { data, fetch }
+}

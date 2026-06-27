@@ -23,17 +23,17 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载个人信息失败</p>
-        <button class="btn btn-primary" @click="retry">重新加载</button>
+        <button type="primary" size="small" @click="retry">重新加载</button>
       </div>
 
       <template v-else>
 
         <!-- ═══ 用户头部 — 无边框区块 ═══ -->
         <div class="user-banner" v-animate>
-          <div class="user-avatar">王</div>
+          <div class="user-avatar">{{ patientInfo?.name?.[0] || '患' }}</div>
           <div>
-            <h2 class="user-name">王小明</h2>
-            <p class="user-meta">就诊卡号：<span class="num">202405150023</span> · 建档日期：2024/05/15</p>
+            <h2 class="user-name">{{ patientInfo?.name || '患者' }}</h2>
+            <p class="user-meta">账号：<span class="num">{{ patientInfo?.username || '—' }}</span></p>
           </div>
         </div>
 
@@ -65,7 +65,10 @@
             <div class="trend-block">
               <div class="trend-head">
                 <h3 class="sec-label" style="color:var(--accent);">健康变化趋势</h3>
-                <router-link to="/profile/health-trends" class="link-more">详情</router-link>
+                <div class="trend-links">
+                  <router-link to="/profile/lifestyle" class="link-more">生活建议</router-link>
+                  <router-link to="/profile/health-trends" class="link-more">详情</router-link>
+                </div>
               </div>
               <p class="trend-summary">近 3 个月关键指标趋于稳定，建议继续当前治疗方案。</p>
               <div class="trend-row">
@@ -93,28 +96,37 @@
               </div>
               <div class="feed-list">
                 <h4 class="feed-cat">挂号</h4>
-                <div v-for="v in recentVisits" :key="v.id" class="feed-row">
+                <div v-for="v in recentVisits" :key="v.id" class="feed-row" @click="$router.push(`/registration/detail?registrationId=${v.id}`)">
                   <span class="feed-date">{{ v.month }}/{{ v.day }}</span>
                   <span class="feed-primary">{{ v.dept }} · {{ v.doctor }}</span>
-                  <span class="badge" :class="v.status === '待就诊' ? 'badge-accent' : 'badge-success'">{{ v.status }}</span>
+                  <span class="badge" :class="v.status === '待就诊' || v.status === '就诊中' ? 'badge-accent' : 'badge-success'">{{ v.status }}</span>
+                </div>
+                <div v-if="!recentVisits.length" class="feed-row">
+                  <span class="feed-primary">暂无挂号记录</span>
                 </div>
               </div>
               <div class="feed-list">
                 <h4 class="feed-cat">病历</h4>
-                <div class="feed-row" @click="$router.push('/records/medical')">
-                  <span class="feed-date">06/16</span>
-                  <span class="feed-primary">呼吸内科</span>
-                  <span class="feed-secondary">咳嗽、发热 3 天</span>
-                  <span class="badge badge-success">已确认</span>
+                <div v-for="record in recentMedicalRecords" :key="record.id" class="feed-row" @click="$router.push('/records/medical')">
+                  <span class="feed-date">{{ record.month }}/{{ record.day }}</span>
+                  <span class="feed-primary">{{ record.dept }}</span>
+                  <span class="feed-secondary">{{ record.summary }}</span>
+                  <span class="badge" :class="record.confirmed ? 'badge-success' : 'badge-accent'">{{ record.confirmed ? '已确认' : '待确认' }}</span>
+                </div>
+                <div v-if="!recentMedicalRecords.length" class="feed-row">
+                  <span class="feed-primary">暂无病历记录</span>
                 </div>
               </div>
               <div class="feed-list">
                 <h4 class="feed-cat">处方</h4>
-                <div class="feed-row" @click="$router.push('/records/prescriptions')">
-                  <span class="feed-date">06/16</span>
-                  <span class="feed-primary">处方 #RX20260616001</span>
-                  <span class="feed-secondary">硝苯地平缓释片 · 阿莫西林 · 氨溴索</span>
-                  <span class="badge badge-accent">待取药</span>
+                <div v-for="prescription in recentPrescriptions" :key="prescription.id" class="feed-row" @click="$router.push('/records/prescriptions')">
+                  <span class="feed-date">{{ prescription.month }}/{{ prescription.day }}</span>
+                  <span class="feed-primary">处方 #{{ prescription.no }}</span>
+                  <span class="feed-secondary">{{ prescription.summary }}</span>
+                  <span class="badge" :class="prescription.status === '待取药' ? 'badge-accent' : 'badge-success'">{{ prescription.status }}</span>
+                </div>
+                <div v-if="!recentPrescriptions.length" class="feed-row">
+                  <span class="feed-primary">暂无处方记录</span>
                 </div>
               </div>
             </div>
@@ -141,19 +153,31 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
+// @ts-nocheck
 import { ref, onMounted } from 'vue'
+import { useAuth } from '@/composables/useAuth'
+import { useRecords } from '@/composables/useRecords'
+import { useRegistration } from '@/composables/useRegistration'
+import type { PatientInfo } from '@/types'
+const { getPatientInfo } = useAuth()
+const { getMedicalRecordList, getPrescriptionList } = useRecords()
+const { getRegistrationList } = useRegistration()
 
 const loading = ref(true)
 const error = ref(false)
+const patientInfo = ref<PatientInfo | null>(null)
+const recentVisits = ref<any[]>([])
+const recentMedicalRecords = ref<any[]>([])
+const recentPrescriptions = ref<any[]>([])
 
-const basicInfo = [
-  { label: '性别', value: '男' },
-  { label: '年龄', value: '32 岁' },
-  { label: '联系电话', value: '138****5678' },
-  { label: '血型', value: 'A 型' },
-  { label: '过敏史', value: '青霉素过敏' },
-]
+const basicInfo = ref([
+  { label: '性别', value: '—' },
+  { label: '年龄', value: '—' },
+  { label: '联系电话', value: '—' },
+  { label: '过敏史', value: '—' },
+  { label: '既往史', value: '—' },
+])
 
 const historyTags = [
   { name: '高血压（2023 年确诊）' },
@@ -162,32 +186,102 @@ const historyTags = [
   { name: '无手术史', neutral: true },
 ]
 
-const recentVisits = [
-  { id: 1, dept: '呼吸内科', doctor: '李敏 副主任医师', day: '16', month: '06', status: '待就诊' },
-  { id: 2, dept: '消化内科', doctor: '陈建国 主任医师', day: '10', month: '06', status: '已完成' },
-  { id: 3, dept: '心血管内科', doctor: '赵强 主治医师', day: '03', month: '06', status: '已完成' },
-]
-
 const currentMeds = [
   { name: '硝苯地平缓释片', detail: '30mg · 每日一次 · 口服', type: '服用中' },
   { name: '阿莫西林胶囊', detail: '0.5g · 每日三次 · 口服 · 剩余 2 天', type: '按需服用' },
 ]
 
-function retry() {
-  loading.value = true
-  error.value = false
-  setTimeout(() => { loading.value = false }, 600)
+function formatMonthDay(value) {
+  if (!value) return { month: '--', day: '--' }
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return { month: '--', day: '--' }
+  return {
+    month: String(date.getMonth() + 1).padStart(2, '0'),
+    day: String(date.getDate()).padStart(2, '0')
+  }
 }
 
-onMounted(() => {
-  setTimeout(() => {
-    if (Math.random() > 0.1) {
-      loading.value = false
-    } else {
-      loading.value = false
-      error.value = true
-    }
-  }, 600)
+function mapVisit(item) {
+  const { month, day } = formatMonthDay(item.visitDate)
+  return {
+    id: item.registrationId,
+    dept: item.departmentName || '未知科室',
+    doctor: [item.doctorName, item.doctorTitle].filter(Boolean).join(' ') || '未分配医生',
+    month,
+    day,
+    status: item.statusLabel || item.status || '未知'
+  }
+}
+
+function mapMedicalRecord(item) {
+  const { month, day } = formatMonthDay(item.visitTime || item.createdAt)
+  return {
+    id: item.recordId,
+    dept: item.departmentName || '未知科室',
+    summary: item.chiefComplaint || item.diagnosis || '病历记录',
+    month,
+    day,
+    confirmed: Boolean(item.doctorConfirmed)
+  }
+}
+
+function mapPrescription(item) {
+  const { month, day } = formatMonthDay(item.createdAt)
+  const drugNames = Array.isArray(item.items) && item.items.length
+    ? item.items.map(drug => drug.drugName).filter(Boolean).join(' · ')
+    : item.diagnosis || '处方记录'
+  return {
+    id: item.prescriptionId,
+    no: item.prescriptionNo,
+    summary: drugNames,
+    month,
+    day,
+    status: item.statusLabel || '已开具'
+  }
+}
+
+async function loadVisitFeed() {
+  const [info, visits, records, prescriptions] = await Promise.all([
+    getPatientInfo().catch(() => null),
+    getRegistrationList().catch(() => []),
+    getMedicalRecordList().catch(() => []),
+    getPrescriptionList().catch(() => []),
+  ])
+  if (info) {
+    patientInfo.value = info
+    basicInfo.value = [
+      { label: '性别', value: info.gender || '—' },
+      { label: '年龄', value: info.age ? `${info.age} 岁` : '—' },
+      { label: '联系电话', value: info.phone || '—' },
+      { label: '过敏史', value: info.allergyHistory || '—' },
+      { label: '既往史', value: info.pastHistory || '—' },
+    ]
+  }
+  recentVisits.value = visits.slice(0, 3).map(mapVisit)
+  recentMedicalRecords.value = records.slice(0, 2).map(mapMedicalRecord)
+  recentPrescriptions.value = prescriptions.slice(0, 2).map(mapPrescription)
+}
+
+async function retry() {
+  loading.value = true
+  error.value = false
+  try {
+    await loadVisitFeed()
+    loading.value = false
+  } catch (e) {
+    loading.value = false
+    error.value = true
+  }
+}
+
+onMounted(async () => {
+  try {
+    await loadVisitFeed()
+    loading.value = false
+  } catch (e) {
+    loading.value = false
+    error.value = true
+  }
 })
 </script>
 
@@ -207,6 +301,7 @@ onMounted(() => {
   transition: color 0.15s;
 }
 .link-more:hover { color: var(--fg); }
+.trend-links { display: flex; align-items: center; gap: var(--gap-sm); }
 
 /* ═══ User banner — 无边框 ═══ */
 .user-banner {

@@ -1,12 +1,33 @@
 <template>
   <header class="topnav" role="banner">
     <div class="container topnav-inner">
+      <!-- 汉堡按钮：≤640px 显示 -->
+      <button
+        class="nav-toggle"
+        type="button"
+        :aria-label="drawerOpen ? '关闭导航菜单' : '打开导航菜单'"
+        :aria-expanded="drawerOpen"
+        aria-controls="patient-mobile-nav"
+        @click="drawerOpen = !drawerOpen"
+      >
+        <svg v-if="!drawerOpen" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M3 6h14M3 10h14M3 14h14" stroke-linecap="round" />
+        </svg>
+        <svg v-else viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" />
+        </svg>
+      </button>
+
+      <!-- logo（不变） -->
       <router-link to="/" class="logo" aria-label="智慧云脑诊疗首页">
         <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <circle cx="14" cy="14" r="12"/><path d="M14 8v12M8 14h12"/>
+          <circle cx="14" cy="14" r="12" />
+          <path d="M14 8v12M8 14h12" />
         </svg>
         智慧云脑诊疗
       </router-link>
+
+      <!-- 桌面端 nav：>640px 显示 -->
       <nav aria-label="主导航">
         <router-link
           v-for="item in navItems"
@@ -15,28 +36,283 @@
           :class="{ active: isActive(item.id) }"
         >{{ item.label }}</router-link>
       </nav>
-      <div class="user-badge" aria-label="当前用户" @click="$router.push('/profile')">
-        <div class="avatar" aria-hidden="true">王</div>
-        <span>王小明</span>
+
+      <!-- 桌面端用户区：>640px 显示 -->
+      <div v-if="isLoggedIn" class="user-actions">
+        <div class="notification-wrap">
+          <button class="notification-btn" type="button" @click="toggleNotifications" aria-label="通知">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" width="18" height="18" aria-hidden="true">
+              <path d="M10 2a6 6 0 0 0-6 6v3l-1 2h14l-1-2V8a6 6 0 0 0-6-6zM8 16a2 2 0 1 0 4 0" />
+            </svg>
+            <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+          </button>
+          <div v-if="notificationsOpen" class="notification-panel">
+            <div class="notification-title">通知</div>
+            <button
+              v-for="message in notifications"
+              :key="message.id"
+              type="button"
+              class="notification-item"
+              :class="{ unread: !message.read }"
+              @click="readNotification(message)"
+            >
+              <strong>{{ message.title }}</strong>
+              <span>{{ message.content }}</span>
+            </button>
+            <div v-if="notifications.length === 0" class="notification-empty">暂无通知</div>
+          </div>
+        </div>
+        <div class="user-badge" aria-label="当前用户" @click="$router.push('/profile')">
+          <div class="avatar" aria-hidden="true">{{ currentUser?.name?.[0] || '我' }}</div>
+          <span>{{ currentUser?.name || '用户' }}</span>
+          <button class="logout-btn" @click.stop="handleLogout">退出</button>
+        </div>
+      </div>
+      <div v-else class="auth-actions">
+        <router-link to="/login" class="login-link">登录</router-link>
       </div>
     </div>
+
+    <!-- 移动端抽屉 -->
+    <el-drawer
+      v-model="drawerOpen"
+      direction="rtl"
+      size="100%"
+      :with-header="false"
+      :close-on-click-modal="true"
+      destroy-on-close
+      aria-label="导航菜单"
+      append-to-body
+    >
+      <div id="patient-mobile-nav" class="mobile-nav">
+        <!-- 区段 ① 头部品牌 -->
+        <div class="mobile-nav-head">
+          <router-link to="/" class="mobile-nav-brand" @click="closeDrawer">
+            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="14" cy="14" r="12" />
+              <path d="M14 8v12M8 14h12" />
+            </svg>
+            智慧云脑诊疗
+          </router-link>
+          <button class="mobile-nav-close" type="button" aria-label="关闭导航菜单" @click="closeDrawer">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 区段 ② 主导航 -->
+        <nav class="mobile-nav-list" aria-label="移动端主导航">
+          <router-link
+            v-for="item in navItems"
+            :key="item.id"
+            :to="item.to"
+            class="mobile-nav-item"
+            :class="{ active: isActive(item.id) }"
+            @click="closeDrawer"
+          >
+            <span class="mobile-nav-icon" v-html="item.icon" aria-hidden="true"></span>
+            <span>{{ item.label }}</span>
+          </router-link>
+        </nav>
+
+        <!-- 区段 ③ 用户区 -->
+        <div class="mobile-nav-foot">
+          <template v-if="isLoggedIn">
+            <button class="mobile-nav-user" type="button" @click="goProfile">
+              <div class="avatar" aria-hidden="true">{{ currentUser?.name?.[0] || '我' }}</div>
+              <span>{{ currentUser?.name || '用户' }}</span>
+            </button>
+            <button class="mobile-nav-logout" type="button" @click="handleLogout">退出登录</button>
+          </template>
+          <router-link v-else to="/login" class="mobile-nav-login" @click="closeDrawer">
+            登录
+          </router-link>
+        </div>
+      </div>
+    </el-drawer>
   </header>
 </template>
 
-<script setup>
-import { useRoute } from 'vue-router'
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuth } from '@/composables/useAuth'
+import type { NotificationItem } from '@/types'
+import { createNotificationSocket } from '@/api/notificationSocket'
 
 const route = useRoute()
+const router = useRouter()
+const { isLoggedIn, currentUser, logout, getPatientToken, fetchNotifications, markNotificationRead } = useAuth()
+const notifications = ref<NotificationItem[]>([])
+const unreadCount = ref(0)
+const notificationsOpen = ref(false)
+let notificationSocket: { disconnect: () => void; connect: () => void; markRead: (id: string) => void } | null = null
 
+// 移动端抽屉状态
+const drawerOpen = ref(false)
+
+// navItems 增加 icon 字段（内联 SVG 字符串，stroke="currentColor" 跟随 .mobile-nav-item 颜色）
 const navItems = [
-  { id: 'home', label: '首页', to: '/' },
-  { id: 'triage', label: '智能分诊', to: '/triage' },
-  { id: 'registration', label: '在线挂号', to: '/registration' },
-  { id: 'records', label: '挂号记录', to: '/records' },
-  { id: 'profile', label: '个人中心', to: '/profile' }
+  {
+    id: 'home',
+    label: '首页',
+    to: '/',
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10l7-6 7 6v7a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1v-7z" stroke-linejoin="round" stroke-linecap="round" /></svg>',
+  },
+  {
+    id: 'triage',
+    label: '智能分诊',
+    to: '/triage',
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 3v3M10 14v3M3 10h3M14 10h3M5.5 5.5l2 2M12.5 12.5l2 2M5.5 14.5l2-2M12.5 7.5l2-2" stroke-linecap="round" /></svg>',
+  },
+  {
+    id: 'registration',
+    label: '在线挂号',
+    to: '/registration',
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="14" height="12" rx="1.5" /><path d="M3 9h14M7 3v4M13 3v4" stroke-linecap="round" /></svg>',
+  },
+  {
+    id: 'records',
+    label: '挂号记录',
+    to: '/records',
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h7l3 3v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" stroke-linejoin="round" /><path d="M7 8h6M7 11h6M7 14h4" stroke-linecap="round" /></svg>',
+  },
+  {
+    id: 'profile',
+    label: '个人中心',
+    to: '/profile',
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="7" r="3" /><path d="M3.5 17c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5" stroke-linecap="round" /></svg>',
+  },
 ]
 
-function isActive(id) {
+function isActive(id: string) {
   return route.meta?.navId === id
 }
+
+// 抽屉控制
+function closeDrawer() {
+  drawerOpen.value = false
+}
+function goProfile() {
+  closeDrawer()
+  router.push('/profile')
+}
+
+// 路由变化自动关闭抽屉
+watch(
+  () => route.path,
+  () => {
+    drawerOpen.value = false
+  }
+)
+
+// 通知（原逻辑保留）
+function toggleNotifications() {
+  notificationsOpen.value = !notificationsOpen.value
+}
+
+async function loadNotifications() {
+  if (!getPatientToken()) return
+  try {
+    const data = await fetchNotifications()
+    notifications.value = data?.items || []
+    unreadCount.value = data?.unreadCount || 0
+  } catch {
+    /* 通知失败不影响患者主流程 */
+  }
+}
+
+function handleNotificationEvent(event: { type?: string; unreadCount?: number; id?: number; readAt?: string; title?: string; content?: string }) {
+  if (!event || event.type === 'CONNECTED' || event.type === 'PONG' || event.type === 'ACK') return
+  if (typeof event.unreadCount === 'number') unreadCount.value = event.unreadCount
+  if (event.type === 'READ') {
+    notifications.value = notifications.value.map((item) =>
+      item.id === event.id ? { ...item, read: true } as NotificationItem : item
+    )
+    return
+  }
+  if (event.type === 'NOTIFICATION') {
+    const newItem: NotificationItem = {
+      id: event.id ?? Date.now(),
+      eventId: '',
+      messageType: '',
+      title: event.title ?? '',
+      content: event.content ?? '',
+      read: false,
+      deliveryStatus: 'DELIVERED',
+      createdAt: new Date().toISOString(),
+    }
+    notifications.value = [newItem, ...notifications.value.filter((item) => item.id !== newItem.id)].slice(0, 50)
+  }
+}
+
+function connectNotifications() {
+  if (!getPatientToken()) return
+  notificationSocket?.disconnect()
+  notificationSocket = createNotificationSocket({
+    getToken: getPatientToken,
+    onEvent: handleNotificationEvent,
+    onError: () => {},
+  })
+  notificationSocket?.connect()
+}
+
+async function readNotification(message: { id: number }) {
+  if (!message?.id) return
+  notificationSocket?.markRead(String(message.id))
+  try {
+    await markNotificationRead(message.id)
+    await loadNotifications()
+  } catch {
+    /* WebSocket 已读失败时保持页面可用 */
+  }
+}
+
+function handleLogout() {
+  notificationSocket?.disconnect()
+  logout()
+  router.push('/login')
+}
+
+onMounted(() => {
+  if (isLoggedIn.value) {
+    loadNotifications()
+    connectNotifications()
+  }
+})
+
+watch(isLoggedIn, (value) => {
+  if (value) {
+    loadNotifications()
+    connectNotifications()
+  } else {
+    notificationSocket?.disconnect()
+    notifications.value = []
+    unreadCount.value = 0
+  }
+})
+
+onBeforeUnmount(() => {
+  notificationSocket?.disconnect()
+})
 </script>
+
+<style scoped>
+.user-actions { display: flex; align-items: center; gap: 10px; }
+.notification-wrap { position: relative; }
+.notification-btn { position: relative; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); cursor: pointer; }
+.notification-badge { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
+.notification-panel { position: absolute; right: 0; top: 42px; z-index: 30; width: 300px; max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: 0 12px 30px rgba(0,0,0,.12); }
+.notification-title { padding: 12px 14px; font-weight: 700; border-bottom: 1px solid var(--border); }
+.notification-item { width: 100%; border: 0; border-bottom: 1px solid var(--border); background: transparent; padding: 10px 14px; text-align: left; display: grid; gap: 4px; cursor: pointer; }
+.notification-item strong { font-size: 13px; color: var(--fg); }
+.notification-item span { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.notification-item.unread { background: rgba(10, 132, 92, .08); }
+.notification-empty { padding: 18px; color: var(--muted); text-align: center; font-size: 13px; }
+.auth-actions { display: flex; align-items: center; }
+.login-link { color: var(--accent); font-size: 14px; font-weight: 600; }
+.logout-btn { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; padding: 2px 4px; }
+.logout-btn:hover { color: var(--danger); }
+
+</style>

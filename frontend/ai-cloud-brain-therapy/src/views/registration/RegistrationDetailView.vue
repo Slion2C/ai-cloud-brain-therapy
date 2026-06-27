@@ -13,8 +13,8 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <h2 class="h3" style="margin:16px 0">加载失败</h2>
-        <p class="lead" style="max-width:400px;margin:0 auto 20px;">获取挂号详情时出错，请重试。</p>
-        <button class="btn btn-primary" @click="retry">重新加载</button>
+        <p class="lead" style="max-width:400px;margin:0 auto 20px;">{{ errorMessage }}</p>
+        <button type="primary" size="small" @click="retry">重新加载</button>
       </div>
 
       <!-- 详情内容 -->
@@ -27,19 +27,19 @@
             <span class="sep">/</span>
             <span class="current">挂号详情</span>
           </nav>
-          <h1 class="h1">挂号成功</h1>
+          <h1 class="h1">挂号详情</h1>
         </div>
 
         <!-- 状态 -->
         <div class="card fade-in">
           <div class="status-hero">
-            <div class="queue-badge num">A023</div>
+            <div class="queue-badge num">{{ detail.queueNo }}</div>
             <div>
-              <h2 class="h3" style="margin-bottom:4px">呼吸内科 · 李敏医生</h2>
+              <h2 class="h3" style="margin-bottom:4px">{{ detail.departmentName }} · {{ detail.doctorName }}医生</h2>
               <p style="color:var(--muted);font-size:14px">
-                挂号编号：<span class="num">REG202606160023</span>
+                挂号编号：<span class="num">{{ detail.registrationNo }}</span>
               </p>
-              <span class="badge badge-accent" style="margin-top:6px">待就诊</span>
+              <span class="badge badge-accent" style="margin-top:6px">{{ detail.statusLabel }}</span>
             </div>
           </div>
         </div>
@@ -72,6 +72,7 @@
         <!-- 操作 -->
         <div class="fade-in actions-row">
           <router-link to="/records" class="btn btn-secondary">查看全部挂号</router-link>
+          <button class="btn btn-secondary" type="button">地图导航</button>
           <router-link to="/" class="btn btn-ghost">返回首页</router-link>
         </div>
       </template>
@@ -79,39 +80,95 @@
   </section>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue'
+<script setup lang="ts">
+// @ts-nocheck
+import { computed, ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useRegistration } from '@/composables/useRegistration'
+const { getRegistrationDetail } = useRegistration()
 
+const route = useRoute()
+const router = useRouter()
 const loading = ref(true)
 const error = ref(false)
+const errorMessage = ref('获取挂号详情时出错，请重试。')
+const detail = ref<any>(null)
 
-const detailFields = [
-  { label: '就诊日期', value: '2026 年 6 月 16 日' },
-  { label: '就诊时间', value: '10:00 - 10:30' },
-  { label: '就诊科室', value: '呼吸内科' },
-  { label: '就诊医生', value: '李敏 副主任医师' },
-  { label: '就诊楼层', value: '门诊楼 3 层 · 呼吸内科诊区' },
-  { label: '诊室', value: '3 楼 305 诊室' },
-  { label: '挂号费', value: '¥20.00', highlight: true },
-  { label: '支付状态', value: '已支付', badge: true },
-]
+const detailFields = computed(() => {
+  if (!detail.value) return []
+  const d = detail.value
+  return [
+    { label: '就诊日期', value: d.visitDate || '—' },
+    { label: '就诊时间', value: d.visitTime || '—' },
+    { label: '就诊科室', value: d.departmentName || '—' },
+    { label: '就诊医生', value: d.doctorName || '—' },
+    { label: '排队编号', value: d.queueNo || '—' },
+    { label: '就诊状态', value: d.statusText || d.status || '—', badge: true },
+    { label: '就诊地点', value: d.clinicRoom || '请查看医院指引' },
+    { label: '挂号编号', value: d.registrationNo || '—' },
+    { label: '状态', value: statusLabel(d.status), badge: true },
+  ]
+})
 
-const timeline = [
-  { status: 'done', label: '挂号提交', time: '09:15' },
-  { status: 'done', label: '支付完成', time: '09:16' },
-  { status: 'active', label: '排队候诊 · 当前前面还有 3 位', time: '预计等待 25 分钟' },
-  { status: '', label: '就诊中', time: '' },
-  { status: '', label: '就诊完成', time: '' },
-]
-
-function retry() {
-  loading.value = true
-  error.value = false
-  setTimeout(() => { loading.value = false }, 800)
+function statusLabel(status: string) {
+  const map: Record<string, string> = {
+    PENDING: '待就诊',
+    IN_PROGRESS: '就诊中',
+    COMPLETED: '已完成',
+    CANCELLED: '已取消',
+  }
+  return map[status] || status || '—'
 }
 
-onMounted(() => {
-  setTimeout(() => { loading.value = false }, 800)
+const timeline = computed(() => {
+  if (!detail.value) return []
+  const d = detail.value
+  const isCancelled = d.status === 'CANCELLED'
+  const isInProgress = d.status === 'IN_PROGRESS'
+  const isCompleted = d.status === 'COMPLETED'
+  return [
+    { status: 'done', label: '挂号提交', time: d.visitDate || '—' },
+    { status: d.status === 'PENDING' ? 'active' : (isCancelled ? '' : 'done'), label: '排队候诊', time: d.queueNo ? `排队号 ${d.queueNo}` : '' },
+    { status: isInProgress ? 'active' : (isCompleted ? 'done' : ''), label: '就诊中', time: '' },
+    { status: isCompleted ? 'done' : '', label: isCancelled ? '已取消' : '就诊完成', time: '' },
+  ]
+})
+
+function formatDateTime(value: string) {
+  if (!value) return '—'
+  return String(value).replace('T', ' ').slice(0, 16)
+}
+
+async function loadDetail() {
+  const id = route.query.registrationId || sessionStorage.getItem('latestRegistrationId')
+  if (!id) {
+    throw new Error('缺少挂号记录编号，请从挂号记录页重新进入。')
+  }
+  detail.value = await getRegistrationDetail(id)
+}
+
+async function retry() {
+  loading.value = true
+  error.value = false
+  try {
+    await loadDetail()
+    loading.value = false
+  } catch (err) {
+    errorMessage.value = err.message || '获取挂号详情时出错，请重试。'
+    loading.value = false
+    error.value = true
+  }
+}
+
+onMounted(async () => {
+  try {
+    await loadDetail()
+    loading.value = false
+  } catch (err) {
+    errorMessage.value = err.message || '获取挂号详情时出错，请重试。'
+    loading.value = false
+    error.value = true
+  }
 })
 </script>
 
@@ -141,4 +198,11 @@ onMounted(() => {
 .timeline-item.active .tl-label { font-weight: 500; }
 
 .actions-row { display: flex; gap: var(--gap-sm); flex-wrap: wrap; justify-content: center; }
+
+@media (max-width: 640px) {
+  .status-hero { flex-direction: column; text-align: center; gap: var(--gap-md); }
+  .status-hero .queue-badge { width: 64px; height: 64px; font-size: 22px; }
+  .timeline { padding-left: 20px; }
+  .state-container { padding: 48px var(--gap-md); }
+}
 </style>

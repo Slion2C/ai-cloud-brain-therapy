@@ -28,9 +28,11 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { post } from '@/api/client'
+import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const username = ref('')
@@ -38,12 +40,26 @@ const password = ref('')
 const loggingIn = ref(false)
 const errorMsg = ref('')
 
-function handleLogin() {
+async function handleLogin() {
   if (!username.value.trim()) { errorMsg.value = '请输入管理员账号'; return }
   if (!password.value.trim()) { errorMsg.value = '请输入密码'; return }
   errorMsg.value = ''
   loggingIn.value = true
-  setTimeout(() => { router.push('/') }, 800)
+  try {
+    const res = await post('/api/admin/login', {
+      username: username.value,
+      password: password.value,
+    })
+    localStorage.setItem('adminToken', res.token)
+    localStorage.setItem('adminInfo', JSON.stringify(res.admin))
+    ElMessage.success('登录成功')
+    router.push('/')
+  } catch {
+    errorMsg.value = '用户名或密码错误'
+    ElMessage.error('用户名或密码错误')
+  } finally {
+    loggingIn.value = false
+  }
 }
 </script>
 

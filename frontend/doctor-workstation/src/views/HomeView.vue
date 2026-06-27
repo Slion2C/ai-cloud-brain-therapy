@@ -21,7 +21,7 @@
         <h1 class="home-hero-title">医生工作站</h1>
         <p class="home-hero-desc">AI 辅助诊疗 · 完整临床工作流</p>
         <router-link to="/dashboard" class="home-hero-cta">
-          <span>进入工作台</span>
+          <span>进入仪表盘</span>
           <svg class="cta-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M6 3l5 5-5 5"/></svg>
         </router-link>
       </div>
@@ -50,7 +50,7 @@
 
 <script setup>
 const quickEntries = [
-  { title: '工作台', desc: '今日概览与待办', to: '/dashboard',
+  { title: '仪表盘', desc: '今日概览与待办', to: '/dashboard',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>' },
   { title: '患者列表', desc: '今日挂号队列', to: '/patient-list',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>' },

@@ -5,7 +5,8 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+// @ts-nocheck
 defineProps({
   text: { type: String, default: '' },
   large: { type: Boolean, default: false }

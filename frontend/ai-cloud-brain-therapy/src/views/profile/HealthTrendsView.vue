@@ -8,8 +8,13 @@
           <span class="sep">/</span>
           <span class="current">健康趋势</span>
         </nav>
-        <h1 class="h1">健康趋势</h1>
-        <p class="lead">关注关键健康指标的长期变化趋势。</p>
+        <div class="page-head-row">
+          <div>
+            <h1 class="h1">健康趋势</h1>
+            <p class="lead">关注关键健康指标的长期变化趋势。</p>
+          </div>
+          <router-link to="/profile/lifestyle" type="primary" size="small">生活与 Diet 推荐</router-link>
+        </div>
       </div>
 
       <!-- Loading -->
@@ -27,7 +32,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载健康数据失败</p>
-        <button class="btn btn-primary" @click="retryLoad">重新加载</button>
+        <button type="primary" size="small" @click="retryLoad">重新加载</button>
       </div>
 
       <template v-else>
@@ -75,52 +80,73 @@
   </section>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue'
+<script setup lang="ts">
+// @ts-nocheck
+import { ref, computed, onMounted } from 'vue'
+import { useHealth } from '@/composables/useHealth'
+import type { HealthTrendItem } from '@/types'
+
+const { getHealthTrend } = useHealth()
 
 const loading = ref(true)
 const error = ref(false)
+const trendData = ref<HealthTrendItem[]>([])
 
-const overview = [
-  { value: '↓30%', label: '就诊频率', desc: '较上月改善', success: true },
-  { value: '2', label: '本月就诊', desc: '较上月减少 1 次' },
-  { value: '低', label: '风险等级', desc: '较上月维持', success: true },
-  { value: '0', label: '异常指标', desc: '较上月减少 2 项', success: true },
-]
+const overview = computed(() => {
+  const total = trendData.value.length
+  const abnormal = trendData.value.filter(d => d.status === 'ABNORMAL').length
+  return [
+    { value: `${total}`, label: '监测指标', desc: '近期健康数据', success: true },
+    { value: `${new Date().getMonth() + 1}月`, label: '本月', desc: '最新记录月份' },
+    { value: abnormal > 0 ? `${abnormal}` : '0', label: '异常指标', desc: abnormal > 0 ? '需要关注' : '一切正常', success: abnormal === 0 },
+    { value: total > 0 ? '正常' : '—', label: '整体状态', desc: '持续监测中', success: true },
+  ]
+})
 
-const chartBars = [
-  { label: '1月', value: '4 次', height: 80 },
-  { label: '2月', value: '3 次', height: 60 },
-  { label: '3月', value: '5 次', height: 100 },
-  { label: '4月', value: '2 次', height: 40 },
-  { label: '5月', value: '1 次', height: 20 },
-  { label: '6月', value: '1 次', height: 20 },
-]
+const chartBars = computed(() => {
+  const monthCounts: Record<string, number> = {}
+  trendData.value.forEach(d => {
+    const month = d.date.slice(0, 7) // YYYY-MM
+    monthCounts[month] = (monthCounts[month] || 0) + 1
+  })
+  const months = Object.keys(monthCounts).sort()
+  const maxVal = Math.max(...Object.values(monthCounts), 1)
+  return months.map(m => ({
+    label: m.slice(5),
+    value: `${monthCounts[m]} 次`,
+    height: Math.round((monthCounts[m] / maxVal) * 100),
+  }))
+})
 
-const kpis = [
-  { name: '收缩压', value: '128 mmHg', trend: '趋于正常', status: 'good' },
-  { name: '舒张压', value: '85 mmHg', trend: '偏高', status: 'warn' },
-  { name: '静息心率', value: '72 bpm', trend: '正常范围', status: 'good' },
-  { name: 'BMI', value: '23.5', trend: '正常范围', status: 'good' },
-  { name: '空腹血糖', value: '5.2 mmol/L', trend: '正常范围', status: 'good' },
-  { name: '总胆固醇', value: '4.8 mmol/L', trend: '临界偏高', status: 'warn' },
-]
+const kpis = computed(() => {
+  return trendData.value.slice(0, 6).map(d => ({
+    name: d.metricName,
+    value: `${d.metricValue} ${d.unit}`,
+    trend: d.status === 'NORMAL' ? '正常' : '异常',
+    status: d.status === 'NORMAL' ? 'good' : 'warn',
+  }))
+})
 
-function retryLoad() {
+async function retryLoad() {
   error.value = false
   loading.value = true
-  setTimeout(() => { loading.value = false }, 600)
+  try {
+    trendData.value = await getHealthTrend()
+    loading.value = false
+  } catch {
+    loading.value = false
+    error.value = true
+  }
 }
 
-onMounted(() => {
-  setTimeout(() => {
-    if (Math.random() > 0.1) {
-      loading.value = false
-    } else {
-      loading.value = false
-      error.value = true
-    }
-  }, 600)
+onMounted(async () => {
+  try {
+    trendData.value = await getHealthTrend()
+    loading.value = false
+  } catch {
+    loading.value = false
+    error.value = true
+  }
 })
 </script>
 
@@ -139,6 +165,12 @@ onMounted(() => {
   border-radius: var(--radius-lg);
   padding: var(--gap-lg);
   margin-bottom: var(--gap-md);
+}
+.page-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-md);
 }
 
 /* ═══ Overview ═══ */
@@ -304,6 +336,7 @@ onMounted(() => {
 @media (max-width: 640px) {
   .section-surface { padding: var(--gap-md); }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .page-head-row { flex-direction: column; }
 }
 @media (max-width: 400px) {
   .kpi-grid { grid-template-columns: 1fr; }

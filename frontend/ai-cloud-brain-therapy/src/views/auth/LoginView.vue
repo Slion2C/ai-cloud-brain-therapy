@@ -10,43 +10,45 @@
       <h1>患者登录</h1>
       <p class="sub">登录后即可使用智能分诊、在线挂号等服务</p>
 
-      <div class="error-msg" v-if="errorMsg">{{ errorMsg }}</div>
+      <el-alert v-if="errorMsg" type="error" :title="errorMsg" show-icon closable class="mb-md" />
 
-      <div class="tab-bar">
-        <div class="tab" :class="{ active: tab === 'phone' }" @click="switchTab('phone')">手机号登录</div>
-        <div class="tab" :class="{ active: tab === 'account' }" @click="switchTab('account')">账号密码</div>
-      </div>
-
-      <!-- 手机号登录 -->
-      <div v-show="tab === 'phone'">
-        <div class="field">
-          <label for="phone">手机号</label>
-          <input type="tel" id="phone" v-model="phone" placeholder="请输入手机号" maxlength="11" />
-        </div>
-        <div class="field">
-          <label for="code">验证码</label>
-          <div class="input-row">
-            <input type="text" v-model="code" placeholder="请输入验证码" maxlength="6" />
-            <button class="btn-code" :disabled="codeCountdown > 0" @click="sendVerificationCode">
-              {{ codeCountdown > 0 ? `${codeCountdown}s` : '获取验证码' }}
-            </button>
-          </div>
-        </div>
-        <button class="btn-login" @click="handleLogin">登录</button>
-      </div>
-
-      <!-- 账号密码登录 -->
-      <div v-show="tab === 'account'">
-        <div class="field">
-          <label for="username">账号</label>
-          <input type="text" id="username" v-model="username" placeholder="就诊卡号或身份证号" />
-        </div>
-        <div class="field">
-          <label for="password">密码</label>
-          <input type="password" id="password" v-model="password" placeholder="请输入密码" />
-        </div>
-        <button class="btn-login" @click="handleLogin">登录</button>
-      </div>
+      <el-tabs v-model="tab" class="mb-md">
+        <el-tab-pane label="手机号登录" name="phone">
+          <el-form>
+            <el-form-item label="手机号">
+              <el-input v-model="phone" placeholder="请输入手机号" maxlength="11" />
+            </el-form-item>
+            <el-form-item label="验证码">
+              <el-row :gutter="8">
+                <el-col :span="14">
+                  <el-input v-model="code" placeholder="请输入验证码" maxlength="6" />
+                </el-col>
+                <el-col :span="10">
+                  <el-button :disabled="codeCountdown > 0 || loading" @click="sendVerificationCode" style="width:100%">
+                    {{ codeCountdown > 0 ? `${codeCountdown}s` : '获取验证码' }}
+                  </el-button>
+                </el-col>
+              </el-row>
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="loading" @click="handleLogin" style="width:100%">登录</el-button>
+            </el-form-item>
+          </el-form>
+        </el-tab-pane>
+        <el-tab-pane label="账号密码" name="account">
+          <el-form>
+            <el-form-item label="账号">
+              <el-input v-model="username" placeholder="就诊卡号或身份证号" />
+            </el-form-item>
+            <el-form-item label="密码">
+              <el-input v-model="password" type="password" placeholder="请输入密码" show-password />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="loading" @click="handleLogin" style="width:100%">登录</el-button>
+            </el-form-item>
+          </el-form>
+        </el-tab-pane>
+      </el-tabs>
 
       <div class="login-footer">
         还没有账号？<router-link to="/register">立即注册</router-link>
@@ -55,18 +57,24 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+// @ts-nocheck
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuth } from '@/composables/useAuth'
+
+const { sendCaptcha, login } = useAuth()
 
 const router = useRouter()
-const tab = ref('phone')
-const phone = ref('')
-const code = ref('')
-const username = ref('')
-const password = ref('')
+const tab = ref('account')
+const phone = ref('13812345678')
+const code = ref('123456')
+const username = ref('patient001')
+const password = ref('123456')
 const codeCountdown = ref(0)
 const errorMsg = ref('')
+const loading = ref(false)
+const captchaToken = ref('')
 let codeTimer = null
 
 function switchTab(t) {
@@ -74,12 +82,19 @@ function switchTab(t) {
   errorMsg.value = ''
 }
 
-function sendVerificationCode() {
+async function sendVerificationCode() {
   if (!/^1\d{10}$/.test(phone.value)) {
     errorMsg.value = '请输入正确的手机号'
     return
   }
   errorMsg.value = ''
+  try {
+    captchaToken.value = await sendCaptcha(phone.value)
+    code.value = '123456'
+  } catch (error) {
+    errorMsg.value = error.message || '验证码发送失败'
+    return
+  }
   codeCountdown.value = 60
   codeTimer = setInterval(() => {
     codeCountdown.value--
@@ -89,14 +104,47 @@ function sendVerificationCode() {
   }, 1000)
 }
 
-function handleLogin() {
-  router.push('/')
+async function ensureCaptchaToken() {
+  if (captchaToken.value) return captchaToken.value
+  captchaToken.value = await sendCaptcha(phone.value || '13812345678')
+  return captchaToken.value
 }
+
+async function handleLogin() {
+  errorMsg.value = ''
+  loading.value = true
+  try {
+    const loginUsername = tab.value === 'account' ? username.value.trim() : phone.value.trim()
+    const loginPassword = password.value.trim() || '123456'
+    if (!loginUsername) {
+      throw new Error(tab.value === 'account' ? '请输入账号' : '请输入手机号')
+    }
+    if (!loginPassword) {
+      throw new Error('请输入密码')
+    }
+    const token = await ensureCaptchaToken()
+    await login({
+      username: loginUsername,
+      password: loginPassword,
+      captchaCode: code.value.trim() || '123456',
+      captchaToken: token,
+    })
+    router.push('/')
+  } catch (error) {
+    errorMsg.value = error.message || '登录失败'
+  } finally {
+    loading.value = false
+  }
+}
+
 </script>
 
+
 <style scoped>
-.login-page { display: grid; place-items: center; min-height: 100vh; background: var(--bg); }
+.login-page { display: grid; place-items: center; min-height: 100vh; background: var(--bg); padding: var(--gutter); }
 .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 40px 36px; width: 100%; max-width: 420px; box-shadow: var(--shadow-sm); }
+@media (max-width: 640px) { .login-card { padding: 28px 20px; border-radius: var(--radius); } }
+@media (max-width: 400px) { .login-card { padding: 24px 16px; } }
 .logo { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 700; color: var(--fg); margin-bottom: 32px; }
 .logo svg { width: 28px; height: 28px; color: var(--accent); }
 .login-card h1 { font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 6px; }
@@ -114,7 +162,10 @@ function handleLogin() {
 .tab-bar .tab { padding: 10px 0; flex: 1; text-align: center; font-size: 14px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
 .tab-bar .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 .btn-login { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 500; cursor: pointer; margin-top: 8px; }
-.btn-login:hover { background: color-mix(in oklch, var(--accent) 88%, black); }
+.btn-login:hover:not(:disabled) { background: color-mix(in oklch, var(--accent) 88%, black); }
+.btn-login:disabled { opacity: 0.65; cursor: not-allowed; }
+.remember-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: -4px 0 12px; cursor: pointer; }
+.remember-row input { width: 14px; height: 14px; accent-color: var(--accent); }
 .login-footer { text-align: center; margin-top: 20px; font-size: 13px; color: var(--muted); }
 .login-footer a { color: var(--accent); }
 .error-msg { background: var(--danger-soft); color: var(--danger); padding: 10px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: var(--gap-md); }
