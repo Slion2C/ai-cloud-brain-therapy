@@ -33,10 +33,10 @@
         <span v-if="aiRxGenerating" class="spinner spinner-sm" aria-hidden="true"></span>
         {{ aiRxGenerating ? 'AI 分析中…' : 'AI 智能开方' }}
       </button>
-      <button v-if="auditStatus === 'complete'" type="button" class="btn btn-accent rx-ai-btn" @click="restoreAudit()">
+      <button v-if="auditStatus === 'complete'" type="button" class="btn btn-success rx-ai-btn" @click="restoreAudit()">
         查看审核结果
       </button>
-      <button v-else type="button" class="btn btn-outline-accent rx-ai-btn" :disabled="auditStatus === 'pending' || !drugs.some(d => d.name.trim())" @click="auditPrescription">
+      <button v-else type="button" class="btn btn-accent rx-ai-btn" :disabled="auditStatus === 'pending' || !drugs.some(d => d.name.trim())" @click="auditPrescription">
         <span v-if="auditStatus === 'pending'" class="spinner spinner-sm" aria-hidden="true"></span>
         {{ auditStatus === 'pending' ? '审核中…' : 'AI 处方审核' }}
       </button>
@@ -158,7 +158,7 @@
         <span class="rx-count">共 {{ drugs.length }} 种</span>
         <div class="rx-actions">
           <button type="button" class="btn btn-secondary" @click="saveDraft">暂存</button>
-          <button type="button" class="btn btn-primary" :disabled="submitting" @click="submitPrescription">
+          <button type="button" class="btn btn-primary" :disabled="submitting || !canSubmitAudit" @click="submitPrescription" :title="submitBtnTitle">
             <span v-if="submitting" class="spinner spinner-sm" aria-hidden="true"></span>
             {{ submitting ? '提交中…' : '提交处方' }}
           </button>
@@ -290,6 +290,13 @@ function rejectAllAiRx() {
 }
 
 // 处方列表
+const canSubmitAudit = computed(() => auditStatus.value === 'complete' && auditResult.value?.allowSubmit === true)
+const submitBtnTitle = computed(() => {
+  if (!auditResult.value) return '请先点击"AI 处方审核"进行审核'
+  if (!auditResult.value.allowSubmit) return 'AI 审核未通过，请调整处方后重新审核'
+  return '提交处方'
+})
+
 const drugs = ref([{ name: '甘露醇注射液', spec: '250ml:50g', dosage: '250ml', frequency: '每日 2 次', route: '静脉滴注' }])
 const submitting = ref(false)
 const toastVisible = ref(false)
