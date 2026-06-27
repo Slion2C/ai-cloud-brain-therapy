@@ -32,13 +32,13 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="o in filteredOrders" :key="o.id">
-              <td><strong>{{ getPatientName(o.patientId) }}</strong></td>
-              <td>{{ o.category }}</td>
+            <tr v-for="o in filteredOrders" :key="o.orderId">
+              <td><strong>{{ o.patientName }}</strong></td>
+              <td>{{ o.labItemName }}</td>
               <td class="time-cell">{{ formatTime(o.createdAt) }}</td>
-              <td class="notes-cell">{{ o.notes || '—' }}</td>
+              <td class="notes-cell">{{ o.remark || '—' }}</td>
               <td>
-                <router-link v-if="o.status === 'pending'" :to="'/orders/' + o.id + '/result'" class="btn btn-sm btn-primary">录入结果</router-link>
+                <router-link v-if="o.status === 'PENDING'" :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-primary">录入结果</router-link>
                 <span v-else class="done-label">已录入</span>
               </td>
             </tr>
@@ -50,10 +50,13 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { mockOrders, mockPatients } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+
+const { fetchLabDoctorOrders } = useDoctorOrder()
 
 const activeTab = ref('pending')
+const orders = ref([])
 
 const tabs = [
   { key: 'pending', label: '待录入' },
@@ -61,17 +64,22 @@ const tabs = [
   { key: 'all', label: '全部' },
 ]
 
+onMounted(async () => {
+  try {
+    const res = await fetchLabDoctorOrders()
+    orders.value = res
+  } catch (e) {
+    console.error('加载检验申请失败', e)
+  }
+})
+
 const filteredOrders = computed(() => {
-  let list = mockOrders.filter(o => o.type === 'lab')
+  let list = orders.value
   if (activeTab.value !== 'all') {
-    list = list.filter(o => o.status === activeTab.value)
+    list = list.filter(o => o.status === activeTab.value.toUpperCase())
   }
   return list
 })
-
-function getPatientName(id) {
-  return mockPatients.find(p => p.id === id)?.name || '未知患者'
-}
 
 function formatTime(t) {
   if (!t) return ''

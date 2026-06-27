@@ -32,12 +32,12 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="o in filteredOrders" :key="o.id">
-              <td><strong>{{ getPatientName(o.patientId) }}</strong></td>
-              <td>{{ o.category }}</td>
+            <tr v-for="o in filteredOrders" :key="o.orderId">
+              <td><strong>{{ o.patientName }}</strong></td>
+              <td>{{ o.labItemName }}</td>
               <td><span class="badge badge-info">检验</span></td>
               <td class="time-cell">{{ formatTime(o.createdAt) }}</td>
-              <td><span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'">{{ o.status === 'completed' ? '已完成' : '待处理' }}</span></td>
+              <td><span class="status-tag" :class="o.status === 'COMPLETED' ? 'done' : 'wait'">{{ o.status === 'COMPLETED' ? '已完成' : '待处理' }}</span></td>
             </tr>
           </tbody>
         </table>
@@ -47,10 +47,13 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { mockOrders, mockPatients } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+
+const { fetchLabDoctorOrders } = useDoctorOrder()
 
 const activeTab = ref('all')
+const orders = ref([])
 
 const tabs = [
   { key: 'all', label: '全部' },
@@ -58,17 +61,22 @@ const tabs = [
   { key: 'completed', label: '已完成' },
 ]
 
+onMounted(async () => {
+  try {
+    const res = await fetchLabDoctorOrders()
+    orders.value = res
+  } catch (e) {
+    console.error('加载检验申请失败', e)
+  }
+})
+
 const filteredOrders = computed(() => {
-  let list = mockOrders.filter(o => o.type === 'lab')
+  let list = orders.value
   if (activeTab.value !== 'all') {
-    list = list.filter(o => o.status === activeTab.value)
+    list = list.filter(o => o.status === activeTab.value.toUpperCase())
   }
   return list
 })
-
-function getPatientName(id) {
-  return mockPatients.find(p => p.id === id)?.name || '未知患者'
-}
 
 function formatTime(t) {
   if (!t) return ''

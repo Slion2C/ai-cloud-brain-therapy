@@ -32,12 +32,12 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="o in filteredOrders" :key="o.id">
-              <td><strong>{{ getPatientName(o.patientId) }}</strong></td>
-              <td>{{ o.category }}</td>
-              <td><span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '影像' }}</span></td>
+            <tr v-for="o in filteredOrders" :key="o.orderId">
+              <td><strong>{{ o.patientName }}</strong></td>
+              <td>{{ o.examItemName }}</td>
+              <td><span class="badge badge-accent">影像</span></td>
               <td class="time-cell">{{ formatTime(o.createdAt) }}</td>
-              <td><span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'">{{ o.status === 'completed' ? '已完成' : '待处理' }}</span></td>
+              <td><span class="status-tag" :class="o.status === 'COMPLETED' ? 'done' : 'wait'">{{ o.status === 'COMPLETED' ? '已完成' : '待处理' }}</span></td>
             </tr>
           </tbody>
         </table>
@@ -47,10 +47,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { mockOrders, mockPatients } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+
+const { fetchExamDoctorOrders } = useDoctorOrder()
 
 const activeTab = ref('all')
+const orders = ref([])
+const loading = ref(false)
 
 const tabs = [
   { key: 'all', label: '全部' },
@@ -59,16 +63,21 @@ const tabs = [
 ]
 
 const filteredOrders = computed(() => {
-  let list = mockOrders
-  if (activeTab.value !== 'all') {
-    list = list.filter(o => o.status === activeTab.value)
-  }
-  return list
+  if (activeTab.value === 'all') return orders.value
+  const statusMap = { pending: 'PENDING', completed: 'COMPLETED' }
+  return orders.value.filter(o => o.status === statusMap[activeTab.value])
 })
 
-function getPatientName(id) {
-  return mockPatients.find(p => p.id === id)?.name || '未知患者'
-}
+onMounted(async () => {
+  loading.value = true
+  try {
+    orders.value = await fetchExamDoctorOrders()
+  } catch (e) {
+    console.error('加载检查申请失败', e)
+  } finally {
+    loading.value = false
+  }
+})
 
 function formatTime(t) {
   if (!t) return ''

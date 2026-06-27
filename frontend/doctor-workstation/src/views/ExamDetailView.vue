@@ -15,10 +15,10 @@
       <!-- Patient & Order info -->
       <div class="section-card mb-md">
         <div class="detail-header">
-          <div class="detail-avatar">{{ patient.name?.[0] || '患' }}</div>
+          <div class="detail-avatar">{{ order.patientName?.[0] || '患' }}</div>
           <div class="detail-info">
-            <h3>{{ patient.name }}</h3>
-            <p class="detail-meta">{{ patient.gender }} · {{ patient.age }} 岁 · {{ patient.complaint }}</p>
+            <h3>{{ order.patientName }}</h3>
+            <p class="detail-meta">{{ order.doctorName || '—' }} · 检查单号: {{ order.orderNo }}</p>
           </div>
           <router-link to="/lab-manage" class="btn btn-secondary btn-sm">返回列表</router-link>
         </div>
@@ -29,10 +29,10 @@
         <div class="section-card">
           <div class="section-title">检查信息</div>
           <div class="section-body">
-            <div class="detail-row"><span class="detail-label">项目名称</span><span class="detail-value"><strong>{{ order.category }}</strong></span></div>
-            <div class="detail-row"><span class="detail-label">检查类型</span><span class="detail-value"><span class="badge" :class="typeBadge">{{ typeText }}</span></span></div>
-            <div class="detail-row"><span class="detail-label">开单时间</span><span class="detail-value">{{ formatTime(order.createdAt) }}</span></div>
-            <div class="detail-row no-border"><span class="detail-label">状态</span><span class="detail-value"><span class="status-tag" :class="order.status === 'completed' ? 'done' : 'wait'">{{ order.status === 'completed' ? '已完成' : '待处理' }}</span></span></div>
+            <div class="detail-row"><span class="detail-label">项目名称</span><span class="detail-value"><strong>{{ order.examItemName }}</strong></span></div>
+            <div class="detail-row"><span class="detail-label">检查类型</span><span class="detail-value"><span class="badge badge-accent">影像</span></span></div>
+            <div class="detail-row"><span class="detail-label">开单时间</span><span class="detail-value">{{ '—' }}</span></div>
+            <div class="detail-row no-border"><span class="detail-label">状态</span><span class="detail-value"><span class="status-tag" :class="order.status === 'COMPLETED' ? 'done' : 'wait'">{{ order.status === 'COMPLETED' ? '已完成' : '待处理' }}</span></span></div>
           </div>
         </div>
 
@@ -40,28 +40,18 @@
         <div class="section-card">
           <div class="section-title">检查结果</div>
           <div class="section-body">
-            <!-- Display mode -->
-            <template v-if="!editing">
-              <div v-if="order.result" class="result-display">
-                <p>{{ order.result }}</p>
+            <!-- Result display -->
+            <template>
+              <div v-if="order.status === 'PENDING'" class="result-empty">
+                <p>在检查中</p>
               </div>
-              <div v-else class="result-empty">
-                <p>尚未录入结果</p>
-              </div>
-              <div v-if="order.completedAt" class="detail-row no-border" style="margin-top:12px;">
-                <span class="detail-label">完成时间</span>
-                <span class="detail-value">{{ formatTime(order.completedAt) }}</span>
+              <div v-else class="result-display">
+                <p>检查已完成</p>
               </div>
               <div class="result-actions">
-                <button class="btn btn-sm btn-outline" @click="startEdit">重新录入</button>
-              </div>
-            </template>
-            <!-- Edit mode -->
-            <template v-else>
-              <textarea class="form-control result-textarea" v-model="editText" rows="4" placeholder="输入检查结果…"></textarea>
-              <div class="edit-actions">
-                <button class="btn btn-sm btn-secondary" @click="cancelEdit">取消</button>
-                <button class="btn btn-sm btn-primary" @click="saveEdit">保存</button>
+                <button v-if="order.status === 'PENDING'" class="btn btn-sm btn-primary" :disabled="completing" @click="completeOrder">
+                  {{ completing ? '提交中…' : '完成检查' }}
+                </button>
               </div>
             </template>
           </div>
@@ -72,15 +62,11 @@
       <div class="section-card mb-md">
         <div class="section-title">附件</div>
         <div class="section-body">
-          <div v-if="!order.resultFile && attachments.length === 0" class="attachment-empty">
+          <div v-if="attachments.length === 0" class="attachment-empty">
             <svg viewBox="0 0 20 20" fill="none" stroke="var(--muted)" stroke-width="1.5" width="18" height="18"><path d="M14 2v4H6V2M10 11v4M8 13h4"/><rect x="3" y="4" width="14" height="14" rx="2"/></svg>
             <span>暂无附件</span>
           </div>
           <div v-else class="attachment-list">
-            <div v-if="order.resultFile" class="attachment-item">
-              <svg viewBox="0 0 20 20" fill="none" stroke="var(--accent)" stroke-width="1.5" width="16" height="16"><path d="M14 2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/><path d="M12 10H8M12 14H8M10 6H8"/></svg>
-              <span class="attachment-name">{{ order.resultFile }}</span>
-            </div>
             <div v-for="(att, i) in attachments" :key="i" class="attachment-item">
               <svg viewBox="0 0 20 20" fill="none" stroke="var(--accent)" stroke-width="1.5" width="16" height="16"><path d="M14 2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/><path d="M12 10H8M12 14H8M10 6H8"/></svg>
               <span class="attachment-name">{{ att }}</span>
@@ -97,10 +83,10 @@
       </div>
 
       <!-- Notes -->
-      <div v-if="order.notes" class="section-card">
+      <div v-if="order.remark" class="section-card">
         <div class="section-title">备注</div>
         <div class="section-body">
-          <p class="notes-text">{{ order.notes }}</p>
+          <p class="notes-text">{{ order.remark }}</p>
         </div>
       </div>
     </template>
@@ -108,48 +94,47 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { mockOrders, mockPatients } from '@/data/mockData'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+
+const { fetchExamDoctorOrderDetail, completeExamOrder } = useDoctorOrder()
 
 const route = useRoute()
 
-const order = computed(() =>
-  mockOrders.find(o => o.id === route.params.id)
-)
-
-const patient = computed(() =>
-  order.value ? mockPatients.find(p => p.id === order.value.patientId) || { name: '未知' } : { name: '未知' }
-)
-
-const editing = ref(false)
-const editText = ref('')
+const order = ref(null)
+const loading = ref(false)
+const completing = ref(false)
 const attachments = ref([])
 
-const examTypes = { imaging: '影像', functional: '功能', endoscopy: '内镜', procedure: '操作' }
-const typeText = computed(() => examTypes[order.value?.type] || order.value?.type || '')
-const typeBadge = computed(() => {
-  const map = { imaging: 'badge-accent', functional: 'badge-info', endoscopy: 'badge-warning', procedure: 'badge-neutral' }
-  return map[order.value?.type] || 'badge-neutral'
+onMounted(async () => {
+  loading.value = true
+  try {
+    order.value = await fetchExamDoctorOrderDetail(route.params.id)
+  } catch (e) {
+    console.error('加载检查详情失败', e)
+  } finally {
+    loading.value = false
+  }
 })
 
-function startEdit() {
-  editText.value = order.value?.result || ''
-  editing.value = true
-}
-
-function cancelEdit() {
-  editing.value = false
-  editText.value = ''
-}
-
-function saveEdit() {
-  if (order.value) {
-    order.value.result = editText.value.trim()
-    order.value.status = 'completed'
-    order.value.completedAt = new Date().toISOString()
+async function completeOrder() {
+  if (!order.value || completing.value) return
+  completing.value = true
+  try {
+    await completeExamOrder({
+      orderId: order.value.orderId,
+      summary: '检查完成',
+      abnormalFlags: '',
+      doctorInterpretation: '',
+      aiInterpretation: '',
+    })
+    order.value.status = 'COMPLETED'
+  } catch (e) {
+    console.error('完成检查失败', e)
+  } finally {
+    completing.value = false
   }
-  editing.value = false
 }
 
 function handleUpload(e) {

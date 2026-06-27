@@ -14,10 +14,10 @@
     <template v-else>
       <div class="section-card mb-md">
         <div class="detail-header">
-          <div class="detail-avatar">{{ patient.name?.[0] || '患' }}</div>
+          <div class="detail-avatar">{{ order.patientName?.[0] || '患' }}</div>
           <div class="detail-info">
-            <h3>{{ patient.name }}</h3>
-            <p class="detail-meta">{{ patient.gender }} · {{ patient.age }} 岁 · {{ patient.complaint }}</p>
+            <h3>{{ order.patientName }}</h3>
+            <p class="detail-meta">{{ order.departmentName }}</p>
           </div>
           <router-link to="/lab-test-manage" class="btn btn-secondary btn-sm">返回列表</router-link>
         </div>
@@ -27,25 +27,25 @@
         <div class="section-card">
           <div class="section-title">检验信息</div>
           <div class="section-body">
-            <div class="detail-row"><span class="detail-label">项目名称</span><span class="detail-value"><strong>{{ order.category }}</strong></span></div>
+            <div class="detail-row"><span class="detail-label">项目名称</span><span class="detail-value"><strong>{{ order.labItemName }}</strong></span></div>
             <div class="detail-row"><span class="detail-label">类型</span><span class="detail-value"><span class="badge badge-info">检验</span></span></div>
-            <div class="detail-row"><span class="detail-label">开单时间</span><span class="detail-value">{{ formatTime(order.createdAt) }}</span></div>
-            <div class="detail-row no-border"><span class="detail-label">状态</span><span class="detail-value"><span class="status-tag" :class="order.status === 'completed' ? 'done' : 'wait'">{{ order.status === 'completed' ? '已完成' : '待处理' }}</span></span></div>
+            <div class="detail-row"><span class="detail-label">开单时间</span><span class="detail-value">—</span></div>
+            <div class="detail-row no-border"><span class="detail-label">状态</span><span class="detail-value"><span class="status-tag" :class="order.status === 'COMPLETED' ? 'done' : 'wait'">{{ order.status === 'COMPLETED' ? '已完成' : '待处理' }}</span></span></div>
           </div>
         </div>
 
         <div class="section-card">
           <div class="section-title">检验结果</div>
           <div class="section-body">
-            <div v-if="order.result" class="result-display">
-              <p>{{ order.result }}</p>
+            <div v-if="order.status === 'COMPLETED'" class="result-display">
+              <p>已完成</p>
             </div>
             <div v-else class="result-empty">
               <p>尚未录入结果</p>
             </div>
-            <div v-if="order.completedAt" class="detail-row no-border" style="margin-top:12px;">
+            <div class="detail-row no-border" style="margin-top:12px;">
               <span class="detail-label">完成时间</span>
-              <span class="detail-value">{{ formatTime(order.completedAt) }}</span>
+              <span class="detail-value">—</span>
             </div>
           </div>
         </div>
@@ -78,10 +78,10 @@
         </div>
       </div>
 
-      <div v-if="order.notes" class="section-card">
+      <div v-if="order.remark" class="section-card">
         <div class="section-title">备注</div>
         <div class="section-body">
-          <p class="notes-text">{{ order.notes }}</p>
+          <p class="notes-text">{{ order.remark }}</p>
         </div>
       </div>
     </template>
@@ -89,20 +89,23 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { mockOrders, mockPatients } from '@/data/mockData'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+
+const { fetchLabDoctorOrderDetail } = useDoctorOrder()
 
 const route = useRoute()
 const attachments = ref([])
+const order = ref(null)
 
-const order = computed(() =>
-  mockOrders.find(o => o.id === route.params.id)
-)
-
-const patient = computed(() =>
-  order.value ? mockPatients.find(p => p.id === order.value.patientId) || { name: '未知' } : { name: '未知' }
-)
+onMounted(async () => {
+  try {
+    order.value = await fetchLabDoctorOrderDetail(route.params.id)
+  } catch (e) {
+    console.error('加载检验详情失败', e)
+  }
+})
 
 function formatTime(t) {
   if (!t) return ''

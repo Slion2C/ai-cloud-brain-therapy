@@ -23,56 +23,48 @@
       <p>尚无已完成的检查报告</p>
     </div>
 
-    <div v-else v-for="o in filteredOrders" :key="o.id" class="section-card mb-sm result-card">
+    <div v-else v-for="o in filteredOrders" :key="o.orderId" class="section-card mb-sm result-card">
       <div class="result-header">
         <div class="result-patient">
-          <strong>{{ getPatientName(o.patientId) }}</strong>
-          <span class="badge" :class="typeBadgeClass(o.type)">{{ typeLabel(o.type) }}</span>
+          <strong>{{ o.patientName }}</strong>
+          <span class="badge badge-accent">影像</span>
         </div>
         <span class="result-date">{{ formatDate(o.completedAt) }}</span>
       </div>
       <div class="result-body">
-        <p class="result-text">{{ o.result }}</p>
+        <p class="result-text">{{ o.resultSummary }}</p>
       </div>
-      <div v-if="o.notes" class="result-notes">
-        <span class="notes-label">备注：</span>{{ o.notes }}
-      </div>
+      <!-- notes not available in API response -->
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { mockOrders, mockPatients } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+
+const { fetchDoctorExamResults } = useDoctorOrder()
 
 const searchQuery = ref('')
+const orders = ref([])
+const loading = ref(false)
 
-const examTypes = ['imaging', 'functional', 'endoscopy', 'procedure']
-
-const completedExamOrders = computed(() =>
-  mockOrders.filter(o => examTypes.includes(o.type) && o.status === 'completed')
-)
-
-const filteredOrders = computed(() => {
-  if (!searchQuery.value) return completedExamOrders.value
-  const q = searchQuery.value
-  return completedExamOrders.value.filter(o => {
-    const p = mockPatients.find(pat => pat.id === o.patientId)
-    return p && p.name.includes(q)
-  })
+onMounted(async () => {
+  loading.value = true
+  try {
+    orders.value = await fetchDoctorExamResults()
+  } catch (e) {
+    console.error('加载检查结果失败', e)
+  } finally {
+    loading.value = false
+  }
 })
 
-function typeLabel(t) {
-  return { imaging: '影像', functional: '功能', endoscopy: '内镜', procedure: '操作' }[t] || t
-}
-
-function typeBadgeClass(t) {
-  return { imaging: 'badge-accent', functional: 'badge-info', endoscopy: 'badge-warning', procedure: 'badge-neutral' }[t] || 'badge-neutral'
-}
-
-function getPatientName(patientId) {
-  return mockPatients.find(p => p.id === patientId)?.name || '未知患者'
-}
+const filteredOrders = computed(() => {
+  if (!searchQuery.value) return orders.value
+  const q = searchQuery.value
+  return orders.value.filter(o => o.patientName.includes(q))
+})
 
 function formatDate(dateStr) {
   if (!dateStr) return ''

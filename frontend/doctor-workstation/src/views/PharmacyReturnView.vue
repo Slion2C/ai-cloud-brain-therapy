@@ -53,21 +53,40 @@
 
 <script setup>
 import { ref } from 'vue'
-import { mockPrescriptions } from '@/data/mockData'
+import { useDoctorPharmacy } from '@/composables/useDoctorPharmacy'
+
+const { fetchPharmacyReturnList, confirmPharmacyReturn } = useDoctorPharmacy()
 
 const outpatientNo = ref('')
 const searchResult = ref(null)
 
-function searchPrescriptions() {
+async function searchPrescriptions() {
   if (!outpatientNo.value.trim()) return
-  searchResult.value = mockPrescriptions.filter(rx =>
-    rx.outpatientNo === outpatientNo.value.trim() && (rx.type === 'dispense' || rx.type === 'return')
-  )
+  try {
+    const data = await fetchPharmacyReturnList({ outpatientNo: outpatientNo.value.trim() })
+    searchResult.value = data.map(rx => ({
+      id: rx.prescriptionId,
+      prescriptionNo: rx.prescriptionNo,
+      patient: rx.patientName,
+      outpatientNo: outpatientNo.value,
+      drug: rx.items?.[0]?.drugName || rx.diagnosis || rx.prescriptionNo,
+      status: rx.status === 'DISPENSED' ? 'dispensed' :
+              rx.status === 'RETURNED' ? 'returned' : rx.status,
+    }))
+  } catch (e) {
+    console.error('Failed to search returnable prescriptions', e)
+    searchResult.value = []
+  }
 }
 
-function returnRx(id) {
-  const rx = mockPrescriptions.find(r => r.id === id)
-  if (rx) rx.status = 'returned'
+async function returnRx(id) {
+  try {
+    await confirmPharmacyReturn({ prescriptionId: id })
+    const rx = searchResult.value.find(r => r.id === id)
+    if (rx) rx.status = 'returned'
+  } catch (e) {
+    console.error('Failed to return prescription', e)
+  }
 }
 </script>
 

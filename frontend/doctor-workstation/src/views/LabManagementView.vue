@@ -27,49 +27,43 @@
       <p>尚无检查录入结果</p>
     </div>
 
-    <div v-else v-for="o in filteredOrders" :key="o.id" class="section-card mb-sm">
+    <div v-else v-for="o in filteredOrders" :key="o.orderId" class="section-card mb-sm">
       <div class="em-order-header">
         <div class="em-order-info">
-          <strong class="em-patient-name">{{ getPatientName(o.patientId) }}</strong>
-          <span class="badge" :class="typeBadgeClass(o.type)">{{ typeLabel(o.type) }}</span>
-          <span>{{ o.category }}</span>
+          <strong class="em-patient-name">{{ o.patientName }}</strong>
+          <span class="badge badge-accent">检查</span>
+          <span>{{ o.examItemName }}</span>
         </div>
         <div class="em-order-meta">
           <span class="em-date">{{ formatTime(o.createdAt) }}</span>
-          <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'">{{ o.status === 'completed' ? '已录入' : '待录入' }}</span>
+          <span class="status-tag" :class="o.status === 'COMPLETED' ? 'done' : 'wait'">{{ o.status === 'COMPLETED' ? '已录入' : '待录入' }}</span>
         </div>
       </div>
-      <div v-if="o.result" class="em-result">
-        <p>{{ o.result }}</p>
+      <div v-if="o.status === 'COMPLETED'" class="em-result">
+        <p>已完成</p>
       </div>
       <div v-else class="em-no-result">
         <span>未录入结果</span>
-        <button class="btn btn-sm btn-outline" @click="markCompleted(o.id)">标记完成</button>
+        <button class="btn btn-sm btn-outline" @click="markCompleted(o.orderId)">标记完成</button>
       </div>
       <div class="em-actions">
-        <router-link v-if="o.status === 'pending'" :to="'/orders/' + o.id + '/result'" class="btn btn-sm btn-primary">录入结果</router-link>
-        <router-link v-else :to="'/exam-detail/' + o.id" class="btn btn-sm btn-ghost">查看详情</router-link>
+        <router-link v-if="o.status === 'PENDING'" :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-primary">录入结果</router-link>
+        <router-link v-else :to="'/exam-detail/' + o.orderId" class="btn btn-sm btn-ghost">查看详情</router-link>
       </div>
-      <div v-if="o.notes" class="em-notes">备注：{{ o.notes }}</div>
+      <div v-if="o.remark" class="em-notes">备注：{{ o.remark }}</div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { mockOrders, mockPatients } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
 
-function markCompleted(id) {
-  const o = mockOrders.find(item => item.id === id)
-  if (o) {
-    o.status = 'completed'
-    o.completedAt = new Date().toISOString()
-    if (!o.result) o.result = '已完成（未填写详情）'
-  }
-}
+const { fetchExamDoctorOrders, completeExamOrder } = useDoctorOrder()
 
 const searchQuery = ref('')
 const activeTab = ref('all')
+const orders = ref([])
 
 const tabs = [
   { key: 'all', label: '全部' },
@@ -77,37 +71,41 @@ const tabs = [
   { key: 'pending', label: '待录入' },
 ]
 
-const examTypes = ['imaging', 'functional', 'endoscopy', 'procedure']
-
-const allExamOrders = computed(() =>
-  mockOrders.filter(o => examTypes.includes(o.type))
-)
+onMounted(async () => {
+  try {
+    const res = await fetchExamDoctorOrders()
+    orders.value = res
+  } catch (e) {
+    console.error('加载检查记录失败', e)
+  }
+})
 
 const filteredOrders = computed(() => {
-  let list = allExamOrders.value
+  let list = orders.value
   if (activeTab.value !== 'all') {
-    list = list.filter(o => o.status === activeTab.value)
+    list = list.filter(o => o.status === activeTab.value.toUpperCase())
   }
   if (searchQuery.value) {
     const q = searchQuery.value
-    list = list.filter(o => {
-      const p = mockPatients.find(pat => pat.id === o.patientId)
-      return p && p.name.includes(q)
-    })
+    list = list.filter(o => o.patientName.includes(q))
   }
   return list
 })
 
-function getPatientName(id) {
-  return mockPatients.find(p => p.id === id)?.name || '未知'
-}
-
-function typeLabel(t) {
-  return { imaging: '影像', functional: '功能', endoscopy: '内镜', procedure: '操作' }[t] || t
-}
-
-function typeBadgeClass(t) {
-  return { imaging: 'badge-accent', functional: 'badge-info', endoscopy: 'badge-warning', procedure: 'badge-neutral' }[t] || 'badge-neutral'
+async function markCompleted(id) {
+  try {
+    await completeExamOrder({
+      orderId: id,
+      summary: '已完成（未填写详情）',
+      abnormalFlags: '',
+      doctorInterpretation: '',
+      aiInterpretation: '',
+    })
+    const res = await fetchExamDoctorOrders()
+    orders.value = res
+  } catch (e) {
+    console.error('标记完成失败', e)
+  }
 }
 
 function formatTime(t) {

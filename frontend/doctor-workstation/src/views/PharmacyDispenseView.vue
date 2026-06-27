@@ -57,16 +57,31 @@
 
 <script setup>
 import { ref } from 'vue'
-import { mockPrescriptions } from '@/data/mockData'
+import { useDoctorPharmacy } from '@/composables/useDoctorPharmacy'
+
+const { fetchPharmacyDispenseList, confirmPharmacyDispense } = useDoctorPharmacy()
 
 const outpatientNo = ref('')
 const searchResult = ref(null)
 
-function searchPrescriptions() {
+async function searchPrescriptions() {
   if (!outpatientNo.value.trim()) return
-  searchResult.value = mockPrescriptions.filter(rx =>
-    rx.outpatientNo === outpatientNo.value.trim() && rx.type === 'dispense'
-  )
+  try {
+    const data = await fetchPharmacyDispenseList({ outpatientNo: outpatientNo.value.trim() })
+    searchResult.value = data.map(rx => ({
+      id: rx.prescriptionId,
+      prescriptionNo: rx.prescriptionNo,
+      patient: rx.patientName,
+      outpatientNo: outpatientNo.value,
+      drug: rx.items?.[0]?.drugName || rx.diagnosis,
+      status: rx.status === 'PENDING_DISPENSE' ? 'approved' :
+              rx.status === 'DISPENSED' ? 'dispensed' :
+              rx.status === 'RETURNED' ? 'returned' : rx.status,
+    }))
+  } catch (e) {
+    console.error('Failed to search prescriptions', e)
+    searchResult.value = []
+  }
 }
 
 function statusClass(rx) {
@@ -77,15 +92,27 @@ function statusLabel(rx) {
   return { approved: '待发药', dispensed: '已发药', returned: '已退药' }[rx.status] || rx.status
 }
 
-function dispenseRx(id) {
-  const rx = mockPrescriptions.find(r => r.id === id)
-  if (rx) rx.status = 'dispensed'
+async function dispenseRx(id) {
+  try {
+    await confirmPharmacyDispense({ prescriptionId: id })
+    const rx = searchResult.value.find(r => r.id === id)
+    if (rx) rx.status = 'dispensed'
+  } catch (e) {
+    console.error('Failed to dispense prescription', e)
+  }
 }
 
-function dispenseAll() {
-  searchResult.value.forEach(rx => {
-    if (rx.status === 'approved') rx.status = 'dispensed'
-  })
+async function dispenseAll() {
+  for (const rx of searchResult.value) {
+    if (rx.status === 'approved') {
+      try {
+        await confirmPharmacyDispense({ prescriptionId: rx.id })
+        rx.status = 'dispensed'
+      } catch (e) {
+        console.error('Failed to dispense prescription', e)
+      }
+    }
+  }
 }
 </script>
 

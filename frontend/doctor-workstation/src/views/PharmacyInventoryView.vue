@@ -15,24 +15,24 @@
       </div>
     </div>
 
-    <div v-for="item in filteredInventory" :key="item.id" class="section-card mb-sm">
+    <div v-for="item in filteredInventory" :key="item.inventoryId" class="section-card mb-sm">
       <div class="inv-header">
         <div class="inv-info">
-          <strong>{{ item.name }}</strong>
-          <span class="inv-meta">{{ item.supplier }}</span>
+          <strong>{{ item.drugName }}</strong>
+          <span class="inv-meta">{{ item.specification }}</span>
         </div>
-        <div class="inv-stock" :class="{ low: item.stock <= 10, mid: item.stock > 10 && item.stock <= 50 }">
-          <span class="inv-num">{{ item.stock }}</span>
-          <span class="inv-unit">{{ item.unit }}</span>
+        <div class="inv-stock" :class="{ low: item.stockQuantity <= 10, mid: item.stockQuantity > 10 && item.stockQuantity <= 50 }">
+          <span class="inv-num">{{ item.stockQuantity }}</span>
+          <span class="inv-unit">件</span>
         </div>
       </div>
       <div class="inv-footer">
-        <span class="inv-price">单价 ¥{{ item.price.toFixed(2) }}</span>
-        <span class="inv-supplier">供应商: {{ item.supplier }}</span>
+        <span v-if="item.warning" class="inv-low-warn">库存不足（阈值: {{ item.warningThreshold }}）</span>
+        <span class="inv-supplier">规格: {{ item.specification }}</span>
       </div>
     </div>
 
-    <div v-if="filteredInventory.length === 0" class="state-box">
+    <div v-if="!loading && filteredInventory.length === 0" class="state-box">
       <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 9h14M9 3v14"/></svg>
       <h3>暂无匹配药品</h3>
       <p>尝试其他搜索关键词</p>
@@ -41,15 +41,29 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { mockInventory } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorPharmacy } from '@/composables/useDoctorPharmacy'
+
+const { fetchPharmacyInventory } = useDoctorPharmacy()
 
 const searchQuery = ref('')
+const inventory = ref([])
+const loading = ref(true)
+
+onMounted(async () => {
+  try {
+    inventory.value = await fetchPharmacyInventory()
+  } catch (e) {
+    console.error('Failed to load inventory', e)
+  } finally {
+    loading.value = false
+  }
+})
 
 const filteredInventory = computed(() => {
-  if (!searchQuery.value) return mockInventory
+  if (!searchQuery.value) return inventory.value
   const q = searchQuery.value
-  return mockInventory.filter(item => item.name.includes(q))
+  return inventory.value.filter(item => item.drugName.includes(q))
 })
 </script>
 
@@ -76,5 +90,6 @@ const filteredInventory = computed(() => {
 .inv-stock.mid .inv-num { color: var(--warning); }
 .inv-unit { font: 400 11px/1 var(--font-body); color: var(--muted); display: block; margin-top: 2px; }
 .inv-footer { padding: 0 20px 12px; display: flex; gap: 16px; font: 400 11px/1 var(--font-body); color: var(--muted); }
-.inv-price { color: var(--fg); }
+.inv-supplier { color: var(--muted); }
+.inv-low-warn { color: var(--danger); font-weight: 500; }
 </style>

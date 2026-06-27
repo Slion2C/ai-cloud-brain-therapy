@@ -22,46 +22,47 @@
       <p>尚无已完成的检验报告</p>
     </div>
 
-    <div v-else v-for="o in filteredOrders" :key="o.id" class="section-card mb-sm result-card">
+    <div v-else v-for="o in filteredOrders" :key="o.orderId" class="section-card mb-sm result-card">
       <div class="result-header">
         <div class="result-patient">
-          <strong>{{ getPatientName(o.patientId) }}</strong>
-          <span class="badge badge-info">{{ o.category }}</span>
+          <strong>{{ o.patientName }}</strong>
+          <span class="badge badge-info">{{ o.itemName }}</span>
         </div>
         <span class="result-date">{{ formatDate(o.completedAt) }}</span>
       </div>
       <div class="result-body">
-        <p class="result-text">{{ o.result }}</p>
+        <p class="result-text">{{ o.resultSummary }}</p>
       </div>
-      <div v-if="o.notes" class="result-notes">
-        <span class="notes-label">备注：</span>{{ o.notes }}
+      <div class="result-notes">
+        <span class="notes-label">备注：</span>—
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { mockOrders, mockPatients } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+
+const { fetchDoctorLabResults } = useDoctorOrder()
 
 const searchQuery = ref('')
+const results = ref([])
 
-const completedLabOrders = computed(() =>
-  mockOrders.filter(o => o.type === 'lab' && o.status === 'completed')
-)
-
-const filteredOrders = computed(() => {
-  if (!searchQuery.value) return completedLabOrders.value
-  const q = searchQuery.value
-  return completedLabOrders.value.filter(o => {
-    const p = mockPatients.find(pat => pat.id === o.patientId)
-    return p && p.name.includes(q)
-  })
+onMounted(async () => {
+  try {
+    const res = await fetchDoctorLabResults()
+    results.value = res
+  } catch (e) {
+    console.error('加载检验结果失败', e)
+  }
 })
 
-function getPatientName(patientId) {
-  return mockPatients.find(p => p.id === patientId)?.name || '未知患者'
-}
+const filteredOrders = computed(() => {
+  if (!searchQuery.value) return results.value
+  const q = searchQuery.value
+  return results.value.filter(o => o.patientName.includes(q))
+})
 
 function formatDate(dateStr) {
   if (!dateStr) return ''
