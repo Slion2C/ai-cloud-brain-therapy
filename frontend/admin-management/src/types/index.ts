@@ -9,51 +9,48 @@ export interface AdminUser {
   enabled: boolean
 }
 
-// 医生
+// 医生账号
 export interface Doctor {
-  id: string
+  doctorAccountId: number
+  username: string
   name: string
-  dept: string
+  roleId: string
+  roleName: string
+  departmentName: string
   title: string
-  specialty: string
-  status: 'active' | 'inactive'
+  linkedDoctorId: number
+  enabled: boolean
 }
 
 // 科室
 export interface Department {
-  id: string
+  departmentId: number
   name: string
-  parent: string
-  intro: string
-  status: 'active' | 'inactive'
+  description: string
+  enabled: boolean
 }
 
 // 排班
 export interface Schedule {
-  id: string
-  dept: string
-  doctor: string
-  date: string
+  scheduleId: number
+  doctorId: number
+  doctorName: string
+  departmentName: string
+  scheduleDate: string
   timeSlot: string
-  maxCount: number
-  booked?: number
-  status: 'active' | 'inactive'
+  totalQuota: number
+  leftQuota: number
+  enabled: boolean
 }
 
 // 药品
 export interface Drug {
-  id: string
-  name: string
-  category: string
-  spec: string
-  manufacturer: string
-  price: number
-  stock: number
-  status: 'active' | 'inactive'
-  usage?: string
-  taboo?: string
-  note?: string
-  unit?: string
+  drugId: number
+  drugName: string
+  specification: string
+  stockQuantity: number
+  warningThreshold: number
+  enabled: boolean
 }
 
 // 知识库条目
@@ -105,29 +102,20 @@ export interface AdminAccount {
 
 // 检查项目
 export interface ExamItem {
-  id: number
-  name: string
-  departmentId: string
-  departmentName: string
+  itemId: number
+  itemName: string
   category: string
-  duration: number
   price: number
-  status: 'active' | 'inactive'
-  createdAt: string
+  enabled: boolean
 }
 
 // 检验项目
 export interface LabItem {
-  id: number
-  name: string
-  departmentId: string
-  departmentName: string
-  category: string
+  itemId: number
+  itemName: string
   sampleType: string
-  turnaroundTime: number
   price: number
-  status: 'active' | 'inactive'
-  createdAt: string
+  enabled: boolean
 }
 
 // 通知模板
