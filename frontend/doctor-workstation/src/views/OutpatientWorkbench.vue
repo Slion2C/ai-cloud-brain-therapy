@@ -347,14 +347,13 @@
 
             <div class="drawer-body">
               <div class="rx-ai-bar">
-                <button
-                  type="button"
-                  class="btn btn-primary btn-sm"
-                  :disabled="aiRxGenerating"
-                  @click="generateAiPrescription"
-                >
+                <button type="button" class="btn btn-primary btn-sm" :disabled="aiRxGenerating" @click="generateAiPrescription">
                   <span v-if="aiRxGenerating" class="spinner spinner-sm" aria-hidden="true"></span>
                   {{ aiRxGenerating ? 'AI 分析中…' : 'AI 智能开方' }}
+                </button>
+                <button type="button" class="btn btn-accent btn-sm" :disabled="auditStatus === 'pending' || !drugs.some(d => d.name.trim())" @click="auditPrescription">
+                  <span v-if="auditStatus === 'pending'" class="spinner spinner-sm" aria-hidden="true"></span>
+                  {{ auditStatus === 'pending' ? '审核中…' : 'AI 处方审核' }}
                 </button>
                 <span class="rx-ai-hint">基于患者主诉与诊断智能推荐处方</span>
               </div>
@@ -423,11 +422,35 @@
               <button class="btn btn-ghost btn-sm add-drug" @click="addDrug">+ 添加药品</button>
             </div>
 
+            <!-- AI 处方审核结果 -->
+            <div v-if="auditResult" class="audit-panel" :class="'audit-' + auditRiskClass">
+              <div class="audit-header">
+                <span class="audit-badge" :class="'badge-' + auditRiskClass">{{ auditResult.riskLevel }}</span>
+                <span class="audit-verdict">{{ auditResult.reviewResult }}</span>
+                <button class="audit-close" @click="dismissAudit" title="关闭">×</button>
+              </div>
+              <div class="audit-suggestion">{{ auditResult.reviewSuggestion }}</div>
+              <div v-if="auditResult.interactions?.length" class="audit-section">
+                <h6 class="audit-section-title">药物相互作用</h6>
+                <div v-for="(item, idx) in auditResult.interactions" :key="'int-' + idx" class="audit-item" :class="'risk-' + item.risk">
+                  <span class="audit-item-tag" :class="'tag-' + item.risk">{{ item.risk }}风险</span>
+                  <div class="audit-item-body"><strong>{{ item.drugs }}</strong><p>{{ item.description }}</p></div>
+                </div>
+              </div>
+              <div v-if="auditResult.allergyRisks?.length" class="audit-section">
+                <h6 class="audit-section-title">过敏风险</h6>
+                <div v-for="(item, idx) in auditResult.allergyRisks" :key="'alg-' + idx" class="audit-item risk-高">
+                  <span class="audit-item-tag tag-高">{{ item.risk }}风险</span>
+                  <div class="audit-item-body"><strong>{{ item.drug }}</strong><p>{{ item.description }}</p></div>
+                </div>
+              </div>
+            </div>
+
             <footer class="drawer-footer">
               <div class="drawer-actions">
                 <span class="muted">共 {{ drugs.length }} 种</span>
                 <button class="btn btn-secondary" @click="savePrescriptionDraft">暂存</button>
-                <button class="btn btn-primary" :disabled="submittingRx" @click="submitPrescription">
+                <button class="btn btn-primary" :disabled="submittingRx || !canSubmitAudit" :title="submitBtnTitle" @click="submitPrescription">
                   {{ submittingRx ? '提交中…' : '提交处方' }}
                 </button>
               </div>
@@ -463,6 +486,7 @@ import { useMedicalRecord } from '@/composables/useMedicalRecord'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
 import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
+import { useDoctorPrescription } from '@/composables/useDoctorPrescription'
 import ChatPanel from '@/components/consultation/ChatPanel.vue'
 
 const router = useRouter()
@@ -472,6 +496,7 @@ const route = useRoute()
 const { fetchDoctorPatientQueue, completeDoctorVisit } = useDoctorPatient()
 const { fetchExamItems, fetchLabItems, createExamOrder, createLabOrder, fetchDoctorExamOrders, fetchDoctorLabOrders } = useDoctorOrder()
 const { saveConsultation } = useDoctorConsultation()
+const { checkPrescription } = useDoctorPrescription()
 
 // ═══ 候诊列表 ═══
 const loading = ref(true)
@@ -885,6 +910,61 @@ const submittingRx = ref(false)
 const showAiModal = ref(false)
 const aiRxGenerating = ref(false)
 const aiRxDraft = ref([])
+
+// AI 处方审核
+const auditStatus = ref('idle') // idle | pending | complete | error
+const auditResult = ref(null)
+const auditRiskClass = computed(() => {
+  const level = auditResult.value?.riskLevel || ''
+  if (level.includes('高')) return 'high'
+  if (level.includes('中')) return 'medium'
+  return 'low'
+})
+const canSubmitAudit = computed(() => auditStatus.value === 'complete' && auditResult.value?.allowSubmit === true)
+const submitBtnTitle = computed(() => {
+  if (!auditResult.value) return '请先点击"AI 处方审核"进行审核'
+  if (!auditResult.value.allowSubmit) return 'AI 审核未通过，请调整处方后重新审核'
+  return '提交处方'
+})
+
+function auditPrescription() {
+  const p = currentPatient.value
+  if (!p) { showToast('请选择患者', 'warning'); return }
+  const emptyIdx = drugs.value.findIndex(d => !d.name.trim())
+  if (emptyIdx >= 0) { showToast('第 ' + (emptyIdx + 1) + ' 项药品名称不能为空', 'warning'); return }
+  auditStatus.value = 'pending'
+  auditResult.value = null
+  showToast('AI 处方审核已提交，审核完成后将通知您', 'info')
+  checkPrescription({
+    registrationId: p.registrationId,
+    patientId: p.patientId,
+    diagnosis: p.chiefComplaint || '',
+    items: drugs.value.map(d => ({
+      drugName: d.name,
+      specification: d.spec,
+      dosage: d.dosage,
+      frequency: d.frequency,
+      usageMethod: d.route,
+      quantity: '1',
+    })),
+  }).then(result => {
+    auditResult.value = result
+    auditStatus.value = 'complete'
+    if (!result.allowSubmit) {
+      showToast('AI 审核未通过，请调整处方后重新审核', 'warning')
+    } else {
+      showToast('AI 处方审核完成，可提交处方', 'success')
+    }
+  }).catch(e => {
+    auditStatus.value = 'error'
+    showToast('AI 处方审核失败: ' + (e.message || '未知错误'), 'warning')
+  })
+}
+
+function dismissAudit() {
+  auditResult.value = null
+  auditStatus.value = 'idle'
+}
 
 function openRxDrawer() { rxDrawerOpen.value = true; orderDrawerOpen.value = false }
 function closeRxDrawer() { rxDrawerOpen.value = false }
@@ -1388,6 +1468,34 @@ onMounted(async () => {
 .drug-remove { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 50%; font-size: 16px; }
 .drug-remove:hover { background: var(--danger-soft); color: var(--danger); }
 .add-drug { margin-top: 4px; }
+
+/* AI 审核结果面板 */
+.audit-panel { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 14px; }
+.audit-panel.audit-high { border-color: var(--danger); }
+.audit-panel.audit-medium { border-color: var(--warn); }
+.audit-panel.audit-low { border-color: var(--success); }
+.audit-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.audit-badge { padding: 2px 8px; border-radius: 999px; font: 600 11px/1 var(--font-mono); }
+.audit-panel.audit-high .audit-badge { background: var(--danger-soft); color: var(--danger); }
+.audit-panel.audit-medium .audit-badge { background: var(--warn-soft); color: var(--warn); }
+.audit-panel.audit-low .audit-badge { background: var(--success-soft); color: var(--success); }
+.audit-verdict { font: 600 13px/1 var(--font-body); flex: 1; }
+.audit-close { width: 22px; height: 22px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 4px; font-size: 16px; display: grid; place-items: center; }
+.audit-close:hover { background: var(--fg-soft); color: var(--fg); }
+.audit-suggestion { padding: 8px 14px; font: 400 12px/1.5 var(--font-body); color: var(--fg); background: var(--bg); border-bottom: 1px solid var(--border); }
+.audit-section { padding: 8px 14px; border-bottom: 1px solid var(--border); }
+.audit-section-title { font: 600 11px/1 var(--font-body); margin: 0 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.audit-item { display: flex; gap: 6px; padding: 6px 8px; margin-bottom: 4px; background: var(--bg); border-radius: 6px; border-left: 3px solid var(--border); }
+.audit-item.risk-高 { border-left-color: var(--danger); }
+.audit-item.risk-中 { border-left-color: var(--warn); }
+.audit-item.risk-低 { border-left-color: var(--success); }
+.audit-item-tag { font: 500 10px/1 var(--font-mono); padding: 1px 5px; border-radius: 4px; height: fit-content; flex-shrink: 0; margin-top: 1px; }
+.tag-高 { background: var(--danger-soft); color: var(--danger); }
+.tag-中 { background: var(--warn-soft); color: var(--warn); }
+.tag-低 { background: var(--success-soft); color: var(--success); }
+.audit-item-body { flex: 1; min-width: 0; }
+.audit-item-body strong { font: 600 11px/1.3 var(--font-body); display: block; }
+.audit-item-body p { font: 400 10px/1.4 var(--font-body); color: var(--muted); margin: 2px 0 0; }
 
 /* AI Modal */
 .ai-modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: grid; place-items: center; z-index: 1000; }
