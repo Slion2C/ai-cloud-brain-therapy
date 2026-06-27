@@ -45,6 +45,12 @@
 - **types/index.ts**: `ConsultChatResponse` 新增可选医生详情字段
 - **交互流程**: 3 次页面跳转（聊天→结果→挂号）→ 2 次（聊天内确认→挂号）
 
+### AI 处方审核功能（2026-06-27）
+
+- **PrescriptionView.vue**: 新增"AI 处方审核"按钮 + 异步审核面板（风险等级徽章/药物相互作用/过敏风险/审核建议），审核结果通过 sessionStorage 持久化，医生可离页后回来查看
+- **mockHandlers.ts**: `POST /api/prescription/check` 模拟药物相互作用和过敏风险检测
+- **流程图**: 填写处方 → AI 处方审核 → 查看审核结果 → 确认提交/返回修改
+
 ## 本次会话完成的修改
 
 ### Plan E: 管理端 API 对齐（2026-06-27）

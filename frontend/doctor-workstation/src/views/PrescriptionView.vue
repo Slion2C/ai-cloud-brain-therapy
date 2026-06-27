@@ -1,7 +1,13 @@
 <template>
   <div>
-    <!-- 患者信息 -->
-    <div class="section-card">
+    <div v-if="!patientQueue.length" class="state-container">
+      <div class="spinner" style="width:36px;height:36px;border-width:3px;"></div>
+      <p style="color:var(--muted);margin-top:16px;">加载患者队列…</p>
+    </div>
+
+    <template v-if="patientQueue.length">
+      <!-- 患者信息 -->
+    <div v-if="currentPatient" class="section-card">
       <div class="px-bar">
         <div class="px-avatar" aria-hidden="true">{{ currentPatient.patientName?.[0] || '患' }}</div>
         <div class="px-info">
@@ -21,11 +27,18 @@
       </div>
     </div>
 
-    <!-- AI 智能开方 -->
+    <!-- AI 智能开方 + 审核 -->
     <div class="rx-ai-bar">
       <button type="button" class="btn btn-primary rx-ai-btn" :disabled="aiRxGenerating" @click="generateAiPrescription">
         <span v-if="aiRxGenerating" class="spinner spinner-sm" aria-hidden="true"></span>
         {{ aiRxGenerating ? 'AI 分析中…' : 'AI 智能开方' }}
+      </button>
+      <button v-if="auditStatus === 'complete'" type="button" class="btn btn-accent rx-ai-btn" @click="restoreAudit()">
+        查看审核结果
+      </button>
+      <button v-else type="button" class="btn btn-outline-accent rx-ai-btn" :disabled="auditStatus === 'pending' || !drugs.some(d => d.name.trim())" @click="auditPrescription">
+        <span v-if="auditStatus === 'pending'" class="spinner spinner-sm" aria-hidden="true"></span>
+        {{ auditStatus === 'pending' ? '审核中…' : 'AI 处方审核' }}
       </button>
       <span class="rx-ai-hint">基于患者主诉与诊断智能推荐处方，医生审核后生效</span>
     </div>
@@ -55,8 +68,51 @@
       </div>
     </div>
 
+    <!-- AI 处方审核结果 -->
+    <div v-if="auditResult" class="audit-panel" :class="'audit-' + auditRiskClass">
+      <div class="audit-header">
+        <span class="audit-badge" :class="'badge-' + auditRiskClass">{{ auditResult.riskLevel }}</span>
+        <span class="audit-verdict">{{ auditResult.reviewResult }}</span>
+        <button class="audit-close" @click="dismissAudit" title="关闭">×</button>
+      </div>
+
+      <div class="audit-suggestion">{{ auditResult.reviewSuggestion }}</div>
+
+      <!-- 药物相互作用 -->
+      <div v-if="auditResult.interactions?.length" class="audit-section">
+        <h6 class="audit-section-title">药物相互作用</h6>
+        <div v-for="(item, idx) in auditResult.interactions" :key="'int-' + idx" class="audit-item" :class="'risk-' + item.risk">
+          <span class="audit-item-tag" :class="'tag-' + item.risk">{{ item.risk }}风险</span>
+          <div class="audit-item-body">
+            <strong>{{ item.drugs }}</strong>
+            <p>{{ item.description }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 过敏风险 -->
+      <div v-if="auditResult.allergyRisks?.length" class="audit-section">
+        <h6 class="audit-section-title">过敏风险</h6>
+        <div v-for="(item, idx) in auditResult.allergyRisks" :key="'alg-' + idx" class="audit-item risk-高">
+          <span class="audit-item-tag tag-高">{{ item.risk }}风险</span>
+          <div class="audit-item-body">
+            <strong>{{ item.drug }}</strong>
+            <p>{{ item.description }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="audit-footer">
+        <button class="btn btn-secondary btn-sm" @click="dismissAudit">返回修改</button>
+        <button class="btn btn-primary btn-sm" :disabled="!auditResult.allowSubmit || submitting" @click="confirmAfterAudit">
+          <span v-if="submitting" class="spinner spinner-sm" aria-hidden="true"></span>
+          {{ submitting ? '提交中…' : '确认提交' }}
+        </button>
+      </div>
+    </div>
+
     <!-- 处方明细 -->
-    <div class="section-card">
+    <div v-if="currentPatient" class="section-card">
       <div class="section-title">处方明细 — {{ currentPatient.patientName }}</div>
       <div class="section-body">
         <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
@@ -108,7 +164,8 @@
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </template>
 
     <Teleport to="body">
       <div class="toast" :class="[toastClass, toastVisible ? 'show' : '']" role="alert" aria-live="polite">{{ toastMsg }}</div>
@@ -117,7 +174,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDoctorPrescription } from '@/composables/useDoctorPrescription'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
@@ -144,6 +201,11 @@ onMounted(async () => {
     console.error('Failed to fetch patient queue:', e)
   }
 })
+
+// 患者就绪后恢复审核结果
+watch(currentPatient, (val) => {
+  if (val) restoreAudit()
+}, { immediate: true })
 
 // AI 智能开方
 const aiRxGenerating = ref(false)
@@ -234,6 +296,83 @@ const toastVisible = ref(false)
 const toastMsg = ref('')
 const toastClass = ref('info')
 
+// AI 处方审核（异步 + sessionStorage 持久化）
+const AUDIT_STORAGE_KEY = 'prescription_audit_result'
+const auditStatus = ref('idle') // idle | pending | complete | error
+const auditResult = ref(null)
+const auditRiskClass = computed(() => {
+  const level = auditResult.value?.riskLevel || ''
+  if (level.includes('高')) return 'high'
+  if (level.includes('中')) return 'medium'
+  return 'low'
+})
+
+// 恢复上次未关闭的审核结果
+function restoreAudit() {
+  try {
+    const saved = sessionStorage.getItem(AUDIT_STORAGE_KEY)
+    if (!saved) return
+    const parsed = JSON.parse(saved)
+    const patient = currentPatient.value
+    if (patient && parsed.patientId === patient.patientId) {
+      auditResult.value = parsed.result
+      auditStatus.value = 'complete'
+      showToastMsg('已恢复 AI 审核结果，点击"查看审核结果"查看', 'info')
+    }
+  } catch { /* ignore */ }
+}
+
+function auditPrescription() {
+  const p = currentPatient.value
+  if (!p) { showToastMsg('请选择患者', 'warning'); return }
+  const emptyIdx = drugs.value.findIndex(d => !d.name.trim())
+  if (emptyIdx >= 0) { showToastMsg('第 ' + (emptyIdx + 1) + ' 项药品名称不能为空', 'warning'); return }
+
+  auditStatus.value = 'pending'
+  auditResult.value = null
+  sessionStorage.removeItem(AUDIT_STORAGE_KEY)
+  showToastMsg('AI 处方审核已提交，审核完成后将通知您', 'info')
+
+  // 后台触发，不 blocking UI
+  checkPrescription({
+    registrationId: p.registrationId,
+    patientId: p.patientId,
+    diagnosis: p.chiefComplaint || '',
+    items: drugs.value.map(d => ({
+      drugName: d.name,
+      specification: d.spec,
+      dosage: d.dosage,
+      frequency: d.frequency,
+      usageMethod: d.route,
+      quantity: '1',
+    })),
+  }).then(result => {
+    auditResult.value = result
+    auditStatus.value = 'complete'
+    // 持久化到 sessionStorage
+    sessionStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify({
+      patientId: p.patientId,
+      result,
+    }))
+    showToastMsg('AI 处方审核完成，点击"查看审核结果"查看', 'success', 5000)
+  }).catch(e => {
+    auditStatus.value = 'error'
+    showToastMsg('AI 处方审核失败: ' + (e.message || '未知错误'), 'warning')
+  })
+}
+
+function dismissAudit() {
+  auditResult.value = null
+  auditStatus.value = 'idle'
+  sessionStorage.removeItem(AUDIT_STORAGE_KEY)
+}
+
+async function confirmAfterAudit() {
+  if (!auditResult.value) return
+  await submitPrescriptionWith(auditResult.value)
+  sessionStorage.removeItem(AUDIT_STORAGE_KEY)
+}
+
 function addDrug() {
   drugs.value.push({ name: '', spec: '', dosage: '', frequency: '每日 1 次', route: '口服' })
 }
@@ -243,10 +382,8 @@ function removeDrug(idx) {
 function saveDraft() {
   showToastMsg('处方已暂存', 'info')
 }
-async function submitPrescription() {
-  // 校验：至少一种药品，药名不为空
-  const emptyIdx = drugs.value.findIndex(d => !d.name.trim())
-  if (emptyIdx >= 0) { showToastMsg('第 ' + (emptyIdx + 1) + ' 项药品名称不能为空', 'warning'); return }
+
+async function submitPrescriptionWith(audit) {
   const p = currentPatient.value
   if (!p) { showToastMsg('请选择患者', 'warning'); return }
 
@@ -256,10 +393,10 @@ async function submitPrescription() {
       registrationId: p.registrationId,
       patientId: p.patientId,
       diagnosis: p.chiefComplaint || '',
-      riskLevel: p.riskLevel || '低风险',
-      reviewResult: '审核通过',
-      reviewSuggestion: '',
-      allowSubmit: true,
+      riskLevel: audit?.riskLevel || p.riskLevel || '低风险',
+      reviewResult: audit?.reviewResult || '审核通过',
+      reviewSuggestion: audit?.reviewSuggestion || '',
+      allowSubmit: audit?.allowSubmit !== false,
       items: drugs.value.map(d => ({
         drugName: d.name,
         specification: d.spec,
@@ -278,11 +415,19 @@ async function submitPrescription() {
   }
 }
 
-function showToastMsg(msg, type) {
+async function submitPrescription() {
+  // 校验：至少一种药品，药名不为空
+  const emptyIdx = drugs.value.findIndex(d => !d.name.trim())
+  if (emptyIdx >= 0) { showToastMsg('第 ' + (emptyIdx + 1) + ' 项药品名称不能为空', 'warning'); return }
+  // 直接提交（不经 AI 审核）
+  await submitPrescriptionWith(null)
+}
+
+function showToastMsg(msg, type, duration) {
   toastMsg.value = msg
   toastClass.value = type || 'info'
   toastVisible.value = true
-  setTimeout(() => { toastVisible.value = false }, 4000)
+  setTimeout(() => { toastVisible.value = false }, duration || 4000)
 }
 </script>
 
@@ -337,6 +482,35 @@ function showToastMsg(msg, type) {
 .rx-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .rx-count { font: 400 12px/1 var(--font-mono); color: var(--muted); }
 .rx-actions { display: flex; gap: 8px; align-items: center; }
+
+/* AI 审核结果面板 */
+.audit-panel { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 14px; }
+.audit-panel.audit-high { border-color: var(--danger); }
+.audit-panel.audit-medium { border-color: var(--warn); }
+.audit-panel.audit-low { border-color: var(--success); }
+.audit-header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.audit-badge { padding: 3px 10px; border-radius: 999px; font: 600 12px/1 var(--font-mono); }
+.audit-panel.audit-high .audit-badge { background: var(--danger-soft); color: var(--danger); }
+.audit-panel.audit-medium .audit-badge { background: var(--warn-soft); color: var(--warn); }
+.audit-panel.audit-low .audit-badge { background: var(--success-soft); color: var(--success); }
+.audit-verdict { font: 600 14px/1 var(--font-body); flex: 1; }
+.audit-close { width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 4px; font-size: 18px; display: grid; place-items: center; }
+.audit-close:hover { background: var(--fg-soft); color: var(--fg); }
+.audit-suggestion { padding: 10px 16px; font: 400 13px/1.5 var(--font-body); color: var(--fg); background: var(--bg); border-bottom: 1px solid var(--border); }
+.audit-section { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.audit-section-title { font: 600 12px/1 var(--font-body); margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.audit-item { display: flex; gap: 8px; padding: 8px 10px; margin-bottom: 6px; background: var(--bg); border-radius: 6px; border-left: 3px solid var(--border); }
+.audit-item.risk-高 { border-left-color: var(--danger); }
+.audit-item.risk-中 { border-left-color: var(--warn); }
+.audit-item.risk-低 { border-left-color: var(--success); }
+.audit-item-tag { font: 500 10px/1 var(--font-mono); padding: 2px 6px; border-radius: 4px; height: fit-content; flex-shrink: 0; margin-top: 1px; }
+.tag-高 { background: var(--danger-soft); color: var(--danger); }
+.tag-中 { background: var(--warn-soft); color: var(--warn); }
+.tag-低 { background: var(--success-soft); color: var(--success); }
+.audit-item-body { flex: 1; min-width: 0; }
+.audit-item-body strong { font: 600 12px/1.3 var(--font-body); display: block; }
+.audit-item-body p { font: 400 11px/1.4 var(--font-body); color: var(--muted); margin: 2px 0 0; }
+.audit-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; background: var(--bg); }
 
 /* Toast */
 .toast { position: fixed; top: 80px; right: 24px; z-index: 2000; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font: 500 13px/1.4 var(--font-body); box-shadow: 0 4px 16px rgba(0,0,0,0.1); opacity: 0; transform: translateY(-8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; }

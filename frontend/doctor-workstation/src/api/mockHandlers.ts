@@ -206,16 +206,44 @@ const handlers: Record<string, MockHandler> = {
 
   'POST /api/prescription/check': async (params: any) => {
     await delay(600)
+    const items: any[] = params?.items || []
+    const drugNames = items.map((i: any) => (i.drugName || '').toLowerCase()).join(' ')
+
+    // 模拟药物相互作用检测
+    const hasHighRisk = drugNames.includes('甘露醇') && (drugNames.includes('氨甲环酸') || drugNames.includes('止血'))
+    const hasMediumRisk = drugNames.includes('阿司匹林') && (drugNames.includes('头孢') || drugNames.includes('华法林'))
+    const hasAllergyRisk = drugNames.includes('青霉素') || drugNames.includes('阿莫西林')
+
+    const interactions: any[] = []
+    const allergyRisks: any[] = []
+
+    if (hasHighRisk) {
+      interactions.push({ drugs: '甘露醇注射液 + 氨甲环酸注射液', risk: '中', description: '两者联用可能增加肾脏负担，建议监测肾功能' })
+    }
+    if (hasMediumRisk) {
+      interactions.push({ drugs: '阿司匹林 + ' + (drugNames.includes('头孢') ? '头孢类抗生素' : '华法林'), risk: '低', description: '联合使用需注意出血风险，建议定期检测凝血功能' })
+    }
+    if (hasAllergyRisk) {
+      allergyRisks.push({ drug: drugNames.includes('青霉素') ? '青霉素' : '阿莫西林', risk: '高', description: '患者过敏史不明，建议做皮试或更换为其他抗生素' })
+    }
+
+    const hasIssues = interactions.length > 0 || allergyRisks.length > 0
+    const riskLevel = hasHighRisk ? '中风险' : hasIssues ? '低风险' : '低风险'
+    const reviewResult = hasHighRisk ? '需修改' : hasAllergyRisk ? '需修改' : '审核通过'
+    const allowSubmit = !hasHighRisk && !hasAllergyRisk
+
     return {
       data: {
-        riskLevel: '低风险',
-        reviewResult: '审核通过',
-        reviewSuggestion: '处方整体合理，请结合患者实际情况确认。',
-        interactions: [],
-        allergyRisks: [],
+        riskLevel,
+        reviewResult,
+        reviewSuggestion: hasIssues
+          ? '处方存在 ' + interactions.length + ' 项相互作用、' + allergyRisks.length + ' 项过敏风险，建议调整后重新审核。'
+          : '处方整体合理，请结合患者实际情况确认。',
+        interactions,
+        allergyRisks,
         modelUsed: false,
         mockUsed: true,
-        allowSubmit: true,
+        allowSubmit,
       },
     }
   },
