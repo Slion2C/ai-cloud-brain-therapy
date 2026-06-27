@@ -53,32 +53,30 @@ export interface Drug {
   enabled: boolean
 }
 
-// 知识库条目
+// 知识库文档（RAG）
 export interface KnowledgeEntry {
-  id: string
+  id: number
   title: string
-  category: string
-  summary: string
-  updatedAt: string
-  status: 'published' | 'draft'
+  docType: string
+  scene: string
+  version: string
+  chunkCount: number
+  enabled: boolean
+  vectorStatus: string
+  vectorSyncedAt: string
+  errorMessage?: string
 }
 
 // AI 日志
 export interface AiLog {
-  id: string
-  user: string
-  action: string
-  model: string
-  tokens: number
-  duration: number
-  status: 'success' | 'failed'
+  id: number
+  scene: string
+  modelName: string
+  modelUsed: boolean
+  mockUsed: boolean
+  success: boolean
+  durationMs: number
   createdAt: string
-  module?: string
-  role?: string
-  summary?: string
-  isMock?: boolean
-  error?: string
-  time?: string
 }
 
 // 系统配置
@@ -121,25 +119,31 @@ export interface LabItem {
 // 通知模板
 export interface NotificationTemplate {
   id: number
-  name: string
-  type: string
-  channel: string
-  title: string
-  content: string
-  enabled: boolean
+  messageType: string
+  receiverType: string
+  sceneName: string
+  titleTemplate: string
+  contentTemplate: string
+  templateEnabled: boolean
+  websocketEnabled: boolean
+  sseEnabled: boolean
   updatedAt: string
+  remark?: string
 }
 
 // 通知审计日志
 export interface NotificationAuditLog {
   id: number
-  templateId: number
-  templateName: string
-  recipient: string
-  channel: string
-  status: 'sent' | 'failed' | 'pending'
-  sentAt: string
-  error?: string
+  eventId: string
+  receiverType: string
+  receiverId: number
+  messageType: string
+  title: string
+  content: string
+  read: boolean
+  deliveryStatus: 'DELIVERED' | 'FAILED' | 'PENDING' | 'ACKED'
+  retryCount: number
+  createdAt: string
 }
 
 // Prompt 模板
@@ -287,32 +291,37 @@ export interface RbacPermission {
 
 // 统计概览
 export interface StatisticsOverview {
-  todayRegistrations: number
-  todayConsultations: number
-  todayPrescriptions: number
-  todayExamOrders: number
-  todayLabOrders: number
-  activeDoctors: number
-  availableBeds: number
-  pendingReviews: number
-  highRiskPrescriptions: number
+  visitCount: number
+  completedVisitCount: number
+  prescriptionCount: number
+  examOrderCount: number
+  labOrderCount: number
+  pharmacyDispenseCount: number
+  deviceUsageCount: number
+  highRiskCount: number
 }
 
 // 医生排行
 export interface DoctorRanking {
+  doctorId: number
   doctorName: string
   departmentName: string
-  consultationCount: number
+  visitCount: number
+  completedVisitCount: number
   completionRate: number
   prescriptionCount: number
+  highRiskPrescriptionCount: number
 }
 
 // 科室统计
 export interface DepartmentStats {
+  departmentId: number
   departmentName: string
-  registrationCount: number
-  consultationCount: number
-  revenue: number
+  visitCount: number
+  completedVisitCount: number
+  prescriptionCount: number
+  examOrderCount: number
+  labOrderCount: number
 }
 
 // 药房统计
