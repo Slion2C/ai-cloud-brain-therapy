@@ -9,3 +9,6 @@
 .vite/
 
 *.png
+
+# Maven build output
+backend/*/target/
