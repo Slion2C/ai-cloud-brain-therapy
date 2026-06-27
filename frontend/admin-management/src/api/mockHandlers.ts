@@ -503,6 +503,21 @@ const handlers: Record<string, Handler> = {
     happenedAt: p.happenedAt || now(),
     createdAt: now(),
   }),
+  'GET /api/admin/devices/maintenance/list': () => ({
+    items: mapItems(mockDeviceMaintenanceRecords, (r: any) => ({
+      maintenanceId: r.recordId,
+      deviceId: r.deviceId,
+      deviceName: r.deviceName,
+      maintenanceType: r.type,
+      description: r.description,
+      result: r.result || '',
+      operatorName: r.handler,
+      maintenanceTime: r.happenedAt,
+      nextMaintenanceDate: '',
+      remark: '',
+      deviceStatus: 'ENABLED',
+    })),
+  }),
   'GET /api/admin/devices/usage-records': () => ({
     total: mockDeviceUsageRecords.length,
     items: mockDeviceUsageRecords.map((r: any) => ({
