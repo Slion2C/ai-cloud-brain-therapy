@@ -14,13 +14,19 @@
 
       <div class="table-wrapper">
         <el-table :data="filteredRecords" stripe style="width:100%">
-          <el-table-column prop="recordId" label="记录ID" width="80" />
+          <el-table-column prop="usageId" label="使用ID" width="80" />
           <el-table-column prop="deviceName" label="设备名称" min-width="160" />
+          <el-table-column prop="examOrderNo" label="检查单号" width="120" />
           <el-table-column prop="examOrderId" label="检查单ID" width="120" />
           <el-table-column prop="patientName" label="患者姓名" width="100" />
           <el-table-column prop="doctorName" label="开单医生" width="100" />
           <el-table-column prop="usedAt" label="使用时间" width="160" />
           <el-table-column prop="duration" label="时长(min)" width="100" align="right" />
+          <el-table-column label="结果状态" width="100">
+            <template #default="{ row }">
+              <el-tag :type="row.resultStatus === 'COMPLETED' ? 'success' : 'warning'" size="small">{{ row.resultStatus }}</el-tag>
+            </template>
+          </el-table-column>
         </el-table>
       </div>
     </div>

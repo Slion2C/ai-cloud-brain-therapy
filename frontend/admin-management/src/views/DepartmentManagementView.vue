@@ -23,7 +23,6 @@
           <el-table-column prop="name" label="科室名称" width="140">
             <template #default="{ row }"><strong>{{ row.name }}</strong></template>
           </el-table-column>
-          <el-table-column prop="description" label="科室描述" width="120" />
           <el-table-column label="科室介绍" min-width="250">
             <template #default="{ row }"><span :title="row.description" class="truncate">{{ row.description }}</span></template>
           </el-table-column>
@@ -47,14 +46,6 @@
       <el-form label-position="top">
         <el-form-item label="科室名称" required>
           <el-input v-model="form.name" placeholder="如：神经内科" />
-        </el-form-item>
-        <el-form-item label="上级科室分类">
-          <el-select v-model="form.parent" style="width:100%">
-            <el-option value="内科" label="内科" />
-            <el-option value="外科" label="外科" />
-            <el-option value="临床科室" label="临床科室" />
-            <el-option value="医技科室" label="医技科室" />
-          </el-select>
         </el-form-item>
         <el-form-item label="科室介绍">
           <el-input v-model="form.description" type="textarea" :rows="3" placeholder="简要介绍科室职能和诊疗范围" />
@@ -80,7 +71,7 @@ const statusFilter = ref('all')
 const modalOpen = ref(false)
 const editingDept = ref<any>(null)
 
-const form = ref({ name: '', parent: '内科', description: '' })
+const form = ref({ name: '', description: '' })
 
 const filteredDepts = computed(() => {
   return items.value.filter((d: any) => {
@@ -92,13 +83,13 @@ const filteredDepts = computed(() => {
 
 function openAddModal() {
   editingDept.value = null
-  form.value = { name: '', parent: '内科', description: '' }
+  form.value = { name: '', description: '' }
   modalOpen.value = true
 }
 
 function openEditModal(dept: any) {
   editingDept.value = dept
-  form.value = { name: dept.name, parent: dept.parent || '内科', description: dept.description }
+  form.value = { name: dept.name, description: dept.description }
   modalOpen.value = true
 }
 
@@ -113,7 +104,7 @@ function saveDept() {
     Object.assign(editingDept.value, form.value)
   } else {
     items.value.unshift({
-      departmentId: 'dept-' + String(items.value.length + 1).padStart(3, '0'),
+      departmentId: items.value.length + 1,
       name: form.value.name,
       description: form.value.description,
       enabled: true,

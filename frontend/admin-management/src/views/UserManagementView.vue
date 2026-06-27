@@ -8,13 +8,6 @@
     <div class="section-card">
       <div class="filter-bar">
         <el-input v-model="searchQuery" placeholder="搜索用户姓名或账号…" clearable style="width:200px" />
-        <el-select v-model="roleFilter" style="width:140px">
-          <el-option value="all" label="全部角色" />
-          <el-option value="超级管理员" label="超级管理员" />
-          <el-option value="系统管理员" label="系统管理员" />
-          <el-option value="运营管理员" label="运营管理员" />
-          <el-option value="审计管理员" label="审计管理员" />
-        </el-select>
         <el-select v-model="statusFilter" style="width:120px">
           <el-option value="all" label="全部状态" />
           <el-option :value="true" label="启用" />
@@ -31,16 +24,12 @@
             <template #default="{ row }"><strong>{{ row.name }}</strong></template>
           </el-table-column>
           <el-table-column prop="username" label="账号" width="120" />
-          <el-table-column label="角色" width="120">
-            <template #default="{ row }"><el-tag type="primary" size="small">{{ row.role }}</el-tag></template>
-          </el-table-column>
           <el-table-column prop="phone" label="手机号" width="130" />
           <el-table-column label="状态" width="80">
             <template #default="{ row }">
               <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '启用' : '禁用' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="createdAt" label="创建时间" width="110" />
           <el-table-column label="操作" width="160" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="openEditModal(row)">编辑</el-button>
@@ -69,14 +58,6 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="角色" required>
-          <el-select v-model="form.role" style="width:100%">
-            <el-option value="超级管理员" label="超级管理员" />
-            <el-option value="系统管理员" label="系统管理员" />
-            <el-option value="运营管理员" label="运营管理员" />
-            <el-option value="审计管理员" label="审计管理员" />
-          </el-select>
-        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="closeModal">取消</el-button>
@@ -94,17 +75,15 @@ const { users, fetchUsers } = useUsers()
 onMounted(() => fetchUsers())
 
 const searchQuery = ref('')
-const roleFilter = ref('all')
 const statusFilter = ref('all')
 const modalOpen = ref(false)
 const editingUser = ref<any>(null)
 
-const form = ref({ name: '', username: '', phone: '', role: '系统管理员' })
+const form = ref({ name: '', username: '', phone: '' })
 
 const filteredUsers = computed(() => {
   return users.value.filter((u: any) => {
     if (searchQuery.value && !u.name.includes(searchQuery.value) && !u.username.includes(searchQuery.value)) return false
-    if (roleFilter.value !== 'all' && u.role !== roleFilter.value) return false
     if (statusFilter.value !== 'all' && u.enabled !== statusFilter.value) return false
     return true
   })
@@ -112,13 +91,13 @@ const filteredUsers = computed(() => {
 
 function openAddModal() {
   editingUser.value = null
-  form.value = { name: '', username: '', phone: '', role: '系统管理员' }
+  form.value = { name: '', username: '', phone: '' }
   modalOpen.value = true
 }
 
 function openEditModal(user: any) {
   editingUser.value = user
-  form.value = { name: user.name, username: user.username, phone: user.phone, role: user.role }
+  form.value = { name: user.name, username: user.username, phone: user.phone }
   modalOpen.value = true
 }
 
@@ -136,10 +115,8 @@ function saveUser() {
       patientId: users.value.length + 1,
       name: form.value.name,
       username: form.value.username,
-      role: form.value.role,
       phone: form.value.phone,
       enabled: true,
-      createdAt: new Date().toISOString().slice(0, 10),
     })
   }
   closeModal()

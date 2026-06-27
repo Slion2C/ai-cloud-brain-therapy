@@ -38,7 +38,7 @@
           <el-table-column prop="sceneName" label="场景名称" min-width="140" />
           <el-table-column label="消息类型" width="140">
             <template #default="{ row }">
-              {{ typeLabels[row.messageType] || row.messageType }}
+              {{ typeLabels[(row.messageType || '').toLowerCase()] || row.messageType }}
             </template>
           </el-table-column>
           <el-table-column label="接收方" width="100">
@@ -157,7 +157,7 @@ const form = ref<Partial<NotificationTemplate>>({})
 const filteredItems = computed(() => {
   return items.value.filter(a => {
     const matchSearch = !searchQuery.value || a.sceneName.includes(searchQuery.value)
-    const matchType = typeFilter.value === 'all' || a.messageType === typeFilter.value
+    const matchType = typeFilter.value === 'all' || (a.messageType || '').toLowerCase() === typeFilter.value
     const matchReceiverType = receiverTypeFilter.value === 'all' || a.receiverType === receiverTypeFilter.value
     const matchStatus = statusFilter.value === 'all'
       || (statusFilter.value === 'enabled' && a.templateEnabled)

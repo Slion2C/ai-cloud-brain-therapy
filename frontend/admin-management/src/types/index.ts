@@ -218,25 +218,27 @@ export interface Device {
 
 // 设备维保记录
 export interface DeviceMaintenanceRecord {
-  recordId: number
+  maintenanceId: number
   deviceId: number
   deviceName: string
-  type: 'MAINTENANCE' | 'REPAIR' | 'INSPECTION'
+  maintenanceType: 'MAINTENANCE' | 'REPAIR' | 'INSPECTION'
   description: string
-  handler: string
+  operatorName: string
   cost: number
-  happenedAt: string
+  maintenanceTime: string
   createdAt: string
 }
 
 // 设备使用记录
 export interface DeviceUsageRecord {
-  recordId: number
+  usageId: number
   deviceId: number
   deviceName: string
+  examOrderNo: string
   examOrderId: number
   patientName: string
   doctorName: string
+  resultStatus: string
   usedAt: string
   duration: number
 }

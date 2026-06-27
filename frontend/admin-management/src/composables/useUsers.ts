@@ -25,7 +25,7 @@ export function useUsers() {
     return post('/api/admin/patient/save', data)
   }
 
-  async function toggleUserStatus(data: { id: number; status: string }) {
+  async function toggleUserStatus(data: { patientId: number; enabled: boolean }) {
     return post('/api/admin/patient/status', data)
   }
 

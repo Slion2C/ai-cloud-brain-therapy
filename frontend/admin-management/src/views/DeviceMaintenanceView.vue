@@ -14,21 +14,21 @@
 
       <div class="table-wrapper">
         <el-table :data="filteredRecords" stripe style="width:100%">
-          <el-table-column prop="recordId" label="记录ID" width="80" />
+          <el-table-column prop="maintenanceId" label="记录ID" width="80" />
           <el-table-column prop="deviceName" label="设备名称" min-width="160" />
           <el-table-column label="类型" width="90">
             <template #default="{ row }">
-              <el-tag :type="typeTagType(row.type)" size="small">{{ typeLabel(row.type) }}</el-tag>
+              <el-tag :type="typeTagType(row.maintenanceType)" size="small">{{ typeLabel(row.maintenanceType) }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="description" label="描述" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="handler" label="处理人" width="100" />
+          <el-table-column prop="operatorName" label="处理人" width="100" />
           <el-table-column prop="cost" label="费用(元)" width="100" align="right">
             <template #default="{ row }">
               {{ row.cost.toLocaleString() }}
             </template>
           </el-table-column>
-          <el-table-column prop="happenedAt" label="发生时间" width="120" />
+          <el-table-column prop="maintenanceTime" label="发生时间" width="120" />
           <el-table-column label="操作" width="80" fixed="right">
             <template #default="{ row }">
               <el-button size="small" type="primary" link disabled>只看</el-button>
@@ -48,7 +48,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="类型" required>
-              <el-select v-model="form.type" style="width:100%" placeholder="选择类型">
+              <el-select v-model="form.maintenanceType" style="width:100%" placeholder="选择类型">
                 <el-option value="MAINTENANCE" label="保养" />
                 <el-option value="REPAIR" label="维修" />
                 <el-option value="INSPECTION" label="检测" />
@@ -57,7 +57,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="处理人" required>
-              <el-input v-model="form.handler" placeholder="请输入处理人" />
+              <el-input v-model="form.operatorName" placeholder="请输入处理人" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -69,7 +69,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="发生时间" required>
-              <el-date-picker v-model="form.happenedAt" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width:100%" />
+              <el-date-picker v-model="form.maintenanceTime" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width:100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -136,11 +136,11 @@ function typeLabel(type: string): string {
 function openAddModal() {
   form.value = {
     deviceId: devices.value[0]?.deviceId || 0,
-    type: 'MAINTENANCE',
+    maintenanceType: 'MAINTENANCE',
     description: '',
-    handler: '',
+    operatorName: '',
     cost: 0,
-    happenedAt: '',
+    maintenanceTime: '',
   }
   modalOpen.value = true
 }
@@ -148,14 +148,14 @@ function openAddModal() {
 function saveItem() {
   const device = devices.value.find(d => d.deviceId === form.value.deviceId)
   saveRecord({
-    recordId: 0,
+    maintenanceId: 0,
     deviceId: form.value.deviceId!,
     deviceName: device?.deviceName || '',
-    type: form.value.type as DeviceMaintenanceRecord['type'],
+    maintenanceType: form.value.maintenanceType as DeviceMaintenanceRecord['maintenanceType'],
     description: form.value.description || '',
-    handler: form.value.handler || '',
+    operatorName: form.value.operatorName || '',
     cost: form.value.cost || 0,
-    happenedAt: form.value.happenedAt || '',
+    maintenanceTime: form.value.maintenanceTime || '',
     createdAt: new Date().toISOString().slice(0, 10),
   })
   modalOpen.value = false
