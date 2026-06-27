@@ -36,9 +36,10 @@ d:/project/ai-cloud-brain-therapy/
 └── init.sh                  # 启动和环境验证
 ```
 
-**当前分支**: `master`  
+**当前分支**: `feat/frontend-integration`  
 **主分支**: `master`  
-**当前焦点**: 全端联调准备 + 剩余类型错误修复
+**已删除**: `prototype-doctor-admin-optimization`  
+**当前焦点**: 前端全端联调 — 修复剩余类型错误，打通患者端/医生站/管理端联调流程
 
 ---
 
