@@ -7,15 +7,15 @@
 
     <div class="section-card mb-md">
       <div class="create-bar">
-        <div class="create-avatar">{{ currentPatient.name?.[0] || '患' }}</div>
+        <div class="create-avatar">{{ currentPatient?.patientName?.[0] || '患' }}</div>
         <div class="create-info">
-          <div class="create-name">{{ currentPatient.name }} <span class="create-meta">{{ currentPatient.gender }} · {{ currentPatient.age }} 岁</span></div>
-          <div class="create-complaint">主诉: {{ currentPatient.complaint }}</div>
+          <div class="create-name">{{ currentPatient?.patientName }} <span class="create-meta">{{ currentPatient?.gender }} · {{ currentPatient?.age }} 岁</span></div>
+          <div class="create-complaint">主诉: {{ currentPatient?.chiefComplaint }}</div>
         </div>
         <div class="patient-switcher">
           <select class="switcher-select" v-model="selectedPatientId">
-            <option v-for="p in mockPatients" :key="p.id" :value="p.id">
-              {{ p.queNo }} {{ p.name }} ({{ p.gender }}/{{ p.age }})
+            <option v-for="p in queuePatients" :key="p.patientId" :value="p.patientId">
+              {{ p.queueNo }} {{ p.patientName }} ({{ p.gender }}/{{ p.age }})
             </option>
           </select>
           <svg class="switcher-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M4 6l4 4 4-4"/></svg>
@@ -33,9 +33,8 @@
           <div class="exam-grid">
             <div v-for="item in group.items" :key="item.id" class="exam-checkbox">
               <label>
-                <input type="checkbox" :value="item.id" v-model="selected" />
-                <span class="exam-name">{{ item.name }}</span>
-                <span class="exam-dept">{{ item.dept }}</span>
+                <input type="checkbox" :value="item.itemId" v-model="selected" />
+                <span class="exam-name">{{ item.itemName }}</span>
               </label>
             </div>
           </div>
@@ -56,42 +55,79 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { mockPatients, EXAM_CATEGORIES } from '@/data/mockData'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
 
 const route = useRoute()
 const router = useRouter()
 
+const { fetchExamItems, createExamOrder } = useDoctorOrder()
+const { fetchDoctorPatientQueue } = useDoctorPatient()
+
 const selectedPatientId = ref(Number(route.query.patientId) || 1)
-
-const currentPatient = computed(() =>
-  mockPatients.find(p => p.id === selectedPatientId.value) || mockPatients[0]
-)
-
-const examGroups = computed(() => ({
-  imaging: { label: '一、影像类检查', items: EXAM_CATEGORIES.imaging },
-  functional: { label: '二、功能检查', items: EXAM_CATEGORIES.functional },
-  endoscopy: { label: '三、内镜微创检查', items: EXAM_CATEGORIES.endoscopy },
-  procedure: { label: '四、专科操作类检查', items: EXAM_CATEGORIES.procedure },
-}))
-
+const queuePatients = ref([])
+const examItems = ref([])
 const selected = ref([])
 const notes = ref('')
 const submitting = ref(false)
+
+const currentPatient = computed(() =>
+  queuePatients.value.find(p => p.patientId === selectedPatientId.value) || queuePatients.value[0] || null
+)
+
+const examGroups = computed(() => {
+  const groups = {
+    imaging: { label: '一、影像类检查', items: [] },
+    functional: { label: '二、功能检查', items: [] },
+    endoscopy: { label: '三、内镜微创检查', items: [] },
+    procedure: { label: '四、专科操作类检查', items: [] },
+  }
+  for (const item of examItems.value) {
+    if (item.enabled !== false && groups[item.category]) {
+      groups[item.category].items.push(item)
+    }
+  }
+  return groups
+})
 
 watch(selectedPatientId, () => {
   selected.value = []
   notes.value = ''
 })
 
-function submitOrder() {
+onMounted(async () => {
+  try {
+    const [items, queue] = await Promise.all([
+      fetchExamItems(),
+      fetchDoctorPatientQueue(),
+    ])
+    examItems.value = items
+    queuePatients.value = queue
+  } catch (e) {
+    console.error('Failed to load exam data', e)
+  }
+})
+
+async function submitOrder() {
   if (selected.value.length === 0) return
   submitting.value = true
-  setTimeout(() => {
-    submitting.value = false
+  try {
+    await createExamOrder({
+      registrationId: currentPatient.value?.registrationId || 0,
+      patientId: currentPatient.value?.patientId || 0,
+      itemIds: selected.value,
+      clinicalDiagnosis: currentPatient.value?.chiefComplaint || '',
+      purpose: notes.value || '常规检查',
+      remark: notes.value || undefined,
+    })
     router.push('/results/exam?patientId=' + selectedPatientId.value)
-  }, 600)
+  } catch (e) {
+    console.error('Failed to create exam order', e)
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 

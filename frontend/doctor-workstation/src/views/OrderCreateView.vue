@@ -2,10 +2,10 @@
   <div>
     <div class="section-card mb-md">
       <div class="create-bar">
-        <div class="create-avatar">王</div>
+        <div class="create-avatar">{{ currentPatient?.patientName?.[0] || '患' }}</div>
         <div class="create-info">
-          <div class="create-name">王建国 <span class="create-meta">男 · 67 岁</span></div>
-          <div class="create-complaint">主诉: 突发性头痛伴呕吐 2 小时</div>
+          <div class="create-name">{{ currentPatient?.patientName || '--' }} <span class="create-meta">{{ currentPatient?.gender }} · {{ currentPatient?.age }} 岁</span></div>
+          <div class="create-complaint">主诉: {{ currentPatient?.chiefComplaint || '' }}</div>
         </div>
       </div>
     </div>
@@ -16,19 +16,19 @@
         <div class="exam-section">
           <div class="exam-group">
             <h4 class="exam-group-title">检验项目</h4>
-            <div v-for="item in examCategories.lab" :key="item.id" class="exam-checkbox">
+            <div v-for="item in labItems" :key="item.itemId" class="exam-checkbox">
               <label>
-                <input type="checkbox" :value="item.id" v-model="selectedLab" />
-                {{ item.name }}
+                <input type="checkbox" :value="item.itemId" v-model="selectedLab" />
+                {{ item.itemName }}
               </label>
             </div>
           </div>
           <div class="exam-group">
             <h4 class="exam-group-title">影像项目</h4>
-            <div v-for="item in examCategories.imaging" :key="item.id" class="exam-checkbox">
+            <div v-for="item in examItems" :key="item.itemId" class="exam-checkbox">
               <label>
-                <input type="checkbox" :value="item.id" v-model="selectedImaging" />
-                {{ item.name }}
+                <input type="checkbox" :value="item.itemId" v-model="selectedImaging" />
+                {{ item.itemName }}
               </label>
             </div>
           </div>
@@ -49,24 +49,81 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { EXAM_CATEGORIES } from '@/data/mockData'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
 
+const route = useRoute()
 const router = useRouter()
+
+const { fetchExamItems, fetchLabItems, createExamOrder, createLabOrder } = useDoctorOrder()
+const { fetchDoctorPatientQueue } = useDoctorPatient()
+
 const selectedLab = ref([])
 const selectedImaging = ref([])
 const notes = ref('')
 const submitting = ref(false)
-const examCategories = EXAM_CATEGORIES
+const labItems = ref([])
+const examItems = ref([])
+const queuePatients = ref([])
 
-function submitOrder() {
+const patientId = computed(() => Number(route.query.patientId) || 0)
+const currentPatient = computed(() =>
+  queuePatients.value.find(p => p.patientId === patientId.value) || queuePatients.value[0] || null
+)
+
+onMounted(async () => {
+  try {
+    const [labs, exams, queue] = await Promise.all([
+      fetchLabItems(),
+      fetchExamItems(),
+      fetchDoctorPatientQueue(),
+    ])
+    labItems.value = labs.filter(l => l.enabled !== false)
+    examItems.value = exams.filter(e => e.enabled !== false)
+    queuePatients.value = queue
+  } catch (e) {
+    console.error('Failed to load order data', e)
+  }
+})
+
+async function submitOrder() {
   if (selectedLab.value.length === 0 && selectedImaging.value.length === 0) return
   submitting.value = true
-  setTimeout(() => {
-    submitting.value = false
+  try {
+    const regId = currentPatient.value?.registrationId || Number(route.query.registrationId) || 0
+    const pid = patientId.value || currentPatient.value?.patientId || 0
+    const clinicalDiagnosis = currentPatient.value?.chiefComplaint || ''
+
+    const promises = []
+    if (selectedLab.value.length > 0 && pid) {
+      promises.push(createLabOrder({
+        registrationId: regId,
+        patientId: pid,
+        itemIds: selectedLab.value,
+        clinicalDiagnosis,
+        purpose: notes.value || '常规检查',
+        remark: notes.value || undefined,
+      }))
+    }
+    if (selectedImaging.value.length > 0 && pid) {
+      promises.push(createExamOrder({
+        registrationId: regId,
+        patientId: pid,
+        itemIds: selectedImaging.value,
+        clinicalDiagnosis,
+        purpose: notes.value || '常规检查',
+        remark: notes.value || undefined,
+      }))
+    }
+    await Promise.all(promises)
     router.push('/orders')
-  }, 600)
+  } catch (e) {
+    console.error('Failed to submit order', e)
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 

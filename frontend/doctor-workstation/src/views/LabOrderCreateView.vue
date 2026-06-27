@@ -7,15 +7,15 @@
 
     <div class="section-card mb-md">
       <div class="create-bar">
-        <div class="create-avatar">{{ currentPatient.name?.[0] || '患' }}</div>
+        <div class="create-avatar">{{ currentPatient?.patientName?.[0] || '患' }}</div>
         <div class="create-info">
-          <div class="create-name">{{ currentPatient.name }} <span class="create-meta">{{ currentPatient.gender }} · {{ currentPatient.age }} 岁</span></div>
-          <div class="create-complaint">主诉: {{ currentPatient.complaint }}</div>
+          <div class="create-name">{{ currentPatient?.patientName }} <span class="create-meta">{{ currentPatient?.gender }} · {{ currentPatient?.age }} 岁</span></div>
+          <div class="create-complaint">主诉: {{ currentPatient?.chiefComplaint }}</div>
         </div>
         <div class="patient-switcher">
           <select class="switcher-select" v-model="selectedPatientId">
-            <option v-for="p in mockPatients" :key="p.id" :value="p.id">
-              {{ p.queNo }} {{ p.name }} ({{ p.gender }}/{{ p.age }})
+            <option v-for="p in queuePatients" :key="p.patientId" :value="p.patientId">
+              {{ p.queueNo }} {{ p.patientName }} ({{ p.gender }}/{{ p.age }})
             </option>
           </select>
           <svg class="switcher-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M4 6l4 4 4-4"/></svg>
@@ -33,8 +33,8 @@
           <div class="lab-grid">
             <div v-for="item in group.items" :key="item.id" class="lab-checkbox">
               <label>
-                <input type="checkbox" :value="item.id" v-model="selected" />
-                <span>{{ item.name }}</span>
+                <input type="checkbox" :value="item.itemId" v-model="selected" />
+                <span>{{ item.itemName }}</span>
               </label>
             </div>
           </div>
@@ -55,44 +55,81 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { mockPatients, LAB_CATEGORIES } from '@/data/mockData'
+import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
 
 const route = useRoute()
 const router = useRouter()
 
+const { fetchLabItems, createLabOrder } = useDoctorOrder()
+const { fetchDoctorPatientQueue } = useDoctorPatient()
+
 const selectedPatientId = ref(Number(route.query.patientId) || 1)
-
-const currentPatient = computed(() =>
-  mockPatients.find(p => p.id === selectedPatientId.value) || mockPatients[0]
-)
-
-const labGroups = computed(() => ({
-  blood: { label: '一、血液检验', items: LAB_CATEGORIES.blood },
-  urine: { label: '二、尿液检验', items: LAB_CATEGORIES.urine },
-  stool: { label: '三、粪便检验', items: LAB_CATEGORIES.stool },
-  microbiology: { label: '四、微生物/病原检验', items: LAB_CATEGORIES.microbiology },
-  pathology: { label: '五、病理检验', items: LAB_CATEGORIES.pathology },
-  other: { label: '六、其他体液检验', items: LAB_CATEGORIES.other },
-}))
-
+const queuePatients = ref([])
+const labItems = ref([])
 const selected = ref([])
 const notes = ref('')
 const submitting = ref(false)
+
+const currentPatient = computed(() =>
+  queuePatients.value.find(p => p.patientId === selectedPatientId.value) || queuePatients.value[0] || null
+)
+
+const labGroups = computed(() => {
+  const groups = {
+    blood: { label: '一、血液检验', items: [] },
+    urine: { label: '二、尿液检验', items: [] },
+    stool: { label: '三、粪便检验', items: [] },
+    microbiology: { label: '四、微生物/病原检验', items: [] },
+    pathology: { label: '五、病理检验', items: [] },
+    other: { label: '六、其他体液检验', items: [] },
+  }
+  for (const item of labItems.value) {
+    if (item.enabled !== false && groups[item.sampleType]) {
+      groups[item.sampleType].items.push(item)
+    }
+  }
+  return groups
+})
 
 watch(selectedPatientId, () => {
   selected.value = []
   notes.value = ''
 })
 
-function submitOrder() {
+onMounted(async () => {
+  try {
+    const [items, queue] = await Promise.all([
+      fetchLabItems(),
+      fetchDoctorPatientQueue(),
+    ])
+    labItems.value = items
+    queuePatients.value = queue
+  } catch (e) {
+    console.error('Failed to load lab data', e)
+  }
+})
+
+async function submitOrder() {
   if (selected.value.length === 0) return
   submitting.value = true
-  setTimeout(() => {
-    submitting.value = false
+  try {
+    await createLabOrder({
+      registrationId: currentPatient.value?.registrationId || 0,
+      patientId: currentPatient.value?.patientId || 0,
+      itemIds: selected.value,
+      clinicalDiagnosis: currentPatient.value?.chiefComplaint || '',
+      purpose: notes.value || '常规检查',
+      remark: notes.value || undefined,
+    })
     router.push('/results/lab?patientId=' + selectedPatientId.value)
-  }, 600)
+  } catch (e) {
+    console.error('Failed to create lab order', e)
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 

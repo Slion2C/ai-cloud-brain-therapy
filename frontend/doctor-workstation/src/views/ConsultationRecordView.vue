@@ -3,24 +3,23 @@
 	    <!-- Patient context + switcher -->
 	    <div class="section-card mb-md">
 	      <div class="patient-context-bar">
-	        <div class="patient-context-avatar" aria-hidden="true">{{ currentPatient.name?.[0] || '患' }}</div>
+	        <div class="patient-context-avatar" aria-hidden="true">{{ currentPatient?.patientName?.[0] || '患' }}</div>
 	        <div class="patient-context-info">
-	          <div class="patient-context-name">{{ currentPatient.name }}
-	            <span class="patient-context-meta">{{ currentPatient.gender }} · {{ currentPatient.age }} 岁 · 排队号 {{ currentPatient.queNo }}</span>
-	            <span v-if="currentPatient.allergy" class="badge badge-danger badge-sm">过敏: {{ currentPatient.allergy }}</span>
-	          </div>
-	          <div class="patient-context-complaint">主诉: {{ currentPatient.complaint }}</div>
+	          <div class="patient-context-name">{{ currentPatient?.patientName }}
+	            <span class="patient-context-meta">{{ currentPatient?.gender }} · {{ currentPatient?.age }} 岁 · 排队号 {{ currentPatient?.queueNo }}</span>
+	            	          </div>
+	          <div class="patient-context-complaint">主诉: {{ currentPatient?.chiefComplaint }}</div>
 	        </div>
 	        <div class="patient-context-actions">
-	          <router-link :to="'/orders/exam/create?patientId=' + currentPatient.id" class="btn btn-sm btn-outline">
+	          <router-link :to="'/orders/exam/create?patientId=' + (currentPatient?.patientId || '')" class="btn btn-sm btn-outline">
 	            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" style="vertical-align:-2px;margin-right:3px;"><path d="M8 3v10M3 8h10"/><circle cx="8" cy="8" r="7"/></svg>
 	            申请检查
 	          </router-link>
-	          <router-link :to="'/prescription?patientId=' + currentPatient.id" class="btn btn-sm btn-primary">开具处方</router-link>
+	          <router-link :to="'/prescription?patientId=' + (currentPatient?.patientId || '')" class="btn btn-sm btn-primary">开具处方</router-link>
 	          <div class="patient-switcher">
 	            <select class="switcher-select" v-model="selectedPatientId" @change="switchPatient">
-	              <option v-for="p in switchablePatients" :key="p.id" :value="p.id">
-	                {{ p.queNo }} {{ p.name }} ({{ p.gender }}/{{ p.age }})
+	              <option v-for="p in switchablePatients" :key="p.patientId" :value="p.patientId">
+	                {{ p.queueNo }} {{ p.patientName }} ({{ p.gender }}/{{ p.age }})
 	              </option>
 	            </select>
 	            <svg class="switcher-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M4 6l4 4 4-4"/></svg>
@@ -44,33 +43,33 @@
 
 	    <!-- Form -->
 	    <div class="section-card">
-	      <div class="section-title">看诊记录 — {{ currentPatient.name }}</div>
+	      <div class="section-title">看诊记录 — {{ currentPatient?.patientName || '--' }}</div>
 	      <div class="section-body">
 	        <div class="form-group">
-	          <label :for="'complaint-' + currentPatient.id" class="required">主诉</label>
-	          <textarea :id="'complaint-' + currentPatient.id" class="form-control" v-model="formData.complaint" placeholder="患者主要症状、持续时间…" rows="2" aria-required="true"></textarea>
+	          <label :for="'complaint-' + (currentPatient?.patientId || '')" class="required">主诉</label>
+	          <textarea :id="'complaint-' + (currentPatient?.patientId || '')" class="form-control" v-model="formData.complaint" placeholder="患者主要症状、持续时间…" rows="2" aria-required="true"></textarea>
 	        </div>
 	        <div class="form-group">
-	          <label :for="'presentHistory-' + currentPatient.id" class="required">现病史</label>
-	          <textarea :id="'presentHistory-' + currentPatient.id" class="form-control" v-model="formData.presentHistory" placeholder="起病情况、症状演变、诊疗经过…" rows="4" aria-required="true"></textarea>
+	          <label :for="'presentHistory-' + (currentPatient?.patientId || '')" class="required">现病史</label>
+	          <textarea :id="'presentHistory-' + (currentPatient?.patientId || '')" class="form-control" v-model="formData.presentHistory" placeholder="起病情况、症状演变、诊疗经过…" rows="4" aria-required="true"></textarea>
 	        </div>
 	        <div class="form-group">
-	          <label :for="'pastHistory-' + currentPatient.id" class="required">既往史</label>
-	          <textarea :id="'pastHistory-' + currentPatient.id" class="form-control" v-model="formData.pastHistory" placeholder="既往疾病史、手术史、过敏史…" rows="3" aria-required="true"></textarea>
+	          <label :for="'pastHistory-' + (currentPatient?.patientId || '')" class="required">既往史</label>
+	          <textarea :id="'pastHistory-' + (currentPatient?.patientId || '')" class="form-control" v-model="formData.pastHistory" placeholder="既往疾病史、手术史、过敏史…" rows="3" aria-required="true"></textarea>
 	        </div>
 	        <div class="form-row">
 	          <div class="form-group">
-	            <label :for="'physicalExam-' + currentPatient.id">体格检查</label>
-	            <textarea :id="'physicalExam-' + currentPatient.id" class="form-control" v-model="formData.physicalExam" placeholder="生命体征、神经系统检查…" rows="3"></textarea>
+	            <label :for="'physicalExam-' + (currentPatient?.patientId || '')">体格检查</label>
+	            <textarea :id="'physicalExam-' + (currentPatient?.patientId || '')" class="form-control" v-model="formData.physicalExam" placeholder="生命体征、神经系统检查…" rows="3"></textarea>
 	          </div>
 	          <div class="form-group">
-	            <label :for="'diagnosis-' + currentPatient.id" class="required">初步诊断</label>
-	            <textarea :id="'diagnosis-' + currentPatient.id" class="form-control" v-model="formData.diagnosis" placeholder="初步诊断意见…" rows="3" aria-required="true"></textarea>
+	            <label :for="'diagnosis-' + (currentPatient?.patientId || '')" class="required">初步诊断</label>
+	            <textarea :id="'diagnosis-' + (currentPatient?.patientId || '')" class="form-control" v-model="formData.diagnosis" placeholder="初步诊断意见…" rows="3" aria-required="true"></textarea>
 	          </div>
 	        </div>
 	        <div class="form-group">
-	          <label :for="'notes-' + currentPatient.id">问诊备注</label>
-	          <textarea :id="'notes-' + currentPatient.id" class="form-control" v-model="formData.notes" placeholder="其他需要记录的信息…" rows="2"></textarea>
+	          <label :for="'notes-' + (currentPatient?.patientId || '')">问诊备注</label>
+	          <textarea :id="'notes-' + (currentPatient?.patientId || '')" class="form-control" v-model="formData.notes" placeholder="其他需要记录的信息…" rows="2"></textarea>
 	        </div>
 	      </div>
 	      <div class="form-footer">
@@ -87,25 +86,31 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { mockPatients, getPatientById } from '@/data/mockData'
+import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
 
 const route = useRoute()
 const router = useRouter()
 
+const { saveConsultation, generateMedicalRecord } = useDoctorConsultation()
+const { fetchDoctorPatientQueue } = useDoctorPatient()
+
 const status = ref('editing')
 const saving = ref(false)
 const validationErrors = ref([])
+const queuePatients = ref([])
 
 // Patient switching state
 const selectedPatientId = ref(Number(route.query.patientId) || 1)
-const draftCache = ref({}) // store form data per patient
+const draftCache = ref({})
+const consultationId = ref(null)
 
 const switchablePatients = computed(() =>
-  mockPatients.filter(p => p.status === 'wait' || p.status === 'treating')
+  queuePatients.value.filter(p => p.status === 'wait' || p.status === 'treating')
 )
 
 const currentPatient = computed(() =>
-  getPatientById(selectedPatientId.value)
+  queuePatients.value.find(p => p.patientId === selectedPatientId.value) || queuePatients.value[0] || null
 )
 
 // Form data for current patient
@@ -142,7 +147,12 @@ function switchPatient() {
 }
 
 // Init from route
-onMounted(() => {
+onMounted(async () => {
+  try {
+    queuePatients.value = await fetchDoctorPatientQueue()
+  } catch (e) {
+    console.error('Failed to fetch patient queue', e)
+  }
   initFormForPatient(selectedPatientId.value)
 })
 
@@ -171,27 +181,65 @@ function validate() {
   return errors.length === 0
 }
 
-function saveDraft() {
-  if (!validate()) return
-  cacheCurrentForm()
-  status.value = 'saving'
-  setTimeout(() => { status.value = 'editing' }, 500)
-}
-
-function saveAndGenerate() {
+async function saveDraft() {
   if (!validate()) return
   cacheCurrentForm()
   status.value = 'saving'
   saving.value = true
-  setTimeout(() => {
+  validationErrors.value = []
+  try {
+    const result = await saveConsultation({
+      registrationId: currentPatient.value?.registrationId || 0,
+      patientId: currentPatient.value?.patientId || 0,
+      chiefComplaint: formData.value.complaint,
+      presentIllness: formData.value.presentHistory,
+      pastHistory: formData.value.pastHistory,
+      physicalExam: formData.value.physicalExam,
+      initialDiagnosis: formData.value.diagnosis,
+      note: formData.value.notes || undefined,
+    })
+    consultationId.value = result.consultationId
+    status.value = 'editing'
+  } catch (e) {
+    validationErrors.value.push('保存失败: ' + (e.message || '未知错误'))
+  } finally {
+    saving.value = false
+  }
+}
+
+async function saveAndGenerate() {
+  if (!validate()) return
+  cacheCurrentForm()
+  status.value = 'saving'
+  saving.value = true
+  validationErrors.value = []
+  try {
+    const result = await saveConsultation({
+      registrationId: currentPatient.value?.registrationId || 0,
+      patientId: currentPatient.value?.patientId || 0,
+      chiefComplaint: formData.value.complaint,
+      presentIllness: formData.value.presentHistory,
+      pastHistory: formData.value.pastHistory,
+      physicalExam: formData.value.physicalExam,
+      initialDiagnosis: formData.value.diagnosis,
+      note: formData.value.notes || undefined,
+    })
+    consultationId.value = result.consultationId
     status.value = 'saved'
-    setTimeout(() => {
-      status.value = 'ai-triggered'
-      setTimeout(() => {
-        router.push('/ai-records?patientId=' + selectedPatientId.value)
-      }, 1500)
-    }, 1000)
-  }, 1200)
+
+    status.value = 'ai-triggered'
+    await generateMedicalRecord({
+      consultationId: result.consultationId,
+      registrationId: currentPatient.value?.registrationId || 0,
+      patientId: currentPatient.value?.patientId || 0,
+    })
+
+    router.push('/ai-records?patientId=' + (currentPatient.value?.patientId || ''))
+  } catch (e) {
+    validationErrors.value.push('操作失败: ' + (e.message || '未知错误'))
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
