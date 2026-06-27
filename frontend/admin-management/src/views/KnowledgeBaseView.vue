@@ -23,7 +23,7 @@
           </el-table-column>
           <el-table-column prop="docType" label="文档类型" width="140" />
           <el-table-column label="摘要" min-width="200">
-            <template #default="{ row }"><span :title="row.summary" class="truncate">{{ row.summary }}</span></template>
+            <template #default="{ row }"><span :title="(row.title || '').slice(0, 200)" class="truncate">{{ (row.title || '').slice(0, 100) }}{{ row.title && row.title.length > 100 ? '...' : '' }}</span></template>
           </el-table-column>
           <el-table-column prop="vectorSyncedAt" label="向量同步时间" width="140" />
           <el-table-column label="状态" width="80">

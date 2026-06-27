@@ -10,7 +10,7 @@
         <el-table-column label="排名" width="60" type="index" />
         <el-table-column prop="doctorName" label="医生姓名" width="120" />
         <el-table-column prop="departmentName" label="科室" width="140" />
-        <el-table-column prop="consultationCount" label="接诊量" width="100" />
+        <el-table-column prop="visitCount" label="接诊量" width="100" />
         <el-table-column label="完成率" width="100">
           <template #default="{ row }">{{ (row.completionRate * 100).toFixed(1) }}%</template>
         </el-table-column>
@@ -30,7 +30,7 @@ const { items, fetch } = useDoctorRankings()
 let chart: echarts.ECharts | null = null
 const chartRef = ref<HTMLDivElement>()
 
-const sortedRankings = computed(() => [...items.value].sort((a, b) => b.consultationCount - a.consultationCount))
+const sortedRankings = computed(() => [...items.value].sort((a, b) => b.visitCount - a.visitCount))
 
 onMounted(async () => {
   await fetch()
@@ -44,8 +44,8 @@ onMounted(async () => {
       yAxis: { type: 'category', data: sortedRankings.value.map(d => d.doctorName), inverse: true },
       series: [{
         type: 'bar', data: sortedRankings.value.map(d => ({
-          value: d.consultationCount,
-          itemStyle: { color: d.consultationCount >= 30 ? '#F56C6C' : d.consultationCount >= 25 ? '#E6A23C' : '#409EFF' }
+          value: d.visitCount,
+          itemStyle: { color: d.visitCount >= 30 ? '#F56C6C' : d.visitCount >= 25 ? '#E6A23C' : '#409EFF' }
         })),
       }],
     })

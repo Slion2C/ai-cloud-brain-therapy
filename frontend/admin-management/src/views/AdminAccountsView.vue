@@ -10,9 +10,7 @@
         <el-input v-model="searchQuery" placeholder="搜索姓名或账号…" clearable style="width:200px" />
         <el-select v-model="roleFilter" style="width:130px">
           <el-option value="all" label="全部角色" />
-          <el-option value="超级管理员" label="超级管理员" />
-          <el-option value="系统管理员" label="系统管理员" />
-          <el-option value="运营管理员" label="运营管理员" />
+          <el-option v-for="r in roleOptions" :key="r.roleId" :value="r.roleName" :label="r.roleName" />
         </el-select>
         <el-select v-model="statusFilter" style="width:120px">
           <el-option value="all" label="全部状态" />
@@ -33,7 +31,7 @@
           <el-table-column prop="phone" label="手机号" width="130" />
           <el-table-column prop="email" label="邮箱" width="180" />
           <el-table-column label="角色" width="100">
-            <template #default="{ row }"><el-tag type="primary" size="small">{{ row.roleDisplay || (row.roleId === 'admin' ? '管理员' : row.roleId) }}</el-tag></template>
+            <template #default="{ row }"><el-tag type="primary" size="small">{{ row.roleName || '管理员' }}</el-tag></template>
           </el-table-column>
           <el-table-column label="状态" width="80">
             <template #default="{ row }">
@@ -72,10 +70,8 @@
           <el-input v-model="form.email" placeholder="电子邮箱" />
         </el-form-item>
         <el-form-item label="角色" required>
-          <el-select v-model="form.roleDisplay" style="width:100%">
-            <el-option value="超级管理员" label="超级管理员" />
-            <el-option value="系统管理员" label="系统管理员" />
-            <el-option value="运营管理员" label="运营管理员" />
+          <el-select v-model="form.roleId" style="width:100%">
+            <el-option v-for="r in roleOptions" :key="r.roleId" :value="r.roleId" :label="r.roleName" />
           </el-select>
         </el-form-item>
       </el-form>
@@ -90,6 +86,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useAdminAccounts } from '@/composables/useUsers'
+import { useRbacRoles } from '@/composables/useRbac'
+import { post } from '@/api/client'
+import { ElMessage } from 'element-plus'
 
 interface AccountItem {
   adminId: number
@@ -97,31 +96,34 @@ interface AccountItem {
   username: string
   phone: string
   email: string
-  roleDisplay: string
-  roleId: string
+  roleName: string
+  roleId: number
   enabled: boolean
 }
 
 const searchQuery = ref('')
 const roleFilter = ref('all')
-const statusFilter = ref('all')
+const statusFilter = ref<string | boolean>('all')
 const { accounts, fetchAccounts } = useAdminAccounts()
+const { items: rbacRoles, fetch: fetchRoles } = useRbacRoles()
 const localAccounts = ref<AccountItem[]>([])
 const modalOpen = ref(false)
 const editingItem = ref<AccountItem | null>(null)
 const form = ref<Partial<AccountItem>>({})
 
+const roleOptions = computed(() => rbacRoles.value.filter((r: any) => r.enabled))
+
 onMounted(async () => {
-  await fetchAccounts()
-  // Convert API data to local format with extra fields
+  await Promise.all([fetchAccounts(), fetchRoles()])
+  // Convert API data to local format
   localAccounts.value = accounts.value.map((a: any) => ({
     adminId: a.adminId,
     name: a.name,
     username: a.username,
     phone: a.phone || '',
     email: a.email || '',
-    roleDisplay: '系统管理员',
-    roleId: a.roleId || 'admin',
+    roleName: a.roleName || '',
+    roleId: a.roleId ?? 2,
     enabled: a.enabled,
   }))
 })
@@ -129,7 +131,7 @@ onMounted(async () => {
 const filteredAccounts = computed(() => {
   return localAccounts.value.filter(a => {
     const matchSearch = !searchQuery.value || (a.name || '').includes(searchQuery.value) || (a.username || '').includes(searchQuery.value)
-    const matchRole = roleFilter.value === 'all' || a.roleDisplay === roleFilter.value
+    const matchRole = roleFilter.value === 'all' || a.roleName === roleFilter.value
     const matchStatus = statusFilter.value === 'all' || a.enabled === statusFilter.value
     return matchSearch && matchRole && matchStatus
   })
@@ -137,7 +139,7 @@ const filteredAccounts = computed(() => {
 
 function openAddModal() {
   editingItem.value = null
-  form.value = { name: '', username: '', roleDisplay: '系统管理员', phone: '', email: '' }
+  form.value = { name: '', username: '', roleId: 2, phone: '', email: '' }
   modalOpen.value = true
 }
 
@@ -147,14 +149,42 @@ function openEditModal(item: AccountItem) {
   modalOpen.value = true
 }
 
-function saveItem() {
-  if (editingItem.value) {
-    Object.assign(editingItem.value, form.value)
-  } else {
-    const maxId = Math.max(...localAccounts.value.map(a => a.adminId), 0)
-    localAccounts.value.push({ ...form.value as AccountItem, adminId: maxId + 1, roleId: 'admin', enabled: true })
+async function saveItem() {
+  if (!form.value.roleId) return
+
+  const role = roleOptions.value.find((r: any) => r.roleId === form.value.roleId)
+
+  try {
+    if (editingItem.value) {
+      // Update role via API, keep other fields local
+      await post('/api/admin/rbac/account/assign-roles', {
+        accountType: 'ADMIN',
+        accountId: editingItem.value.adminId,
+        roleIds: [form.value.roleId],
+      })
+      Object.assign(editingItem.value, form.value, { roleName: role?.roleName || '' })
+      ElMessage.success('管理员账号更新成功')
+    } else {
+      // Create new admin account locally, assign role via API
+      const maxId = Math.max(...localAccounts.value.map(a => a.adminId), 0)
+      const newItem: AccountItem = {
+        ...form.value as AccountItem,
+        adminId: maxId + 1,
+        roleName: role?.roleName || '',
+        enabled: true,
+      }
+      await post('/api/admin/rbac/account/assign-roles', {
+        accountType: 'ADMIN',
+        accountId: newItem.adminId,
+        roleIds: [form.value.roleId],
+      })
+      localAccounts.value.push(newItem)
+      ElMessage.success('管理员账号新增成功')
+    }
+    modalOpen.value = false
+  } catch {
+    ElMessage.error('操作失败，请重试')
   }
-  modalOpen.value = false
 }
 
 function toggleStatus(item: AccountItem) {

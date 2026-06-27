@@ -22,13 +22,8 @@
           <el-table-column prop="drugName" label="药品名称" width="200">
             <template #default="{ row }"><strong>{{ row.drugName }}</strong></template>
           </el-table-column>
-          <el-table-column prop="category" label="分类" width="120" />
           <el-table-column prop="specification" label="规格" width="140" />
-          <el-table-column label="价格" width="80">
-            <template #default="{ row }">￥{{ row.price }}</template>
-          </el-table-column>
           <el-table-column prop="stockQuantity" label="库存" width="70" />
-          <el-table-column prop="manufacturer" label="生产商" min-width="160" />
           <el-table-column label="状态" width="80">
             <template #default="{ row }">
               <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '在售' : '停用' }}</el-tag>
@@ -52,26 +47,11 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="分类">
-              <el-input v-model="form.category" placeholder="如：抗生素" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="12">
             <el-form-item label="规格">
               <el-input v-model="form.specification" placeholder="如：0.25g*12片" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="价格">
-              <el-input-number v-model="form.price" :min="0" :precision="2" style="width:100%" />
-            </el-form-item>
-          </el-col>
         </el-row>
-        <el-form-item label="生产商">
-          <el-input v-model="form.manufacturer" placeholder="生产厂家" />
-        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="closeModal">取消</el-button>
@@ -93,7 +73,7 @@ const statusFilter = ref('all')
 const modalOpen = ref(false)
 const editingDrug = ref<any>(null)
 
-const form = ref({ drugName: '', category: '', specification: '', manufacturer: '', price: 0 })
+const form = ref({ drugName: '', specification: '' })
 
 const filteredDrugs = computed(() => {
   return items.value.filter((d: any) => {
@@ -105,13 +85,13 @@ const filteredDrugs = computed(() => {
 
 function openAddModal() {
   editingDrug.value = null
-  form.value = { drugName: '', category: '', specification: '', manufacturer: '', price: 0 }
+  form.value = { drugName: '', specification: '' }
   modalOpen.value = true
 }
 
 function openEditModal(drug: any) {
   editingDrug.value = drug
-  form.value = { drugName: drug.drugName, category: drug.category, specification: drug.specification, manufacturer: drug.manufacturer, price: drug.price }
+  form.value = { drugName: drug.drugName, specification: drug.specification }
   modalOpen.value = true
 }
 
@@ -121,7 +101,7 @@ function closeModal() {
 }
 
 function saveDrug() {
-  if (!form.value.name) return
+  if (!form.value.drugName) return
   if (editingDrug.value) {
     Object.assign(editingDrug.value, form.value)
   } else {

@@ -7,7 +7,7 @@
 
     <div class="section-card">
       <div class="filter-bar">
-        <el-input v-model="searchQuery" placeholder="搜索请求摘要…" clearable style="width:200px" />
+        <el-input v-model="searchQuery" placeholder="搜索场景…" clearable style="width:200px" />
         <el-select v-model="modelFilter" style="width:130px">
           <el-option value="all" label="全部模型" />
           <el-option v-for="m in models" :key="m" :value="m" :label="m" />
@@ -32,8 +32,8 @@
             <template #default="{ row }"><el-tag size="small">{{ row.modelName || '-' }}</el-tag></template>
           </el-table-column>
           <el-table-column prop="scene" label="场景" width="100" />
-          <el-table-column label="请求摘要" min-width="200">
-            <template #default="{ row }"><span :title="row.summary || ''" class="truncate">{{ row.summary || '' }}</span></template>
+          <el-table-column prop="requestContent" label="请求内容" min-width="200">
+            <template #default="{ row }"><span :title="row.requestContent || ''" class="truncate">{{ row.requestContent || '' }}</span></template>
           </el-table-column>
           <el-table-column label="响应状态" width="80">
             <template #default="{ row }">
@@ -49,7 +49,7 @@
           </el-table-column>
           <el-table-column label="错误信息" min-width="160">
             <template #default="{ row }">
-              <span v-if="row.error && row.error !== '-'" style="color:var(--el-color-danger);font-size:12px;">{{ row.error }}</span>
+              <span v-if="row.errorMessage && row.errorMessage !== '-'" style="color:var(--el-color-danger);font-size:12px;">{{ row.errorMessage }}</span>
               <span v-else style="color:var(--el-text-color-secondary);font-size:12px;">-</span>
             </template>
           </el-table-column>
@@ -76,7 +76,7 @@ const models = computed(() => [...new Set(items.value.map((l: any) => l.modelNam
 
 const filteredLogs = computed(() => {
   return items.value.filter((log: any) => {
-    if (searchQuery.value && !(log.summary || '').includes(searchQuery.value)) return false
+    if (searchQuery.value && !(log.scene || '').includes(searchQuery.value)) return false
     if (modelFilter.value !== 'all' && (log.modelName || '') !== modelFilter.value) return false
     if (statusFilter.value !== 'all') {
       const wantSuccess = statusFilter.value === 'success'
