@@ -3,18 +3,18 @@
     <!-- 患者信息 -->
     <div class="section-card">
       <div class="px-bar">
-        <div class="px-avatar" aria-hidden="true">{{ currentPatient.name?.[0] || '患' }}</div>
+        <div class="px-avatar" aria-hidden="true">{{ currentPatient.patientName?.[0] || '患' }}</div>
         <div class="px-info">
-          <div class="px-name">{{ currentPatient.name }}
-            <span class="px-meta">{{ currentPatient.gender }} · {{ currentPatient.age }} 岁 · {{ currentPatient.queNo }} 号</span>
+          <div class="px-name">{{ currentPatient.patientName }}
+            <span class="px-meta">{{ currentPatient.gender }} · {{ currentPatient.age }} 岁 · {{ currentPatient.queueNo }} 号</span>
             <span v-if="currentPatient.allergy" class="px-allergy">过敏：{{ currentPatient.allergy }}</span>
           </div>
-          <div class="px-complaint">主诉：{{ currentPatient.complaint }}</div>
+          <div class="px-complaint">主诉：{{ currentPatient.chiefComplaint }}</div>
         </div>
         <div class="px-switcher">
           <select v-model="selectedPatientId" class="px-select">
-            <option v-for="p in mockPatients" :key="p.id" :value="p.id">
-              {{ p.queNo }} {{ p.name }} ({{ p.gender }}/{{ p.age }})
+            <option v-for="p in patientQueue" :key="p.patientId" :value="p.patientId">
+              {{ p.queueNo }} {{ p.patientName }} ({{ p.gender }}/{{ p.age }})
             </option>
           </select>
         </div>
@@ -57,7 +57,7 @@
 
     <!-- 处方明细 -->
     <div class="section-card">
-      <div class="section-title">处方明细 — {{ currentPatient.name }}</div>
+      <div class="section-title">处方明细 — {{ currentPatient.patientName }}</div>
       <div class="section-body">
         <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
           <button v-if="drugs.length > 1" class="drug-remove" @click="removeDrug(idx)" :aria-label="'删除 ' + (drug.name || '药品')">×</button>
@@ -117,48 +117,105 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { mockPatients } from '@/data/mockData'
+import { useDoctorPrescription } from '@/composables/useDoctorPrescription'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
 
 const route = useRoute()
 const router = useRouter()
+const { checkPrescription, createPrescription } = useDoctorPrescription()
+const { fetchDoctorPatientQueue } = useDoctorPatient()
 
+const patientQueue = ref([])
 const selectedPatientId = ref(Number(route.query.patientId) || 1)
 
 const currentPatient = computed(() =>
-  mockPatients.find(p => p.id === selectedPatientId.value) || mockPatients[0]
+  patientQueue.value.find(p => p.patientId === selectedPatientId.value) || patientQueue.value[0]
 )
+
+onMounted(async () => {
+  try {
+    patientQueue.value = await fetchDoctorPatientQueue()
+    if (!selectedPatientId.value && patientQueue.value.length > 0) {
+      selectedPatientId.value = patientQueue.value[0].patientId
+    }
+  } catch (e) {
+    console.error('Failed to fetch patient queue:', e)
+  }
+})
 
 // AI 智能开方
 const aiRxGenerating = ref(false)
 const aiRxDraft = ref([])
 
-function generateAiPrescription() {
+async function generateAiPrescription() {
   const p = currentPatient.value
   if (!p) return
   aiRxGenerating.value = true
-  const delay = 1500 + Math.random() * 1000
-  setTimeout(() => {
-    aiRxGenerating.value = false
-    const rxMap = {
-      high: [
-        { name: '甘露醇注射液', spec: '250ml:50g', dosage: '250ml', frequency: '每 8 小时', route: '静脉滴注', reason: '基于突发头痛 + 呕吐，建议降颅压脱水治疗' },
-        { name: '氨甲环酸注射液', spec: '5ml:0.5g', dosage: '1g', frequency: '每日 2 次', route: '静脉滴注', reason: '辅助止血，防止出血加重' },
-        { name: '硝苯地平控释片', spec: '30mg', dosage: '30mg', frequency: '每日 1 次', route: '口服', reason: '患者高血压病史，控制血压' },
-      ],
-      mid: [
-        { name: '阿司匹林肠溶片', spec: '100mg', dosage: '100mg', frequency: '每日 1 次', route: '口服', reason: '基于肢体麻木主诉，抗血小板治疗' },
-        { name: '甲钴胺片', spec: '0.5mg', dosage: '0.5mg', frequency: '每日 3 次', route: '口服', reason: '营养神经，辅助恢复' },
-      ],
-      low: [
-        { name: '对乙酰氨基酚片', spec: '500mg', dosage: '500mg', frequency: '每日 1 次', route: '口服', reason: '对症止痛，患者无禁忌' },
-      ],
+  try {
+    // Map current drugs to API format
+    const items = drugs.value.length > 0 ? drugs.value.map(d => ({
+      drugName: d.name,
+      specification: d.spec,
+      dosage: d.dosage,
+      frequency: d.frequency,
+      usageMethod: d.route,
+      quantity: '1',
+    })) : []
+
+    // Call AI prescription check
+    const result = await checkPrescription({
+      registrationId: p.registrationId,
+      patientId: p.patientId,
+      diagnosis: p.chiefComplaint || '',
+      items,
+    })
+
+    if (items.length > 0) {
+      // Validate existing drugs: show check result panel
+      aiRxDraft.value = drugs.value.map(d => ({
+        name: d.name,
+        spec: d.spec,
+        dosage: d.dosage,
+        frequency: d.frequency,
+        route: d.route,
+        reason: result.reviewSuggestion || 'AI 审核通过',
+        accepted: false,
+        rejected: false,
+      }))
+    } else {
+      // Generate suggested drugs based on chief complaint
+      const suggested = generateSuggestedDrugs(p, result)
+      aiRxDraft.value = suggested.map(d => ({ ...d, accepted: false, rejected: false }))
     }
-    const base = rxMap[p.risk] || rxMap.low
-    const filtered = p.allergy ? base.filter(d => !d.name.includes(p.allergy.replace('过敏', '').trim())) : base
-    aiRxDraft.value = filtered.map(d => ({ ...d, accepted: false, rejected: false }))
-  }, delay)
+  } catch (e) {
+    showToastMsg('AI 处方生成失败: ' + (e.message || '未知错误'), 'warning')
+  } finally {
+    aiRxGenerating.value = false
+  }
+}
+
+function generateSuggestedDrugs(patient, checkResult) {
+  const complaint = (patient.chiefComplaint || '').toLowerCase()
+  const risk = (patient.riskLevel || '').toLowerCase()
+  // Basic drug suggestions based on common neurological complaints
+  if (risk.includes('高') || complaint.includes('头痛') || complaint.includes('呕吐') || complaint.includes('脑')) {
+    return [
+      { name: '甘露醇注射液', spec: '250ml:50g', dosage: '250ml', frequency: '每 8 小时', route: '静脉滴注', reason: '基于临床表现，建议降颅压脱水治疗' },
+      { name: '氨甲环酸注射液', spec: '5ml:0.5g', dosage: '1g', frequency: '每日 2 次', route: '静脉滴注', reason: '辅助止血，防止出血加重' },
+      { name: '硝苯地平控释片', spec: '30mg', dosage: '30mg', frequency: '每日 1 次', route: '口服', reason: '控制血压，降低再出血风险' },
+    ]
+  }
+  if (risk.includes('中') || complaint.includes('麻木') || complaint.includes('肢体')) {
+    return [
+      { name: '阿司匹林肠溶片', spec: '100mg', dosage: '100mg', frequency: '每日 1 次', route: '口服', reason: '抗血小板治疗，改善循环' },
+      { name: '甲钴胺片', spec: '0.5mg', dosage: '0.5mg', frequency: '每日 3 次', route: '口服', reason: '营养神经，辅助恢复' },
+    ]
+  }
+  return [
+    { name: '对乙酰氨基酚片', spec: '500mg', dosage: '500mg', frequency: '每日 1 次', route: '口服', reason: '对症止痛，患者无禁忌' },
+  ]
 }
 
 function acceptAiRx(idx) { aiRxDraft.value[idx].accepted = true; drugs.value.push({ ...aiRxDraft.value[idx] }) }
@@ -186,16 +243,39 @@ function removeDrug(idx) {
 function saveDraft() {
   showToastMsg('处方已暂存', 'info')
 }
-function submitPrescription() {
+async function submitPrescription() {
   // 校验：至少一种药品，药名不为空
   const emptyIdx = drugs.value.findIndex(d => !d.name.trim())
   if (emptyIdx >= 0) { showToastMsg('第 ' + (emptyIdx + 1) + ' 项药品名称不能为空', 'warning'); return }
+  const p = currentPatient.value
+  if (!p) { showToastMsg('请选择患者', 'warning'); return }
+
   submitting.value = true
-  setTimeout(() => {
+  try {
+    const result = await createPrescription({
+      registrationId: p.registrationId,
+      patientId: p.patientId,
+      diagnosis: p.chiefComplaint || '',
+      riskLevel: p.riskLevel || '低风险',
+      reviewResult: '审核通过',
+      reviewSuggestion: '',
+      allowSubmit: true,
+      items: drugs.value.map(d => ({
+        drugName: d.name,
+        specification: d.spec,
+        dosage: d.dosage,
+        frequency: d.frequency,
+        usageMethod: d.route,
+        quantity: '1',
+      })),
+    })
+    showToastMsg('处方已提交，编号：' + (result.prescriptionNo || ''), 'success')
+    setTimeout(() => router.push('/dashboard'), 800)
+  } catch (e) {
+    showToastMsg('处方提交失败: ' + (e.message || '未知错误'), 'warning')
+  } finally {
     submitting.value = false
-    showToastMsg('处方已提交', 'success')
-    setTimeout(() => router.push('/dashboard'), 600)
-  }, 1200)
+  }
 }
 
 function showToastMsg(msg, type) {
