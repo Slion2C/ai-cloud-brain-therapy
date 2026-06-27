@@ -168,7 +168,7 @@ import type { Schedule } from '@/types'
 import { useSchedules } from '@/composables/useSchedules'
 import { useDepartments } from '@/composables/useDepartments'
 
-const { items, fetch } = useSchedules()
+const { items, fetch, save } = useSchedules()
 const { items: deptItems, fetch: fetchDepts } = useDepartments()
 onMounted(() => { fetch(); fetchDepts() })
 
@@ -349,31 +349,29 @@ function onSave() {
     ElMessage.warning('已预约号不能超过号源总数')
     return
   }
-  if (drawerMode.value === 'edit' && editingSchedule.value) {
-    Object.assign(editingSchedule.value, {
-      departmentName: form.departmentName,
-      doctorName: form.doctorName,
-      scheduleDate: form.scheduleDate,
-      timeSlot: form.timeSlot,
-      totalQuota: form.totalQuota,
-      leftQuota: form.totalQuota - form.booked,
-      enabled: form.enabled,
-    })
-    ElMessage.success('排班已更新')
-  } else {
-    items.value.unshift({
-      scheduleId: 'sch-' + Date.now(),
-      doctorId: 1,
-      doctorName: form.doctorName,
-      departmentName: form.departmentName,
-      scheduleDate: form.scheduleDate,
-      timeSlot: form.timeSlot,
-      totalQuota: form.totalQuota,
-      leftQuota: form.totalQuota - form.booked,
-      enabled: form.enabled,
-    } as unknown as Schedule)
-    ElMessage.success('排班已创建')
+  const scheduleData: Record<string, any> = {
+    departmentName: form.departmentName,
+    doctorName: form.doctorName,
+    scheduleDate: form.scheduleDate,
+    timeSlot: form.timeSlot,
+    totalQuota: form.totalQuota,
+    leftQuota: form.totalQuota - form.booked,
+    enabled: form.enabled,
   }
+  if (drawerMode.value === 'edit' && editingSchedule.value) {
+    scheduleData.scheduleId = editingSchedule.value.scheduleId
+  }
+  save(scheduleData).then(() => {
+    if (drawerMode.value === 'edit' && editingSchedule.value) {
+      Object.assign(editingSchedule.value, scheduleData)
+      ElMessage.success('排班已更新')
+    } else {
+      fetch()
+      ElMessage.success('排班已创建')
+    }
+  }).catch(() => {
+    ElMessage.error('保存失败')
+  })
   closeDrawer()
 }
 

@@ -65,5 +65,13 @@ export function useDoctorAccounts() {
     }
   }
 
-  return { doctors, loading, fetchDoctors }
+  async function saveDoctor(data: any) {
+    return post('/api/admin/doctor-account/save', data)
+  }
+
+  async function toggleDoctorStatus(data: { doctorAccountId: number; enabled: boolean }) {
+    return post('/api/admin/doctor-account/status', data)
+  }
+
+  return { doctors, loading, fetchDoctors, saveDoctor, toggleDoctorStatus }
 }

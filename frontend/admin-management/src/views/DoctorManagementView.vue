@@ -98,11 +98,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useDoctorAccounts } from '@/composables/useUsers'
 import { useDepartments } from '@/composables/useDepartments'
 import { useRbacRoles } from '@/composables/useRbac'
 
-const { doctors, fetchDoctors } = useDoctorAccounts()
+const { doctors, fetchDoctors, saveDoctor: saveDoctorApi, toggleDoctorStatus: toggleDoctorStatusApi } = useDoctorAccounts()
 const { items: deptItems, fetch: fetchDepts } = useDepartments()
 const { items: rbacRoles, fetch: fetchRoles } = useRbacRoles()
 onMounted(() => { fetchDoctors(); fetchDepts(); fetchRoles() })
@@ -143,29 +144,43 @@ function closeModal() {
   editingDoctor.value = null
 }
 
-function saveDoctor() {
+async function saveDoctor() {
   if (!form.value.name || !form.value.username) return
-  if (editingDoctor.value) {
-    Object.assign(editingDoctor.value, { name: form.value.name, username: form.value.username, departmentName: form.value.departmentName, title: form.value.title, roleId: form.value.roleId, linkedDoctorId: form.value.linkedDoctorId })
-  } else {
-    const role = roleOptions.value.find((r: any) => r.roleId === form.value.roleId)
-    doctors.value.unshift({
-      doctorAccountId: doctors.value.length + 1,
-      username: form.value.username,
-      name: form.value.name,
-      roleId: form.value.roleId,
-      roleName: role?.roleName || '',
-      departmentName: form.value.departmentName,
-      title: form.value.title,
-      linkedDoctorId: form.value.linkedDoctorId,
-      enabled: true,
-    })
+  try {
+    const data: any = { ...form.value }
+    if (editingDoctor.value) {
+      data.doctorAccountId = editingDoctor.value.doctorAccountId
+    }
+    await saveDoctorApi(data)
+    if (editingDoctor.value) {
+      Object.assign(editingDoctor.value, { name: form.value.name, username: form.value.username, departmentName: form.value.departmentName, title: form.value.title, roleId: form.value.roleId, linkedDoctorId: form.value.linkedDoctorId })
+    } else {
+      const role = roleOptions.value.find((r: any) => r.roleId === form.value.roleId)
+      doctors.value.unshift({
+        doctorAccountId: doctors.value.length + 1,
+        username: form.value.username,
+        name: form.value.name,
+        roleId: form.value.roleId,
+        roleName: role?.roleName || '',
+        departmentName: form.value.departmentName,
+        title: form.value.title,
+        linkedDoctorId: form.value.linkedDoctorId,
+        enabled: true,
+      })
+    }
+    closeModal()
+    ElMessage.success(editingDoctor.value ? '医生已更新' : '医生已创建')
+  } catch {
+    ElMessage.error('保存失败')
   }
-  closeModal()
 }
 
 function toggleDoctorStatus(doc: any) {
-  doc.enabled = !doc.enabled
+  const newEnabled = !doc.enabled
+  toggleDoctorStatusApi({ doctorAccountId: doc.doctorAccountId, enabled: newEnabled }).then(() => {
+    doc.enabled = newEnabled
+    ElMessage.success(`医生已${newEnabled ? '启用' : '停用'}`)
+  })
 }
 </script>
 

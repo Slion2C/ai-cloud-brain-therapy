@@ -69,9 +69,10 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useUsers } from '@/composables/useUsers'
 
-const { users, fetchUsers } = useUsers()
+const { users, fetchUsers, saveUser: saveUserApi, toggleUserStatus: toggleUserStatusApi } = useUsers()
 onMounted(() => fetchUsers())
 
 const searchQuery = ref('')
@@ -106,24 +107,38 @@ function closeModal() {
   editingUser.value = null
 }
 
-function saveUser() {
+async function saveUser() {
   if (!form.value.name || !form.value.username) return
-  if (editingUser.value) {
-    Object.assign(editingUser.value, form.value)
-  } else {
-    users.value.unshift({
-      patientId: users.value.length + 1,
-      name: form.value.name,
-      username: form.value.username,
-      phone: form.value.phone,
-      enabled: true,
-    })
+  try {
+    const data: any = { ...form.value }
+    if (editingUser.value) {
+      data.patientId = editingUser.value.patientId
+    }
+    await saveUserApi(data)
+    if (editingUser.value) {
+      Object.assign(editingUser.value, form.value)
+    } else {
+      users.value.unshift({
+        patientId: users.value.length + 1,
+        name: form.value.name,
+        username: form.value.username,
+        phone: form.value.phone,
+        enabled: true,
+      })
+    }
+    closeModal()
+    ElMessage.success(editingUser.value ? '用户已更新' : '用户已创建')
+  } catch {
+    ElMessage.error('保存失败')
   }
-  closeModal()
 }
 
 function toggleUserStatus(user: any) {
-  user.enabled = !user.enabled
+  const newEnabled = !user.enabled
+  toggleUserStatusApi({ patientId: user.patientId, enabled: newEnabled }).then(() => {
+    user.enabled = newEnabled
+    ElMessage.success(`用户已${newEnabled ? '启用' : '禁用'}`)
+  })
 }
 </script>
 

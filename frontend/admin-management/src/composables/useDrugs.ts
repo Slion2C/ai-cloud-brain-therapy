@@ -6,5 +6,6 @@ export function useDrugs() {
   const items = ref<Drug[]>([])
   async function fetch() { const r = await get<any>('/api/admin/drugs'); items.value = r.items ?? [] }
   async function save(data: Partial<Drug>) { return post('/api/admin/drug/save', data) }
-  return { items, fetch, save }
+  async function toggleStatus(data: { drugId: number | string; enabled: boolean }) { return post('/api/admin/drug/status', data) }
+  return { items, fetch, save, toggleStatus }
 }

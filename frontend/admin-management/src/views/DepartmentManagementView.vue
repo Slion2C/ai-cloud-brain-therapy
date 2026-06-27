@@ -61,9 +61,10 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useDepartments } from '@/composables/useDepartments'
 
-const { items, fetch } = useDepartments()
+const { items, fetch, save, toggleStatus } = useDepartments()
 onMounted(() => fetch())
 
 const searchQuery = ref('')
@@ -98,23 +99,37 @@ function closeModal() {
   editingDept.value = null
 }
 
-function saveDept() {
+async function saveDept() {
   if (!form.value.name) return
-  if (editingDept.value) {
-    Object.assign(editingDept.value, form.value)
-  } else {
-    items.value.unshift({
-      departmentId: items.value.length + 1,
-      name: form.value.name,
-      description: form.value.description,
-      enabled: true,
-    })
+  try {
+    const data: any = { ...form.value }
+    if (editingDept.value) {
+      data.departmentId = editingDept.value.departmentId
+    }
+    await save(data)
+    if (editingDept.value) {
+      Object.assign(editingDept.value, form.value)
+    } else {
+      items.value.unshift({
+        departmentId: items.value.length + 1,
+        name: form.value.name,
+        description: form.value.description,
+        enabled: true,
+      })
+    }
+    closeModal()
+    ElMessage.success(editingDept.value ? '科室已更新' : '科室已创建')
+  } catch {
+    ElMessage.error('保存失败')
   }
-  closeModal()
 }
 
 function toggleDeptStatus(dept: any) {
-  dept.enabled = !dept.enabled
+  const newEnabled = !dept.enabled
+  toggleStatus({ departmentId: dept.departmentId, enabled: newEnabled }).then(() => {
+    dept.enabled = newEnabled
+    ElMessage.success(`科室已${newEnabled ? '启用' : '禁用'}`)
+  })
 }
 </script>
 

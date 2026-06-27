@@ -242,7 +242,7 @@ function updateDepartmentName(device: Device) {
 }
 
 function changeDeviceStatus(device: Device, status: DeviceStatus) {
-  changeStatus(device, status)
+  changeStatus({ deviceId: device.deviceId, status })
 }
 
 function viewMaintenance(device: Device) {

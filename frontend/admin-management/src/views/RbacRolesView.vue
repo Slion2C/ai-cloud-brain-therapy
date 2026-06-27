@@ -105,6 +105,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRbacRoles, useRbacMenus, useRbacPermissions } from '@/composables/useRbac'
 import type { RbacRole } from '@/types'
 import { ElMessage } from 'element-plus'
+import { post } from '@/api/client'
 
 const { items, fetch: fetchRoles } = useRbacRoles()
 const { items: menus, fetch: fetchMenus } = useRbacMenus()
@@ -176,8 +177,13 @@ function openMenuDialog(item: RbacRole) {
 }
 
 function confirmMenuAssign() {
-  menuDialogOpen.value = false
-  ElMessage.success('菜单权限已分配')
+  const checkedKeys = menuTreeRef.value?.getCheckedKeys() ?? []
+  post('/api/admin/rbac/role/assign-menus', { roleId: editingItem.value?.roleId, menuIds: checkedKeys }).then(() => {
+    menuDialogOpen.value = false
+    ElMessage.success('菜单权限已分配')
+  }).catch(() => {
+    ElMessage.error('菜单权限分配失败')
+  })
 }
 
 function openPermissionDialog(item: RbacRole) {
@@ -186,8 +192,13 @@ function openPermissionDialog(item: RbacRole) {
 }
 
 function confirmPermissionAssign() {
-  permissionDialogOpen.value = false
-  ElMessage.success('权限已分配')
+  const checkedKeys = permissionTreeRef.value?.getCheckedKeys() ?? []
+  post('/api/admin/rbac/role/assign-permissions', { roleId: editingItem.value?.roleId, permissionIds: checkedKeys }).then(() => {
+    permissionDialogOpen.value = false
+    ElMessage.success('权限已分配')
+  }).catch(() => {
+    ElMessage.error('权限分配失败')
+  })
 }
 </script>
 

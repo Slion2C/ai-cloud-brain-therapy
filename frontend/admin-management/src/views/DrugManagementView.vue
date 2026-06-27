@@ -29,9 +29,11 @@
               <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '在售' : '停用' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="120" fixed="right">
+          <el-table-column label="操作" width="180" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="openEditModal(row)">编辑</el-button>
+              <el-button v-if="row.enabled" size="small" type="warning" plain @click="toggleDrugStatus(row)">停用</el-button>
+              <el-button v-else size="small" type="success" plain @click="toggleDrugStatus(row)">启用</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -63,9 +65,10 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useDrugs } from '@/composables/useDrugs'
 
-const { items, fetch } = useDrugs()
+const { items, fetch, save, toggleStatus } = useDrugs()
 onMounted(() => fetch())
 
 const searchQuery = ref('')
@@ -100,15 +103,32 @@ function closeModal() {
   editingDrug.value = null
 }
 
-function saveDrug() {
+async function saveDrug() {
   if (!form.value.drugName) return
-  if (editingDrug.value) {
-    Object.assign(editingDrug.value, form.value)
-  } else {
-    // @ts-expect-error spread type mismatch
-    items.value.unshift({ drugId: 'drug-' + Date.now(), ...form.value, stockQuantity: 0, enabled: true })
+  try {
+    const data: any = { ...form.value }
+    if (editingDrug.value) {
+      data.drugId = editingDrug.value.drugId
+    }
+    await save(data)
+    if (editingDrug.value) {
+      Object.assign(editingDrug.value, form.value)
+    } else {
+      items.value.unshift({ drugId: 'drug-' + Date.now(), ...form.value, stockQuantity: 0, enabled: true } as any)
+    }
+    closeModal()
+    ElMessage.success(editingDrug.value ? '药品已更新' : '药品已创建')
+  } catch {
+    ElMessage.error('保存失败')
   }
-  closeModal()
+}
+
+function toggleDrugStatus(drug: any) {
+  const newEnabled = !drug.enabled
+  toggleStatus({ drugId: drug.drugId, enabled: newEnabled }).then(() => {
+    drug.enabled = newEnabled
+    ElMessage.success(`药品已${newEnabled ? '启用' : '停用'}`)
+  })
 }
 </script>
 
