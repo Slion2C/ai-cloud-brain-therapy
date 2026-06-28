@@ -9,7 +9,7 @@
 | 登录/注册 | `POST /api/auth/captcha/send`、`POST /api/patient/login`、`POST /api/patient/register` |
 | 首页 | `GET /api/patient/home/summary` |
 | AI 分诊 | `POST /api/ai/consult/chat/stream`、`POST /api/triage/consult`、`GET /api/triage/result/{triageId}` |
-| 挂号 | `GET /api/department/list`、`GET /api/doctor/list`、`GET /api/registration/queue-estimate`、`POST /api/registration/create` |
+| 挂号 | `GET /api/department/list`、`GET /api/doctor/list`、`GET /api/doctor/{doctorId}`、`GET /api/registration/queue-estimate`、`POST /api/registration/create` |
 | 挂号记录 | `GET /api/registration/list`、`GET /api/registration/detail/{registrationId}`、`POST /api/registration/cancel` |
 | 病历 | `GET /api/medical-record/list`、`GET /api/medical-record/detail/{recordId}` |
 | 处方 | `GET /api/prescription/list`、`GET /api/prescription/detail/{prescriptionId}` |

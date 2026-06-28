@@ -61,6 +61,7 @@ Base URL: `/api`（开发环境可通过 `config.useMock` 开启 Mock 模式）�
 |------|------|------|-------|
 | GET | `/api/department/list` | 科室列表 | 是 |
 | GET | `/api/doctor/list?departmentId=` | 医生列表（可选筛选） | 是 |
+| GET | `/api/doctor/{doctorId}?visitDate=` | 医生详情与可约号源 | 是 |
 
 ### 挂号 `POST/GET /api/registration/*`
 | 方法 | 路径 | 用途 | Token |
