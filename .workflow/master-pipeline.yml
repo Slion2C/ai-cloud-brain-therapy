@@ -1,0 +1,87 @@
+# ==============================================
+# AI 智慧云脑诊疗平台 — Docker 镜像构建流水线
+# 触发条件：master 分支 Push
+# ==============================================
+version: '1.0'
+
+# ─── 环境变量 ──────────────────────────────
+env:
+  DOCKER_IMAGE_TAG: v${GITEE_PIPELINE_BUILD_NUMBER}
+  DOCKER_REGISTRY: ${DOCKER_REGISTRY}       # 镜像仓库地址，如 registry.cn-hangzhou.aliyuncs.com
+  DOCKER_NAMESPACE: ${DOCKER_NAMESPACE}     # 命名空间，如 cloudbrain
+  IMAGE_NAME: cloudbrain-backend
+  DEPLOY_HOST: ${DEPLOY_HOST}               # 部署服务器 SSH 地址
+  DEPLOY_PORT: ${DEPLOY_PORT:-22}           # SSH 端口
+  DEPLOY_USER: ${DEPLOY_USER:-root}         # SSH 用户
+  DEPLOY_PATH: /opt/cloudbrain              # 部署路径
+
+stages:
+
+  # ─── 阶段 1：构建 Docker 镜像 ──────────────
+  - name: 构建镜像
+    jobs:
+      - name: docker-build
+        plugin:
+          type: shell
+          params:
+            script: |
+              echo ">>> 构建 Docker 镜像"
+              docker build \
+                -f deploy/Dockerfile \
+                -t ${IMAGE_NAME}:latest \
+                -t ${IMAGE_NAME}:${DOCKER_IMAGE_TAG} \
+                .
+
+  # ─── 阶段 2：推送镜像到仓库 ────────────────
+  - name: 推送镜像
+    jobs:
+      - name: docker-push
+        when: branch == 'master'
+        plugin:
+          type: shell
+          params:
+            script: |
+              echo ">>> 登录镜像仓库"
+              echo "${DOCKER_PASSWORD}" | docker login ${DOCKER_REGISTRY} \
+                -u "${DOCKER_USERNAME}" --password-stdin
+
+              echo ">>> 打标签并推送"
+              REGISTRY_IMAGE="${DOCKER_REGISTRY}/${DOCKER_NAMESPACE}/${IMAGE_NAME}"
+
+              docker tag ${IMAGE_NAME}:latest       ${REGISTRY_IMAGE}:latest
+              docker tag ${IMAGE_NAME}:latest       ${REGISTRY_IMAGE}:${DOCKER_IMAGE_TAG}
+
+              docker push ${REGISTRY_IMAGE}:latest
+              docker push ${REGISTRY_IMAGE}:${DOCKER_IMAGE_TAG}
+
+              echo ">>> 推送完成: ${REGISTRY_IMAGE}:${DOCKER_IMAGE_TAG}"
+
+  # ─── 阶段 3：远程部署 ──────────────────────
+  - name: 远程部署
+    jobs:
+      - name: ssh-deploy
+        when: branch == 'master'
+        plugin:
+          type: ssh
+          params:
+            host: ${DEPLOY_HOST}
+            port: ${DEPLOY_PORT}
+            username: ${DEPLOY_USER}
+            password: ${DEPLOY_SSH_PASSWORD}
+            script: |
+              set -e
+              echo ">>> 进入部署目录"
+              cd ${DEPLOY_PATH}
+
+              echo ">>> 拉取新镜像"
+              docker login ${DOCKER_REGISTRY} \
+                -u "${DOCKER_USERNAME}" -p "${DOCKER_PASSWORD}"
+              docker compose pull
+
+              echo ">>> 重启服务"
+              docker compose --env-file .env up -d
+
+              echo ">>> 清理旧镜像"
+              docker image prune -f
+
+              echo ">>> 部署完成"

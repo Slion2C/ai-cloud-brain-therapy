@@ -1,0 +1,21 @@
+# ==============================================
+# AI 智慧云脑诊疗平台 — PR/分支验证流水线
+# 触发条件：非 master 分支 Push 或 PR
+# 行为：仅构建验证，不推送不部署
+# ==============================================
+version: '1.0'
+
+stages:
+  - name: 构建验证
+    jobs:
+      - name: docker-build
+        plugin:
+          type: shell
+          params:
+            script: |
+              echo ">>> 构建 Docker 镜像（验证编译通过）"
+              docker build \
+                -f deploy/Dockerfile \
+                -t cloudbrain-backend:pr-check \
+                .
+              echo ">>> 构建成功！"
