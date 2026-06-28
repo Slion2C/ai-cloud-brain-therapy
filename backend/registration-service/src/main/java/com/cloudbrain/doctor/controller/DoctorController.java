@@ -2,14 +2,17 @@ package com.cloudbrain.doctor.controller;
 
 import com.cloudbrain.common.Result;
 import com.cloudbrain.doctor.domain.DoctorAccount;
+import com.cloudbrain.doctor.dto.DoctorDetailResponse;
 import com.cloudbrain.doctor.dto.DoctorResponse;
 import com.cloudbrain.doctor.dto.DoctorStatisticsResponse;
 import com.cloudbrain.doctor.dto.DoctorWorkbenchResponse;
 import com.cloudbrain.doctor.repository.DoctorRepository;
 import com.cloudbrain.doctor.service.CurrentDoctorService;
 import com.cloudbrain.doctor.service.DoctorWorkbenchService;
+import com.cloudbrain.registration.service.RegistrationService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,13 +28,16 @@ public class DoctorController {
     private final DoctorRepository doctorRepository;
     private final CurrentDoctorService currentDoctorService;
     private final DoctorWorkbenchService doctorWorkbenchService;
+    private final RegistrationService registrationService;
 
     public DoctorController(DoctorRepository doctorRepository,
                             CurrentDoctorService currentDoctorService,
-                            DoctorWorkbenchService doctorWorkbenchService) {
+                            DoctorWorkbenchService doctorWorkbenchService,
+                            RegistrationService registrationService) {
         this.doctorRepository = doctorRepository;
         this.currentDoctorService = currentDoctorService;
         this.doctorWorkbenchService = doctorWorkbenchService;
+        this.registrationService = registrationService;
     }
 
     @GetMapping("/today-statistics")
@@ -61,5 +67,11 @@ public class DoctorController {
                 .map(DoctorResponse::of)
                 .toList();
         return Result.success(doctors);
+    }
+
+    @GetMapping("/{doctorId}")
+    public Result<DoctorDetailResponse> detail(@PathVariable Long doctorId,
+                                               @RequestParam(required = false) String visitDate) {
+        return Result.success(registrationService.doctorDetail(doctorId, visitDate));
     }
 }

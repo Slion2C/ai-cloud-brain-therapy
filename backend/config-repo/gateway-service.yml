@@ -75,7 +75,7 @@ spring:
         - id: registration-service
           uri: ${REGISTRATION_SERVICE_URI:http://localhost:8085}
           predicates:
-            - Path=/api/department/**,/api/doctor/list,/api/doctor/workbench,/api/doctor/today-statistics,/api/registration/**,/api/patient/home/**
+            - Path=/api/department/**,/api/doctor/list,/api/doctor/*,/api/doctor/workbench,/api/doctor/today-statistics,/api/registration/**,/api/patient/home/**
         - id: outpatient-service
           uri: ${OUTPATIENT_SERVICE_URI:http://localhost:8086}
           predicates:

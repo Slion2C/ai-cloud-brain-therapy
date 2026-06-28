@@ -3,6 +3,8 @@ package com.cloudbrain.ai.consult.service;
 import com.cloudbrain.ai.consult.dto.AiConsultChatRequest;
 import com.cloudbrain.ai.consult.dto.AiConsultChatResponse;
 import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.department.domain.Department;
+import com.cloudbrain.doctor.domain.Doctor;
 import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.triage.domain.TriageMessage;
 import com.cloudbrain.triage.domain.TriageSession;
@@ -60,6 +62,10 @@ public class AiConsultChatService {
                     flowResult.questionKey(),
                     false,
                     null,
+                    null,
+                    null,
+                    null,
+                    null,
                     flowResult.collectedInfo()
             );
         }
@@ -78,6 +84,10 @@ public class AiConsultChatService {
                 null,
                 true,
                 draftResult.draftTriageId(),
+                departmentId(draftResult.department()),
+                departmentName(draftResult.department()),
+                doctorId(draftResult.doctor()),
+                doctorName(draftResult.doctor()),
                 flowResult.collectedInfo()
         );
     }
@@ -99,5 +109,21 @@ public class AiConsultChatService {
 
     private void saveAiReply(TriageSession session, Patient patient, String questionKey, String reply) {
         triageMessageRepository.save(new TriageMessage(session, patient, "AI", questionKey, reply));
+    }
+
+    private Long departmentId(Department department) {
+        return department == null ? null : department.getId();
+    }
+
+    private String departmentName(Department department) {
+        return department == null ? null : department.getName();
+    }
+
+    private Long doctorId(Doctor doctor) {
+        return doctor == null ? null : doctor.getId();
+    }
+
+    private String doctorName(Doctor doctor) {
+        return doctor == null ? null : doctor.getName();
     }
 }

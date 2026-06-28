@@ -155,7 +155,15 @@ public class GatewayJwtAuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isDoctorAccountPath(String path) {
+        if (isPatientReadableDoctorPath(path)) {
+            return false;
+        }
         return pathMatcher.match("/api/doctor/**", path);
+    }
+
+    private boolean isPatientReadableDoctorPath(String path) {
+        return pathMatcher.match("/api/doctor/list", path)
+                || path.matches("^/api/doctor/\\d+$");
     }
 
     private boolean isDoctorDictionaryPath(String path) {
@@ -173,6 +181,7 @@ public class GatewayJwtAuthenticationFilter implements GlobalFilter, Ordered {
                 || pathMatcher.match("/api/registration/detail/**", path)
                 || pathMatcher.match("/api/registration/list", path)
                 || pathMatcher.match("/api/registration/cancel", path)
+                || isPatientReadableDoctorPath(path)
                 || pathMatcher.match("/api/health-advice/**", path)
                 || pathMatcher.match("/api/ai/health-advice/**", path)
                 || pathMatcher.match("/api/exam-result/mock-sync", path);

@@ -4,6 +4,7 @@ import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.department.domain.Department;
 import com.cloudbrain.department.repository.DepartmentRepository;
 import com.cloudbrain.doctor.domain.Doctor;
+import com.cloudbrain.doctor.dto.DoctorDetailResponse;
 import com.cloudbrain.doctor.repository.DoctorRepository;
 import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.registration.domain.DoctorSchedule;
@@ -50,6 +51,28 @@ public class RegistrationService {
         this.doctorScheduleSlotRepository = doctorScheduleSlotRepository;
         this.departmentRepository = departmentRepository;
         this.doctorRepository = doctorRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public DoctorDetailResponse doctorDetail(Long doctorId, String visitDate) {
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .orElseThrow(() -> new BusinessException(404, "医生不存在"));
+        if (!Boolean.TRUE.equals(doctor.getEnabled())) {
+            throw new BusinessException(400, "医生当前不可预约");
+        }
+        LocalDate date = visitDate == null || visitDate.isBlank() ? null : parseDate(visitDate);
+        List<DoctorScheduleSlot> slots = date == null
+                ? List.of()
+                : doctorScheduleSlotRepository.findByDoctorIdAndSchedule_ScheduleDateOrderBySlotStartTimeAsc(doctorId, date)
+                .stream()
+                .filter(slot -> slot.getSchedule() != null)
+                .filter(slot -> Boolean.TRUE.equals(slot.getEnabled()))
+                .filter(slot -> Boolean.TRUE.equals(slot.getSchedule().getEnabled()))
+                .toList();
+        long queueCount = date == null ? 0 : registrationRepository.findByDoctorIdAndVisitDateOrderByQueueNoAsc(doctorId, date).stream()
+                .filter(registration -> ACTIVE_STATUSES.contains(registration.getStatus()))
+                .count();
+        return DoctorDetailResponse.of(doctor, queueCount, queueCount * averageCallIntervalMinutes(doctorId), slots);
     }
 
     @Transactional(readOnly = true)

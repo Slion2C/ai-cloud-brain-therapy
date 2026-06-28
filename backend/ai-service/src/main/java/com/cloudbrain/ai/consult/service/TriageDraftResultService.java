@@ -9,7 +9,9 @@ import com.cloudbrain.ai.rag.dto.TriageRagSearchRequest;
 import com.cloudbrain.ai.rag.service.RagKnowledgeService;
 import com.cloudbrain.common.internal.client.RegistrationInternalClient;
 import com.cloudbrain.department.domain.Department;
+import com.cloudbrain.doctor.domain.Doctor;
 import com.cloudbrain.patient.domain.Patient;
+import com.cloudbrain.triage.service.DoctorRecommendationService;
 import com.cloudbrain.triage.domain.TriageResult;
 import com.cloudbrain.triage.domain.TriageSession;
 import com.cloudbrain.triage.repository.TriageResultRepository;
@@ -26,6 +28,7 @@ public class TriageDraftResultService {
     private final RagKnowledgeService ragKnowledgeService;
     private final TriageAiService triageAiService;
     private final RegistrationInternalClient registrationInternalClient;
+    private final DoctorRecommendationService doctorRecommendationService;
     private final TriageResultRepository triageResultRepository;
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
@@ -33,12 +36,14 @@ public class TriageDraftResultService {
     public TriageDraftResultService(RagKnowledgeService ragKnowledgeService,
                                     TriageAiService triageAiService,
                                     RegistrationInternalClient registrationInternalClient,
+                                    DoctorRecommendationService doctorRecommendationService,
                                     TriageResultRepository triageResultRepository,
                                     ObjectMapper objectMapper,
                                     EntityManager entityManager) {
         this.ragKnowledgeService = ragKnowledgeService;
         this.triageAiService = triageAiService;
         this.registrationInternalClient = registrationInternalClient;
+        this.doctorRecommendationService = doctorRecommendationService;
         this.triageResultRepository = triageResultRepository;
         this.objectMapper = objectMapper;
         this.entityManager = entityManager;
@@ -67,7 +72,8 @@ public class TriageDraftResultService {
                 ragHits
         ));
         Department department = resolveDepartment(aiResult.departmentName());
-        TriageResult draft = triageResultRepository.save(new TriageResult(
+        Doctor doctor = doctorRecommendationService.recommend(department);
+        TriageResult draft = new TriageResult(
                 session,
                 patient,
                 info.symptomDescription(),
@@ -86,8 +92,10 @@ public class TriageDraftResultService {
                 !aiResult.modelUsed(),
                 aiResult.modelUsed(),
                 !ragHits.isEmpty()
-        ));
-        return new DraftResult(draft.getId(), buildReply(aiResult));
+        );
+        draft.recommendDoctor(doctor);
+        draft = triageResultRepository.save(draft);
+        return new DraftResult(draft.getId(), buildReply(aiResult), department, doctor);
     }
 
     private Department resolveDepartment(String departmentName) {
@@ -117,6 +125,6 @@ public class TriageDraftResultService {
         }
     }
 
-    public record DraftResult(Long draftTriageId, String reply) {
+    public record DraftResult(Long draftTriageId, String reply, Department department, Doctor doctor) {
     }
 }
