@@ -1,0 +1,287 @@
+# ==============================================
+# AI 智慧云脑诊疗平台 — Docker Compose 编排
+# ==============================================
+# 使用方式:
+#   docker compose --env-file .env up -d
+# ==============================================
+
+# ─── 共享配置锚点 ────────────────────────────
+x-common-service: &common-service
+  image: cloudbrain-backend:${TAG:-latest}
+  build:
+    context: ../
+    dockerfile: deploy/Dockerfile
+  env_file: .env
+  restart: unless-stopped
+  networks:
+    - cloudbrain-net
+
+# ─── 基础设施 ─────────────────────────────────
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: cloudbrain-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-cloudbrain}
+      MYSQL_USER: ${MYSQL_USER:-cloudbrain}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-cloudbrain123}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - cloudbrain-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: cloudbrain-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - cloudbrain-net
+    restart: unless-stopped
+
+  chroma:
+    image: ghcr.io/chromadb/chroma:latest
+    container_name: cloudbrain-chroma
+    ports:
+      - "8000:8000"
+    environment:
+      IS_PERSISTENT: "TRUE"
+      PERSIST_DIRECTORY: /chroma/chroma
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma-data:/chroma/chroma
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - cloudbrain-net
+    restart: unless-stopped
+
+  # ─── 核心基础设施 ──────────────────────────
+
+  registry-service:
+    <<: *common-service
+    container_name: cloudbrain-registry
+    ports:
+      - "${REGISTRY_PORT:-8761}:8761"
+    environment:
+      SERVICE_NAME: registry-service
+      REGISTRY_PORT: 8761
+
+  config-service:
+    <<: *common-service
+    container_name: cloudbrain-config
+    ports:
+      - "${CONFIG_PORT:-8888}:8888"
+    depends_on:
+      - registry-service
+    environment:
+      SERVICE_NAME: config-service
+      CONFIG_PORT: 8888
+      CONFIG_PROFILE: ${CONFIG_PROFILE:-native}
+      CONFIG_REPO_PATH: ${CONFIG_REPO_PATH:-/app/config-repo}
+      EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://registry-service:8761/eureka/}
+
+  gateway-service:
+    <<: *common-service
+    container_name: cloudbrain-gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+    environment:
+      SERVICE_NAME: gateway-service
+      GATEWAY_PORT: 8080
+      # 各业务服务 URI（Docker 网络内使用服务名）
+      AUTH_SERVICE_URI: http://auth-service:8082
+      AI_SERVICE_URI: http://ai-service:8083
+      NOTIFICATION_SERVICE_URI: http://notification-service:8084
+      NOTIFICATION_WS_URI: ws://notification-service:8084
+      REGISTRATION_SERVICE_URI: http://registration-service:8085
+      OUTPATIENT_SERVICE_URI: http://outpatient-service:8086
+      PRESCRIPTION_SERVICE_URI: http://prescription-service:8087
+      INSPECTION_SERVICE_URI: http://inspection-service:8088
+      ADMIN_SERVICE_URI: http://admin-service:8089
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  # ─── 业务服务 ──────────────────────────────
+
+  auth-service:
+    <<: *common-service
+    container_name: cloudbrain-auth
+    ports:
+      - "${AUTH_SERVICE_PORT:-8082}:8082"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: auth-service
+      AUTH_SERVICE_PORT: 8082
+
+  ai-service:
+    <<: *common-service
+    container_name: cloudbrain-ai
+    ports:
+      - "${AI_SERVICE_PORT:-8083}:8083"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      chroma:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: ai-service
+      AI_SERVICE_PORT: 8083
+      CHROMA_BASE_URL: ${CHROMA_BASE_URL:-http://chroma:8000}
+
+  notification-service:
+    <<: *common-service
+    container_name: cloudbrain-notification
+    ports:
+      - "${NOTIFICATION_SERVICE_PORT:-8084}:8084"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: notification-service
+      NOTIFICATION_SERVICE_PORT: 8084
+
+  registration-service:
+    <<: *common-service
+    container_name: cloudbrain-registration
+    ports:
+      - "${REGISTRATION_SERVICE_PORT:-8085}:8085"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: registration-service
+      REGISTRATION_SERVICE_PORT: 8085
+
+  outpatient-service:
+    <<: *common-service
+    container_name: cloudbrain-outpatient
+    ports:
+      - "${OUTPATIENT_SERVICE_PORT:-8086}:8086"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: outpatient-service
+      OUTPATIENT_SERVICE_PORT: 8086
+
+  prescription-service:
+    <<: *common-service
+    container_name: cloudbrain-prescription
+    ports:
+      - "${PRESCRIPTION_SERVICE_PORT:-8087}:8087"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: prescription-service
+      PRESCRIPTION_SERVICE_PORT: 8087
+
+  inspection-service:
+    <<: *common-service
+    container_name: cloudbrain-inspection
+    ports:
+      - "${INSPECTION_SERVICE_PORT:-8088}:8088"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: inspection-service
+      INSPECTION_SERVICE_PORT: 8088
+
+  admin-service:
+    <<: *common-service
+    container_name: cloudbrain-admin
+    ports:
+      - "${ADMIN_SERVICE_PORT:-8089}:8089"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: admin-service
+      ADMIN_SERVICE_PORT: 8089
+
+# ─── 命名卷 ──────────────────────────────────
+volumes:
+  mysql-data:
+    name: cloudbrain-mysql-data
+  redis-data:
+    name: cloudbrain-redis-data
+  chroma-data:
+    name: cloudbrain-chroma-data
+
+# ─── 网络 ────────────────────────────────────
+networks:
+  cloudbrain-net:
+    name: cloudbrain-net
+    driver: bridge
