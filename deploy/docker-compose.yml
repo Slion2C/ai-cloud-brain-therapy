@@ -57,7 +57,7 @@ services:
     restart: unless-stopped
 
   chroma:
-    image: ghcr.io/chromadb/chroma:latest
+    image: chromadb/chroma:latest
     container_name: cloudbrain-chroma
     ports:
       - "8000:8000"
@@ -68,7 +68,7 @@ services:
     volumes:
       - chroma-data:/chroma/chroma
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8000"]
       interval: 15s
       timeout: 5s
       retries: 3

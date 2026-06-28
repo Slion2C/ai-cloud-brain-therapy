@@ -31,15 +31,17 @@ RUN mvn dependency:resolve -q 2>/dev/null || true
 COPY backend/ ./
 
 # 4. 完整编译（跳过测试）
-RUN mvn clean package -DskipTests -q
+# 显式 spring-boot:repackage 确保未配置插件的服务也生成 fat JAR
+# common-service-lib（纯库）已配置 <skip>true</skip> 跳过 repackage
+RUN mvn clean package spring-boot:repackage -DskipTests -q
 
 # ─── Stage 2: 运行 — JRE 17 精简镜像 ───
 FROM eclipse-temurin:17-jre-alpine
 
 WORKDIR /app
 
-# tini：正确处理信号和僵尸进程
-RUN apk add --no-cache tini
+# tini：正确处理信号和僵尸进程；dos2unix：修复 Windows CRLF 换行
+RUN apk add --no-cache tini dos2unix
 
 # 复制各服务编译产物
 COPY --from=build /build/registry-service/target/registry-service-*.jar ./services/registry-service.jar
@@ -57,8 +59,8 @@ COPY --from=build /build/admin-service/target/admin-service-*.jar ./services/adm
 # 复制配置仓库（config-service native 模式需要）
 COPY backend/config-repo ./config-repo
 
-# 复制入口脚本
+# 复制入口脚本（用 dos2unix 确保 LF 换行，兼容 Alpine sh）
 COPY deploy/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+RUN dos2unix /usr/local/bin/docker-entrypoint.sh && chmod +x /usr/local/bin/docker-entrypoint.sh
 
 ENTRYPOINT ["tini", "--", "docker-entrypoint.sh"]
