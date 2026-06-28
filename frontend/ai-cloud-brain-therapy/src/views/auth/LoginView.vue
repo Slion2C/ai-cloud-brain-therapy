@@ -63,6 +63,16 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 
+function getDeviceId(): string {
+  const key = 'patientDeviceId'
+  let id = localStorage.getItem(key)
+  if (!id) {
+    id = crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+    localStorage.setItem(key, id)
+  }
+  return id
+}
+
 const { sendCaptcha, login } = useAuth()
 
 const router = useRouter()
@@ -128,6 +138,8 @@ async function handleLogin() {
       password: loginPassword,
       captchaCode: code.value.trim() || '123456',
       captchaToken: token,
+      deviceId: getDeviceId(),
+      rememberPassword: false,
     })
     router.push('/')
   } catch (error) {
