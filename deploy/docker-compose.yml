@@ -7,10 +7,6 @@
 
 # ─── 共享配置锚点 ────────────────────────────
 x-common-service: &common-service
-  image: cloudbrain-backend:${TAG:-latest}
-  build:
-    context: ../
-    dockerfile: deploy/Dockerfile
   env_file: .env
   restart: unless-stopped
   networks:
@@ -80,6 +76,11 @@ services:
   # ─── 核心基础设施 ──────────────────────────
 
   registry-service:
+    image: cloudbrain-registry:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: registry-service
     <<: *common-service
     container_name: cloudbrain-registry
     ports:
@@ -89,6 +90,11 @@ services:
       REGISTRY_PORT: 8761
 
   config-service:
+    image: cloudbrain-config:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: config-service
     <<: *common-service
     container_name: cloudbrain-config
     ports:
@@ -103,6 +109,11 @@ services:
       EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://registry-service:8761/eureka/}
 
   gateway-service:
+    image: cloudbrain-gateway:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: gateway-service
     <<: *common-service
     container_name: cloudbrain-gateway
     ports:
@@ -126,7 +137,6 @@ services:
       INSPECTION_SERVICE_URI: http://inspection-service:8088
       ADMIN_SERVICE_URI: http://admin-service:8089
     healthcheck:
-      # Gateway 无 actuator 端点，用 nc 检查 8080 端口是否在监听
       test: ["CMD-SHELL", "nc -z localhost 8080"]
       interval: 15s
       timeout: 5s
@@ -136,6 +146,11 @@ services:
   # ─── 业务服务 ──────────────────────────────
 
   auth-service:
+    image: cloudbrain-auth:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: auth-service
     <<: *common-service
     container_name: cloudbrain-auth
     ports:
@@ -152,6 +167,11 @@ services:
       AUTH_SERVICE_PORT: 8082
 
   ai-service:
+    image: cloudbrain-ai:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: ai-service
     <<: *common-service
     container_name: cloudbrain-ai
     ports:
@@ -171,6 +191,11 @@ services:
       CHROMA_BASE_URL: ${CHROMA_BASE_URL:-http://chroma:8000}
 
   notification-service:
+    image: cloudbrain-notification:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: notification-service
     <<: *common-service
     container_name: cloudbrain-notification
     ports:
@@ -189,6 +214,11 @@ services:
       NOTIFICATION_SERVICE_PORT: 8084
 
   registration-service:
+    image: cloudbrain-registration:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: registration-service
     <<: *common-service
     container_name: cloudbrain-registration
     ports:
@@ -205,6 +235,11 @@ services:
       REGISTRATION_SERVICE_PORT: 8085
 
   outpatient-service:
+    image: cloudbrain-outpatient:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: outpatient-service
     <<: *common-service
     container_name: cloudbrain-outpatient
     ports:
@@ -221,6 +256,11 @@ services:
       OUTPATIENT_SERVICE_PORT: 8086
 
   prescription-service:
+    image: cloudbrain-prescription:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: prescription-service
     <<: *common-service
     container_name: cloudbrain-prescription
     ports:
@@ -239,6 +279,11 @@ services:
       PRESCRIPTION_SERVICE_PORT: 8087
 
   inspection-service:
+    image: cloudbrain-inspection:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: inspection-service
     <<: *common-service
     container_name: cloudbrain-inspection
     ports:
@@ -255,6 +300,11 @@ services:
       INSPECTION_SERVICE_PORT: 8088
 
   admin-service:
+    image: cloudbrain-admin:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: admin-service
     <<: *common-service
     container_name: cloudbrain-admin
     ports:
