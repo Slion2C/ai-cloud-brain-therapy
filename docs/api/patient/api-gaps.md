@@ -5,7 +5,7 @@
 
 ---
 
-## □ 1. `POST /api/ai/consult/chat` 缺少 doctorId
+##  1. `POST /api/ai/consult/chat` 缺少 doctorId
 
 | 项目 | 说明 |
 | ------ | ------ |
@@ -17,7 +17,7 @@
 
 ---
 
-## □ 2. 缺少 `GET /api/doctor/{doctorId}`
+##  2. 缺少 `GET /api/doctor/{doctorId}`
 
 | 项目 | 说明 |
 | ------ | ------ |
@@ -28,7 +28,7 @@
 
 ---
 
-## □ 3. `POST /api/patient/login` 文档未同步实际字段
+##  3. `POST /api/patient/login` 文档未同步实际字段
 
 | 项目 | 说明 |
 | ------ | ------ |
@@ -46,14 +46,57 @@
 
 ---
 
+##  4. `GET /api/patient/home/summary` 未实现
+
+| 项目 | 说明 |
+| ------ | ------ |
+| **问题** | 该接口在 `docs/api/backup/patient-api-full.md` 中有设计定义，但后端 `registration-service` 未编写对应 Controller，返回 `NoResourceFoundException` |
+| **文档状态** | 备份文档 ✅ 已设计；`endpoints.md` ❌ 未记录 |
+| **后端状态** | ❌ 未实现 — `registration-service` 源码中无此路由 |
+| **定义响应** | `{ patientName, pendingRegistrationCount, latestRegistration, latestMedicalRecord, latestPrescription }` |
+| **优先级** | **高** — 患者首页核心数据，无此接口首页全空白 |
+| **前端绕过** | `HomeView.vue` 中 `getHomeSummary()` 已加 `.catch(() => null)`，不会崩页面但首页无数据 |
+
+### 设计定义的响应结构
+
+```json
+{
+  "patientName": "王小明",
+  "pendingRegistrationCount": 1,
+  "latestRegistration": {
+    "registrationId": 1,
+    "departmentName": "呼吸内科",
+    "doctorName": "张医生",
+    "queueNo": "A001",
+    "status": "PENDING",
+    "statusText": "待就诊"
+  },
+  "latestMedicalRecord": {
+    "recordId": 1,
+    "diagnosis": "胸闷待查",
+    "visitTime": "2026-06-23 10:00"
+  },
+  "latestPrescription": {
+    "prescriptionId": 1,
+    "prescriptionNo": "RX202606230001",
+    "status": "PENDING_DISPENSE"
+  }
+}
+```
+
+---
+
 ## 前端 Mock 降级汇总
 
-在两个 API 缺口补齐前，前端自动降级：
+在四个 API 缺口补齐前，前端自动降级：
 
 ```
 POST /api/ai/consult/chat
   └─ doctorId 存在 → GET /api/doctor/{doctorId}
   └─ doctorId 不存在 → GET /api/doctor/list 按名称匹配
+
+GET /api/patient/home/summary
+  └─ 后端未实现 → HomeView 静默降级，首页显示空状态
 ```
 
 Mock 已覆盖：
@@ -61,5 +104,6 @@ Mock 已覆盖：
 - `POST /api/ai/consult/chat` — 返回 `doctorId: 1`
 - `GET /api/doctor/*` — 通配处理器模拟医生详情
 - `/api/doctor/list` — 医生名称与分诊推荐名称一致（张明华、李敏、王丽）
+- `GET /api/patient/home/summary` — Mock 返回首页聚合数据
 
 > 后端补齐以上接口后，前端无需任何代码改动。
