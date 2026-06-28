@@ -28,6 +28,24 @@ cloudbrain:
       trust-store: ${INTERNAL_MTLS_TRUST_STORE:}
       trust-store-password: ${INTERNAL_MTLS_TRUST_STORE_PASSWORD:}
       trust-store-type: ${INTERNAL_MTLS_TRUST_STORE_TYPE:PKCS12}
+  internal-services:
+    endpoints:
+      auth-service:
+        base-url: http://auth-service:8082
+      ai-service:
+        base-url: http://ai-service:8083
+      notification-service:
+        base-url: http://notification-service:8084
+      registration-service:
+        base-url: http://registration-service:8085
+      outpatient-service:
+        base-url: http://outpatient-service:8086
+      prescription-service:
+        base-url: http://prescription-service:8087
+      inspection-service:
+        base-url: http://inspection-service:8088
+      admin-service:
+        base-url: http://admin-service:8089
 
 ---
 spring:

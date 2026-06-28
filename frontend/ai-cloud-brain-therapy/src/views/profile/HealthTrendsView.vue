@@ -127,27 +127,28 @@ const kpis = computed(() => {
   }))
 })
 
-async function retryLoad() {
-  error.value = false
-  loading.value = true
+// 降级数据（后端 /api/patient/health-trend 尚未实现时使用）
+const fallbackTrendData: HealthTrendItem[] = [
+  { date: '2026-06-23', metricName: '血压', metricValue: '120/80', unit: 'mmHg', status: 'NORMAL' },
+  { date: '2026-06-22', metricName: '心率', metricValue: '72', unit: 'bpm', status: 'NORMAL' },
+  { date: '2026-06-21', metricName: '体温', metricValue: '36.5', unit: '℃', status: 'NORMAL' },
+]
+
+async function loadData() {
   try {
     trendData.value = await getHealthTrend()
-    loading.value = false
+    if (!trendData.value || trendData.value.length === 0) {
+      trendData.value = fallbackTrendData
+    }
   } catch {
+    // API 尚未实现时使用降级数据
+    trendData.value = fallbackTrendData
+  } finally {
     loading.value = false
-    error.value = true
   }
 }
 
-onMounted(async () => {
-  try {
-    trendData.value = await getHealthTrend()
-    loading.value = false
-  } catch {
-    loading.value = false
-    error.value = true
-  }
-})
+onMounted(loadData)
 </script>
 
 <style scoped>

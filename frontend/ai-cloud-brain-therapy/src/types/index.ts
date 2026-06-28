@@ -183,16 +183,19 @@ export interface Schedule {
 
 export interface QueueEstimate {
   doctorId: number
-  queueCount: number
+  queueAheadCount: number
   estimatedWaitMinutes: number
-  available: boolean
+  estimatedStartTime: string
 }
 
 export interface CreateRegistrationRequest {
   doctorId: number
   departmentId: number
   visitDate: string
-  visitTime: string
+  timeSlot: string
+  scheduleId?: number
+  slotId?: number
+  symptomDescription?: string
   paymentMethod: string
   triageId?: number
 }

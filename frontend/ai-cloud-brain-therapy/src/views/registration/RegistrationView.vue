@@ -182,7 +182,7 @@
         <div class="section-surface">
           <h3 class="group-title">排队情况</h3>
           <div class="queue-line">
-            <span>当前排队 <strong>{{ queueEstimate?.queueCount ?? 0 }}</strong> 人</span>
+            <span>当前排队 <strong>{{ queueEstimate?.queueAheadCount ?? 0 }}</strong> 人</span>
             <span class="q-sep"></span>
             <span>预计等待 <strong>≈{{ queueEstimate?.estimatedWaitMinutes ?? 0 }} 分钟</strong></span>
           </div>
@@ -283,26 +283,31 @@ const filteredDepts = computed(() => {
 })
 
 const filteredDoctors = computed(() => {
-  // 从 schedules 中按 doctorId 去重，每组为一个医生的排班信息
-  const seen = new Set<number>()
-  return schedules.value
-    .filter(s => s.status === 'OPEN')
-    .map(s => ({
-      scheduleId: s.scheduleId,
-      doctorId: s.doctorId,
-      name: s.doctorName,
-      departmentId: s.departmentId,
-      departmentName: s.departmentName,
-      title: s.title,
-      specialty: s.specialty,
-      leftQuota: s.leftQuota,
-      slots: s.slots.filter(slot => slot.enabled && slot.leftVisitCount > 0),
-    }))
-    .filter(d => {
-      if (seen.has(d.doctorId)) return false
-      seen.add(d.doctorId)
-      return true
-    })
+  // 从 schedules 中按 doctorId 合并排班，合并所有时段
+  const map = new Map<number, any>()
+  for (const s of schedules.value) {
+    if (s.status !== 'OPEN') continue
+    const existing = map.get(s.doctorId)
+    const slots = s.slots.filter(slot => slot.enabled && slot.leftVisitCount > 0)
+    if (existing) {
+      // 合并时段
+      existing.slots.push(...slots)
+      existing.leftQuota = (existing.leftQuota || 0) + (s.leftQuota || 0)
+    } else {
+      map.set(s.doctorId, {
+        scheduleId: s.scheduleId,
+        doctorId: s.doctorId,
+        name: s.doctorName,
+        departmentId: s.departmentId,
+        departmentName: s.departmentName,
+        title: s.title,
+        specialty: s.specialty,
+        leftQuota: s.leftQuota,
+        slots: [...slots],
+      })
+    }
+  }
+  return Array.from(map.values())
 })
 
 const weekDates = computed(() => {
@@ -329,7 +334,7 @@ const confirmFields = computed(() => [
   { label: '就诊日期', value: selectedDate.value || '—' },
   { label: '就诊时间', value: selectedDoctor.value?.time || '—' },
   { label: '挂号费', value: `¥${registrationFee.value.toFixed(2)}`, highlight: true },
-  { label: '排队人数', value: queueEstimate.value ? `${queueEstimate.value.queueCount} 人` : '查询中…' },
+  { label: '排队人数', value: queueEstimate.value ? `${queueEstimate.value.queueAheadCount} 人` : '查询中…' },
 ])
 
 function stepClass(s) {
@@ -352,7 +357,7 @@ async function goToStep(n) {
 async function selectDept(name) {
   const department = departments.value.find(d => d.name === name)
   selectedDept.value = department?.name || name
-  selectedDepartmentId.value = department?.id ?? null
+  selectedDepartmentId.value = department?.departmentId ?? null
   selectedDoctor.value = null
   selectedSlotId.value = null
   queueEstimate.value = null
@@ -452,8 +457,10 @@ async function submitRegistration() {
     const registration = await createRegistration({
       departmentId: selectedDepartmentId.value,
       doctorId: selectedDoctor.value.doctorId,
+      scheduleId: selectedDoctor.value.scheduleId,
+      slotId: selectedSlotId.value ?? undefined,
       visitDate: selectedDate.value,
-      visitTime: selectedDoctor.value.time,
+      timeSlot: selectedDoctor.value.time,
       symptomDescription: symptomDesc.value,
       paymentMethod: paymentMethod.value,
     })

@@ -209,8 +209,10 @@
 import { ref, computed, onMounted } from 'vue'
 import { useHealth } from '@/composables/useHealth'
 import { useRecords } from '@/composables/useRecords'
+import { useAuth } from '@/composables/useAuth'
 import type { HomeSummary, MedicalRecordSummary, PrescriptionSummary, ExamResultSummary, LabResultSummary } from '@/types'
 
+const { isLoggedIn } = useAuth()
 const { getHomeSummary } = useHealth()
 const { getMedicalRecordList, getPrescriptionList, getExamResultList, getLabResultList } = useRecords()
 
@@ -290,6 +292,13 @@ const quickLinks = [
 
 onMounted(async () => {
   apptState.value = 'loading'
+
+  // 未登录时跳过 API 调用，避免大量 401 报错
+  if (!isLoggedIn.value) {
+    apptState.value = 'empty'
+    return
+  }
+
   try {
     const summary = await getHomeSummary().catch(() => null)
     const medList = await getMedicalRecordList().catch(() => [])

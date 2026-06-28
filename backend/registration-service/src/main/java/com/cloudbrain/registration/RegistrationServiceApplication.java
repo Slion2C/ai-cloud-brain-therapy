@@ -14,7 +14,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.cloudbrain.statistics",
         "com.cloudbrain.department",
         "com.cloudbrain.doctor",
-        "com.cloudbrain.patient.service",
+        "com.cloudbrain.patient",
         "com.cloudbrain.auth.service",
         "com.cloudbrain.common",
         "com.cloudbrain.config"
@@ -28,7 +28,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EnableJpaRepositories(basePackages = {
         "com.cloudbrain.registration.repository",
         "com.cloudbrain.department.repository",
-        "com.cloudbrain.doctor.repository"
+        "com.cloudbrain.doctor.repository",
+        "com.cloudbrain.patient.repository"
 })
 public class RegistrationServiceApplication {
 

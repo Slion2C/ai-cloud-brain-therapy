@@ -17,8 +17,8 @@
       </div>
 
       <template v-else>
-        <!-- 今日状态 -->
-        <div class="card fade-in">
+        <!-- 今日状态（暂隐藏，后端尚未实现） -->
+        <div v-if="false" class="card fade-in">
           <h3 class="h3" style="margin-bottom:var(--gap-md)">今日状态</h3>
           <div class="today-grid">
             <div v-for="item in todayStats" :key="item.label" class="today-item">
@@ -29,8 +29,8 @@
           </div>
         </div>
 
-        <!-- 习惯追踪 -->
-        <div class="card fade-in">
+        <!-- 习惯追踪（暂隐藏，后端尚未实现） -->
+        <div v-if="false" class="card fade-in">
           <h3 class="h3" style="margin-bottom:var(--gap-md)">习惯追踪</h3>
           <div v-for="habit in habits" :key="habit.name" class="habit-item">
             <div class="habit-info">

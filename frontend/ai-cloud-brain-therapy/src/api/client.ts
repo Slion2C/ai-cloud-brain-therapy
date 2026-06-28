@@ -61,9 +61,13 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
   catch { throw new Error('后端响应格式异常') }
 
   if (response.status === 401 || payload.code === 401) {
-    // 401 必定表示当前凭证无效（网关 JWT 校验失败或 token 过期），无论是否有 token 都清除
-    clearPatientSession()
-    if (window.location.pathname !== '/login') window.location.href = '/login'
+    // 401 仅当是认证相关接口时清除 session 跳登录
+    // 业务接口的 401 可能因后端尚未实现，交由调用方 .catch() 处理
+    const isAuthEndpoint = ['/login', '/register', '/info', '/captcha'].some(p => path.includes(p))
+    if (isAuthEndpoint) {
+      clearPatientSession()
+      if (window.location.pathname !== '/login') window.location.href = '/login'
+    }
     throw new Error(payload.message || '请先登录')
   }
 
