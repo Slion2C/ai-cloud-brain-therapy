@@ -61,9 +61,10 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
   catch { throw new Error('后端响应格式异常') }
 
   if (response.status === 401 || payload.code === 401) {
+    // 401 必定表示当前凭证无效（网关 JWT 校验失败或 token 过期），无论是否有 token 都清除
     clearPatientSession()
     if (window.location.pathname !== '/login') window.location.href = '/login'
-    throw new Error(payload.message || '登录已失效，请重新登录')
+    throw new Error(payload.message || '请先登录')
   }
 
   if (!response.ok || payload.code !== 200) {

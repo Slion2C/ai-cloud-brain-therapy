@@ -144,6 +144,44 @@ docker compose --env-file .env up -d --build
 docker compose up -d mysql redis chroma
 ```
 
+## 种子数据
+
+首次部署后，数据库为空表（仅 Flyway 迁移写入科室、检查项目等参考数据）。
+**测试功能需要执行种子数据脚本**，覆盖医生排班、号源、患者、挂号、病历、处方等全功能场景：
+
+```bash
+# 确保所有服务已就绪（MySQL 已接受连接）
+docker compose exec mysql mysqladmin ping -u root -proot
+
+# 导入全功能测试种子数据
+docker exec -i cloudbrain-mysql mysql -u root -proot --default-character-set=utf8mb4 cloudbrain < deploy/db/seed-feature-data.sql
+
+# 验证导入成功（末尾的 SELECT 会列出各表数量）
+```
+
+执行成功后可用以下测试账号登录：
+
+| 角色 | 用户名 | 密码 | 说明 |
+| --- | --- | --- | --- |
+| **患者** | `patient` | `123456` | 赵大勇，45 岁，有挂号/病历/处方历史 |
+| **患者** | `wangtao` | `123456` | 王涛，32 岁，有今日挂号 |
+| **医生** | `zhangsan` | `123456` | 张三，神经内科主任医师 |
+| **医生** | `lisi` | `123456` | 李四，心内科主任医师 |
+| **管理员** | `admin` | `admin123` | 系统管理员 |
+
+### 数据覆盖范围
+
+- **5 个科室** × 7 名医生，含完整排班和 30 分钟间隔号源（当前日 + 未来 2 天）
+- **3 名患者**，含健康趋势数据
+- **挂号记录**（历史完成 + 今日待就诊）
+- **病历**（AI 生成 + 医生确认）
+- **处方**（含药品明细）
+- **检查/检验订单与结果**
+- **AI 分诊会话与分诊结果**
+- **通知消息**
+- **药房库存与批次**
+- **RAG 知识条目**（含过敏处方审核规则）
+
 ## 数据持久化
 
 数据存储在 Docker 命名卷中：

@@ -150,6 +150,37 @@ export interface Doctor {
   timeSlots: string[]
 }
 
+export interface Slot {
+  slotId: number
+  timeSlot: string
+  slotStartTime: string
+  slotEndTime: string
+  maxVisitCount: number
+  leftVisitCount: number
+  enabled: boolean
+}
+
+export interface Schedule {
+  scheduleId: number
+  doctorId: number
+  doctorName: string
+  departmentId: number
+  departmentName: string
+  title: string
+  specialty: string
+  scheduleDate: string
+  timeSlot: string
+  shiftType: string
+  startTime: string
+  endTime: string
+  totalQuota: number
+  leftQuota: number
+  maxVisitCount: number
+  leftVisitCount: number
+  status: string
+  slots: Slot[]
+}
+
 export interface QueueEstimate {
   doctorId: number
   queueCount: number

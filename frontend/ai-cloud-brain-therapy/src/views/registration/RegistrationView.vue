@@ -123,7 +123,7 @@
 
           <!-- No doctors -->
           <div v-if="filteredDoctors.length === 0" class="state-empty">
-            <p>{{ selectedDept ? `${selectedDept} 暂无排班` : '暂无排班信息' }}</p>
+            <p>{{ selectedDept && selectedDate ? `${selectedDate} ${selectedDept} 暂无排班` : '暂无排班信息' }}</p>
           </div>
 
           <!-- Doctor list -->
@@ -137,11 +137,10 @@
                 <div class="doc-avatar">{{ doc.name[0] }}</div>
                 <div class="doc-head">
                   <span class="doc-name">{{ doc.name }}</span>
-                  <span class="doc-title">{{ doc.title }} · {{ doc.dept }}</span>
+                  <span class="doc-title">{{ doc.title }} · {{ doc.departmentName }}</span>
                 </div>
                 <div class="doc-side">
-                  <span class="doc-rating">⭐ {{ doc.rating }}</span>
-                  <span class="doc-remain">{{ getRemaining(doc) }} 号</span>
+                  <span class="doc-remain">{{ getRemaining(doc) }}</span>
                 </div>
                 <div class="doc-slots">
                   <button
@@ -239,15 +238,16 @@
 // @ts-nocheck
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import type { Schedule } from '@/types'
 import { useRegistration } from '@/composables/useRegistration'
-const { getDepartmentList, getDoctorList: getDoctorListByDept, getQueueEstimate, createRegistration, getRegistrationDetail } = useRegistration()
+const { getDepartmentList, getSchedules, getQueueEstimate, createRegistration, getRegistrationDetail } = useRegistration()
 
 const router = useRouter()
 const currentStep = ref(1)
 const selectedDept = ref(null)
 const selectedDepartmentId = ref(null)
 const selectedDoctor = ref(null)
-const selectedDate = ref(null)
+const selectedDate = ref(todayISO())
 const searchQuery = ref('')
 const currentWeekOffset = ref(0)
 const paymentMethod = ref('医保支付')
@@ -258,11 +258,11 @@ const submitError = ref('')
 const pageLoading = ref(true)
 const pageError = ref(false)
 const departments = ref([])
-const doctors = ref([])
+const schedules = ref<Schedule[]>([])
+const selectedSlotId = ref<number | null>(null)
 const queueEstimate = ref(null)
 
 const paymentOptions = ['医保支付', '微信支付', '支付宝', '自费']
-const timeSlots = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '14:00', '14:30', '15:00']
 const stepLabels = ['选择科室', '选择医生', '确认挂号']
 
 // HARDCODED — 无后端 API（挂号费用）
@@ -283,7 +283,26 @@ const filteredDepts = computed(() => {
 })
 
 const filteredDoctors = computed(() => {
-  return doctors.value
+  // 从 schedules 中按 doctorId 去重，每组为一个医生的排班信息
+  const seen = new Set<number>()
+  return schedules.value
+    .filter(s => s.status === 'OPEN')
+    .map(s => ({
+      scheduleId: s.scheduleId,
+      doctorId: s.doctorId,
+      name: s.doctorName,
+      departmentId: s.departmentId,
+      departmentName: s.departmentName,
+      title: s.title,
+      specialty: s.specialty,
+      leftQuota: s.leftQuota,
+      slots: s.slots.filter(slot => slot.enabled && slot.leftVisitCount > 0),
+    }))
+    .filter(d => {
+      if (seen.has(d.doctorId)) return false
+      seen.add(d.doctorId)
+      return true
+    })
 })
 
 const weekDates = computed(() => {
@@ -320,12 +339,8 @@ function stepClass(s) {
 }
 
 async function goToStep(n) {
-  if (n === 2 && selectedDepartmentId.value) {
-    await loadDoctors()
-    if (!selectedDate.value) {
-      const firstAvailable = weekDates.value.find(d => !isPast(d))
-      selectedDate.value = firstAvailable ? formatDateISO(firstAvailable) : formatDateISO(new Date())
-    }
+  if (n === 2 && selectedDepartmentId.value && schedules.value.length === 0) {
+    await loadSchedules()
   }
   if (n === 3) {
     await loadQueueEstimate()
@@ -339,32 +354,43 @@ async function selectDept(name) {
   selectedDept.value = department?.name || name
   selectedDepartmentId.value = department?.id ?? null
   selectedDoctor.value = null
+  selectedSlotId.value = null
   queueEstimate.value = null
-  doctors.value = []
-  if (selectedDepartmentId.value && currentStep.value >= 2) {
-    await loadDoctors()
+  if (selectedDepartmentId.value) {
+    await loadSchedules()
   }
 }
 
 async function selectDate(dateStr) {
   selectedDate.value = dateStr
-  await loadQueueEstimate()
+  selectedDoctor.value = null
+  selectedSlotId.value = null
+  queueEstimate.value = null
+  schedules.value = []
+  if (selectedDepartmentId.value) {
+    await loadSchedules()
+  }
 }
 
 async function selectDocSlot(doc, time) {
   selectedDoctor.value = { ...doc, time }
+  selectedSlotId.value = doc.slots.find(s => s.timeSlot === time)?.slotId ?? null
   await loadQueueEstimate()
 }
 
 function getTimeSlots(doc) {
-  return doc.timeSlots || timeSlots
+  return doc.slots.map(s => s.timeSlot)
 }
 
 function getRemaining(doc) {
-  if (selectedDoctor.value?.doctorId === doc.doctorId && queueEstimate.value) {
-    return Math.max(1, 20 - queueEstimate.value.queueCount)
-  }
-  return '可约'
+  if (doc.slots.length === 0) return '已满'
+  if (doc.leftQuota != null) return `余 ${doc.leftQuota} 号`
+  return `${doc.slots.length} 时段`
+}
+
+function todayISO() {
+  const t = new Date()
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
 }
 
 function formatDateISO(d) {
@@ -385,24 +411,23 @@ function isPast(d) {
 
 function changeWeek(delta) {
   currentWeekOffset.value += delta
-  selectedDate.value = null
+  selectedDate.value = todayISO()
   selectedDoctor.value = null
+  selectedSlotId.value = null
   queueEstimate.value = null
+  schedules.value = []
+  if (selectedDepartmentId.value) {
+    loadSchedules()
+  }
 }
 
 async function loadDepartments() {
   departments.value = await getDepartmentList()
 }
 
-async function loadDoctors() {
-  if (!selectedDepartmentId.value) return
-  const list = await getDoctorListByDept(selectedDepartmentId.value)
-  doctors.value = list.map(doc => ({
-    ...doc,
-    dept: doc.departmentName,
-    // HARDCODED — 无后端 API（医生评分）
-    rating: doc.title ? '4.8' : '4.5',
-  }))
+async function loadSchedules() {
+  if (!selectedDepartmentId.value || !selectedDate.value) return
+  schedules.value = await getSchedules(selectedDepartmentId.value, selectedDate.value)
 }
 
 async function loadQueueEstimate() {
@@ -429,6 +454,7 @@ async function submitRegistration() {
       doctorId: selectedDoctor.value.doctorId,
       visitDate: selectedDate.value,
       visitTime: selectedDoctor.value.time,
+      symptomDescription: symptomDesc.value,
       paymentMethod: paymentMethod.value,
     })
     submitted.value = true
