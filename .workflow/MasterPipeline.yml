@@ -10,27 +10,15 @@ triggers:
 
 stages:
   - stage:
-    name: compile
-    displayName: Maven 编译
+    name: docker-build
+    displayName: 构建并推送镜像
     steps:
-      - step: build@maven
-        name: build_backend
-        displayName: 编译后端微服务
-        jdkVersion: 17
-        mavenVersion: 3.9.6
-        commands:
-          - cd backend && mvn clean package spring-boot:repackage -DskipTests -q
-        artifacts:
-          - name: BUILD_ARTIFACT
-            path:
-              - ./backend/*/target/*.jar
-
-  - stage:
-    name: deploy
-    displayName: 部署到服务器
-    steps:
-      - step: deploy@agent
-        name: ssh_deploy
-        displayName: SSH 远程部署
-        commands: |
-          ssh ${DEPLOY_USER}@${DEPLOY_HOST} "cd /opt/cloudbrain && git pull && docker compose build && docker compose up -d"
+      - step: build@docker
+        name: docker_build
+        displayName: 镜像构建
+        repository: ${DOCKER_REGISTRY}
+        username: ${DOCKER_USERNAME}
+        password: ${DOCKER_PASSWORD}
+        tag: ${DOCKER_NAMESPACE}/cloudbrain-backend:latest
+        dockerfile: deploy/Dockerfile
+        isCache: false
