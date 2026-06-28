@@ -1,9 +1,13 @@
-import type { Department, Doctor, QueueEstimate, RegistrationInfo, RegistrationDetail } from '@/types'
+import type { Department, Doctor, QueueEstimate, RegistrationInfo, RegistrationDetail, Schedule } from '@/types'
 import { getJson, postJson } from '@/api/client'
 
 export function useRegistration() {
   async function getDepartmentList(): Promise<Department[]> {
     return getJson('/api/department/list')
+  }
+
+  async function getSchedules(departmentId: string | number, visitDate: string): Promise<Schedule[]> {
+    return getJson(`/api/registration/schedules?departmentId=${departmentId}&visitDate=${encodeURIComponent(visitDate)}`)
   }
 
   async function getDoctorList(departmentId?: string | number): Promise<Doctor[]> {
@@ -35,6 +39,7 @@ export function useRegistration() {
 
   return {
     getDepartmentList,
+    getSchedules,
     getDoctorList,
     getQueueEstimate,
     createRegistration,

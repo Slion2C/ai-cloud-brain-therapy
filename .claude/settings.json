@@ -9,7 +9,18 @@
       "Bash(taskkill /f /im node.exe)",
       "Bash(taskkill //f //im node.exe)",
       "Bash(git push *)",
-      "Bash(git pull *)"
+      "Bash(git pull *)",
+      "Bash(docker compose *)",
+      "Bash(shellcheck docker-entrypoint.sh)",
+      "Bash(bash -n docker-entrypoint.sh)",
+      "Bash(MSYS2_ARG_CONV_EXCL=\"*\" docker run --rm --entrypoint sh cloudbrain-backend:latest -c 'ls -lh /app/services/*.jar 2>&1')",
+      "Bash(MSYS2_ARG_CONV_EXCL=\"*\" docker run --rm --entrypoint sh cloudbrain-backend:latest -c 'jar tf /app/services/outpatient-service.jar 2>&1 | head -5 && echo \"---\" && unzip -p /app/services/outpatient-service.jar META-INF/MANIFEST.MF 2>&1')",
+      "Bash(curl -s http://localhost:8761/actuator/health)",
+      "Bash(curl -s http://localhost:8080/actuator/health)",
+      "Bash(curl -s http://localhost:8082/actuator/health)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8080/)",
+      "Bash(curl -s http://localhost:8761/eureka/apps)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8082/)"
     ],
     "additionalDirectories": [
       "d:\\project\\ai-cloud-brain-therapy\\frontend\\ai-cloud-brain-therapy\\src\\{router,assets\\styles,components,composables,views"
