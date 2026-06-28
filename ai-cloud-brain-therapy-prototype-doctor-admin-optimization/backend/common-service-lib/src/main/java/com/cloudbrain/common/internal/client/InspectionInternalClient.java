@@ -1,0 +1,255 @@
+package com.cloudbrain.common.internal.client;
+
+import com.cloudbrain.common.Result;
+import com.cloudbrain.common.internal.InternalRestClientFactory;
+import com.cloudbrain.common.internal.InternalServiceEndpointsProperties;
+import org.springframework.core.ParameterizedTypeReference;
+
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.util.List;
+
+public class InspectionInternalClient extends AbstractInternalClient {
+
+    public InspectionInternalClient(InternalRestClientFactory restClientFactory,
+                                    InternalServiceEndpointsProperties endpoints) {
+        super(restClientFactory, endpoints.baseUrl("inspection-service"));
+    }
+
+    public List<ClinicalResultSummary> recentClinicalResults(Long patientId, int limit) {
+        return get("/internal/clinical-results/patients/" + patientId + "/recent?limit=" + limit,
+                new ParameterizedTypeReference<Result<List<ClinicalResultSummary>>>() {});
+    }
+
+    public List<OrderSummary> activeExamOrders(int limit) {
+        return get("/internal/exam-orders/active?limit=" + limit,
+                new ParameterizedTypeReference<Result<List<OrderSummary>>>() {});
+    }
+
+    public List<OrderSummary> activeLabOrders(int limit) {
+        return get("/internal/lab-orders/active?limit=" + limit,
+                new ParameterizedTypeReference<Result<List<OrderSummary>>>() {});
+    }
+
+    public List<ExamItemSummary> adminExamItems() {
+        return get("/internal/admin/exam-items",
+                new ParameterizedTypeReference<Result<List<ExamItemSummary>>>() {});
+    }
+
+    public List<LabItemSummary> adminLabItems() {
+        return get("/internal/admin/lab-items",
+                new ParameterizedTypeReference<Result<List<LabItemSummary>>>() {});
+    }
+
+    public List<DeviceCategorySummary> adminDeviceCategories(Boolean enabled) {
+        String uri = "/internal/admin/devices/categories";
+        if (enabled != null) {
+            uri += "?enabled=" + enabled;
+        }
+        return get(uri, new ParameterizedTypeReference<Result<List<DeviceCategorySummary>>>() {});
+    }
+
+    public DeviceCategorySaveResponse adminSaveDeviceCategory(DeviceCategorySaveRequest request) {
+        return post("/internal/admin/devices/category/save", request,
+                new ParameterizedTypeReference<Result<DeviceCategorySaveResponse>>() {});
+    }
+
+    public DeviceCategoryStatusResponse adminUpdateDeviceCategoryStatus(DeviceCategoryStatusRequest request) {
+        return post("/internal/admin/devices/category/status", request,
+                new ParameterizedTypeReference<Result<DeviceCategoryStatusResponse>>() {});
+    }
+
+    public DevicePageResponse adminDevices(String keyword, Long categoryId, Long departmentId, String status,
+                                           Integer page, Integer pageSize) {
+        String uri = "/internal/admin/devices?keyword=" + encode(keyword)
+                + "&categoryId=" + (categoryId == null ? "" : categoryId)
+                + "&departmentId=" + (departmentId == null ? "" : departmentId)
+                + "&status=" + encode(status)
+                + "&page=" + (page == null ? "" : page)
+                + "&pageSize=" + (pageSize == null ? "" : pageSize);
+        return get(uri, new ParameterizedTypeReference<Result<DevicePageResponse>>() {});
+    }
+
+    public DeviceDetailResponse adminDevice(Long deviceId) {
+        return get("/internal/admin/devices/" + deviceId,
+                new ParameterizedTypeReference<Result<DeviceDetailResponse>>() {});
+    }
+
+    public DeviceSaveResponse adminSaveDevice(DeviceSaveRequest request) {
+        return post("/internal/admin/devices/save", request,
+                new ParameterizedTypeReference<Result<DeviceSaveResponse>>() {});
+    }
+
+    public DeviceStatusResponse adminUpdateDeviceStatus(DeviceStatusRequest request) {
+        return post("/internal/admin/devices/status", request,
+                new ParameterizedTypeReference<Result<DeviceStatusResponse>>() {});
+    }
+
+    public MaintenanceSaveResponse adminSaveDeviceMaintenance(MaintenanceSaveRequest request) {
+        return post("/internal/admin/devices/maintenance/save", request,
+                new ParameterizedTypeReference<Result<MaintenanceSaveResponse>>() {});
+    }
+
+    public UsageRecordPageResponse adminDeviceUsageRecords(Long deviceId, LocalDate startDate, LocalDate endDate,
+                                                           String patientName, Integer page, Integer pageSize) {
+        String uri = "/internal/admin/devices/usage-records?deviceId=" + (deviceId == null ? "" : deviceId)
+                + "&startDate=" + (startDate == null ? "" : startDate)
+                + "&endDate=" + (endDate == null ? "" : endDate)
+                + "&patientName=" + encode(patientName)
+                + "&page=" + (page == null ? "" : page)
+                + "&pageSize=" + (pageSize == null ? "" : pageSize);
+        return get(uri, new ParameterizedTypeReference<Result<UsageRecordPageResponse>>() {});
+    }
+
+    public DeviceStatisticsResponse adminDeviceStatistics(LocalDate startDate, LocalDate endDate,
+                                                          Long departmentId, Long categoryId) {
+        String uri = "/internal/admin/devices/statistics?startDate=" + (startDate == null ? "" : startDate)
+                + "&endDate=" + (endDate == null ? "" : endDate)
+                + "&departmentId=" + (departmentId == null ? "" : departmentId)
+                + "&categoryId=" + (categoryId == null ? "" : categoryId);
+        return get(uri, new ParameterizedTypeReference<Result<DeviceStatisticsResponse>>() {});
+    }
+
+    public InspectionOverviewStatistics adminStatisticsOverview(LocalDate startDate, LocalDate endDate,
+                                                                Long departmentId, Long doctorId) {
+        return get(statisticsUri("/internal/admin/statistics/overview", startDate, endDate, departmentId, doctorId),
+                new ParameterizedTypeReference<Result<InspectionOverviewStatistics>>() {});
+    }
+
+    public InspectionStatistics adminInspectionStatistics(LocalDate startDate, LocalDate endDate,
+                                                          Long departmentId, Long doctorId) {
+        return get(statisticsUri("/internal/admin/statistics/inspection", startDate, endDate, departmentId, doctorId),
+                new ParameterizedTypeReference<Result<InspectionStatistics>>() {});
+    }
+
+    public DeviceSimpleStatistics adminDeviceSimpleStatistics(LocalDate startDate, LocalDate endDate,
+                                                              Long departmentId, Long doctorId) {
+        return get(statisticsUri("/internal/admin/statistics/devices", startDate, endDate, departmentId, doctorId),
+                new ParameterizedTypeReference<Result<DeviceSimpleStatistics>>() {});
+    }
+
+    public ChartResponse adminDeviceUsageChart(LocalDate startDate, LocalDate endDate,
+                                               Long departmentId, Long categoryId) {
+        String uri = "/internal/admin/statistics/charts/device-usage?startDate=" + (startDate == null ? "" : startDate)
+                + "&endDate=" + (endDate == null ? "" : endDate)
+                + "&departmentId=" + (departmentId == null ? "" : departmentId)
+                + "&categoryId=" + (categoryId == null ? "" : categoryId);
+        return get(uri, new ParameterizedTypeReference<Result<ChartResponse>>() {});
+    }
+
+    private String statisticsUri(String path, LocalDate startDate, LocalDate endDate, Long departmentId, Long doctorId) {
+        return path + "?startDate=" + (startDate == null ? "" : startDate)
+                + "&endDate=" + (endDate == null ? "" : endDate)
+                + "&departmentId=" + (departmentId == null ? "" : departmentId)
+                + "&doctorId=" + (doctorId == null ? "" : doctorId);
+    }
+
+    public record ClinicalResultSummary(String resultType, Long resultId, Long patientId, Long registrationId,
+                                        String itemName, String summary, String abnormalFlags,
+                                        String doctorInterpretation, String aiInterpretation,
+                                        LocalDateTime resultTime) {
+    }
+
+    public record OrderSummary(Long orderId, String orderNo, Long patientId, String patientName,
+                               String itemName, String departmentName, String status,
+                               LocalDateTime createdAt, LocalDateTime completedAt,
+                               boolean abnormal) {
+    }
+
+    public record ExamItemSummary(Long examItemId, String name, String category, String description,
+                                  String bodyPart, String price, Boolean enabled) {
+    }
+
+    public record LabItemSummary(Long labItemId, String name, String category, String description,
+                                 String sampleType, String price, Boolean enabled) {
+    }
+
+    public record DeviceCategorySummary(Long categoryId, String categoryName, String categoryCode, Boolean enabled,
+                                        long deviceCount, String remark) {
+    }
+
+    public record DeviceCategorySaveRequest(Long categoryId, String categoryName, String categoryCode,
+                                            Boolean enabled, String remark) {
+    }
+
+    public record DeviceCategorySaveResponse(Long categoryId, String categoryName, String categoryCode,
+                                             Boolean enabled, LocalDateTime updatedAt) {
+    }
+
+    public record DeviceCategoryStatusRequest(Long categoryId, Boolean enabled, String remark) {
+    }
+
+    public record DeviceCategoryStatusResponse(Long categoryId, Boolean enabled, LocalDateTime updatedAt) {
+    }
+
+    public record DevicePageResponse(int total, List<DeviceSummary> items) {
+    }
+
+    public record DeviceSummary(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+                                String categoryName, Long departmentId, String departmentName, String manufacturer,
+                                String model, String location, String status, LocalDate purchaseDate,
+                                LocalDateTime lastMaintenanceAt, long usageCount, long maintenanceCount,
+                                long abnormalCount) {
+    }
+
+    public record DeviceDetailResponse(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+                                       String categoryName, Long departmentId, String departmentName,
+                                       String manufacturer, String model, String location, String status,
+                                       LocalDate purchaseDate, LocalDateTime lastMaintenanceAt, long usageCount,
+                                       long maintenanceCount, long abnormalCount, String remark,
+                                       LocalDateTime createdAt, LocalDateTime updatedAt) {
+    }
+
+    public record DeviceSaveRequest(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+                                    Long departmentId, String manufacturer, String model, String location,
+                                    String status, LocalDate purchaseDate, String remark) {
+    }
+
+    public record DeviceSaveResponse(Long deviceId, String deviceCode, String deviceName, String categoryName,
+                                     String departmentName, String status, LocalDateTime updatedAt) {
+    }
+
+    public record DeviceStatusRequest(Long deviceId, String status, String remark) {
+    }
+
+    public record DeviceStatusResponse(Long deviceId, String status, LocalDateTime updatedAt) {
+    }
+
+    public record MaintenanceSaveRequest(Long maintenanceId, Long deviceId, String maintenanceType,
+                                         String description, String result, String operatorName,
+                                         LocalDateTime maintenanceTime, LocalDate nextMaintenanceDate,
+                                         String remark) {
+    }
+
+    public record MaintenanceSaveResponse(Long maintenanceId, Long deviceId, String deviceName,
+                                          String maintenanceType, String result, LocalDateTime maintenanceTime,
+                                          String deviceStatus) {
+    }
+
+    public record UsageRecordPageResponse(int total, List<UsageRecordSummary> items) {
+    }
+
+    public record UsageRecordSummary(Long usageId, Long deviceId, String deviceName, Long examOrderId,
+                                     String examOrderNo, String patientName, String doctorName,
+                                     LocalDateTime usedAt, String resultStatus) {
+    }
+
+    public record DeviceStatisticsResponse(long totalDevices, long usageCount, long enabledDevices, long maintenanceDevices,
+                                           long abnormalDevices, double usageRate, long maintenanceCount,
+                                           long abnormalCount, List<TopDeviceSummary> topDevices) {
+    }
+
+    public record TopDeviceSummary(Long deviceId, String deviceName, long usageCount) {
+    }
+
+    public record InspectionOverviewStatistics(long examOrderCount, long labOrderCount) {
+    }
+
+    public record InspectionStatistics(long examOrderCount, long examCompletedCount, long labOrderCount,
+                                       long labCompletedCount, long abnormalResultCount, double completionRate) {
+    }
+
+    public record DeviceSimpleStatistics(long totalDevices, long usageCount, long maintenanceCount,
+                                         long abnormalCount, double usageRate) {
+    }
+}

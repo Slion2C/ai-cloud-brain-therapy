@@ -1,0 +1,399 @@
+package com.cloudbrain.admin.service;
+
+import com.cloudbrain.common.internal.client.AiInternalClient;
+import com.cloudbrain.common.internal.client.AuthInternalClient;
+import com.cloudbrain.common.internal.client.ChartResponse;
+import com.cloudbrain.common.internal.client.InspectionInternalClient;
+import com.cloudbrain.common.internal.client.NotificationInternalClient;
+import com.cloudbrain.common.internal.client.PrescriptionInternalClient;
+import com.cloudbrain.common.internal.client.RegistrationInternalClient;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+public class AdminFacadeService {
+
+    private final AuthInternalClient authInternalClient;
+    private final RegistrationInternalClient registrationInternalClient;
+    private final PrescriptionInternalClient prescriptionInternalClient;
+    private final InspectionInternalClient inspectionInternalClient;
+    private final AiInternalClient aiInternalClient;
+    private final NotificationInternalClient notificationInternalClient;
+
+    public AdminFacadeService(AuthInternalClient authInternalClient,
+                              RegistrationInternalClient registrationInternalClient,
+                              PrescriptionInternalClient prescriptionInternalClient,
+                              InspectionInternalClient inspectionInternalClient,
+                              AiInternalClient aiInternalClient,
+                              NotificationInternalClient notificationInternalClient) {
+        this.authInternalClient = authInternalClient;
+        this.registrationInternalClient = registrationInternalClient;
+        this.prescriptionInternalClient = prescriptionInternalClient;
+        this.inspectionInternalClient = inspectionInternalClient;
+        this.aiInternalClient = aiInternalClient;
+        this.notificationInternalClient = notificationInternalClient;
+    }
+
+    public List<AuthInternalClient.PatientSummary> patients() {
+        return authInternalClient.adminPatients();
+    }
+
+    public AuthInternalClient.PatientSummary savePatient(AuthInternalClient.PatientSaveRequest request) {
+        return authInternalClient.adminSavePatient(request);
+    }
+
+    public AuthInternalClient.PatientSummary updatePatientStatus(AuthInternalClient.PatientStatusRequest request) {
+        return authInternalClient.adminUpdatePatientStatus(request);
+    }
+
+    public List<AuthInternalClient.DoctorAccountSummary> doctorAccounts() {
+        return authInternalClient.adminDoctorAccounts();
+    }
+
+    public AuthInternalClient.DoctorAccountSummary saveDoctorAccount(AuthInternalClient.DoctorAccountSaveRequest request) {
+        return authInternalClient.adminSaveDoctorAccount(request);
+    }
+
+    public AuthInternalClient.DoctorAccountSummary updateDoctorAccountStatus(
+            AuthInternalClient.DoctorAccountStatusRequest request) {
+        return authInternalClient.adminUpdateDoctorAccountStatus(request);
+    }
+
+    public List<AuthInternalClient.AdminAccountSummary> adminAccounts() {
+        return authInternalClient.adminAccounts();
+    }
+
+    public List<RegistrationInternalClient.DepartmentSummary> departments() {
+        return registrationInternalClient.adminDepartments();
+    }
+
+    public RegistrationInternalClient.DepartmentSummary saveDepartment(
+            RegistrationInternalClient.DepartmentSaveRequest request) {
+        return registrationInternalClient.adminSaveDepartment(request);
+    }
+
+    public RegistrationInternalClient.DepartmentSummary updateDepartmentStatus(
+            RegistrationInternalClient.DepartmentStatusRequest request) {
+        return registrationInternalClient.adminUpdateDepartmentStatus(request);
+    }
+
+    public List<RegistrationInternalClient.DoctorSummary> doctors() {
+        return registrationInternalClient.adminDoctors();
+    }
+
+    public List<RegistrationInternalClient.ScheduleSummary> schedules(Long doctorId, LocalDate dateFrom,
+                                                                      LocalDate dateTo) {
+        return registrationInternalClient.adminSchedules(doctorId, dateFrom, dateTo);
+    }
+
+    public RegistrationInternalClient.ScheduleSummary saveSchedule(
+            RegistrationInternalClient.ScheduleSaveRequest request) {
+        return registrationInternalClient.adminSaveSchedule(request);
+    }
+
+    public RegistrationInternalClient.ScheduleSummary updateScheduleStatus(
+            RegistrationInternalClient.ScheduleStatusRequest request) {
+        return registrationInternalClient.adminUpdateScheduleStatus(request);
+    }
+
+    public List<RegistrationInternalClient.ScheduleSummary> generateSchedules(
+            RegistrationInternalClient.ScheduleGenerateRequest request) {
+        return registrationInternalClient.adminGenerateSchedules(request);
+    }
+
+    public List<InspectionInternalClient.ExamItemSummary> examItems() {
+        return inspectionInternalClient.adminExamItems();
+    }
+
+    public List<InspectionInternalClient.LabItemSummary> labItems() {
+        return inspectionInternalClient.adminLabItems();
+    }
+
+    public List<InspectionInternalClient.DeviceCategorySummary> deviceCategories(Boolean enabled) {
+        return inspectionInternalClient.adminDeviceCategories(enabled);
+    }
+
+    public InspectionInternalClient.DeviceCategorySaveResponse saveDeviceCategory(
+            InspectionInternalClient.DeviceCategorySaveRequest request) {
+        return inspectionInternalClient.adminSaveDeviceCategory(request);
+    }
+
+    public InspectionInternalClient.DeviceCategoryStatusResponse updateDeviceCategoryStatus(
+            InspectionInternalClient.DeviceCategoryStatusRequest request) {
+        return inspectionInternalClient.adminUpdateDeviceCategoryStatus(request);
+    }
+
+    public InspectionInternalClient.DevicePageResponse devices(String keyword, Long categoryId, Long departmentId,
+                                                               String status, Integer page, Integer pageSize) {
+        return inspectionInternalClient.adminDevices(keyword, categoryId, departmentId, status, page, pageSize);
+    }
+
+    public InspectionInternalClient.DeviceDetailResponse device(Long deviceId) {
+        return inspectionInternalClient.adminDevice(deviceId);
+    }
+
+    public InspectionInternalClient.DeviceSaveResponse saveDevice(InspectionInternalClient.DeviceSaveRequest request) {
+        return inspectionInternalClient.adminSaveDevice(request);
+    }
+
+    public InspectionInternalClient.DeviceStatusResponse updateDeviceStatus(
+            InspectionInternalClient.DeviceStatusRequest request) {
+        return inspectionInternalClient.adminUpdateDeviceStatus(request);
+    }
+
+    public InspectionInternalClient.MaintenanceSaveResponse saveDeviceMaintenance(
+            InspectionInternalClient.MaintenanceSaveRequest request) {
+        return inspectionInternalClient.adminSaveDeviceMaintenance(request);
+    }
+
+    public InspectionInternalClient.UsageRecordPageResponse deviceUsageRecords(Long deviceId, LocalDate startDate,
+                                                                               LocalDate endDate,
+                                                                               String patientName, Integer page,
+                                                                               Integer pageSize) {
+        return inspectionInternalClient.adminDeviceUsageRecords(deviceId, startDate, endDate, patientName, page,
+                pageSize);
+    }
+
+    public InspectionInternalClient.DeviceStatisticsResponse deviceStatistics(LocalDate startDate, LocalDate endDate,
+                                                                              Long departmentId, Long categoryId) {
+        return inspectionInternalClient.adminDeviceStatistics(startDate, endDate, departmentId, categoryId);
+    }
+
+    public StatisticsOverview statisticsOverview(LocalDate startDate, LocalDate endDate, Long departmentId,
+                                                 Long doctorId) {
+        var registration = registrationInternalClient.adminStatisticsOverview(startDate, endDate, departmentId, doctorId);
+        var prescription = prescriptionInternalClient.adminStatisticsOverview(startDate, endDate, departmentId, doctorId);
+        var inspection = inspectionInternalClient.adminStatisticsOverview(startDate, endDate, departmentId, doctorId);
+        var devices = inspectionInternalClient.adminDeviceSimpleStatistics(startDate, endDate, departmentId, doctorId);
+        return new StatisticsOverview(registration.visitCount(), registration.completedVisitCount(),
+                prescription.prescriptionCount(), inspection.examOrderCount(), inspection.labOrderCount(),
+                prescription.pharmacyDispenseCount(), devices.usageCount(), prescription.highRiskCount());
+    }
+
+    public RegistrationInternalClient.VisitTrendStatistics visitTrend(LocalDate startDate, LocalDate endDate,
+                                                                      Long departmentId, Long doctorId,
+                                                                      String granularity) {
+        return registrationInternalClient.adminVisitTrend(startDate, endDate, departmentId, doctorId, granularity);
+    }
+
+    public StatisticsDepartmentPage departmentStatistics(LocalDate startDate, LocalDate endDate, Long departmentId,
+                                                        Long doctorId) {
+        var departments = registrationInternalClient.adminDepartmentStatistics(startDate, endDate, departmentId, doctorId);
+        return new StatisticsDepartmentPage(departments.items().stream()
+                .map(item -> {
+                    var prescription = prescriptionInternalClient.adminPrescriptionStatistics(startDate, endDate,
+                            item.departmentId(), doctorId);
+                    var inspection = inspectionInternalClient.adminInspectionStatistics(startDate, endDate,
+                            item.departmentId(), doctorId);
+                    return new StatisticsDepartmentItem(item.departmentId(), item.departmentName(), item.visitCount(),
+                            item.completedVisitCount(), prescription.prescriptionCount(), inspection.examOrderCount(),
+                            inspection.labOrderCount());
+                })
+                .toList());
+    }
+
+    public StatisticsDoctorPage doctorStatistics(LocalDate startDate, LocalDate endDate, Long departmentId,
+                                                 Long doctorId) {
+        var doctors = registrationInternalClient.adminDoctorStatistics(startDate, endDate, departmentId, doctorId);
+        var prescription = prescriptionInternalClient.adminDoctorPrescriptionStatistics(startDate, endDate, departmentId,
+                doctorId);
+        return new StatisticsDoctorPage(doctors.items().stream()
+                .map(item -> {
+                    var prescriptionItem = prescription.items().stream()
+                            .filter(p -> p.doctorId().equals(item.doctorId()))
+                            .findFirst()
+                            .orElse(new PrescriptionInternalClient.DoctorPrescriptionStatisticsItem(item.doctorId(),
+                                    0, 0));
+                    return new StatisticsDoctorItem(item.doctorId(), item.doctorName(), item.departmentName(),
+                            item.visitCount(), item.completedVisitCount(), item.completionRate(),
+                            prescriptionItem.prescriptionCount(), prescriptionItem.highRiskPrescriptionCount());
+                })
+                .toList());
+    }
+
+    public PrescriptionInternalClient.PrescriptionStatistics prescriptionStatistics(LocalDate startDate,
+                                                                                    LocalDate endDate,
+                                                                                    Long departmentId,
+                                                                                    Long doctorId) {
+        return prescriptionInternalClient.adminPrescriptionStatistics(startDate, endDate, departmentId, doctorId);
+    }
+
+    public InspectionInternalClient.InspectionStatistics inspectionStatistics(LocalDate startDate, LocalDate endDate,
+                                                                             Long departmentId, Long doctorId) {
+        return inspectionInternalClient.adminInspectionStatistics(startDate, endDate, departmentId, doctorId);
+    }
+
+    public PrescriptionInternalClient.PharmacyStatistics pharmacyStatistics(LocalDate startDate, LocalDate endDate,
+                                                                            Long departmentId, Long doctorId) {
+        return prescriptionInternalClient.adminPharmacyStatistics(startDate, endDate, departmentId, doctorId);
+    }
+
+    public InspectionInternalClient.DeviceSimpleStatistics deviceSimpleStatistics(LocalDate startDate,
+                                                                                  LocalDate endDate,
+                                                                                  Long departmentId,
+                                                                                  Long doctorId) {
+        return inspectionInternalClient.adminDeviceSimpleStatistics(startDate, endDate, departmentId, doctorId);
+    }
+
+    public ChartResponse visitTrendChart(LocalDate startDate, LocalDate endDate, Long departmentId, Long doctorId) {
+        return registrationInternalClient.adminVisitTrendChart(startDate, endDate, departmentId, doctorId);
+    }
+
+    public ChartResponse departmentDistributionChart(LocalDate startDate, LocalDate endDate,
+                                                     Long departmentId, Long doctorId) {
+        return registrationInternalClient.adminDepartmentDistributionChart(startDate, endDate, departmentId, doctorId);
+    }
+
+    public ChartResponse doctorRankingChart(LocalDate startDate, LocalDate endDate,
+                                            Long departmentId, Long doctorId, Integer limit) {
+        return registrationInternalClient.adminDoctorRankingChart(startDate, endDate, departmentId, doctorId, limit);
+    }
+
+    public ChartResponse prescriptionRiskChart(LocalDate startDate, LocalDate endDate,
+                                               Long departmentId, Long doctorId) {
+        return prescriptionInternalClient.adminPrescriptionRiskChart(startDate, endDate, departmentId, doctorId);
+    }
+
+    public ChartResponse deviceUsageChart(LocalDate startDate, LocalDate endDate,
+                                          Long departmentId, Long categoryId) {
+        return inspectionInternalClient.adminDeviceUsageChart(startDate, endDate, departmentId, categoryId);
+    }
+
+    public List<PrescriptionInternalClient.DrugSummary> drugs() {
+        return prescriptionInternalClient.adminDrugs();
+    }
+
+    public PrescriptionInternalClient.DrugSummary saveDrug(PrescriptionInternalClient.DrugSaveRequest request) {
+        return prescriptionInternalClient.adminSaveDrug(request);
+    }
+
+    public PrescriptionInternalClient.DrugSummary updateDrugStatus(PrescriptionInternalClient.DrugStatusRequest request) {
+        return prescriptionInternalClient.adminUpdateDrugStatus(request);
+    }
+
+    public List<AiInternalClient.AiCallLogSummary> aiLogs() {
+        return aiInternalClient.adminAiLogs();
+    }
+
+    public List<AiInternalClient.AiPromptTemplateSummary> aiPrompts() {
+        return aiInternalClient.adminAiPrompts();
+    }
+
+    public AiInternalClient.AiPromptTemplateSummary saveAiPrompt(AiInternalClient.AiPromptSaveRequest request) {
+        return aiInternalClient.adminSaveAiPrompt(request);
+    }
+
+    public AiInternalClient.AiPromptTemplateSummary updateAiPromptStatus(
+            AiInternalClient.AiPromptStatusRequest request) {
+        return aiInternalClient.adminUpdateAiPromptStatus(request);
+    }
+
+    public List<AiInternalClient.DiseaseRuleSummary> diseaseRules(String keyword) {
+        return aiInternalClient.adminDiseaseRules(keyword);
+    }
+
+    public AiInternalClient.DiseaseRuleSummary saveDiseaseRule(AiInternalClient.DiseaseRuleSaveRequest request) {
+        return aiInternalClient.adminSaveDiseaseRule(request);
+    }
+
+    public AiInternalClient.DiseaseRuleSummary updateDiseaseRuleStatus(AiInternalClient.RuleStatusRequest request) {
+        return aiInternalClient.adminUpdateDiseaseRuleStatus(request);
+    }
+
+    public List<AiInternalClient.ClinicalIndicatorRuleSummary> indicatorRules(String resultType, String keyword) {
+        return aiInternalClient.adminIndicatorRules(resultType, keyword);
+    }
+
+    public AiInternalClient.ClinicalIndicatorRuleSummary saveIndicatorRule(
+            AiInternalClient.ClinicalIndicatorRuleSaveRequest request) {
+        return aiInternalClient.adminSaveIndicatorRule(request);
+    }
+
+    public AiInternalClient.ClinicalIndicatorRuleSummary updateIndicatorRuleStatus(
+            AiInternalClient.RuleStatusRequest request) {
+        return aiInternalClient.adminUpdateIndicatorRuleStatus(request);
+    }
+
+    public AiInternalClient.AiConfigSummary aiConfig() {
+        return aiInternalClient.adminAiConfig();
+    }
+
+    public AiInternalClient.AiConfigSummary saveAiConfig(AiInternalClient.AiConfigSaveRequest request) {
+        return aiInternalClient.adminSaveAiConfig(request);
+    }
+
+    public List<AiInternalClient.RagDocumentSummary> ragDocuments() {
+        return aiInternalClient.adminRagDocuments();
+    }
+
+    public AiInternalClient.RagDocumentSummary ragDocument(Long documentId) {
+        return aiInternalClient.adminRagDocument(documentId);
+    }
+
+    public List<AiInternalClient.RagChunkSummary> ragChunks(Long documentId) {
+        return aiInternalClient.adminRagChunks(documentId);
+    }
+
+    public AiInternalClient.RagDocumentSummary uploadRagDocument(MultipartFile file, String title, String docType,
+                                                                 String scene, String version, String source,
+                                                                 String keywords) {
+        return aiInternalClient.adminUploadRagDocument(file, title, docType, scene, version, source, keywords);
+    }
+
+    public AiInternalClient.RagDocumentSummary updateRagDocumentStatus(Long documentId,
+                                                                      AiInternalClient.RagDocumentStatusRequest request) {
+        return aiInternalClient.adminUpdateRagDocumentStatus(documentId, request);
+    }
+
+    public AiInternalClient.RagDocumentSummary resyncRagDocument(Long documentId) {
+        return aiInternalClient.adminResyncRagDocument(documentId);
+    }
+
+    public List<NotificationInternalClient.NotificationTemplateSummary> notificationTemplates(String keyword) {
+        return notificationInternalClient.adminNotificationTemplates(keyword);
+    }
+
+    public NotificationInternalClient.NotificationTemplateSummary notificationTemplate(Long id) {
+        return notificationInternalClient.adminNotificationTemplate(id);
+    }
+
+    public NotificationInternalClient.NotificationTemplateSummary saveNotificationTemplate(
+            NotificationInternalClient.NotificationTemplateSaveRequest request) {
+        return notificationInternalClient.adminSaveNotificationTemplate(request);
+    }
+
+    public NotificationInternalClient.NotificationTemplateSummary updateNotificationTemplateStatus(
+            NotificationInternalClient.NotificationTemplateStatusRequest request) {
+        return notificationInternalClient.adminUpdateNotificationTemplateStatus(request);
+    }
+
+    public List<NotificationInternalClient.NotificationAuditSummary> notificationAudit(
+            String receiverType, String messageType, String status, String deliveryStatus, String keyword) {
+        return notificationInternalClient.adminNotificationAudit(receiverType, messageType, status, deliveryStatus,
+                keyword);
+    }
+
+    public record StatisticsOverview(long visitCount, long completedVisitCount, long prescriptionCount,
+                                     long examOrderCount, long labOrderCount, long pharmacyDispenseCount,
+                                     long deviceUsageCount, long highRiskCount) {
+    }
+
+    public record StatisticsDepartmentPage(List<StatisticsDepartmentItem> items) {
+    }
+
+    public record StatisticsDepartmentItem(Long departmentId, String departmentName, long visitCount,
+                                           long completedVisitCount, long prescriptionCount, long examOrderCount,
+                                           long labOrderCount) {
+    }
+
+    public record StatisticsDoctorPage(List<StatisticsDoctorItem> items) {
+    }
+
+    public record StatisticsDoctorItem(Long doctorId, String doctorName, String departmentName, long visitCount,
+                                       long completedVisitCount, double completionRate, long prescriptionCount,
+                                       long highRiskPrescriptionCount) {
+    }
+}
