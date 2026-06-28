@@ -1,0 +1,25 @@
+# ==============================================
+# AI 智慧云脑诊疗平台 — PR 验证流水线
+# 触发：Pull Request
+# 行为：仅构建 Docker 镜像验证编译通过
+# ==============================================
+version: '1.0'
+name: pr-pipeline
+displayName: PRPipeline
+
+stages:
+  - stage:
+    name: verify-build
+    displayName: 构建验证
+    steps:
+      - step: build@docker
+        name: docker_build_check
+        displayName: Docker 多阶段构建
+        commands:
+          - docker build -f deploy/Dockerfile -t cloudbrain-backend:pr-check .
+
+triggers:
+  pull_request:
+    branches:
+      include:
+        - '*'

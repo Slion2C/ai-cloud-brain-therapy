@@ -1,0 +1,57 @@
+# ==============================================
+# AI 智慧云脑诊疗平台 — Master 流水线
+# 触发：master 分支 Push
+# 行为：构建 Docker 镜像 → 推送仓库 → SSH 部署
+# ==============================================
+version: '1.0'
+name: master-pipeline
+displayName: MasterPipeline
+
+stages:
+  - stage:
+    name: build-image
+    displayName: 构建 Docker 镜像
+    steps:
+      - step: build@docker
+        name: docker_build
+        displayName: 多阶段构建
+        commands:
+          - docker build -f deploy/Dockerfile -t cloudbrain-backend:latest -t cloudbrain-backend:v${GITEE_PIPELINE_BUILD_NUMBER} .
+
+  - stage:
+    name: push-image
+    displayName: 推送镜像到仓库
+    steps:
+      - step: build@docker
+        name: docker_push
+        displayName: 登录并推送
+        commands:
+          - docker login ${DOCKER_REGISTRY} -u ${DOCKER_USERNAME} -p ${DOCKER_PASSWORD}
+          - docker tag cloudbrain-backend:latest ${DOCKER_REGISTRY}/${DOCKER_NAMESPACE}/cloudbrain-backend:latest
+          - docker tag cloudbrain-backend:latest ${DOCKER_REGISTRY}/${DOCKER_NAMESPACE}/cloudbrain-backend:v${GITEE_PIPELINE_BUILD_NUMBER}
+          - docker push ${DOCKER_REGISTRY}/${DOCKER_NAMESPACE}/cloudbrain-backend:latest
+          - docker push ${DOCKER_REGISTRY}/${DOCKER_NAMESPACE}/cloudbrain-backend:v${GITEE_PIPELINE_BUILD_NUMBER}
+
+  - stage:
+    name: deploy
+    displayName: 远程部署
+    steps:
+      - step: deploy@agent
+        name: ssh_deploy
+        displayName: SSH 登录服务器部署
+        commands:
+          - |
+            ssh ${DEPLOY_USER}@${DEPLOY_HOST} -p ${DEPLOY_PORT:-22} << 'EOF'
+              set -e
+              cd /opt/cloudbrain
+              docker login ${DOCKER_REGISTRY} -u ${DOCKER_USERNAME} -p ${DOCKER_PASSWORD}
+              docker compose pull
+              docker compose --env-file .env up -d
+              docker image prune -f
+            EOF
+
+triggers:
+  push:
+    branches:
+      include:
+        - master
