@@ -1,7 +1,6 @@
 package com.cloudbrain.patient.controller;
 
 import com.cloudbrain.common.Result;
-import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.patient.dto.PatientLoginRequest;
 import com.cloudbrain.patient.dto.PatientLoginResponse;
 import com.cloudbrain.patient.dto.PatientProfile;
@@ -9,11 +8,9 @@ import com.cloudbrain.patient.dto.PatientRegisterRequest;
 import com.cloudbrain.patient.service.PatientAuthService;
 import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
 @Validated
@@ -35,18 +32,5 @@ public class PatientAuthController {
     @PostMapping("/login")
     public Result<PatientLoginResponse> login(@Valid @RequestBody PatientLoginRequest request) {
         return Result.success(patientAuthService.login(request));
-    }
-
-    @GetMapping("/info")
-    public Result<PatientProfile> info(@RequestAttribute("tokenSubject") String tokenSubject,
-                                       @RequestAttribute("tokenRole") String tokenRole) {
-        if (!"PATIENT".equals(tokenRole)) {
-            throw new BusinessException(403, "仅患者账号可访问");
-        }
-        try {
-            return Result.success(patientAuthService.currentProfile(Long.parseLong(tokenSubject)));
-        } catch (NumberFormatException exception) {
-            throw new BusinessException(401, "Token 无效");
-        }
     }
 }
