@@ -71,6 +71,16 @@ public class PatientAuthService {
         return new PatientLoginResponse(token, "Bearer", jwtTokenService.expiresInSeconds(), PatientProfile.from(patient));
     }
 
+    @Transactional(readOnly = true)
+    public PatientProfile currentProfile(Long patientId) {
+        Patient patient = patientRepository.findById(patientId)
+                .orElseThrow(() -> new BusinessException(404, "患者不存在"));
+        if (!Boolean.TRUE.equals(patient.getEnabled())) {
+            throw new BusinessException(403, "账号不可用");
+        }
+        return PatientProfile.from(patient);
+    }
+
     private String normalize(String value) {
         return value == null ? null : value.trim();
     }
