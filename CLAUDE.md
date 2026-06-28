@@ -24,6 +24,26 @@ d:/project/ai-cloud-brain-therapy/
 │       │   └── 2026-06-20-service-layer-design.md
 │       ├── plans/                      # 实施计划
 │       └── sdd/                        # Subagent-Driven 执行记录
+├── backend/                   # Spring Cloud 微服务后端（Java 17 + Maven）
+│   ├── registry-service/     # Eureka 注册中心
+│   ├── config-service/       # 配置中心
+│   ├── gateway-service/      # API 网关
+│   ├── auth-service/         # 认证授权
+│   ├── ai-service/           # AI 服务（分诊/RAG）
+│   ├── notification-service/ # 通知推送
+│   ├── registration-service/ # 挂号
+│   ├── outpatient-service/   # 门诊/病历
+│   ├── prescription-service/ # 处方/药房
+│   ├── inspection-service/   # 检查检验
+│   ├── admin-service/        # 后台管理服务
+│   ├── common-service-lib/   # 共享库
+│   └── config-repo/          # 配置仓库
+├── deploy/                   # Docker 部署（**后端**，完整微服务编排）
+│   ├── .env                  # 环境变量
+│   ├── Dockerfile            # 多阶段构建
+│   ├── docker-compose.yml    # 17 容器编排（13 微服务 + MySQL/Redis/Chroma）
+│   ├── docker-entrypoint.sh  # 容器入口
+│   └── README.md             # 部署说明
 ├── frontend/
 │   ├── doctor-workstation/    # 医生工作站（Vue 3 + Vite + TS + EP）
 │   ├── admin-management/      # 后台管理（Vue 3 + Vite + TS + EP）
@@ -33,13 +53,11 @@ d:/project/ai-cloud-brain-therapy/
 ├── feature_list.json        # 功能状态跟踪
 ├── progress.md              # 会话进度日志
 ├── session-handoff.md       # 会话交接文档
-└── init.sh                  # 启动和环境验证
-```
+└── init.sh                  # 前端环境验证
 
-**当前分支**: `feat/frontend-integration`  
+**当前分支**: `master`  
 **主分支**: `master`  
-**已删除**: `prototype-doctor-admin-optimization`  
-**当前焦点**: 前端全端联调 — 修复剩余类型错误，打通患者端/医生站/管理端联调流程
+**当前焦点**: Docker 后端部署已完成，前端全端联调进行中
 
 ---
 
@@ -72,6 +90,20 @@ Before writing code / 每次开始写代码前：
 - **路由**: Vue Router 4
 - **UI 库**: Element Plus（admin-management、ai-cloud-brain-therapy、doctor-workstation）
 - **样式**: 自定义 OKLCH 设计令牌系统（design-tokens.css）
+
+### 后端（Spring Cloud 微服务）
+- **语言**: Java 17
+- **构建工具**: Maven
+- **框架**: Spring Boot 3.3.6 / Spring Cloud 2023.0.4
+- **数据库**: MySQL 8.0（+ Flyway 迁移）
+- **缓存**: Redis 7（通知 Pub/Sub）
+- **向量数据库**: Chroma（RAG 知识库）
+- **AI**: SiliconFlow API（LLM + Embedding）
+
+### Docker 部署
+- **编排**: Docker Compose v2（`deploy/docker-compose.yml`）
+- **构建**: 多阶段 Dockerfile（Maven 编译 → JRE 17 镜像）
+- **服务数**: 14 容器（11 微服务 + MySQL + Redis + Chroma）
 
 ---
 
@@ -108,16 +140,23 @@ A feature is **done only when** ALL conditions are met:
 ## 验证命令
 
 ```bash
-# 完整验证
+# 前端完整验证
 ./init.sh
 
 # 各子应用独立验证（从根目录执行）
 cd frontend/doctor-workstation && npm run build
 cd frontend/admin-management && npm run build
 
-# 类型检查（迁移后）
+# 类型检查
 cd frontend/doctor-workstation && npx vue-tsc --noEmit
 cd frontend/admin-management && npx vue-tsc --noEmit
+
+# Docker 后端部署（从 deploy 目录执行）
+cd deploy && docker compose --env-file .env build
+cd deploy && docker compose --env-file .env up -d
+cd deploy && docker compose ps  # 确认 14 容器全部 Up
+curl http://localhost:8761       # Eureka 注册中心
+curl http://localhost:8080/api/department/list  # 网关路由
 ```
 
 ## 升级路径
@@ -130,3 +169,5 @@ cd frontend/admin-management && npx vue-tsc --noEmit
 - **需求不清** → 首先检查 `docs/PRODUCT.md` 和 `feature_list.json` 完成定义
 - **构建失败** → 更新 `progress.md`，标记阻塞项，提请人工审查
 - **范围模糊** → 重新阅读 `feature_list.json` 完成定义，避免过度设计
+- **Docker 部署** → 后端部署在 `deploy/` 目录，修改 Dockerfile 后需重新 `docker compose build`
+- **新增后端服务** → 在 `deploy/Dockerfile` 添加 COPY JAR 步骤，在 `docker-compose.yml` 添加 service 定义
