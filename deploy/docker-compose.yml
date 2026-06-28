@@ -126,7 +126,8 @@ services:
       INSPECTION_SERVICE_URI: http://inspection-service:8088
       ADMIN_SERVICE_URI: http://admin-service:8089
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      # Gateway 无 actuator 端点，用 nc 检查 8080 端口是否在监听
+      test: ["CMD-SHELL", "nc -z localhost 8080"]
       interval: 15s
       timeout: 5s
       retries: 5
