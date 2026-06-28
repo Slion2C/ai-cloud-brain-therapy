@@ -1,0 +1,227 @@
+package com.cloudbrain.registration.service;
+
+import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.common.internal.client.NotificationInternalClient;
+import com.cloudbrain.common.internal.client.OutpatientInternalClient;
+import com.cloudbrain.common.internal.client.PrescriptionInternalClient;
+import com.cloudbrain.doctor.domain.Doctor;
+import com.cloudbrain.doctor.domain.DoctorAccount;
+import com.cloudbrain.registration.domain.Registration;
+import com.cloudbrain.registration.dto.DoctorPatientDetailResponse;
+import com.cloudbrain.registration.dto.DoctorPatientInfoResponse;
+import com.cloudbrain.registration.dto.DoctorPatientQueueResponse;
+import com.cloudbrain.registration.dto.RegistrationResponse;
+import com.cloudbrain.registration.dto.VisitActionsResponse;
+import com.cloudbrain.registration.repository.RegistrationRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+
+@Service
+public class DoctorPatientQueueService {
+
+    private final RegistrationRepository registrationRepository;
+    private final OutpatientInternalClient outpatientInternalClient;
+    private final PrescriptionInternalClient prescriptionInternalClient;
+    private final NotificationInternalClient notificationInternalClient;
+
+    public DoctorPatientQueueService(RegistrationRepository registrationRepository,
+                                     OutpatientInternalClient outpatientInternalClient,
+                                     PrescriptionInternalClient prescriptionInternalClient,
+                                     NotificationInternalClient notificationInternalClient) {
+        this.registrationRepository = registrationRepository;
+        this.outpatientInternalClient = outpatientInternalClient;
+        this.prescriptionInternalClient = prescriptionInternalClient;
+        this.notificationInternalClient = notificationInternalClient;
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoctorPatientQueueResponse> todayList(DoctorAccount account) {
+        Doctor doctor = requireOutpatientDoctor(account);
+        return registrationRepository.findByDoctorIdAndVisitDateOrderByQueueNoAsc(doctor.getId(), LocalDate.now()).stream()
+                .map(this::toQueueResponse)
+                .sorted(queueComparator())
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DoctorPatientDetailResponse detail(DoctorAccount account, Long registrationId) {
+        Doctor doctor = requireOutpatientDoctor(account);
+        Registration registration = requireOwnedRegistration(registrationId, doctor);
+        Long patientId = registration.getPatient().getId();
+        return new DoctorPatientDetailResponse(
+                DoctorPatientInfoResponse.of(registration.getPatient()),
+                RegistrationResponse.of(registration),
+                null,
+                "暂无 AI 分诊风险提醒",
+                recentMedicalRecords(patientId),
+                recentPrescriptions(patientId),
+                visitActions(registration)
+        );
+    }
+
+    @Transactional
+    public DoctorPatientDetailResponse completeVisit(DoctorAccount account, Long registrationId) {
+        Doctor doctor = requireOutpatientDoctor(account);
+        if (registrationId == null) {
+            throw new BusinessException(400, "registrationId 不能为空");
+        }
+        Registration registration = requireOwnedRegistration(registrationId, doctor);
+        if ("COMPLETED".equals(registration.getStatus())) {
+            throw new BusinessException(400, "\u672c\u6b21\u95e8\u8bca\u5df2\u786e\u8ba4\u5b8c\u6210\uff0c\u4e0d\u80fd\u91cd\u590d\u786e\u8ba4");
+        }
+        if ("CANCELLED".equals(registration.getStatus())) {
+            throw new BusinessException(400, "\u5df2\u53d6\u6d88\u7684\u6302\u53f7\u4e0d\u80fd\u8fdb\u884c\u95e8\u8bca\u786e\u8ba4");
+        }
+        if (!"IN_PROGRESS".equals(registration.getStatus())) {
+            throw new BusinessException(400, "仅就诊中的患者可进行门诊确认");
+        }
+        OutpatientInternalClient.MedicalRecordStatus recordStatus = medicalRecordStatus(registration.getId());
+        if (recordStatus == null || !recordStatus.hasMedicalRecord()) {
+            throw new BusinessException(400, "请先保存正式病历后再进行门诊确认");
+        }
+        registration.completeVisit();
+        registrationRepository.save(registration);
+        createVisitCompletedNotification(registration);
+        return detail(account, registration.getId());
+    }
+
+    private Registration requireOwnedRegistration(Long registrationId, Doctor doctor) {
+        Registration registration = registrationRepository.findById(registrationId)
+                .orElseThrow(() -> new BusinessException(404, "挂号记录不存在"));
+        if (!registration.getDoctor().getId().equals(doctor.getId())) {
+            throw new BusinessException(403, "无权访问该患者挂号记录");
+        }
+        return registration;
+    }
+
+    private VisitActionsResponse visitActions(Registration registration) {
+        OutpatientInternalClient.MedicalRecordStatus recordStatus = medicalRecordStatus(registration.getId());
+        PrescriptionInternalClient.PrescriptionStatus prescriptionStatus = prescriptionStatus(registration.getId());
+        boolean hasMedicalRecord = recordStatus != null && recordStatus.hasMedicalRecord();
+        boolean hasPrescription = prescriptionStatus != null && prescriptionStatus.hasPrescription();
+        String status = registration.getStatus();
+        boolean pending = "PENDING".equals(status);
+        boolean inProgress = "IN_PROGRESS".equals(status);
+        boolean readonly = "COMPLETED".equals(status) || "CANCELLED".equals(status);
+
+        return new VisitActionsResponse(
+                pending,
+                inProgress && !readonly,
+                inProgress && !readonly,
+                inProgress && !readonly,
+                inProgress && hasMedicalRecord && !hasPrescription && !readonly,
+                inProgress && hasMedicalRecord && !readonly,
+                readonly,
+                recordStatus == null ? null : recordStatus.currentMedicalRecordId(),
+                prescriptionStatus == null ? null : prescriptionStatus.currentPrescriptionId()
+        );
+    }
+
+    private DoctorPatientQueueResponse toQueueResponse(Registration registration) {
+        return new DoctorPatientQueueResponse(
+                registration.getId(),
+                registration.getPatient().getId(),
+                registration.getPatient().getName(),
+                registration.getPatient().getAge(),
+                registration.getPatient().getGender(),
+                chiefComplaint(registration),
+                "未评估",
+                registration.getQueueNo(),
+                registration.getStatus(),
+                statusLabel(registration.getStatus()),
+                null
+        );
+    }
+
+    private List<OutpatientInternalClient.MedicalRecordSummary> recentMedicalRecords(Long patientId) {
+        try {
+            return outpatientInternalClient.recentMedicalRecords(patientId, 10);
+        } catch (RuntimeException ignored) {
+            return List.of();
+        }
+    }
+
+    private List<PrescriptionInternalClient.PrescriptionSummary> recentPrescriptions(Long patientId) {
+        try {
+            return prescriptionInternalClient.recentPrescriptions(patientId, 10);
+        } catch (RuntimeException ignored) {
+            return List.of();
+        }
+    }
+
+    private OutpatientInternalClient.MedicalRecordStatus medicalRecordStatus(Long registrationId) {
+        try {
+            return outpatientInternalClient.registrationMedicalRecordStatus(registrationId);
+        } catch (RuntimeException ignored) {
+            return new OutpatientInternalClient.MedicalRecordStatus(registrationId, false, null);
+        }
+    }
+
+    private PrescriptionInternalClient.PrescriptionStatus prescriptionStatus(Long registrationId) {
+        try {
+            return prescriptionInternalClient.registrationPrescriptionStatus(registrationId);
+        } catch (RuntimeException ignored) {
+            return new PrescriptionInternalClient.PrescriptionStatus(registrationId, false, null, null);
+        }
+    }
+
+    private void createVisitCompletedNotification(Registration registration) {
+        try {
+            notificationInternalClient.create(new NotificationInternalClient.CreateNotificationRequest(
+                    "PATIENT",
+                    registration.getPatient().getId(),
+                    "OUTPATIENT_VISIT_COMPLETED",
+                    "门诊已确认完成",
+                    "您本次" + registration.getDepartment().getName() + "门诊已确认完成。"
+            ));
+        } catch (RuntimeException ignored) {
+            // Notification delivery is best-effort; visit completion must not be rolled back by notification failures.
+        }
+    }
+
+    private Doctor requireOutpatientDoctor(DoctorAccount account) {
+        if (!"doctor".equals(account.getRoleId())) {
+            throw new BusinessException(403, "仅门诊医生可访问患者队列");
+        }
+        Doctor doctor = account.getLinkedDoctor();
+        if (doctor == null) {
+            throw new BusinessException(403, "医生账号未关联门诊医生");
+        }
+        return doctor;
+    }
+
+    private Comparator<DoctorPatientQueueResponse> queueComparator() {
+        return Comparator
+                .comparingInt((DoctorPatientQueueResponse item) -> riskWeight(item.riskLevel())).reversed()
+                .thenComparing(DoctorPatientQueueResponse::queueNo, Comparator.nullsLast(String::compareTo));
+    }
+
+    private int riskWeight(String riskLevel) {
+        if (riskLevel == null) return 0;
+        if (riskLevel.contains("高")) return 3;
+        if (riskLevel.contains("中")) return 2;
+        if (riskLevel.contains("低")) return 1;
+        return 0;
+    }
+
+    private String chiefComplaint(Registration registration) {
+        if (registration.getSymptomDescription() != null && !registration.getSymptomDescription().isBlank()) {
+            return registration.getSymptomDescription();
+        }
+        return "暂无主诉";
+    }
+
+    private String statusLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "PENDING" -> "待就诊";
+            case "IN_PROGRESS" -> "就诊中";
+            case "COMPLETED" -> "已完成";
+            case "CANCELLED" -> "已取消";
+            default -> status;
+        };
+    }
+}

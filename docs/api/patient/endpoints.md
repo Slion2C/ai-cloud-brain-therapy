@@ -93,6 +93,17 @@
 }
 ```
 
+- **字段说明**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| username | string | 是 | 患者登录账号。 |
+| password | string | 是 | 患者登录密码。 |
+| captchaToken | string | 是 | 验证码 token，由 `POST /api/auth/captcha/send` 返回。 |
+| captchaCode | string | 是 | 验证码。演示环境可使用返回的 `mockCode`。 |
+| deviceId | string | 否 | 历史兼容字段，来源于旧“记住密码”方案；正式接口不应强制要求，前端可不传。 |
+| rememberPassword | boolean | 否 | 历史兼容字段，默认 `false`；后端不再保存或返回可还原密码。 |
+
 - **响应字段 `data`**：
 
 ```json
@@ -237,7 +248,9 @@
 {
   "reply": "建议优先选择呼吸内科或心内科进一步评估。",
   "draftTriageId": 1,
+  "departmentId": 1,
   "recommendedDepartment": "呼吸内科",
+  "doctorId": 2,
   "recommendedDoctor": "张医生",
   "riskLevel": "中风险",
   "evidence": "命中胸闷、气短关键词",
@@ -246,6 +259,11 @@
   "ragHit": true
 }
 ```
+
+- **前端处理说明**：
+  - `departmentId`、`doctorId` 用于 AI 分诊后直接跳转挂号并预选科室/医生。
+  - 后端应优先返回明确 ID；如果真实模型只生成名称，后端需要在返回前按科室/医生名称完成匹配。
+  - 前端可以保留按名称匹配的降级逻辑，但不应把名称匹配作为正式接口契约。
 
 ### POST /api/ai/consult/chat/stream
 
@@ -258,7 +276,9 @@
 {
   "reply": "建议优先选择呼吸内科进一步评估。",
   "draftTriageId": 1,
+  "departmentId": 1,
   "recommendedDepartment": "呼吸内科",
+  "doctorId": 2,
   "recommendedDoctor": "张医生",
   "riskLevel": "中风险",
   "modelUsed": false,
@@ -351,6 +371,60 @@
   }
 ]
 ```
+
+### GET /api/doctor/{doctorId}
+
+- **用途**：患者端根据医生 ID 查询单医生详情，用于 AI 分诊推荐医生后跳转挂号、医生详情展示和号源确认。
+- **Token**：`patientToken`。
+- **请求字段**：无。
+
+```json
+{}
+```
+
+- **路径参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| doctorId | number | 是 | 医生 ID。 |
+
+- **Query 参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| visitDate | string | 否 | 就诊日期，格式 `yyyy-MM-dd`；传入后返回该日期的排班、号源和排队估算。 |
+
+- **响应字段 `data`**：
+
+```json
+{
+  "doctorId": 2,
+  "name": "张医生",
+  "departmentId": 1,
+  "departmentName": "呼吸内科",
+  "title": "副主任医师",
+  "specialty": "呼吸系统疾病",
+  "available": true,
+  "queueCount": 3,
+  "estimatedWaitMinutes": 30,
+  "timeSlots": [
+    {
+      "scheduleId": 10,
+      "slotId": 101,
+      "timeSlot": "09:00",
+      "slotStartTime": "09:00:00",
+      "slotEndTime": "09:30:00",
+      "leftCount": 4,
+      "status": "OPEN"
+    }
+  ]
+}
+```
+
+- **前端处理说明**：
+  - AI 分诊返回 `doctorId` 时，前端优先调用该接口加载医生详情。
+  - `visitDate` 未传时可只展示医生基础资料；排队人数和号源可返回 `0` 或空数组。
+  - 医生不存在、停诊或无可用号源时，按后端 `message` 展示提示，不再使用 Mock 医生详情。
 
 ### GET /api/registration/queue-estimate
 

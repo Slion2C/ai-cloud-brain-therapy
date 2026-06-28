@@ -17,7 +17,6 @@ public record PatientLoginRequest(
 
         Boolean rememberPassword,
 
-        @NotBlank(message = "设备 ID 不能为空")
         String deviceId
 ) {
     public boolean rememberPasswordEnabled() {

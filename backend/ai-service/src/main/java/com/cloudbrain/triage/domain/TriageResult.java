@@ -220,4 +220,8 @@ public class TriageResult {
         this.status = "CONFIRMED";
         this.recommendedDoctor = doctor;
     }
+
+    public void recommendDoctor(Doctor doctor) {
+        this.recommendedDoctor = doctor;
+    }
 }
