@@ -8,7 +8,7 @@ export function useSchedules() {
 
   async function fetch() {
     loading.value = true
-    try { const r = await get<any>('/api/admin/schedules'); items.value = r.items ?? [] }
+    try { const r = await get<any>('/api/admin/schedules'); items.value = (Array.isArray(r.data) ? r.data : r.items) ?? [] }
     finally { loading.value = false }
   }
 

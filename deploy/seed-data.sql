@@ -36,7 +36,7 @@ INSERT IGNORE INTO medical_device (id, device_code, device_name, category_id, de
 -- ══════════════════════════════════════════════
 
 -- 2.1 医生账号
--- 演示账号: admin / admin123（与前端提示一致）
+-- 演示账号: admin / admin123
 -- 其他账号: doctor001~003 / 123456
 INSERT IGNORE INTO doctor_account (id, username, password_hash, name, role_id, role_name, department_name, title, enabled, linked_doctor_id, created_at) VALUES
 (1, 'doctor001', '$2b$10$qaBior.MIctvkfkdf9MyyeQprjnGG96CAcyZLfMVyDu61wRrQsMD2', '张明远', 'doctor', '医生', '神经内科', '主任医师', TRUE, 1, @now),
@@ -165,15 +165,15 @@ VALUES ('LO202606270001', 2, @doc_zhang, 4, @reg_completed, 1, '紧张性头痛'
 SET @eo_1 = (SELECT id FROM exam_order WHERE order_no = 'EO202606270001');
 SET @lo_1 = (SELECT id FROM lab_order WHERE order_no = 'LO202606270001');
 
-INSERT IGNORE INTO exam_result (patient_id, exam_order_id, exam_no, exam_item, exam_type, exam_time, summary, abnormal_flags, doctor_interpretation, created_at)
-VALUES (2, @eo_1, 'CT20260627001', '头颅CT', 'CT平扫', @now, '头颅CT平扫显示：脑实质未见明显异常密度影，脑沟、脑裂未见增宽，中线结构居中。', '未见明显异常', '头颅CT未见明显异常，基本排除颅内出血、占位等器质性病变。', @now);
+INSERT IGNORE INTO exam_result (patient_id, doctor_id, department_id, exam_order_id, exam_no, exam_item, exam_type, exam_time, summary, abnormal_flags, doctor_interpretation, created_at)
+VALUES (2, @doc_zhang, 4, @eo_1, 'CT20260627001', '头颅CT', 'CT平扫', @now, '头颅CT平扫显示：脑实质未见明显异常密度影，脑沟、脑裂未见增宽，中线结构居中。', '未见明显异常', '头颅CT未见明显异常，基本排除颅内出血、占位等器质性病变。', @now);
 
-INSERT IGNORE INTO lab_result (patient_id, lab_order_id, lab_no, lab_item_name, sample_type, lab_time, result_summary, abnormal_flags, doctor_interpretation, created_at)
-VALUES (2, @lo_1, 'LB20260627001', '血常规', '静脉血', @now, 'WBC 6.5×10^9/L, RBC 4.8×10^12/L, Hb 145g/L, PLT 210×10^9/L, NEUT% 65%', '未见明显异常', '血常规指标均在正常范围内，无感染或贫血迹象。', @now);
+INSERT IGNORE INTO lab_result (patient_id, doctor_id, department_id, lab_order_id, lab_no, lab_item_name, sample_type, lab_time, result_summary, abnormal_flags, doctor_interpretation, created_at)
+VALUES (2, @doc_zhang, 4, @lo_1, 'LB20260627001', '血常规', '静脉血', @now, 'WBC 6.5×10^9/L, RBC 4.8×10^12/L, Hb 145g/L, PLT 210×10^9/L, NEUT% 65%', '未见明显异常', '血常规指标均在正常范围内，无感染或贫血迹象。', @now);
 
 -- 第二条异常结果
-INSERT IGNORE INTO exam_result (patient_id, exam_order_id, exam_no, exam_item, exam_type, exam_time, summary, abnormal_flags, doctor_interpretation, created_at)
-VALUES (2, @eo_1, 'CT20260627002', '胸部CT', 'CT平扫', @now, '双肺纹理增粗，右肺下叶可见斑片状高密度影，边缘模糊。', '右肺下叶斑片影，建议随访复查', '右肺下叶炎性改变可能，建议抗炎治疗后复查。', @now);
+INSERT IGNORE INTO exam_result (patient_id, doctor_id, department_id, exam_order_id, exam_no, exam_item, exam_type, exam_time, summary, abnormal_flags, doctor_interpretation, created_at)
+VALUES (2, @doc_zhang, 4, @eo_1, 'CT20260627002', '胸部CT', 'CT平扫', @now, '双肺纹理增粗，右肺下叶可见斑片状高密度影，边缘模糊。', '右肺下叶斑片影，建议随访复查', '右肺下叶炎性改变可能，建议抗炎治疗后复查。', @now);
 
 -- ══════════════════════════════════════════════
 -- 5. 分诊数据

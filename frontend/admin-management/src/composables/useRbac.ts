@@ -9,7 +9,7 @@ export function useRbacRoles() {
     loading.value = true
     try {
       const res = await get<any>('/api/admin/rbac/roles')
-      items.value = res.items ?? []
+      items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
     } finally { loading.value = false }
   }
 

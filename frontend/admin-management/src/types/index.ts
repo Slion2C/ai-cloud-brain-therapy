@@ -98,19 +98,19 @@ export interface AdminAccount {
   enabled: boolean
 }
 
-// 检查项目
+// 检查项目（API 返回字段为 name）
 export interface ExamItem {
   itemId: number
-  itemName: string
+  name: string
   category: string
   price: number
   enabled: boolean
 }
 
-// 检验项目
+// 检验项目（API 返回字段为 name）
 export interface LabItem {
   itemId: number
-  itemName: string
+  name: string
   sampleType: string
   price: number
   enabled: boolean
@@ -333,4 +333,30 @@ export interface PharmacyStats {
   inventoryWarningCount: number
   nearExpireBatchCount: number
   expiredBatchCount: number
+}
+
+// 检查检验统计
+export interface InspectionStats {
+  examOrderCount: number
+  examCompletedCount: number
+  labOrderCount: number
+  labCompletedCount: number
+  abnormalResultCount: number
+  completionRate: number
+}
+
+// 处方统计
+export interface PrescriptionStats {
+  prescriptionCount: number
+  approvedCount: number
+  rejectedCount: number
+  highRiskCount: number
+  topDrugs: TopDrug[]
+}
+
+export interface TopDrug {
+  drugId: number
+  drugName: string
+  quantity: number
+  unit: string
 }

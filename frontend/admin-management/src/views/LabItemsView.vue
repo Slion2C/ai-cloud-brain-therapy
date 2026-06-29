@@ -20,7 +20,7 @@
       <div class="table-wrapper">
         <el-table :data="filteredItems" stripe style="width:100%">
           <el-table-column prop="itemId" label="ID" width="60" />
-          <el-table-column prop="itemName" label="名称" min-width="140" />
+          <el-table-column prop="name" label="名称" min-width="140" />
           <el-table-column prop="sampleType" label="样本类型" width="120" />
           <el-table-column prop="price" label="价格(元)" width="100" />
           <el-table-column label="状态" width="80">
@@ -42,7 +42,7 @@
     <el-dialog v-model="modalOpen" :title="editingItem ? '编辑检验项目' : '新增检验项目'" width="500px">
       <el-form label-position="top">
         <el-form-item label="项目名称" required>
-          <el-input v-model="form.itemName" placeholder="请输入项目名称" />
+          <el-input v-model="form.name" placeholder="请输入项目名称" />
         </el-form-item>
         <el-form-item label="样本类型" required>
           <el-input v-model="form.sampleType" placeholder="eg. 静脉血" />
@@ -74,7 +74,7 @@ const form = ref<Partial<LabItem>>({})
 
 const filteredItems = computed(() => {
   return items.value.filter((a: any) => {
-    const matchSearch = !searchQuery.value || (a.itemName || '').includes(searchQuery.value)
+    const matchSearch = !searchQuery.value || (a.name || '').includes(searchQuery.value)
     const matchStatus = statusFilter.value === 'all' || a.enabled === statusFilter.value
     return matchSearch && matchStatus
   })
@@ -82,7 +82,7 @@ const filteredItems = computed(() => {
 
 function openAddModal() {
   editingItem.value = null
-  form.value = { itemName: '', sampleType: '', price: 0 }
+  form.value = { name: '', sampleType: '', price: 0 }
   modalOpen.value = true
 }
 

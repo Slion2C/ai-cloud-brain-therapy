@@ -149,7 +149,7 @@ const editingItem = ref<Device | null>(null)
 const form = ref<Partial<Device>>({})
 
 onMounted(() => {
-  fetchDevices()
+  fetchDevices({ status: 'ENABLED', page: 1, pageSize: 200 })
   fetchCats()
 })
 

@@ -111,7 +111,9 @@
             </el-col>
             <el-col :span="12">
               <el-form-item label="医生" required>
-                <el-input v-model="form.doctorName" placeholder="医生姓名" />
+                <el-select v-model="form.doctorName" style="width:100%" placeholder="选择医生" @visible-change="onDoctorDropdownOpen">
+                  <el-option v-for="doc in filteredDoctors" :key="doc.doctorId" :value="doc.name" :label="doc.name + ' ' + doc.title" />
+                </el-select>
               </el-form-item>
             </el-col>
           </el-row>
@@ -160,17 +162,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, reactive, onMounted } from 'vue'
+import { ref, computed, reactive, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import WeekScheduleGrid from '@/components/WeekScheduleGrid.vue'
 import type { Schedule } from '@/types'
 import { useSchedules } from '@/composables/useSchedules'
 import { useDepartments } from '@/composables/useDepartments'
+import { useDoctors } from '@/composables/useDoctors'
 
 const { items, fetch, save } = useSchedules()
 const { items: deptItems, fetch: fetchDepts } = useDepartments()
-onMounted(() => { fetch(); fetchDepts() })
+const { items: allDoctors, fetch: fetchDoctors } = useDoctors()
+
+onMounted(() => { fetch(); fetchDepts(); fetchDoctors() })
 
 // ─── 时段定义 ───
 const timeSlots = ['08:00-12:00', '13:00-17:00']
@@ -184,8 +189,8 @@ const departments = computed(() => [...new Set(deptItems.value.map((d) => d.name
 
 // ─── 周次状态 ───
 // 使用本地时间构造避免 ISO 字符串被解析为 UTC 导致日期偏移
-const today = formatDate(new Date(2026, 5, 22))
-const weekStart = ref<Date>(getMonday(new Date(2026, 5, 15)))
+const today = formatDate(new Date())
+const weekStart = ref<Date>(getMonday(new Date()))
 
 const weekPickerValue = ref<string>(formatDate(weekStart.value))
 
@@ -259,10 +264,22 @@ const filteredForWeek = computed(() => {
   })
 })
 
+// 统一时间段的 key 格式：API 返回 "上午", 表单用 "08:00-12:00"
+function normalizeTimeSlot(slot: string): string {
+  const map: Record<string, string> = {
+    '上午': '08:00-12:00',
+    '下午': '13:00-17:00',
+    '夜间': '18:00-21:00',
+    'MORNING': '08:00-12:00',
+    'AFTERNOON': '13:00-17:00',
+  }
+  return map[slot] || slot
+}
+
 const scheduleMap = computed(() => {
   const m = new Map<string, Schedule[]>()
   for (const s of filteredForWeek.value as Schedule[]) {
-    const key = `${s.scheduleDate}|${s.timeSlot}`
+    const key = `${s.scheduleDate}|${normalizeTimeSlot(s.timeSlot)}`
     if (!m.has(key)) m.set(key, [])
     m.get(key)!.push(s)
   }
@@ -295,6 +312,22 @@ const form = reactive<{
   enabled: true,
   booked: 0,
 })
+
+// 按选中科室过滤可用的医生列表
+const filteredDoctors = computed(() =>
+  allDoctors.value.filter((d: any) => d.departmentName === form.departmentName && d.enabled !== false)
+)
+
+// 科室切换时重置医生选择
+watch(() => form.departmentName, () => {
+  form.doctorName = ''
+})
+
+function onDoctorDropdownOpen(visible: boolean) {
+  if (visible && filteredDoctors.value.length === 0 && form.departmentName) {
+    ElMessage.info('该科室暂无可用医生')
+  }
+}
 
 function resetForm() {
   form.departmentName = '神经内科'

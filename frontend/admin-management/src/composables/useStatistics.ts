@@ -4,7 +4,10 @@
 
 import { ref } from 'vue'
 import { get } from '@/api/client'
-import type { StatisticsOverview, DoctorRanking, DepartmentStats, PharmacyStats } from '@/types'
+import type {
+  StatisticsOverview, DoctorRanking, DepartmentStats, PharmacyStats,
+  InspectionStats, PrescriptionStats, DeviceStatistics,
+} from '@/types'
 
 export function useStatistics() {
   const overview = ref<StatisticsOverview | null>(null)
@@ -43,5 +46,23 @@ export function useDepartmentStats() {
 export function usePharmacyStats() {
   const data = ref<PharmacyStats | null>(null)
   async function fetch() { data.value = (await get<any>('/api/admin/statistics/pharmacy')) ?? null }
+  return { data, fetch }
+}
+
+export function useInspectionStats() {
+  const data = ref<InspectionStats | null>(null)
+  async function fetch() { data.value = (await get<any>('/api/admin/statistics/inspection')) ?? null }
+  return { data, fetch }
+}
+
+export function usePrescriptionStats() {
+  const data = ref<PrescriptionStats | null>(null)
+  async function fetch() { data.value = (await get<any>('/api/admin/statistics/prescriptions')) ?? null }
+  return { data, fetch }
+}
+
+export function useDeviceStats() {
+  const data = ref<DeviceStatistics | null>(null)
+  async function fetch() { data.value = (await get<any>('/api/admin/statistics/devices')) ?? null }
   return { data, fetch }
 }

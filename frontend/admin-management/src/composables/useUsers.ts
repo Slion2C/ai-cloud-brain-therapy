@@ -15,7 +15,7 @@ export function useUsers() {
     loading.value = true
     try {
       const res = await get<any>('/api/admin/users/patients')
-      users.value = res.items ?? []
+      users.value = res.items ?? (Array.isArray(res.data) ? res.data : [])
     } finally {
       loading.value = false
     }
@@ -41,7 +41,7 @@ export function useAdminAccounts() {
     loading.value = true
     try {
       const res = await get<any>('/api/admin/users/admins')
-      accounts.value = res.items ?? []
+      accounts.value = res.items ?? (Array.isArray(res.data) ? res.data : [])
     } finally {
       loading.value = false
     }
@@ -59,7 +59,7 @@ export function useDoctorAccounts() {
     loading.value = true
     try {
       const res = await get<any>('/api/admin/users/doctors')
-      doctors.value = res.items ?? []
+      doctors.value = res.items ?? (Array.isArray(res.data) ? res.data : [])
     } finally {
       loading.value = false
     }

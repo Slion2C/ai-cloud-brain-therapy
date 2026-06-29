@@ -53,7 +53,7 @@ export async function apiRequest<T = any>(
 
   // 真实 HTTP 模式
   try {
-    const token = localStorage.getItem('admin_token')
+    const token = localStorage.getItem('adminToken')
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
@@ -72,8 +72,17 @@ export async function apiRequest<T = any>(
       return { code: res.status, message: `HTTP ${res.status}: ${res.statusText}` }
     }
 
-    const data = await res.json()
-    return { code: 200, message: 'ok', ...data }
+    const json = await res.json()
+    // 后端统一包装: { code, message, data: actualPayload }
+    // 展开 data 到顶层，使调用方可用 result.token / result.admin 等
+    const payload: Record<string, any> = { code: json.code ?? 200, message: json.message || 'ok' }
+    if (json.data !== undefined) {
+      payload.data = json.data
+      if (json.data !== null && typeof json.data === 'object' && !Array.isArray(json.data)) {
+        Object.assign(payload, json.data)
+      }
+    }
+    return payload
   } catch (err: any) {
     return { code: 0, message: err.message || 'Network error' }
   }

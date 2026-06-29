@@ -96,6 +96,7 @@ public class MedicalDeviceManagementService {
         return DeviceCategoryStatusResponse.from(categoryRepository.save(category));
     }
 
+    @Transactional(readOnly = true)
     public DevicePageResponse devices(String keyword, Long categoryId, Long departmentId, String status,
                                       Integer page, Integer pageSize) {
         String normalizedKeyword = optional(keyword);

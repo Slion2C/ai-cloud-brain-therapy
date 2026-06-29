@@ -6,7 +6,7 @@ export function useAiPrompts() {
 
   async function fetch() {
     const res = await get<any>('/api/admin/ai-prompts')
-    items.value = res.items ?? []
+    items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
   }
 
   return { items, fetch }
@@ -17,7 +17,7 @@ export function useDiseaseRules() {
 
   async function fetch() {
     const res = await get<any>('/api/admin/disease-rules')
-    items.value = res.items ?? []
+    items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
   }
 
   return { items, fetch }
@@ -28,7 +28,7 @@ export function useIndicatorRules() {
 
   async function fetch() {
     const res = await get<any>('/api/admin/indicator-rules')
-    items.value = res.items ?? []
+    items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
   }
 
   return { items, fetch }

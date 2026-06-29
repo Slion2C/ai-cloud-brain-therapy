@@ -10,7 +10,7 @@ export function useDepartments() {
     loading.value = true
     try {
       const res = await get<any>('/api/admin/departments')
-      items.value = res.items ?? []
+      items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
     } finally {
       loading.value = false
     }

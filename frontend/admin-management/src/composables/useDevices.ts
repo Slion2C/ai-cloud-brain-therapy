@@ -10,7 +10,7 @@ export function useDeviceCategories() {
     loading.value = true
     try {
       const res = await get<any>('/api/admin/devices/categories')
-      items.value = res.items ?? res ?? []
+      items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
     } finally { loading.value = false }
   }
 
@@ -29,11 +29,19 @@ export function useDevices() {
   const items = ref<Device[]>([])
   const loading = ref(false)
 
-  async function fetch() {
+  async function fetch(params?: { keyword?: string; categoryId?: number; departmentId?: string; status?: string; page?: number; pageSize?: number }) {
     loading.value = true
     try {
-      const res = await get<any>('/api/admin/devices')
-      items.value = res.items ?? []
+      const query = new URLSearchParams()
+      if (params?.keyword) query.set('keyword', params.keyword)
+      if (params?.categoryId) query.set('categoryId', String(params.categoryId))
+      if (params?.departmentId) query.set('departmentId', params.departmentId)
+      if (params?.status) query.set('status', params.status)
+      if (params?.page) query.set('page', String(params.page))
+      if (params?.pageSize) query.set('pageSize', String(params.pageSize))
+      const qs = query.toString()
+      const res = await get<any>('/api/admin/devices' + (qs ? '?' + qs : ''))
+      items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
     } finally { loading.value = false }
   }
 
