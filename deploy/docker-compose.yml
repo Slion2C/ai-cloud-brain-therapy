@@ -12,13 +12,24 @@ x-common-service: &common-service
   networks:
     - cloudbrain-net
 
+# 内部服务端点（避免 config-service 未就绪时回退到 localhost）
+x-internal-endpoints: &internal-endpoints
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_AUTH_SERVICE_BASE_URL: http://auth-service:8082
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_AI_SERVICE_BASE_URL: http://ai-service:8083
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_NOTIFICATION_SERVICE_BASE_URL: http://notification-service:8084
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_REGISTRATION_SERVICE_BASE_URL: http://registration-service:8085
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_OUTPATIENT_SERVICE_BASE_URL: http://outpatient-service:8086
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_PRESCRIPTION_SERVICE_BASE_URL: http://prescription-service:8087
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_INSPECTION_SERVICE_BASE_URL: http://inspection-service:8088
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_ADMIN_SERVICE_BASE_URL: http://admin-service:8089
+
 # ─── 基础设施 ─────────────────────────────────
 services:
   mysql:
     image: mysql:8.0
     container_name: cloudbrain-mysql
     ports:
-      - "3306:3306"
+      - "3309:3306"
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-cloudbrain}
@@ -126,6 +137,7 @@ services:
     environment:
       SERVICE_NAME: gateway-service
       GATEWAY_PORT: 8080
+      <<: *internal-endpoints
       # 各业务服务 URI（Docker 网络内使用服务名）
       AUTH_SERVICE_URI: http://auth-service:8082
       AI_SERVICE_URI: http://ai-service:8083
@@ -165,6 +177,7 @@ services:
     environment:
       SERVICE_NAME: auth-service
       AUTH_SERVICE_PORT: 8082
+      <<: *internal-endpoints
 
   ai-service:
     image: cloudbrain-ai:${TAG:-latest}
@@ -189,6 +202,7 @@ services:
       SERVICE_NAME: ai-service
       AI_SERVICE_PORT: 8083
       CHROMA_BASE_URL: ${CHROMA_BASE_URL:-http://chroma:8000}
+      <<: *internal-endpoints
 
   notification-service:
     image: cloudbrain-notification:${TAG:-latest}
@@ -212,6 +226,7 @@ services:
     environment:
       SERVICE_NAME: notification-service
       NOTIFICATION_SERVICE_PORT: 8084
+      <<: *internal-endpoints
 
   registration-service:
     image: cloudbrain-registration:${TAG:-latest}
@@ -233,6 +248,7 @@ services:
     environment:
       SERVICE_NAME: registration-service
       REGISTRATION_SERVICE_PORT: 8085
+      <<: *internal-endpoints
 
   outpatient-service:
     image: cloudbrain-outpatient:${TAG:-latest}
@@ -254,6 +270,7 @@ services:
     environment:
       SERVICE_NAME: outpatient-service
       OUTPATIENT_SERVICE_PORT: 8086
+      <<: *internal-endpoints
 
   prescription-service:
     image: cloudbrain-prescription:${TAG:-latest}
@@ -277,6 +294,7 @@ services:
     environment:
       SERVICE_NAME: prescription-service
       PRESCRIPTION_SERVICE_PORT: 8087
+      <<: *internal-endpoints
 
   inspection-service:
     image: cloudbrain-inspection:${TAG:-latest}
@@ -298,6 +316,7 @@ services:
     environment:
       SERVICE_NAME: inspection-service
       INSPECTION_SERVICE_PORT: 8088
+      <<: *internal-endpoints
 
   admin-service:
     image: cloudbrain-admin:${TAG:-latest}
