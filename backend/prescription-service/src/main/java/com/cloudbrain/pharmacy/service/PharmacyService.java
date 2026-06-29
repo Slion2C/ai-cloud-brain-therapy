@@ -331,7 +331,7 @@ public class PharmacyService {
 
     @Transactional(readOnly = true)
     public List<PharmacyInventoryResponse> inventoryList(DoctorAccount account) {
-        requirePharmacy(account);
+        requirePharmacyOrOutpatientDoctor(account);
         return inventoryRepository.findByEnabledTrueOrderByDrugNameAscSpecificationAsc().stream()
                 .map(PharmacyInventoryResponse::of)
                 .toList();
@@ -708,6 +708,12 @@ public class PharmacyService {
     private void requirePharmacy(DoctorAccount account) {
         if (!"pharmacy".equals(account.getRoleId())) {
             throw new BusinessException(403, "仅药房管理员可操作药房模块");
+        }
+    }
+
+    private void requirePharmacyOrOutpatientDoctor(DoctorAccount account) {
+        if (!"pharmacy".equals(account.getRoleId()) && !"doctor".equals(account.getRoleId())) {
+            throw new BusinessException(403, "仅门诊医生或药房管理员可查询药品库存");
         }
     }
 
