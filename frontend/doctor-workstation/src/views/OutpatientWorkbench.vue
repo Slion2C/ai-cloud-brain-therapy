@@ -496,6 +496,7 @@ const route = useRoute()
 const { fetchDoctorPatientQueue, completeDoctorVisit } = useDoctorPatient()
 const { fetchExamItems, fetchLabItems, createExamOrder, createLabOrder, fetchDoctorExamOrders, fetchDoctorLabOrders } = useDoctorOrder()
 const { saveConsultation } = useDoctorConsultation()
+const { saveMedicalRecord } = useDoctorConsultation()
 const { checkPrescription } = useDoctorPrescription()
 
 // ═══ 候诊列表 ═══
@@ -744,7 +745,8 @@ function validateRecord() {
 async function onSaveRecord() {
   if (!validateRecord() || !currentPatient.value) return
   try {
-    const response = await saveConsultation({
+    // 1. 先保存问诊记录，获取 consultationId
+    const consultationResp = await saveConsultation({
       registrationId: currentPatient.value.registrationId,
       patientId: currentPatient.value.id,
       chiefComplaint: recordForm.value.chiefComplaint,
@@ -753,13 +755,26 @@ async function onSaveRecord() {
       physicalExam: recordForm.value.physicalExam,
       initialDiagnosis: recordForm.value.diagnosis,
     })
+    // 2. 再用 consultationId 保存病历
+    await saveMedicalRecord({
+      consultationId: consultationResp.consultationId,
+      registrationId: currentPatient.value.registrationId,
+      patientId: currentPatient.value.id,
+      chiefComplaint: recordForm.value.chiefComplaint,
+      presentIllness: recordForm.value.presentHistory,
+      pastHistory: recordForm.value.pastHistory,
+      physicalExam: recordForm.value.physicalExam,
+      diagnosis: recordForm.value.diagnosis,
+      treatmentAdvice: '',
+      aiGenerated: false,
+    })
     // 同时写入本地缓存以便 computed 立即反映
     createRecord({
       patientId: currentPatient.value.id,
       fields: { ...recordForm.value },
     })
     recordBaseline.value = { ...recordForm.value }
-    showToast(`病历已保存 (会诊记录 #${response.consultationId})`, 'success')
+    showToast(`病历已保存`, 'success')
   } catch {
     showToast('保存病历失败', 'danger')
   }
