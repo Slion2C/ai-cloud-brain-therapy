@@ -36,10 +36,13 @@ INSERT IGNORE INTO medical_device (id, device_code, device_name, category_id, de
 -- ══════════════════════════════════════════════
 
 -- 2.1 医生账号
+-- 演示账号: admin / admin123（与前端提示一致）
+-- 其他账号: doctor001~003 / 123456
 INSERT IGNORE INTO doctor_account (id, username, password_hash, name, role_id, role_name, department_name, title, enabled, linked_doctor_id, created_at) VALUES
 (1, 'doctor001', '$2b$10$qaBior.MIctvkfkdf9MyyeQprjnGG96CAcyZLfMVyDu61wRrQsMD2', '张明远', 'doctor', '医生', '神经内科', '主任医师', TRUE, 1, @now),
 (2, 'doctor002', '$2b$10$qaBior.MIctvkfkdf9MyyeQprjnGG96CAcyZLfMVyDu61wRrQsMD2', '刘伟',   'doctor', '医生', '心内科',   '主任医师', TRUE, 2, @now),
-(3, 'doctor003', '$2b$10$qaBior.MIctvkfkdf9MyyeQprjnGG96CAcyZLfMVyDu61wRrQsMD2', '陈芳',   'doctor', '医生', '呼吸内科', '副主任医师', TRUE, 3, @now);
+(3, 'doctor003', '$2b$10$qaBior.MIctvkfkdf9MyyeQprjnGG96CAcyZLfMVyDu61wRrQsMD2', '陈芳',   'doctor', '医生', '呼吸内科', '副主任医师', TRUE, 3, @now),
+(4, 'admin',     '$2b$10$y5svh9XMttfujdmbGhh/AeMdHUqGtHeAhnbkzJnfi9EsIhfGJf6w6', '演示管理员', 'doctor', '医生', '全科医学科', '主治医师', TRUE, 1, @now);
 
 -- 2.2 管理员账号
 INSERT IGNORE INTO admin_account (id, username, password_hash, name, role_id, role_name, phone, enabled, created_at) VALUES
