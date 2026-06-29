@@ -1,8 +1,11 @@
 <template>
   <div>
-    <div v-if="!patientQueue.length" class="state-container">
+    <div v-if="queueLoading" class="state-container">
       <div class="spinner" style="width:36px;height:36px;border-width:3px;"></div>
       <p style="color:var(--muted);margin-top:16px;">加载患者队列…</p>
+    </div>
+    <div v-else-if="!patientQueue.length" class="state-container">
+      <p style="color:var(--muted);margin-top:16px;">暂无待诊患者，请先挂号</p>
     </div>
 
     <template v-if="patientQueue.length">
@@ -184,6 +187,7 @@ const router = useRouter()
 const { checkPrescription, createPrescription } = useDoctorPrescription()
 const { fetchDoctorPatientQueue } = useDoctorPatient()
 
+const queueLoading = ref(true)
 const patientQueue = ref([])
 const selectedPatientId = ref(Number(route.query.patientId) || 1)
 
@@ -199,6 +203,8 @@ onMounted(async () => {
     }
   } catch (e) {
     console.error('Failed to fetch patient queue:', e)
+  } finally {
+    queueLoading.value = false
   }
 })
 

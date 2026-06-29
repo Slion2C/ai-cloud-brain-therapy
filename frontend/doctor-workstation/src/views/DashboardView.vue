@@ -117,7 +117,7 @@ const filteredStats = computed(() => {
     ]
   }
   // doctor role
-  const s = workbenchData.value?.stats
+  const s = (workbenchData.value?.stats || workbenchData.value?.statistics) as any
   return [
     { value: String(s?.pendingCount ?? 0), label: '今日待诊人数', trend: s?.pendingCount ? `待诊 ${s.pendingCount} 人` : '', trendClass: s?.pendingCount ? 'up' : '', color: 'accent',
       icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
@@ -131,14 +131,25 @@ const filteredStats = computed(() => {
 })
 
 const recentPatients = computed(() => {
-  if (!workbenchData.value?.recentPatients) return []
-  return workbenchData.value.recentPatients.map((p: any) => ({
-    name: p.patientName,
-    badge: p.riskLevel === '高风险' ? '高风险' : p.riskLevel === '中风险' ? '中风险' : '',
-    badgeClass: p.riskLevel === '高风险' ? 'badge-danger' : p.riskLevel === '中风险' ? 'badge-warning' : '',
-    detail: `${p.gender} · ${p.age}岁 · ${p.chiefComplaint}`,
-    to: `/patient-detail?registrationId=${p.registrationId}`,
-  }))
+  const raw = workbenchData.value?.recentPatients
+  if (!raw || !Array.isArray(raw)) return []
+  return raw.map((p: any) => {
+    // 兼容 mock 格式（patientName）和后端真实格式（title）
+    const name = p.patientName || p.title || '未知患者'
+    const gender = p.gender || ''
+    const age = p.age ?? ''
+    const complaint = p.chiefComplaint || ''
+    const riskLevel = p.riskLevel || p.level || ''
+    const regId = p.registrationId || (p.targetPath ? p.targetPath.match(/registrationId=(\d+)/)?.[1] : null)
+    const detail = p.description || (gender && age ? `${gender} · ${age}岁 · ${complaint}` : complaint) || ''
+    return {
+      name,
+      badge: riskLevel === '高风险' ? '高风险' : riskLevel === '中风险' ? '中风险' : '',
+      badgeClass: riskLevel === '高风险' ? 'badge-danger' : riskLevel === '中风险' ? 'badge-warning' : '',
+      detail,
+      to: `/patient-detail?registrationId=${regId || ''}`,
+    }
+  })
 })
 
 const pendingRx = computed(() => {
