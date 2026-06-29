@@ -37,7 +37,7 @@
               <td>{{ o.examItemName }}</td>
               <td><span class="badge badge-accent">影像</span></td>
               <td class="time-cell">{{ formatTime(o.createdAt) }}</td>
-              <td><span class="status-tag" :class="o.status === 'COMPLETED' ? 'done' : 'wait'">{{ o.status === 'COMPLETED' ? '已完成' : '待处理' }}</span></td>
+              <td><span class="status-tag" :class="examStatusClass(o.status)">{{ examStatusLabel(o.status) }}</span></td>
             </tr>
           </tbody>
         </table>
@@ -78,6 +78,15 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+function examStatusClass(s) {
+  const map = { PENDING: 'wait', PROCESSING: 'treating', COMPLETED: 'done' }
+  return map[s] || ''
+}
+function examStatusLabel(s) {
+  const map = { PENDING: '待检查', PROCESSING: '检查中', COMPLETED: '已完成' }
+  return map[s] || s
+}
 
 function formatTime(t) {
   if (!t) return ''

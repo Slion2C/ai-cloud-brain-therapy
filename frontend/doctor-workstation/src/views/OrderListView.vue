@@ -33,7 +33,7 @@
               <td>{{ o.category }}</td>
               <td><span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '影像' }}</span></td>
               <td>{{ o.createdAt }}</td>
-              <td><span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'">{{ o.status === 'completed' ? '已完成' : '待处理' }}</span></td>
+              <td><span class="status-tag" :class="orderStatusClass(o.status)">{{ orderStatusLabel(o.status) }}</span></td>
               <td>
                 <div class="table-actions">
                   <router-link v-if="o.status === 'pending' && (isRole('lab') || isRole('imaging'))"
@@ -88,6 +88,15 @@ const filteredOrders = computed(() => {
   }
   return list
 })
+
+function orderStatusClass(s: string): string {
+  const map: Record<string, string> = { pending: 'wait', processing: 'treating', completed: 'done' }
+  return map[s] || ''
+}
+function orderStatusLabel(s: string): string {
+  const map: Record<string, string> = { pending: '待处理', processing: '处理中', completed: '已完成' }
+  return map[s] || s
+}
 
 function normalizeStatus(s: string): string {
   if (s === 'PENDING' || s === 'PROCESSING') return 'pending'

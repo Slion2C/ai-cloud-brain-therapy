@@ -79,7 +79,7 @@
           <div class="order-item-header">
             <span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '影像' }}</span>
             <strong>{{ o.category }}</strong>
-            <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'" style="margin-left:auto;">{{ o.statusText }}</span>
+            <span class="status-tag" :class="o.status === 'completed' ? 'done' : o.status === 'processing' ? 'treating' : 'wait'" style="margin-left:auto;">{{ o.statusText }}</span>
           </div>
           <div v-if="o.status === 'completed' && o.result" class="order-result">
             <p>{{ o.result }}</p>
@@ -172,27 +172,29 @@ onMounted(async () => {
     const combined = []
     if (examResults && examResults.length) {
       examResults.forEach(r => {
+        const st = r.orderStatus || r.status || 'PENDING'
         combined.push({
           id: r.orderId,
           type: 'imaging',
           category: r.itemName,
-          status: r.status === 'COMPLETED' ? 'completed' : 'pending',
-          statusText: r.status === 'COMPLETED' ? '已完成' : '待结果',
-          result: r.resultSummary || '',
-          createdAt: r.completedAt || '',
+          status: st === 'COMPLETED' ? 'completed' : st === 'PROCESSING' ? 'processing' : 'pending',
+          statusText: st === 'COMPLETED' ? '已完成' : st === 'PROCESSING' ? '检查中' : '待结果',
+          result: r.summary || r.resultSummary || '',
+          createdAt: r.completedAt || r.orderedAt || '',
         })
       })
     }
     if (labResults && labResults.length) {
       labResults.forEach(r => {
+        const st = r.orderStatus || r.status || 'PENDING'
         combined.push({
           id: r.orderId,
           type: 'lab',
           category: r.itemName,
-          status: r.status === 'COMPLETED' ? 'completed' : 'pending',
-          statusText: r.status === 'COMPLETED' ? '已完成' : '待结果',
-          result: r.resultSummary || '',
-          createdAt: r.completedAt || '',
+          status: st === 'COMPLETED' ? 'completed' : st === 'PROCESSING' ? 'processing' : 'pending',
+          statusText: st === 'COMPLETED' ? '已完成' : st === 'PROCESSING' ? '检验中' : '待结果',
+          result: r.summary || r.resultSummary || '',
+          createdAt: r.completedAt || r.orderedAt || '',
         })
       })
     }

@@ -30,7 +30,7 @@
             <div class="detail-row"><span class="detail-label">项目名称</span><span class="detail-value"><strong>{{ order.labItemName }}</strong></span></div>
             <div class="detail-row"><span class="detail-label">类型</span><span class="detail-value"><span class="badge badge-info">检验</span></span></div>
             <div class="detail-row"><span class="detail-label">开单时间</span><span class="detail-value">—</span></div>
-            <div class="detail-row no-border"><span class="detail-label">状态</span><span class="detail-value"><span class="status-tag" :class="order.status === 'COMPLETED' ? 'done' : 'wait'">{{ order.status === 'COMPLETED' ? '已完成' : '待处理' }}</span></span></div>
+            <div class="detail-row no-border"><span class="detail-label">状态</span><span class="detail-value"><span class="status-tag" :class="labStatusClass(order.status)">{{ labStatusLabel(order.status) }}</span></span></div>
           </div>
         </div>
 
@@ -106,6 +106,15 @@ onMounted(async () => {
     console.error('加载检验详情失败', e)
   }
 })
+
+function labStatusClass(s) {
+  const map = { PENDING: 'wait', PROCESSING: 'treating', COMPLETED: 'done' }
+  return map[s] || ''
+}
+function labStatusLabel(s) {
+  const map = { PENDING: '待检验', PROCESSING: '检验中', COMPLETED: '已完成' }
+  return map[s] || s
+}
 
 function formatTime(t) {
   if (!t) return ''

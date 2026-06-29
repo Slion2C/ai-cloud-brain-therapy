@@ -36,11 +36,15 @@
         </div>
         <div class="em-order-meta">
           <span class="em-date">{{ formatTime(o.createdAt) }}</span>
-          <span class="status-tag" :class="o.status === 'COMPLETED' ? 'done' : 'wait'">{{ o.status === 'COMPLETED' ? '已录入' : '待录入' }}</span>
+          <span class="status-tag" :class="examStatusClass(o.status)">{{ examStatusLabel(o.status) }}</span>
         </div>
       </div>
       <div v-if="o.status === 'COMPLETED'" class="em-result">
         <p>已完成</p>
+      </div>
+      <div v-else-if="o.status === 'PROCESSING'" class="em-no-result">
+        <span>检查进行中</span>
+        <router-link :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-primary">继续录入</router-link>
       </div>
       <div v-else class="em-no-result">
         <span>未录入结果</span>
@@ -48,6 +52,7 @@
       </div>
       <div class="em-actions">
         <router-link v-if="o.status === 'PENDING'" :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-primary">录入结果</router-link>
+        <router-link v-else-if="o.status === 'PROCESSING'" :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-outline">继续录入</router-link>
         <router-link v-else :to="'/exam-detail/' + o.orderId" class="btn btn-sm btn-ghost">查看详情</router-link>
       </div>
       <div v-if="o.remark" class="em-notes">备注：{{ o.remark }}</div>
@@ -106,6 +111,15 @@ async function markCompleted(id) {
   } catch (e) {
     console.error('标记完成失败', e)
   }
+}
+
+function examStatusClass(s) {
+  const map = { PENDING: 'wait', PROCESSING: 'treating', COMPLETED: 'done' }
+  return map[s] || ''
+}
+function examStatusLabel(s) {
+  const map = { PENDING: '待检查', PROCESSING: '检查中', COMPLETED: '已录入' }
+  return map[s] || s
 }
 
 function formatTime(t) {

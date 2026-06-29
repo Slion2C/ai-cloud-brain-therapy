@@ -32,7 +32,7 @@
             <div class="detail-row"><span class="detail-label">项目名称</span><span class="detail-value"><strong>{{ order.examItemName }}</strong></span></div>
             <div class="detail-row"><span class="detail-label">检查类型</span><span class="detail-value"><span class="badge badge-accent">影像</span></span></div>
             <div class="detail-row"><span class="detail-label">开单时间</span><span class="detail-value">{{ '—' }}</span></div>
-            <div class="detail-row no-border"><span class="detail-label">状态</span><span class="detail-value"><span class="status-tag" :class="order.status === 'COMPLETED' ? 'done' : 'wait'">{{ order.status === 'COMPLETED' ? '已完成' : '待处理' }}</span></span></div>
+            <div class="detail-row no-border"><span class="detail-label">状态</span><span class="detail-value"><span class="status-tag" :class="examStatusClass(order.status)">{{ examStatusLabel(order.status) }}</span></span></div>
           </div>
         </div>
 
@@ -143,6 +143,15 @@ function handleUpload(e) {
     attachments.value.push(file.name)
   }
   e.target.value = ''
+}
+
+function examStatusClass(s) {
+  const map = { PENDING: 'wait', PROCESSING: 'treating', COMPLETED: 'done' }
+  return map[s] || ''
+}
+function examStatusLabel(s) {
+  const map = { PENDING: '待检查', PROCESSING: '检查中', COMPLETED: '已完成' }
+  return map[s] || s
 }
 
 function formatTime(t) {

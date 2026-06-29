@@ -35,11 +35,15 @@
         </div>
         <div class="lt-meta">
           <span class="lt-date">{{ formatTime(o.createdAt) }}</span>
-          <span class="status-tag" :class="o.status === 'COMPLETED' ? 'done' : 'wait'">{{ o.status === 'COMPLETED' ? '已录入' : '待录入' }}</span>
+          <span class="status-tag" :class="labStatusClass(o.status)">{{ labStatusLabel(o.status) }}</span>
         </div>
       </div>
       <div v-if="o.status === 'COMPLETED'" class="lt-result">
         <p>已完成</p>
+      </div>
+      <div v-else-if="o.status === 'PROCESSING'" class="lt-no-result">
+        <span>检验进行中</span>
+        <router-link :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-primary">继续录入</router-link>
       </div>
       <div v-else class="lt-no-result">
         <span>未录入结果</span>
@@ -47,6 +51,7 @@
       </div>
       <div class="lt-actions">
         <router-link v-if="o.status === 'PENDING'" :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-primary">录入结果</router-link>
+        <router-link v-else-if="o.status === 'PROCESSING'" :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-outline">继续录入</router-link>
         <router-link v-else :to="'/lab-test-detail/' + o.orderId" class="btn btn-sm btn-ghost">查看详情</router-link>
       </div>
       <div v-if="o.remark" class="lt-notes">备注：{{ o.remark }}</div>
@@ -90,6 +95,15 @@ const filteredOrders = computed(() => {
   }
   return list
 })
+
+function labStatusClass(s) {
+  const map = { PENDING: 'wait', PROCESSING: 'treating', COMPLETED: 'done' }
+  return map[s] || ''
+}
+function labStatusLabel(s) {
+  const map = { PENDING: '待检验', PROCESSING: '检验中', COMPLETED: '已录入' }
+  return map[s] || s
+}
 
 function formatTime(t) {
   if (!t) return ''

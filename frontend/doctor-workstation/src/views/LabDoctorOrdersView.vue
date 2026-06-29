@@ -37,7 +37,7 @@
               <td>{{ o.labItemName }}</td>
               <td><span class="badge badge-info">检验</span></td>
               <td class="time-cell">{{ formatTime(o.createdAt) }}</td>
-              <td><span class="status-tag" :class="o.status === 'COMPLETED' ? 'done' : 'wait'">{{ o.status === 'COMPLETED' ? '已完成' : '待处理' }}</span></td>
+              <td><span class="status-tag" :class="labStatusClass(o.status)">{{ labStatusLabel(o.status) }}</span></td>
             </tr>
           </tbody>
         </table>
@@ -77,6 +77,15 @@ const filteredOrders = computed(() => {
   }
   return list
 })
+
+function labStatusClass(s) {
+  const map = { PENDING: 'wait', PROCESSING: 'treating', COMPLETED: 'done' }
+  return map[s] || ''
+}
+function labStatusLabel(s) {
+  const map = { PENDING: '待检验', PROCESSING: '检验中', COMPLETED: '已完成' }
+  return map[s] || s
+}
 
 function formatTime(t) {
   if (!t) return ''
