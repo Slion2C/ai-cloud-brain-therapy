@@ -1,100 +1,394 @@
 <template>
   <div>
-    <div class="section-card mb-md">
-      <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;">
-        <div class="result-avatar">{{ (order?.patientName || '?')[0] }}</div>
-        <div>
-          <div style="font:600 14px/1 var(--font-body);">{{ order?.patientName || '未知' }} <span style="font:400 12px/1 var(--font-body);color:var(--muted);margin-left:8px;">{{ order?.examItemName || order?.labItemName || order?.category }} · {{ orderType === 'lab' ? '检验科' : '影像科' }}</span></div>
-          <div style="font:400 12px/1 var(--font-body);color:var(--muted);margin-top:4px;">开单时间: {{ order?.createdAt }}</div>
+    <!-- 返回导航 -->
+    <div class="back-nav">
+      <button class="btn btn-ghost btn-sm" @click="goBack">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><path d="M12 4l-5 6 5 6"/></svg>
+        返回列表
+      </button>
+    </div>
+
+    <!-- 订单信息卡片 -->
+    <div class="section-card">
+      <div class="order-header">
+        <div class="order-header-left">
+          <div class="order-type-badge" :class="orderType === 'lab' ? 'type-lab' : 'type-exam'">
+            {{ orderType === 'lab' ? '检验' : '影像' }}
+          </div>
+          <div>
+            <h2 class="order-title">{{ detail?.examItemName || detail?.labItemName || '未知项目' }}</h2>
+            <div class="order-meta">
+              <span class="order-no-label">编号 {{ detail?.orderNo || '—' }}</span>
+              <span class="sep">·</span>
+              <span>{{ detail?.patientName || '未知患者' }}</span>
+              <span class="sep">·</span>
+              <span>{{ detail?.departmentName || '—' }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="order-header-right">
+          <span class="status-badge" :class="statusClass(detail?.status)">{{ statusLabel(detail?.status) }}</span>
+        </div>
+      </div>
+
+      <div class="order-detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">开单医生</span>
+          <span class="detail-value">{{ detail?.doctorName || '—' }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">临床诊断</span>
+          <span class="detail-value">{{ detail?.clinicalDiagnosis || '—' }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">检查目的</span>
+          <span class="detail-value">{{ detail?.purpose || '—' }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">备注</span>
+          <span class="detail-value">{{ detail?.remark || '—' }}</span>
         </div>
       </div>
     </div>
 
-    <div class="section-card">
-      <div class="section-title">检查结果录入</div>
+    <!-- 未开始：展示开始按钮 -->
+    <div v-if="detail?.status === 'PENDING'" class="section-card">
+      <div class="section-body" style="text-align:center;padding:40px 20px;">
+        <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="var(--muted)" stroke-width="1.2" style="margin:0 auto 16px;">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M10 8l6 4-6 4V8z"/>
+        </svg>
+        <h3 style="font:600 16px/1.4 var(--font-display);margin-bottom:6px;">准备{{ isLabMode ? '检验' : '检查' }}</h3>
+        <p style="font:400 13px/1.5 var(--font-body);color:var(--muted);margin-bottom:20px;">
+          点击下方按钮开始{{ isLabMode ? '检验' : '检查' }}，然后录入结果
+        </p>
+        <button class="btn btn-primary btn-lg" :disabled="starting" @click="handleStart">
+          <span v-if="starting" class="spinner spinner-sm" aria-hidden="true"></span>
+          {{ starting ? '启动中…' : (isLabMode ? '开始检验' : '开始检查') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- 进行中：结果录入表单 -->
+    <div v-if="detail?.status === 'PROCESSING'" class="section-card">
+      <div class="section-title">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><path d="M4 10h12M10 4v12"/></svg>
+        录入结果
+      </div>
       <div class="section-body">
+        <!-- 检查/检验结果 -->
         <div class="form-group">
-          <label class="required">检查结果 / 报告</label>
-          <textarea class="form-control" v-model="result" placeholder="请输入检查结果或诊断报告..." rows="6"></textarea>
+          <label class="required">{{ isLabMode ? '检验结果' : '检查结果' }}</label>
+          <textarea
+            v-model="form.summary"
+            rows="4"
+            :placeholder="'请输入' + (isLabMode ? '检验结果' : '检查报告内容') + '…'"
+            class="form-control"
+          ></textarea>
         </div>
+
+        <!-- 异常标记（与结果在同一视觉层级的独立字段） -->
         <div class="form-group">
-          <label>附件（可选）</label>
-          <input type="text" class="form-control" v-model="attachment" placeholder="附件路径或 URL" />
+          <label>异常标记</label>
+          <div class="abnormal-input-row">
+            <input
+              v-model="form.abnormalFlags"
+              type="text"
+              class="form-control"
+              placeholder="描述异常指标，如「白细胞偏高」"
+            />
+            <span v-if="form.abnormalFlags" class="abnormal-badge" :class="abnormalRiskClass">
+              {{ form.abnormalFlags ? '有异常' : '未见异常' }}
+            </span>
+          </div>
+        </div>
+
+        <!-- 医生解读 -->
+        <div class="form-group">
+          <label>医生解读</label>
+          <textarea
+            v-model="form.doctorInterpretation"
+            rows="3"
+            placeholder="输入医生对结果的解读和建议…"
+            class="form-control"
+          ></textarea>
+        </div>
+
+        <!-- AI 辅助解读 -->
+        <div class="form-group">
+          <div class="ai-field-header">
+            <label>AI 辅助解读</label>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline"
+              :disabled="aiLoading || !form.summary.trim()"
+              @click="requestAiInterpret"
+            >
+              <span v-if="aiLoading" class="spinner spinner-sm" aria-hidden="true"></span>
+              <svg v-else viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><path d="M10 2l1.5 4.5L16 8l-4.5 1.5L10 14l-1.5-4.5L4 8l4.5-1.5L10 2z"/><path d="M4 16l3-1.5M16 16l-3-1.5"/></svg>
+              {{ aiLoading ? '解读中…' : 'AI 解读' }}
+            </button>
+          </div>
+          <textarea
+            v-model="form.aiInterpretation"
+            rows="3"
+            placeholder="点击「AI 解读」自动生成，或手动输入…"
+            class="form-control"
+            :class="{ 'ai-populated': form.aiInterpretation && !aiLoading }"
+          ></textarea>
+          <p v-if="aiModelInfo" class="ai-model-hint">
+            {{ aiModelInfo }}
+          </p>
         </div>
       </div>
+
+      <!-- 底部操作栏 -->
       <div class="form-footer">
-        <button class="btn btn-secondary" @click="$router.push('/orders')">取消</button>
-        <button class="btn btn-primary" @click="submitResult" :disabled="!result.trim()">
-          {{ submitting ? '提交中...' : '提交结果' }}
-        </button>
+        <span class="char-count">
+          {{ form.summary.length }} 字
+          <span v-if="!form.summary.trim()" class="hint-required">（必填）</span>
+        </span>
+        <div class="footer-actions">
+          <button type="button" class="btn btn-secondary" @click="goBack">取消</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            :disabled="submitting || !form.summary.trim()"
+            @click="submitResult"
+          >
+            <span v-if="submitting" class="spinner spinner-sm" aria-hidden="true"></span>
+            {{ submitting ? '提交中…' : '提交完成' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 已完成：展示结果详情 -->
+    <div v-if="detail?.status === 'COMPLETED'" class="section-card">
+      <div class="section-title">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><circle cx="10" cy="10" r="7"/><path d="M7 10l2 2 4-4"/></svg>
+        检查结果
+      </div>
+      <div class="section-body">
+        <div class="result-field">
+          <div class="result-field-label">{{ isLabMode ? '检验结果' : '检查结果' }}</div>
+          <div class="result-field-value">{{ resultData?.summary || resultData?.resultSummary || '—' }}</div>
+        </div>
+        <div class="result-field" v-if="resultData?.abnormalFlags">
+          <div class="result-field-label">异常标记</div>
+          <div class="result-field-value">
+            <span class="abnormal-badge" :class="resultData.abnormalFlags ? 'abnormal-yes' : 'abnormal-no'">
+              {{ resultData.abnormalFlags }}
+            </span>
+          </div>
+        </div>
+        <div class="result-field" v-if="resultData?.doctorInterpretation">
+          <div class="result-field-label">医生解读</div>
+          <div class="result-field-value">{{ resultData.doctorInterpretation }}</div>
+        </div>
+        <div class="result-field" v-if="resultData?.aiInterpretation">
+          <div class="result-field-label">AI 辅助解读</div>
+          <div class="result-field-value ai-text">{{ resultData.aiInterpretation }}</div>
+        </div>
+      </div>
+      <div class="result-completed-footer">
+        <svg viewBox="0 0 20 20" fill="none" stroke="var(--success)" stroke-width="1.5" width="14" height="14"><circle cx="10" cy="10" r="7"/><path d="M7 10l2 2 4-4"/></svg>
+        结果已于 {{ formatTime(resultData?.completedAt) }} 提交完成
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
-import type { ExamDoctorOrderDetail, LabDoctorOrderDetail } from '@/types'
+import { getDoctorInfo } from '@/api/client'
+import type {
+  ExamDoctorOrderDetail, LabDoctorOrderDetail,
+  ExamDoctorCompleteRequest, LabDoctorCompleteRequest,
+  ExamAiInterpretRequest, LabAiInterpretRequest,
+} from '@/types'
 
 const route = useRoute()
 const router = useRouter()
-const { fetchExamDoctorOrderDetail, fetchLabDoctorOrderDetail, completeExamOrder, completeLabOrder } = useDoctorOrder()
+const {
+  fetchExamDoctorOrderDetail, fetchLabDoctorOrderDetail,
+  startExamOrder, startLabOrder,
+  completeExamOrder, completeLabOrder,
+  interpretExamResult, interpretLabResult,
+} = useDoctorOrder()
 
-const submitting = ref(false)
-const result = ref('')
-const attachment = ref('')
-const order = ref<any>(null)
+// ── 角色判断 ──
+const doctorInfo = getDoctorInfo()
+const isLabMode = computed(() => doctorInfo?.roleId === 'lab')
+
+const orderId = route.params.id as string
+const detail = ref<ExamDoctorOrderDetail | LabDoctorOrderDetail | null>(null)
 const orderType = ref<'exam' | 'lab'>('exam')
+const resultData = ref<any>(null)
 
-onMounted(async () => {
-  const orderId = route.params.id as string
-  let detail: any
+const starting = ref(false)
+const submitting = ref(false)
+const aiLoading = ref(false)
+const aiModelInfo = ref('')
+
+const form = reactive({
+  summary: '',
+  abnormalFlags: '',
+  doctorInterpretation: '',
+  aiInterpretation: '',
+})
+
+// ── 异常标记风险色 ──
+const abnormalRiskClass = computed(() => {
+  return form.abnormalFlags ? 'abnormal-yes' : 'abnormal-no'
+})
+
+// ── 状态辅助 ──
+function statusClass(s?: string): string {
+  const map: Record<string, string> = {
+    PENDING: 'status-pending',
+    PROCESSING: 'status-processing',
+    COMPLETED: 'status-done',
+  }
+  return map[s || ''] || ''
+}
+function statusLabel(s?: string): string {
+  const map: Record<string, string> = {
+    PENDING: isLabMode.value ? '待检验' : '待检查',
+    PROCESSING: isLabMode.value ? '检验中' : '检查中',
+    COMPLETED: '已完成',
+  }
+  return map[s || ''] || s || '—'
+}
+
+function formatTime(t?: string): string {
+  if (!t) return ''
+  const d = new Date(t)
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+function goBack() {
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    router.push('/result-entry')
+  }
+}
+
+// ── 加载订单详情 ──
+async function loadDetail() {
   try {
-    detail = await fetchExamDoctorOrderDetail(orderId)
-    if (detail && detail.orderId) {
-      order.value = detail
+    const examDetail = await fetchExamDoctorOrderDetail(orderId)
+    if (examDetail && (examDetail as any).orderId) {
+      detail.value = examDetail as ExamDoctorOrderDetail
       orderType.value = 'exam'
       return
     }
-  } catch { /* fall through to lab */ }
+  } catch { /* fall through */ }
   try {
-    detail = await fetchLabDoctorOrderDetail(orderId)
-    if (detail && detail.orderId) {
-      order.value = detail
+    const labDetail = await fetchLabDoctorOrderDetail(orderId)
+    if (labDetail && (labDetail as any).orderId) {
+      detail.value = labDetail as LabDoctorOrderDetail
       orderType.value = 'lab'
     }
   } catch { /* ignore */ }
-})
+}
 
+onMounted(loadDetail)
+
+// ── 开始检查/检验 ──
+async function handleStart() {
+  if (!detail.value) return
+  starting.value = true
+  try {
+    if (orderType.value === 'lab') {
+      await startLabOrder(detail.value.orderId)
+    } else {
+      await startExamOrder(detail.value.orderId)
+    }
+    ElMessage.success(isLabMode.value ? '已开始检验，请录入结果' : '已开始检查，请录入结果')
+    detail.value.status = 'PROCESSING'
+  } catch (e: any) {
+    ElMessage.error(e.message || '启动失败')
+  } finally {
+    starting.value = false
+  }
+}
+
+// ── AI 解读 ──
+async function requestAiInterpret() {
+  if (!form.summary.trim() || !detail.value) return
+  aiLoading.value = true
+  aiModelInfo.value = ''
+  try {
+    if (orderType.value === 'lab') {
+      const payload: LabAiInterpretRequest = {
+        orderId: detail.value.orderId,
+        resultSummary: form.summary,
+        abnormalFlags: form.abnormalFlags,
+        doctorInterpretation: form.doctorInterpretation,
+      }
+      const res = await interpretLabResult(payload)
+      if (res?.aiInterpretation) {
+        form.aiInterpretation = res.aiInterpretation
+      }
+      aiModelInfo.value = res.modelUsed ? 'AI 模型生成' : '规则匹配生成'
+    } else {
+      const payload: ExamAiInterpretRequest = {
+        orderId: detail.value.orderId,
+        summary: form.summary,
+        abnormalFlags: form.abnormalFlags,
+        doctorInterpretation: form.doctorInterpretation,
+      }
+      const res = await interpretExamResult(payload)
+      if (res?.aiInterpretation) {
+        form.aiInterpretation = res.aiInterpretation
+      }
+      aiModelInfo.value = res.modelUsed ? 'AI 模型生成' : '规则匹配生成'
+    }
+  } catch (e: any) {
+    ElMessage.error(e.message || 'AI 解读失败')
+  } finally {
+    aiLoading.value = false
+  }
+}
+
+// ── 提交结果 ──
 async function submitResult() {
-  if (!result.value.trim() || !order.value) return
+  if (!form.summary.trim() || !detail.value) return
   submitting.value = true
   try {
-    const orderId = Number(route.params.id)
-    if (orderType.value === 'exam') {
-      await completeExamOrder({
-        orderId,
-        summary: result.value,
-        abnormalFlags: '',
-        doctorInterpretation: '',
-        aiInterpretation: '',
-        remark: attachment.value || undefined,
-      })
+    const oid = detail.value.orderId
+    if (orderType.value === 'lab') {
+      const payload: LabDoctorCompleteRequest = {
+        orderId: oid,
+        resultSummary: form.summary,
+        abnormalFlags: form.abnormalFlags,
+        doctorInterpretation: form.doctorInterpretation,
+        aiInterpretation: form.aiInterpretation,
+      }
+      const res = await completeLabOrder(payload)
+      resultData.value = { ...form, completedAt: new Date().toISOString(), resultSummary: form.summary }
+      detail.value.status = 'COMPLETED'
+      ElMessage.success('检验结果已提交完成')
     } else {
-      await completeLabOrder({
-        orderId,
-        resultSummary: result.value,
-        abnormalFlags: '',
-        doctorInterpretation: '',
-        aiInterpretation: '',
-        remark: attachment.value || undefined,
-      })
+      const payload: ExamDoctorCompleteRequest = {
+        orderId: oid,
+        summary: form.summary,
+        abnormalFlags: form.abnormalFlags,
+        doctorInterpretation: form.doctorInterpretation,
+        aiInterpretation: form.aiInterpretation,
+      }
+      const res = await completeExamOrder(payload)
+      resultData.value = { ...form, completedAt: new Date().toISOString(), summary: form.summary }
+      detail.value.status = 'COMPLETED'
+      ElMessage.success('检查结果已提交完成')
     }
-    router.push('/orders')
   } catch (e: any) {
-    console.error('Submit failed', e)
+    ElMessage.error(e.message || '提交失败')
   } finally {
     submitting.value = false
   }
@@ -102,6 +396,217 @@ async function submitResult() {
 </script>
 
 <style scoped>
-.result-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 14px/1 var(--font-display); flex-shrink: 0; }
-.form-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+.back-nav {
+  margin-bottom: 12px;
+}
+
+/* ── 订单头 ── */
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 18px 22px;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.order-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+.order-type-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font: 700 14px/1 var(--font-display);
+  color: #fff;
+  flex-shrink: 0;
+}
+.order-type-badge.type-exam {
+  background: var(--accent);
+}
+.order-type-badge.type-lab {
+  background: var(--info);
+}
+.order-title {
+  font: 600 18px/1.3 var(--font-display);
+  margin: 0 0 4px;
+}
+.order-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font: 400 12px/1.3 var(--font-body);
+  color: var(--muted);
+}
+.order-no-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--fg-soft);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.sep {
+  color: var(--border);
+}
+.order-header-right {
+  flex-shrink: 0;
+}
+
+/* ── 状态徽章 ── */
+.status-badge {
+  display: inline-block;
+  font: 500 12px/1 var(--font-body);
+  padding: 5px 14px;
+  border-radius: 999px;
+}
+.status-badge.status-pending {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.status-badge.status-processing {
+  background: var(--info-soft);
+  color: var(--info);
+}
+.status-badge.status-done {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+/* ── 订单详情网格 ── */
+.order-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 20px;
+  padding: 14px 22px;
+}
+.detail-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.detail-item:last-child,
+.detail-item:nth-last-child(2) {
+  border-bottom: none;
+}
+.detail-label {
+  font: 500 12px/1.3 var(--font-body);
+  color: var(--muted);
+  flex-shrink: 0;
+  width: 70px;
+}
+.detail-value {
+  font: 400 13px/1.4 var(--font-body);
+  color: var(--fg);
+  word-break: break-word;
+}
+
+/* ── 异常标记行 ── */
+.abnormal-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.abnormal-input-row .form-control {
+  flex: 1;
+}
+.abnormal-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font: 500 11px/1 var(--font-body);
+  white-space: nowrap;
+}
+.abnormal-badge.abnormal-yes {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.abnormal-badge.abnormal-no {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+/* ── AI 区域 ── */
+.ai-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.ai-field-header label {
+  margin-bottom: 0;
+}
+.form-control.ai-populated {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+.ai-model-hint {
+  font: 400 11px/1 var(--font-body);
+  color: var(--accent);
+  margin-top: 4px;
+}
+
+/* ── 底部 ── */
+.form-footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.footer-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.char-count {
+  font: 400 12px/1 var(--font-mono);
+  color: var(--muted);
+}
+.hint-required {
+  color: var(--danger);
+}
+
+/* ── 结果展示（已完成） ── */
+.result-field {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.result-field:last-of-type {
+  border-bottom: none;
+}
+.result-field-label {
+  font: 500 12px/1.3 var(--font-body);
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.result-field-value {
+  font: 400 14px/1.6 var(--font-body);
+  color: var(--fg);
+  white-space: pre-wrap;
+}
+.result-field-value.ai-text {
+  color: var(--accent);
+  background: var(--accent-light);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.result-completed-footer {
+  padding: 12px 22px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 12px/1 var(--font-body);
+  color: var(--success);
+}
 </style>
