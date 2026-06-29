@@ -497,7 +497,7 @@ const { fetchDoctorPatientQueue, completeDoctorVisit } = useDoctorPatient()
 const { fetchExamItems, fetchLabItems, createExamOrder, createLabOrder, fetchDoctorExamOrders, fetchDoctorLabOrders } = useDoctorOrder()
 const { saveConsultation } = useDoctorConsultation()
 const { saveMedicalRecord } = useDoctorConsultation()
-const { checkPrescription } = useDoctorPrescription()
+const { checkPrescription, createPrescription } = useDoctorPrescription()
 
 // ═══ 候诊列表 ═══
 const loading = ref(true)
@@ -842,7 +842,7 @@ const examGroups = computed(() => {
   examItems.value.forEach(item => {
     const cat = item.category || 'other'
     if (!groups[cat]) groups[cat] = []
-    groups[cat].push({ id: item.itemId, name: item.itemName, dept: '', group: cat })
+    groups[cat].push({ id: item.itemId, name: item.name || item.itemName, dept: '', group: cat })
   })
   return Object.entries(groups).map(([key, items]) => ({
     key: key.replace(/\s+/g, '-'),
@@ -856,7 +856,7 @@ const labGroups = computed(() => {
   labItems.value.forEach(item => {
     const cat = item.sampleType || '其他'
     if (!groups[cat]) groups[cat] = []
-    groups[cat].push({ id: item.itemId, name: item.itemName, dept: '', group: cat })
+    groups[cat].push({ id: item.itemId, name: item.name || item.itemName, dept: '', group: cat })
   })
   return Object.entries(groups).map(([key, items]) => ({
     key: key.replace(/\s+/g, '-'),
@@ -877,8 +877,8 @@ const filteredOrderGroups = computed(() => {
 
 const allOrderItems = computed(() => {
   const map = {}
-  examItems.value.forEach(i => { map[i.itemId] = i.itemName })
-  labItems.value.forEach(i => { map[i.itemId] = i.itemName })
+  examItems.value.forEach(i => { map[i.itemId] = i.name || i.itemName })
+  labItems.value.forEach(i => { map[i.itemId] = i.name || i.itemName })
   return map
 })
 function getItemName(id) { return allOrderItems.value[id] || String(id) }
@@ -952,8 +952,8 @@ function auditPrescription() {
   showToast('AI 处方审核已提交，审核完成后将通知您', 'info')
   checkPrescription({
     registrationId: p.registrationId,
-    patientId: p.patientId,
-    diagnosis: p.chiefComplaint || '',
+    patientId: p.id,
+    diagnosis: p.complaint || p.chiefComplaint || '',
     items: drugs.value.map(d => ({
       drugName: d.name,
       specification: d.spec,
@@ -1028,17 +1028,40 @@ function rejectAllAiRx() {
   aiRxDraft.value.forEach(d => { d.accepted = false; d.rejected = true })
 }
 
-function submitPrescription() {
+async function submitPrescription() {
+  const p = currentPatient.value
+  if (!p) return
   const emptyIdx = drugs.value.findIndex(d => !d.name.trim())
   if (emptyIdx >= 0) { showToast('第 ' + (emptyIdx + 1) + ' 项药品名称不能为空', 'warning'); return }
   submittingRx.value = true
   showAiModal.value = true
-  setTimeout(() => {
+  try {
+    await createPrescription({
+      registrationId: p.registrationId,
+      patientId: p.id,
+      diagnosis: p.complaint || '',
+      riskLevel: auditResult.value?.riskLevel || '低风险',
+      reviewResult: auditResult.value?.reviewResult || '审核通过',
+      reviewSuggestion: auditResult.value?.reviewSuggestion || '',
+      allowSubmit: auditResult.value?.allowSubmit !== false,
+      items: drugs.value.map(d => ({
+        drugName: d.name,
+        specification: d.spec,
+        dosage: d.dosage,
+        frequency: d.frequency,
+        usageMethod: d.route,
+        quantity: '1',
+      })),
+    })
     showAiModal.value = false
-    submittingRx.value = false
     rxDrawerOpen.value = false
-    showToast('处方已提交，进入 AI 审核', 'success')
-  }, 1800)
+    showToast('处方已提交', 'success')
+  } catch {
+    showAiModal.value = false
+    showToast('处方提交失败', 'danger')
+  } finally {
+    submittingRx.value = false
+  }
 }
 
 // ═══ 完成就诊 ═══

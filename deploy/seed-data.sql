@@ -42,7 +42,10 @@ INSERT IGNORE INTO doctor_account (id, username, password_hash, name, role_id, r
 (1, 'doctor001', '$2b$10$qaBior.MIctvkfkdf9MyyeQprjnGG96CAcyZLfMVyDu61wRrQsMD2', '张明远', 'doctor', '医生', '神经内科', '主任医师', TRUE, 1, @now),
 (2, 'doctor002', '$2b$10$qaBior.MIctvkfkdf9MyyeQprjnGG96CAcyZLfMVyDu61wRrQsMD2', '刘伟',   'doctor', '医生', '心内科',   '主任医师', TRUE, 2, @now),
 (3, 'doctor003', '$2b$10$qaBior.MIctvkfkdf9MyyeQprjnGG96CAcyZLfMVyDu61wRrQsMD2', '陈芳',   'doctor', '医生', '呼吸内科', '副主任医师', TRUE, 3, @now),
-(4, 'admin',     '$2b$10$y5svh9XMttfujdmbGhh/AeMdHUqGtHeAhnbkzJnfi9EsIhfGJf6w6', '演示管理员', 'doctor', '医生', '全科医学科', '主治医师', TRUE, 1, @now);
+(4, 'admin',     '$2b$10$y5svh9XMttfujdmbGhh/AeMdHUqGtHeAhnbkzJnfi9EsIhfGJf6w6', '演示管理员', 'doctor', '医生', '全科医学科', '主治医师', TRUE, 1, @now),
+(5, 'exam001',   '$2b$10$y5svh9XMttfujdmbGhh/AeMdHUqGtHeAhnbkzJnfi9EsIhfGJf6w6', '王影像',   'exam',     '检查医生', '影像科', '主治医师', TRUE, 1, @now),
+(6, 'lab001',    '$2b$10$y5svh9XMttfujdmbGhh/AeMdHUqGtHeAhnbkzJnfi9EsIhfGJf6w6', '李检验',   'lab',      '检验医生', '检验科', '主管检验师', TRUE, 1, @now),
+(7, 'pharm001',  '$2b$10$y5svh9XMttfujdmbGhh/AeMdHUqGtHeAhnbkzJnfi9EsIhfGJf6w6', '赵药房',   'pharmacy', '药房管理员', '药房', '主管药师', TRUE, 1, @now);
 
 -- 2.2 管理员账号
 INSERT IGNORE INTO admin_account (id, username, password_hash, name, role_id, role_name, phone, enabled, created_at) VALUES
