@@ -12,6 +12,12 @@ export default defineConfig({
   server: {
     port: 4000,
     open: true,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+    },
   },
   build: {
     rollupOptions: {
