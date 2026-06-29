@@ -5,6 +5,7 @@ import com.cloudbrain.common.internal.InternalRestClientFactory;
 import com.cloudbrain.common.internal.InternalServiceEndpointsProperties;
 import org.springframework.core.ParameterizedTypeReference;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class AuthInternalClient extends AbstractInternalClient {
@@ -62,6 +63,78 @@ public class AuthInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<List<AdminAccountSummary>>>() {});
     }
 
+    public RoleListResponse rbacRoles(String keyword, Boolean enabled) {
+        String query = query(
+                param("keyword", keyword),
+                param("enabled", enabled)
+        );
+        return get("/internal/admin/rbac/roles" + query,
+                new ParameterizedTypeReference<Result<RoleListResponse>>() {});
+    }
+
+    public RoleSaveResponse rbacSaveRole(RoleSaveRequest request) {
+        return post("/internal/admin/rbac/role/save", request,
+                new ParameterizedTypeReference<Result<RoleSaveResponse>>() {});
+    }
+
+    public RoleStatusResponse rbacUpdateRoleStatus(RoleStatusRequest request) {
+        return post("/internal/admin/rbac/role/status", request,
+                new ParameterizedTypeReference<Result<RoleStatusResponse>>() {});
+    }
+
+    public MenuListResponse rbacMenus(Boolean enabled, String appCode) {
+        String query = query(
+                param("enabled", enabled),
+                param("appCode", appCode)
+        );
+        return get("/internal/admin/rbac/menus" + query,
+                new ParameterizedTypeReference<Result<MenuListResponse>>() {});
+    }
+
+    public MenuSaveResponse rbacSaveMenu(MenuSaveRequest request) {
+        return post("/internal/admin/rbac/menu/save", request,
+                new ParameterizedTypeReference<Result<MenuSaveResponse>>() {});
+    }
+
+    public MenuStatusResponse rbacUpdateMenuStatus(MenuStatusRequest request) {
+        return post("/internal/admin/rbac/menu/status", request,
+                new ParameterizedTypeReference<Result<MenuStatusResponse>>() {});
+    }
+
+    public PermissionListResponse rbacPermissions(String keyword, Boolean enabled) {
+        String query = query(
+                param("keyword", keyword),
+                param("enabled", enabled)
+        );
+        return get("/internal/admin/rbac/permissions" + query,
+                new ParameterizedTypeReference<Result<PermissionListResponse>>() {});
+    }
+
+    public PermissionSaveResponse rbacSavePermission(PermissionSaveRequest request) {
+        return post("/internal/admin/rbac/permission/save", request,
+                new ParameterizedTypeReference<Result<PermissionSaveResponse>>() {});
+    }
+
+    public PermissionStatusResponse rbacUpdatePermissionStatus(PermissionStatusRequest request) {
+        return post("/internal/admin/rbac/permission/status", request,
+                new ParameterizedTypeReference<Result<PermissionStatusResponse>>() {});
+    }
+
+    public RoleAssignMenusResponse rbacAssignMenus(RoleAssignMenusRequest request) {
+        return post("/internal/admin/rbac/role/assign-menus", request,
+                new ParameterizedTypeReference<Result<RoleAssignMenusResponse>>() {});
+    }
+
+    public RoleAssignPermissionsResponse rbacAssignPermissions(RoleAssignPermissionsRequest request) {
+        return post("/internal/admin/rbac/role/assign-permissions", request,
+                new ParameterizedTypeReference<Result<RoleAssignPermissionsResponse>>() {});
+    }
+
+    public AccountAssignRolesResponse rbacAssignAccountRoles(AccountAssignRolesRequest request) {
+        return post("/internal/admin/rbac/account/assign-roles", request,
+                new ParameterizedTypeReference<Result<AccountAssignRolesResponse>>() {});
+    }
+
     public record PatientSummary(Long patientId, String username, String name, Integer age, String gender,
                                  String phone, String allergyHistory, String pastHistory, String currentMedication,
                                  Boolean enabled) {
@@ -90,5 +163,109 @@ public class AuthInternalClient extends AbstractInternalClient {
     }
 
     public record DoctorAccountStatusRequest(Long doctorAccountId, Boolean enabled) {
+    }
+
+    public record RoleListResponse(List<RoleResponse> items) {
+    }
+
+    public record RoleResponse(Long roleId, String roleCode, String roleName, Boolean enabled,
+                               List<String> menus, List<String> permissions, LocalDateTime updatedAt) {
+    }
+
+    public record RoleSaveRequest(Long roleId, String roleCode, String roleName, Boolean enabled, String remark) {
+    }
+
+    public record RoleSaveResponse(Long roleId, String roleCode, String roleName, Boolean enabled,
+                                   LocalDateTime updatedAt) {
+    }
+
+    public record RoleStatusRequest(Long roleId, Boolean enabled, String remark) {
+    }
+
+    public record RoleStatusResponse(Long roleId, Boolean enabled, LocalDateTime updatedAt) {
+    }
+
+    public record MenuListResponse(List<MenuResponse> items) {
+    }
+
+    public record MenuResponse(Long menuId, Long parentId, String menuCode, String menuName, String path,
+                               String component, String icon, Integer sortOrder, Boolean enabled,
+                               List<MenuResponse> children) {
+    }
+
+    public record MenuSaveRequest(Long menuId, Long parentId, String menuCode, String menuName, String path,
+                                  String component, String icon, String appCode, Integer sortOrder, Boolean enabled) {
+    }
+
+    public record MenuSaveResponse(Long menuId, String menuCode, String menuName, Boolean enabled,
+                                   LocalDateTime updatedAt) {
+    }
+
+    public record MenuStatusRequest(Long menuId, Boolean enabled, String remark) {
+    }
+
+    public record MenuStatusResponse(Long menuId, Boolean enabled, LocalDateTime updatedAt) {
+    }
+
+    public record PermissionListResponse(List<PermissionResponse> items) {
+    }
+
+    public record PermissionResponse(Long permissionId, String permissionCode, String permissionName,
+                                     String apiPattern, String method, Boolean enabled) {
+    }
+
+    public record PermissionSaveRequest(Long permissionId, String permissionCode, String permissionName,
+                                        String apiPattern, String method, Boolean enabled, String remark) {
+    }
+
+    public record PermissionSaveResponse(Long permissionId, String permissionCode, String permissionName,
+                                         Boolean enabled, LocalDateTime updatedAt) {
+    }
+
+    public record PermissionStatusRequest(Long permissionId, Boolean enabled, String remark) {
+    }
+
+    public record PermissionStatusResponse(Long permissionId, Boolean enabled, LocalDateTime updatedAt) {
+    }
+
+    public record RoleAssignMenusRequest(Long roleId, List<Long> menuIds) {
+    }
+
+    public record RoleAssignMenusResponse(Long roleId, List<Long> menuIds, LocalDateTime updatedAt) {
+    }
+
+    public record RoleAssignPermissionsRequest(Long roleId, List<Long> permissionIds) {
+    }
+
+    public record RoleAssignPermissionsResponse(Long roleId, List<Long> permissionIds, LocalDateTime updatedAt) {
+    }
+
+    public record AccountAssignRolesRequest(String accountType, Long accountId, List<Long> roleIds) {
+    }
+
+    public record AccountAssignRolesResponse(String accountType, Long accountId, List<Long> roleIds,
+                                             LocalDateTime updatedAt) {
+    }
+
+    private String query(String... parts) {
+        StringBuilder builder = new StringBuilder();
+        for (String part : parts) {
+            if (part == null || part.isBlank()) {
+                continue;
+            }
+            builder.append(builder.isEmpty() ? '?' : '&').append(part);
+        }
+        return builder.toString();
+    }
+
+    private String param(String name, Object value) {
+        if (value == null) {
+            return null;
+        }
+        String text = value.toString();
+        if (text.isBlank()) {
+            return null;
+        }
+        return name + "=" + encode(text);
     }
 }

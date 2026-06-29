@@ -7,6 +7,7 @@ import com.cloudbrain.admin.dto.AdminLoginResponse;
 import com.cloudbrain.admin.repository.AdminAccountRepository;
 import com.cloudbrain.auth.service.JwtTokenService;
 import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.rbac.service.RbacService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,13 +18,16 @@ public class AdminAuthService {
     private final AdminAccountRepository adminAccountRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenService jwtTokenService;
+    private final RbacService rbacService;
 
     public AdminAuthService(AdminAccountRepository adminAccountRepository,
                             PasswordEncoder passwordEncoder,
-                            JwtTokenService jwtTokenService) {
+                            JwtTokenService jwtTokenService,
+                            RbacService rbacService) {
         this.adminAccountRepository = adminAccountRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenService = jwtTokenService;
+        this.rbacService = rbacService;
     }
 
     @Transactional(readOnly = true)
@@ -44,7 +48,8 @@ public class AdminAuthService {
                 token,
                 "Bearer",
                 jwtTokenService.expiresInSeconds(),
-                AdminAccountProfile.of(account)
+                AdminAccountProfile.of(account),
+                rbacService.loginUserInfo("ADMIN", account.getId(), account.getUsername(), account.getName(), roleId)
         );
     }
 }
