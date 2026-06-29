@@ -16,10 +16,10 @@
 
     <template v-if="searchResult && searchResult.length > 0">
       <div class="patient-summary-bar mb-md">
-        <div class="ps-avatar">{{ searchResult[0].patient[0] }}</div>
+        <div class="ps-avatar">{{ (searchResult[0].patient || '?')[0] }}</div>
         <div class="ps-info">
           <strong>{{ searchResult[0].patient }}</strong>
-          <span class="ps-meta">门诊号 {{ searchResult[0].outpatientNo }}</span>
+          <span class="ps-meta">门诊号 {{ searchResult[0].outpatientNo }} · {{ searchResult.length }} 张处方</span>
         </div>
       </div>
 
@@ -27,6 +27,7 @@
         <div class="rx-order-header">
           <div class="rx-order-info">
             <strong>{{ rx.drug }}</strong>
+            <span class="badge badge-neutral">{{ rx.prescriptionNo }}</span>
             <span class="rx-order-meta">开单医生: {{ rx.doctor }}</span>
             <span class="rx-order-meta">{{ rx.date }}</span>
           </div>
@@ -74,6 +75,7 @@ async function searchPrescriptions() {
       patient: rx.patientName,
       outpatientNo: outpatientNo.value,
       drug: rx.items?.[0]?.drugName || rx.diagnosis,
+      doctor: rx.doctorName || '—',
       status: rx.status === 'PENDING_DISPENSE' ? 'approved' :
               rx.status === 'DISPENSED' ? 'dispensed' :
               rx.status === 'RETURNED' ? 'returned' : rx.status,

@@ -522,6 +522,7 @@ const handlers: Record<string, MockHandler> = {
           prescriptionNo: 'RX202606230001',
           patientName: '王小明',
           diagnosis: '胸闷待查',
+          doctorName: '张明远',
           status: 'PENDING_DISPENSE',
           items: [
             { drugName: '阿司匹林肠溶片', specification: '100mg*30片', quantity: '1', stockEnough: true },
@@ -533,6 +534,7 @@ const handlers: Record<string, MockHandler> = {
           prescriptionNo: 'RX202606230002',
           patientName: '李秀英',
           diagnosis: '右侧肢体麻木',
+          doctorName: '张明远',
           status: 'PENDING_DISPENSE',
           items: [
             { drugName: '甲钴胺片', specification: '0.5mg*20片', quantity: '1', stockEnough: true },

@@ -18,6 +18,7 @@
     "prescriptionNo": "RX202606230001",
     "patientName": "王小明",
     "diagnosis": "胸闷待查",
+    "doctorName": "张明远",
     "status": "PENDING_DISPENSE",
     "items": [
       {

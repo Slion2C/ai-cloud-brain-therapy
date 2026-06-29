@@ -534,6 +534,7 @@ export interface PharmacyDispensePrescription {
   prescriptionNo: string
   patientName: string
   diagnosis: string
+  doctorName?: string
   status: string
   items: PharmacyDispenseItem[]
 }
