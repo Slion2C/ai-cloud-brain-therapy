@@ -76,7 +76,10 @@ public class DoctorPatientQueueService {
         if ("CANCELLED".equals(registration.getStatus())) {
             throw new BusinessException(400, "\u5df2\u53d6\u6d88\u7684\u6302\u53f7\u4e0d\u80fd\u8fdb\u884c\u95e8\u8bca\u786e\u8ba4");
         }
-        if (!"IN_PROGRESS".equals(registration.getStatus())) {
+        if ("PENDING".equals(registration.getStatus())) {
+            registration.startVisit();
+            registrationRepository.save(registration);
+        } else if (!"IN_PROGRESS".equals(registration.getStatus())) {
             throw new BusinessException(400, "仅就诊中的患者可进行门诊确认");
         }
         OutpatientInternalClient.MedicalRecordStatus recordStatus = medicalRecordStatus(registration.getId());
