@@ -95,7 +95,8 @@ public class TriageDraftResultService {
         );
         draft.recommendDoctor(doctor);
         draft = triageResultRepository.save(draft);
-        return new DraftResult(draft.getId(), buildReply(aiResult), department, doctor);
+        return new DraftResult(draft.getId(), buildReply(aiResult), department, doctor,
+                aiResult.riskLevel(), aiResult.reason(), aiResult.modelUsed(), !aiResult.modelUsed());
     }
 
     private Department resolveDepartment(String departmentName) {
@@ -125,6 +126,7 @@ public class TriageDraftResultService {
         }
     }
 
-    public record DraftResult(Long draftTriageId, String reply, Department department, Doctor doctor) {
+    public record DraftResult(Long draftTriageId, String reply, Department department, Doctor doctor,
+                               String riskLevel, String evidence, boolean modelUsed, boolean mockUsed) {
     }
 }

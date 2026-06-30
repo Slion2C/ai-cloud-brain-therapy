@@ -10,6 +10,10 @@ public record AiConsultChatResponse(
         String recommendedDepartment,
         Long doctorId,
         String recommendedDoctor,
-        CollectedTriageInfo collectedInfo
+        CollectedTriageInfo collectedInfo,
+        String riskLevel,
+        String evidence,
+        Boolean modelUsed,
+        Boolean mockUsed
 ) {
 }

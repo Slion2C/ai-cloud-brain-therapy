@@ -66,7 +66,11 @@ public class AiConsultChatService {
                     null,
                     null,
                     null,
-                    flowResult.collectedInfo()
+                    flowResult.collectedInfo(),
+                    null,
+                    null,
+                    null,
+                    null
             );
         }
 
@@ -88,7 +92,11 @@ public class AiConsultChatService {
                 departmentName(draftResult.department()),
                 doctorId(draftResult.doctor()),
                 doctorName(draftResult.doctor()),
-                flowResult.collectedInfo()
+                flowResult.collectedInfo(),
+                draftResult.riskLevel(),
+                draftResult.evidence(),
+                draftResult.modelUsed(),
+                draftResult.mockUsed()
         );
     }
 
