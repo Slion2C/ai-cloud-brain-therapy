@@ -104,7 +104,7 @@ export function useTriage() {
       })
 
       aiStatus.value = 'online'
-      isCompleted.value = true
+      isCompleted.value = response.completed === true
 
       return response
     } catch (e: any) {

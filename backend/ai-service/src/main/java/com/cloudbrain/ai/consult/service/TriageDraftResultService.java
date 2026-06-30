@@ -1,23 +1,12 @@
 package com.cloudbrain.ai.consult.service;
 
-import com.cloudbrain.ai.consult.dto.CollectedTriageInfo;
-import com.cloudbrain.ai.llm.dto.TriageAiRequest;
-import com.cloudbrain.ai.llm.dto.TriageAiResult;
-import com.cloudbrain.ai.llm.service.TriageAiService;
-import com.cloudbrain.ai.rag.dto.RagKnowledgeHit;
-import com.cloudbrain.ai.rag.dto.TriageRagSearchRequest;
-import com.cloudbrain.ai.rag.service.RagKnowledgeService;
-import com.cloudbrain.common.internal.client.RegistrationInternalClient;
-import com.cloudbrain.department.domain.Department;
-import com.cloudbrain.doctor.domain.Doctor;
 import com.cloudbrain.patient.domain.Patient;
-import com.cloudbrain.triage.service.DoctorRecommendationService;
 import com.cloudbrain.triage.domain.TriageResult;
 import com.cloudbrain.triage.domain.TriageSession;
 import com.cloudbrain.triage.repository.TriageResultRepository;
+import com.cloudbrain.triage.service.TriageDepartmentDoctorResolver;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -25,108 +14,72 @@ import java.util.List;
 @Service
 public class TriageDraftResultService {
 
-    private final RagKnowledgeService ragKnowledgeService;
-    private final TriageAiService triageAiService;
-    private final RegistrationInternalClient registrationInternalClient;
-    private final DoctorRecommendationService doctorRecommendationService;
+    private static final int MAX_SUGGESTIONS = 6;
+    private static final int MAX_SUGGESTION_LEN = 200;
+
     private final TriageResultRepository triageResultRepository;
     private final ObjectMapper objectMapper;
-    private final EntityManager entityManager;
 
-    public TriageDraftResultService(RagKnowledgeService ragKnowledgeService,
-                                    TriageAiService triageAiService,
-                                    RegistrationInternalClient registrationInternalClient,
-                                    DoctorRecommendationService doctorRecommendationService,
-                                    TriageResultRepository triageResultRepository,
-                                    ObjectMapper objectMapper,
-                                    EntityManager entityManager) {
-        this.ragKnowledgeService = ragKnowledgeService;
-        this.triageAiService = triageAiService;
-        this.registrationInternalClient = registrationInternalClient;
-        this.doctorRecommendationService = doctorRecommendationService;
+    public TriageDraftResultService(TriageResultRepository triageResultRepository,
+                                    ObjectMapper objectMapper) {
         this.triageResultRepository = triageResultRepository;
         this.objectMapper = objectMapper;
-        this.entityManager = entityManager;
     }
 
-    public DraftResult createDraft(TriageSession session, Patient patient, CollectedTriageInfo info) {
-        List<RagKnowledgeHit> ragHits = ragKnowledgeService.search(new TriageRagSearchRequest(
-                info.symptomDescription(),
-                info.duration(),
-                info.fever(),
-                info.painLevel(),
-                info.pastHistory(),
-                info.allergyHistory(),
-                info.currentMedication()
-        ));
-        TriageAiResult aiResult = triageAiService.analyze(new TriageAiRequest(
-                info.symptomDescription(),
-                info.duration(),
-                info.age(),
-                info.gender(),
-                info.pastHistory(),
-                info.allergyHistory(),
-                info.currentMedication(),
-                info.fever(),
-                info.painLevel(),
-                ragHits
-        ));
-        Department department = resolveDepartment(aiResult.departmentName());
-        Doctor doctor = doctorRecommendationService.recommend(department);
+    public DraftResult persistDraft(TriageSession session,
+                                    Patient patient,
+                                    String symptomDescription,
+                                    String duration,
+                                    TriageDepartmentDoctorResolver.Resolution resolution,
+                                    String riskLevel,
+                                    String reason,
+                                    List<String> suggestions,
+                                    boolean modelUsed,
+                                    boolean mockUsed,
+                                    boolean ragUsed) {
         TriageResult draft = new TriageResult(
                 session,
                 patient,
-                info.symptomDescription(),
-                info.duration(),
-                info.age(),
-                info.gender(),
-                info.pastHistory(),
-                info.allergyHistory(),
-                info.currentMedication(),
-                info.fever(),
-                info.painLevel(),
-                department,
-                aiResult.riskLevel(),
-                aiResult.reason(),
-                suggestionsJson(aiResult.suggestions()),
-                !aiResult.modelUsed(),
-                aiResult.modelUsed(),
-                !ragHits.isEmpty()
+                truncate(blankToDefault(symptomDescription, "（未提供症状描述）"), 1000),
+                truncate(blankToDefault(duration, "见对话记录"), 100),
+                null, null, null, null, null, null, null,
+                resolution.department(),
+                truncate(blankToDefault(riskLevel, "低风险"), 20),
+                truncate(blankToDefault(reason, "由对话生成的初步分诊建议。"), 1000),
+                suggestionsJson(suggestions),
+                mockUsed,
+                modelUsed,
+                ragUsed
         );
-        draft.recommendDoctor(doctor);
-        draft = triageResultRepository.save(draft);
-        return new DraftResult(draft.getId(), buildReply(aiResult), department, doctor,
-                aiResult.riskLevel(), aiResult.reason(), aiResult.modelUsed(), !aiResult.modelUsed());
-    }
-
-    private Department resolveDepartment(String departmentName) {
-        if (departmentName == null || departmentName.isBlank()) {
-            return null;
+        if (resolution.doctor() != null) {
+            draft.recommendDoctor(resolution.doctor());
         }
-        var department = registrationInternalClient.departmentByName(departmentName);
-        return department == null || department.departmentId() == null
-                ? null
-                : entityManager.getReference(Department.class, department.departmentId());
-    }
-
-    private String buildReply(TriageAiResult aiResult) {
-        return "已完成问诊信息采集，并生成初步分诊草稿。推荐科室："
-                + aiResult.departmentName()
-                + "；风险等级："
-                + aiResult.riskLevel()
-                + "。"
-                + aiResult.reason();
+        draft = triageResultRepository.save(draft);
+        return new DraftResult(draft.getId(), resolution);
     }
 
     private String suggestionsJson(List<String> suggestions) {
+        List<String> bounded = (suggestions == null ? List.<String>of() : suggestions).stream()
+                .filter(s -> s != null && !s.isBlank())
+                .limit(MAX_SUGGESTIONS)
+                .map(s -> truncate(s, MAX_SUGGESTION_LEN))
+                .toList();
         try {
-            return objectMapper.writeValueAsString(suggestions == null ? List.of() : suggestions);
+            return objectMapper.writeValueAsString(bounded);
         } catch (JsonProcessingException exception) {
             return "[]";
         }
     }
 
-    public record DraftResult(Long draftTriageId, String reply, Department department, Doctor doctor,
-                               String riskLevel, String evidence, boolean modelUsed, boolean mockUsed) {
+    private String blankToDefault(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value;
+    }
+
+    private String truncate(String value, int max) {
+        if (value == null) return null;
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    public record DraftResult(Long draftTriageId, TriageDepartmentDoctorResolver.Resolution resolution) {
     }
 }

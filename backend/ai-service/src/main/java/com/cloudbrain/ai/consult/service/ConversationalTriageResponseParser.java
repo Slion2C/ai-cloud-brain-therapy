@@ -1,7 +1,7 @@
-package com.cloudbrain.ai.llm.service;
+package com.cloudbrain.ai.consult.service;
 
+import com.cloudbrain.ai.consult.dto.ConversationalTriageResult;
 import com.cloudbrain.ai.llm.dto.LlmCallResult;
-import com.cloudbrain.ai.llm.dto.TriageAiResult;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
@@ -11,33 +11,47 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-public class TriageAiResponseParser {
+public class ConversationalTriageResponseParser {
 
     private final ObjectMapper objectMapper;
 
-    public TriageAiResponseParser(ObjectMapper objectMapper) {
+    public ConversationalTriageResponseParser(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
-    public TriageAiResult parse(LlmCallResult callResult) {
+    public ConversationalTriageResult parse(LlmCallResult callResult) {
         if (!callResult.success()) {
-            return TriageAiResult.failure(callResult.errorMessage(), callResult.modelUsed(), callResult.model(), callResult.content());
+            return ConversationalTriageResult.failure(
+                    callResult.errorMessage(), callResult.modelUsed(), callResult.model(), callResult.content());
         }
         return parse(callResult.content(), callResult.modelUsed(), callResult.model());
     }
 
-    public TriageAiResult parse(String rawContent, boolean modelUsed, String model) {
+    public ConversationalTriageResult parse(String rawContent, boolean modelUsed, String model) {
         try {
             String json = extractJson(rawContent);
-            Map<String, Object> data = objectMapper.readValue(json, new TypeReference<>() {
-            });
+            Map<String, Object> data = objectMapper.readValue(json, new TypeReference<>() {});
+            String reply = stringValue(data.get("reply"));
+            boolean ready = parseBoolean(data.get("ready"));
+
+            if (!ready) {
+                if (reply.isBlank()) {
+                    return ConversationalTriageResult.failure(
+                            "LLM 响应缺少 reply 字段", modelUsed, model, rawContent);
+                }
+                return ConversationalTriageResult.continueChat(reply, modelUsed, model, rawContent);
+            }
+
             String departmentName = stringValue(data.get("departmentName"));
-            String riskLevel = stringValue(data.get("riskLevel"));
+            String riskLevel = normalizeRiskLevel(stringValue(data.get("riskLevel")));
             String reason = stringValue(data.get("reason"));
             if (departmentName.isBlank() || riskLevel.isBlank() || reason.isBlank()) {
-                return TriageAiResult.failure("LLM 响应缺少必要字段", modelUsed, model, rawContent);
+                return ConversationalTriageResult.failure(
+                        "LLM 收尾响应缺少必要字段（departmentName/riskLevel/reason）",
+                        modelUsed, model, rawContent);
             }
-            return TriageAiResult.success(
+            return ConversationalTriageResult.finalResult(
+                    reply.isBlank() ? "已为您完成初步分诊，请查看推荐结果。" : reply,
                     departmentName,
                     riskLevel,
                     reason,
@@ -47,7 +61,8 @@ public class TriageAiResponseParser {
                     rawContent
             );
         } catch (Exception exception) {
-            return TriageAiResult.failure("LLM 响应解析失败：" + exception.getMessage(), modelUsed, model, rawContent);
+            return ConversationalTriageResult.failure(
+                    "LLM 响应解析失败：" + exception.getMessage(), modelUsed, model, rawContent);
         }
     }
 
@@ -76,6 +91,23 @@ public class TriageAiResponseParser {
         return value == null ? "" : value.toString().trim();
     }
 
+    private boolean parseBoolean(Object value) {
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        return value != null && Boolean.parseBoolean(value.toString().trim());
+    }
+
+    private String normalizeRiskLevel(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        if (raw.contains("高")) return "高风险";
+        if (raw.contains("中")) return "中风险";
+        if (raw.contains("低")) return "低风险";
+        return raw;
+    }
+
     private List<String> suggestions(Object value) {
         if (value == null) {
             return List.of();
@@ -89,9 +121,6 @@ public class TriageAiResponseParser {
             }
             return result;
         }
-        if (value.toString().isBlank()) {
-            return List.of();
-        }
-        return List.of(value.toString());
+        return value.toString().isBlank() ? List.of() : List.of(value.toString());
     }
 }

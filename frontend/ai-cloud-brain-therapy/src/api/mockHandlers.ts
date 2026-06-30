@@ -182,6 +182,7 @@ const handlers: Record<string, MockHandler> = {
     return {
       data: {
         reply: '根据您描述的症状，建议优先就诊呼吸内科。\n\n推荐医生 **' + doctorName + '**，该医生在相关领域有丰富经验。',
+        completed: true,
         draftTriageId: 1,
         recommendedDepartment: deptName,
         recommendedDoctor: doctorName,

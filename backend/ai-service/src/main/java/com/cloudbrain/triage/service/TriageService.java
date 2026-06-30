@@ -39,7 +39,10 @@ public class TriageService {
             throw new BusinessException(400, "当前分诊结果状态不可确认");
         }
         if ("DRAFT".equals(result.getStatus())) {
-            Doctor doctor = doctorRecommendationService.recommend(result.getRecommendedDepartment());
+            Doctor doctor = result.getRecommendedDoctor();
+            if (doctor == null) {
+                doctor = doctorRecommendationService.recommend(result.getRecommendedDepartment());
+            }
             result.confirm(doctor);
             triageResultRepository.save(result);
             if (result.getSession() != null) {
