@@ -340,6 +340,7 @@ services:
     environment:
       SERVICE_NAME: admin-service
       ADMIN_SERVICE_PORT: 8089
+      <<: *internal-endpoints
 
 # ─── 命名卷 ──────────────────────────────────
 volumes:
