@@ -1,8 +1,8 @@
 # AI 智慧云脑诊疗平台 · 迁移进度
 
-**最后更新**: 2026-06-27
-**当前分支**: `master`（已合并 prototype-doctor-admin-optimization）
-**活跃功能**: feat-admin-mock-api-alignment (已完成)
+**最后更新**: 2026-06-29
+**当前分支**: `feat/doctor-integration`
+**活跃功能**: 维保记录页面 BUG 修复 (已完成)
 
 ## 项目状态概览
 
@@ -73,3 +73,31 @@
 ## 下次会话建议
 
 修复 doctor-workstation 的 `setRole` 模块导入错误，然后处理 admin-management 剩余的 15 个 TypeScript 类型错误。
+
+## 维保记录页面 BUG 修复（2026-06-29）
+
+**问题**: 维保记录页面无法显示数据和保存记录
+
+**4 个根因及修复**:
+
+1. **[致命] `useDeviceMaintenance().fetch()` 未正确提取响应数据** (`useDevices.ts:64`)
+   - `items.value = res ?? []` → 直接将响应对象赋给 items，表格无数据
+   - 修复: `items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []`
+
+2. **[保存] Mock save handler 字段名不匹配** (`mockHandlers.ts:495-505`)
+   - 使用旧名 `type`/`handler`/`happenedAt`，前端发送的是 `maintenanceType`/`operatorName`/`maintenanceTime`
+   - 修复: 字段名对齐
+
+3. **[保存] Mock save 未持久化到数据数组**
+   - 仅返回响应不推入 `mockDeviceMaintenanceRecords`，重新获取列表不显示新记录
+   - 修复: `unshift(newRecord)`
+
+4. **[保存] `saveItem()` 未 await + 未刷新列表** (`DeviceMaintenanceView.vue:148`)
+   - 缺失 `await` 和保存后的 `fetchRecords()`
+   - 修复: 改为 async，保存后刷新列表
+
+5. **[展示] Mock list handler 缺少 `cost`/`createdAt` 字段映射**
+   - `cost.toLocaleString()` 因 undefined 抛错
+   - 修复: 添加到映射
+
+**验证**: `npm run build` 通过

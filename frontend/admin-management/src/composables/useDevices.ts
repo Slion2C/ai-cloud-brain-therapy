@@ -61,7 +61,7 @@ export function useDeviceMaintenance() {
 
   async function fetch() {
     const res = await get<any>('/api/admin/devices/maintenance/list')
-    items.value = res ?? []
+    items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
   }
 
   async function save(data: any) {

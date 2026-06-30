@@ -168,6 +168,19 @@ public class MedicalDeviceManagementService {
         return DeviceStatusResponse.from(deviceRepository.save(device));
     }
 
+    @Transactional(readOnly = true)
+    public MaintenanceListResponse maintenanceList() {
+        List<MaintenanceItemResponse> items = maintenanceRepository.findAll(Sort.by(Sort.Direction.DESC, "maintenanceTime"))
+                .stream()
+                .map(m -> new MaintenanceItemResponse(
+                        m.getId(), m.getDevice().getId(), m.getDevice().getDeviceName(),
+                        m.getMaintenanceType(), m.getDescription(), m.getResult(),
+                        m.getOperatorName(), m.getMaintenanceTime(), m.getNextMaintenanceDate(),
+                        m.getRemark(), m.getDevice().getStatus()))
+                .toList();
+        return new MaintenanceListResponse(items);
+    }
+
     @Transactional
     public MaintenanceSaveResponse saveMaintenance(MaintenanceSaveRequest request) {
         MedicalDevice device = deviceRepository.findById(requiredId(request.deviceId(), "deviceId is required"))
@@ -187,6 +200,7 @@ public class MedicalDeviceManagementService {
                 saved.getMaintenanceType(), saved.getResult(), saved.getMaintenanceTime(), device.getStatus());
     }
 
+    @Transactional(readOnly = true)
     public UsageRecordPageResponse usageRecords(Long deviceId, LocalDate startDate, LocalDate endDate,
                                                 String patientName, Integer page, Integer pageSize) {
         String normalizedPatient = optional(patientName);
@@ -393,6 +407,15 @@ public class MedicalDeviceManagementService {
     public record MaintenanceSaveResponse(Long maintenanceId, Long deviceId, String deviceName,
                                           String maintenanceType, String result, LocalDateTime maintenanceTime,
                                           String deviceStatus) {
+    }
+
+    public record MaintenanceListResponse(List<MaintenanceItemResponse> items) {
+    }
+
+    public record MaintenanceItemResponse(Long maintenanceId, Long deviceId, String deviceName,
+                                          String maintenanceType, String description, String result,
+                                          String operatorName, LocalDateTime maintenanceTime,
+                                          LocalDate nextMaintenanceDate, String remark, String deviceStatus) {
     }
 
     public record UsageRecordPageResponse(int total, List<UsageRecordResponse> items) {

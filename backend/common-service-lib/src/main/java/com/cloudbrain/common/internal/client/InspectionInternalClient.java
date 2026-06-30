@@ -64,7 +64,7 @@ public class InspectionInternalClient extends AbstractInternalClient {
         String uri = "/internal/admin/devices?keyword=" + encode(keyword)
                 + "&categoryId=" + (categoryId == null ? "" : categoryId)
                 + "&departmentId=" + (departmentId == null ? "" : departmentId)
-                + "&status=" + encode(status)
+                + (status == null ? "" : "&status=" + encode(status))
                 + "&page=" + (page == null ? "" : page)
                 + "&pageSize=" + (pageSize == null ? "" : pageSize);
         return get(uri, new ParameterizedTypeReference<Result<DevicePageResponse>>() {});
@@ -83,6 +83,11 @@ public class InspectionInternalClient extends AbstractInternalClient {
     public DeviceStatusResponse adminUpdateDeviceStatus(DeviceStatusRequest request) {
         return post("/internal/admin/devices/status", request,
                 new ParameterizedTypeReference<Result<DeviceStatusResponse>>() {});
+    }
+
+    public MaintenanceListResponse adminMaintenanceList() {
+        return get("/internal/admin/devices/maintenance/list",
+                new ParameterizedTypeReference<Result<MaintenanceListResponse>>() {});
     }
 
     public MaintenanceSaveResponse adminSaveDeviceMaintenance(MaintenanceSaveRequest request) {
@@ -224,6 +229,15 @@ public class InspectionInternalClient extends AbstractInternalClient {
     public record MaintenanceSaveResponse(Long maintenanceId, Long deviceId, String deviceName,
                                           String maintenanceType, String result, LocalDateTime maintenanceTime,
                                           String deviceStatus) {
+    }
+
+    public record MaintenanceListResponse(List<MaintenanceItemResponse> items) {
+    }
+
+    public record MaintenanceItemResponse(Long maintenanceId, Long deviceId, String deviceName,
+                                          String maintenanceType, String description, String result,
+                                          String operatorName, LocalDateTime maintenanceTime,
+                                          LocalDate nextMaintenanceDate, String remark, String deviceStatus) {
     }
 
     public record UsageRecordPageResponse(int total, List<UsageRecordSummary> items) {

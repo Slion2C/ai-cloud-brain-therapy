@@ -216,6 +216,12 @@ public class AdminManagementController {
         return Result.success(DeviceStatusResponse.from(adminFacadeService.updateDeviceStatus(request.toInternal())));
     }
 
+    @GetMapping("/devices/maintenance/list")
+    public Result<MaintenanceListResponse> maintenanceList(@RequestHeader("Authorization") String authorization) {
+        requireAdmin(authorization);
+        return Result.success(MaintenanceListResponse.from(adminFacadeService.maintenanceList()));
+    }
+
     @PostMapping("/devices/maintenance/save")
     public Result<MaintenanceSaveResponse> saveDeviceMaintenance(@RequestHeader("Authorization") String authorization,
                                                                  @RequestBody MaintenanceSaveRequest request) {
@@ -827,6 +833,25 @@ public class AdminManagementController {
     public record DeviceStatusResponse(Long deviceId, String status, LocalDateTime updatedAt) {
         static DeviceStatusResponse from(InspectionInternalClient.DeviceStatusResponse device) {
             return new DeviceStatusResponse(device.deviceId(), device.status(), device.updatedAt());
+        }
+    }
+
+    public record MaintenanceListResponse(List<MaintenanceItemResponse> items) {
+        static MaintenanceListResponse from(InspectionInternalClient.MaintenanceListResponse response) {
+            return new MaintenanceListResponse(response.items().stream()
+                    .map(MaintenanceItemResponse::from)
+                    .toList());
+        }
+    }
+
+    public record MaintenanceItemResponse(Long maintenanceId, Long deviceId, String deviceName,
+                                          String maintenanceType, String description, String result,
+                                          String operatorName, LocalDateTime maintenanceTime,
+                                          LocalDate nextMaintenanceDate, String remark, String deviceStatus) {
+        static MaintenanceItemResponse from(InspectionInternalClient.MaintenanceItemResponse item) {
+            return new MaintenanceItemResponse(item.maintenanceId(), item.deviceId(), item.deviceName(),
+                    item.maintenanceType(), item.description(), item.result(), item.operatorName(),
+                    item.maintenanceTime(), item.nextMaintenanceDate(), item.remark(), item.deviceStatus());
         }
     }
 

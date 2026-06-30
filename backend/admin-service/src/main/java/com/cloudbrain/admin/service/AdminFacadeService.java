@@ -196,6 +196,10 @@ public class AdminFacadeService {
         return inspectionInternalClient.adminUpdateDeviceStatus(request);
     }
 
+    public InspectionInternalClient.MaintenanceListResponse maintenanceList() {
+        return inspectionInternalClient.adminMaintenanceList();
+    }
+
     public InspectionInternalClient.MaintenanceSaveResponse saveDeviceMaintenance(
             InspectionInternalClient.MaintenanceSaveRequest request) {
         return inspectionInternalClient.adminSaveDeviceMaintenance(request);

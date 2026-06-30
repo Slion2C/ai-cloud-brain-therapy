@@ -23,9 +23,9 @@
           </el-table-column>
           <el-table-column prop="description" label="描述" min-width="200" show-overflow-tooltip />
           <el-table-column prop="operatorName" label="处理人" width="100" />
-          <el-table-column prop="cost" label="费用(元)" width="100" align="right">
+          <el-table-column label="费用(元)" width="100" align="right">
             <template #default="{ row }">
-              {{ row.cost.toLocaleString() }}
+              {{ row.cost != null ? row.cost.toLocaleString() : '—' }}
             </template>
           </el-table-column>
           <el-table-column prop="maintenanceTime" label="发生时间" width="120" />
@@ -145,9 +145,9 @@ function openAddModal() {
   modalOpen.value = true
 }
 
-function saveItem() {
+async function saveItem() {
   const device = devices.value.find(d => d.deviceId === form.value.deviceId)
-  saveRecord({
+  await saveRecord({
     maintenanceId: 0,
     deviceId: form.value.deviceId!,
     deviceName: device?.deviceName || '',
@@ -159,6 +159,7 @@ function saveItem() {
     createdAt: new Date().toISOString().slice(0, 10),
   })
   modalOpen.value = false
+  await fetchRecords()
 }
 </script>
 

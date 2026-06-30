@@ -14,6 +14,7 @@ import com.cloudbrain.device.service.MedicalDeviceManagementService.DeviceSaveRe
 import com.cloudbrain.device.service.MedicalDeviceManagementService.DeviceStatisticsResponse;
 import com.cloudbrain.device.service.MedicalDeviceManagementService.DeviceStatusRequest;
 import com.cloudbrain.device.service.MedicalDeviceManagementService.DeviceStatusResponse;
+import com.cloudbrain.device.service.MedicalDeviceManagementService.MaintenanceListResponse;
 import com.cloudbrain.device.service.MedicalDeviceManagementService.MaintenanceSaveRequest;
 import com.cloudbrain.device.service.MedicalDeviceManagementService.MaintenanceSaveResponse;
 import com.cloudbrain.device.service.MedicalDeviceManagementService.UsageRecordPageResponse;
@@ -76,6 +77,11 @@ public class InternalAdminDeviceController {
     @PostMapping("/status")
     public Result<DeviceStatusResponse> updateDeviceStatus(@RequestBody DeviceStatusRequest request) {
         return Result.success(service.updateDeviceStatus(request));
+    }
+
+    @GetMapping("/maintenance/list")
+    public Result<MaintenanceListResponse> maintenanceList() {
+        return Result.success(service.maintenanceList());
     }
 
     @PostMapping("/maintenance/save")

@@ -492,17 +492,30 @@ const handlers: Record<string, Handler> = {
     status: p.status,
     updatedAt: now(),
   }),
-  'POST /api/admin/devices/maintenance/save': (p) => ({
-    recordId: p.recordId || Date.now(),
-    deviceId: p.deviceId,
-    deviceName: '胸部 CT',
-    type: p.type || 'MAINTENANCE',
-    description: p.description || '已完成维护',
-    handler: p.handler || '设备管理员',
-    cost: p.cost ?? 0,
-    happenedAt: p.happenedAt || now(),
-    createdAt: now(),
-  }),
+  'POST /api/admin/devices/maintenance/save': (p) => {
+    const device = mockDevices.find(d => d.deviceId === p.deviceId)
+    const newRecord = {
+      recordId: Date.now(),
+      deviceId: p.deviceId,
+      deviceName: device?.deviceName || p.deviceName || '未知设备',
+      type: p.maintenanceType || 'MAINTENANCE',
+      description: p.description || '已完成维护',
+      handler: p.operatorName || '设备管理员',
+      cost: p.cost ?? 0,
+      happenedAt: p.maintenanceTime || now(),
+      createdAt: now(),
+    }
+    mockDeviceMaintenanceRecords.unshift(newRecord)
+    return {
+      recordId: newRecord.recordId,
+      deviceId: newRecord.deviceId,
+      deviceName: newRecord.deviceName,
+      maintenanceType: newRecord.type,
+      result: 'completed',
+      maintenanceTime: newRecord.happenedAt,
+      deviceStatus: device?.status || 'ENABLED',
+    }
+  },
   'GET /api/admin/devices/maintenance/list': () => ({
     items: mapItems(mockDeviceMaintenanceRecords, (r: any) => ({
       maintenanceId: r.recordId,
@@ -512,9 +525,11 @@ const handlers: Record<string, Handler> = {
       description: r.description,
       result: r.result || '',
       operatorName: r.handler,
+      cost: r.cost ?? 0,
       maintenanceTime: r.happenedAt,
       nextMaintenanceDate: '',
       remark: '',
+      createdAt: r.createdAt || '',
       deviceStatus: 'ENABLED',
     })),
   }),
