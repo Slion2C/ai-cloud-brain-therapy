@@ -96,8 +96,12 @@ public class AiConsultChatService {
         if (sessionId == null || sessionId.isBlank()) {
             return triageSessionRepository.save(new TriageSession("triage-" + UUID.randomUUID(), patient));
         }
+        // 前端生成的 sessionId 可能尚未持久化，查不到时创建新会话
         TriageSession session = triageSessionRepository.findBySessionId(sessionId.trim())
-                .orElseThrow(() -> new BusinessException(404, "问诊会话不存在"));
+                .orElse(null);
+        if (session == null) {
+            return triageSessionRepository.save(new TriageSession(sessionId.trim(), patient));
+        }
         if (!session.getPatient().getId().equals(patient.getId())) {
             throw new BusinessException(403, "无权访问该问诊会话");
         }
