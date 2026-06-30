@@ -1,5 +1,6 @@
 package com.cloudbrain.common;
 
+import com.cloudbrain.common.internal.InternalServiceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -36,6 +37,12 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleUnreadableMessage(HttpMessageNotReadableException exception) {
         return Result.fail(400, "请求体格式错误");
+    }
+
+    @ExceptionHandler(InternalServiceException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public Result<Void> handleInternalService(InternalServiceException exception) {
+        return Result.fail(502, "内部服务通信失败：" + exception.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
