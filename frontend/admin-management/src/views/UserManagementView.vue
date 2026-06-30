@@ -2,7 +2,7 @@
   <div>
     <div class="content-header fade-in">
       <h2>用户管理</h2>
-      <p>管理系统管理员与运营人员账号</p>
+      <p>管理患者账号信息</p>
     </div>
 
     <div class="section-card">
@@ -58,6 +58,12 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-form-item v-if="!editingUser" label="密码" required>
+          <el-input v-model="form.password" type="password" placeholder="设置登录密码" show-password />
+        </el-form-item>
+        <el-form-item v-else label="密码">
+          <el-input v-model="form.password" type="password" placeholder="留空则不修改密码" show-password />
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="closeModal">取消</el-button>
@@ -80,7 +86,7 @@ const statusFilter = ref('all')
 const modalOpen = ref(false)
 const editingUser = ref<any>(null)
 
-const form = ref({ name: '', username: '', phone: '' })
+const form = ref({ name: '', username: '', phone: '', password: '' })
 
 const filteredUsers = computed(() => {
   return users.value.filter((u: any) => {
@@ -92,13 +98,13 @@ const filteredUsers = computed(() => {
 
 function openAddModal() {
   editingUser.value = null
-  form.value = { name: '', username: '', phone: '' }
+  form.value = { name: '', username: '', phone: '', password: '' }
   modalOpen.value = true
 }
 
 function openEditModal(user: any) {
   editingUser.value = user
-  form.value = { name: user.name, username: user.username, phone: user.phone }
+  form.value = { name: user.name, username: user.username, phone: user.phone, password: '' }
   modalOpen.value = true
 }
 
@@ -109,14 +115,19 @@ function closeModal() {
 
 async function saveUser() {
   if (!form.value.name || !form.value.username) return
+  if (!editingUser.value && !form.value.password) {
+    ElMessage.warning('新增用户必须设置密码')
+    return
+  }
   try {
     const data: any = { ...form.value }
+    if (!data.password) delete data.password
     if (editingUser.value) {
       data.patientId = editingUser.value.patientId
     }
     await saveUserApi(data)
     if (editingUser.value) {
-      Object.assign(editingUser.value, form.value)
+      Object.assign(editingUser.value, { name: form.value.name, username: form.value.username, phone: form.value.phone })
     } else {
       users.value.unshift({
         patientId: users.value.length + 1,

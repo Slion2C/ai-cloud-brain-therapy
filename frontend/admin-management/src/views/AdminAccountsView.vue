@@ -66,6 +66,12 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-form-item v-if="!editingItem" label="密码" required>
+          <el-input v-model="form.password" type="password" placeholder="设置登录密码" show-password />
+        </el-form-item>
+        <el-form-item v-else label="密码">
+          <el-input v-model="form.password" type="password" placeholder="留空则不修改密码" show-password />
+        </el-form-item>
         <el-form-item label="角色" required>
           <el-select v-model="form.roleName" style="width:100%">
             <el-option value="管理员" label="管理员" />
@@ -102,7 +108,7 @@ const { accounts, fetchAccounts } = useAdminAccounts()
 const localAccounts = ref<AccountItem[]>([])
 const modalOpen = ref(false)
 const editingItem = ref<AccountItem | null>(null)
-const form = ref<Partial<AccountItem>>({})
+const form = ref<Partial<AccountItem & { password: string }>>({ password: '' })
 
 onMounted(async () => {
   await fetchAccounts()
@@ -128,13 +134,13 @@ const filteredAccounts = computed(() => {
 
 function openAddModal() {
   editingItem.value = null
-  form.value = { name: '', username: '', phone: '', roleName: '管理员' }
+  form.value = { name: '', username: '', phone: '', roleName: '管理员', password: '' }
   modalOpen.value = true
 }
 
 function openEditModal(item: AccountItem) {
   editingItem.value = item
-  form.value = { ...item }
+  form.value = { ...item, password: '' }
   modalOpen.value = true
 }
 
@@ -143,8 +149,14 @@ function saveItem() {
     ElMessage.warning('姓名和账号为必填项')
     return
   }
+  if (!editingItem.value && !form.value.password) {
+    ElMessage.warning('新增账号必须设置密码')
+    return
+  }
   if (editingItem.value) {
-    Object.assign(editingItem.value, form.value)
+    const data: any = { ...form.value }
+    if (!data.password) delete data.password
+    Object.assign(editingItem.value, data)
     ElMessage.success('管理员账号更新成功')
   } else {
     const maxId = Math.max(...localAccounts.value.map(a => a.adminAccountId), 0)

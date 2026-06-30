@@ -59,6 +59,12 @@
         <el-form-item label="账号" required>
           <el-input v-model="form.username" placeholder="登录账号" />
         </el-form-item>
+        <el-form-item v-if="!editingDoctor" label="密码" required>
+          <el-input v-model="form.password" type="password" placeholder="设置登录密码" show-password />
+        </el-form-item>
+        <el-form-item v-else label="密码">
+          <el-input v-model="form.password" type="password" placeholder="留空则不修改密码" show-password />
+        </el-form-item>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="所属科室" required>
@@ -116,7 +122,7 @@ const editingDoctor = ref<any>(null)
 
 const departments = computed(() => [...new Set(deptItems.value.map((d: any) => d.name))])
 const roleOptions = computed(() => rbacRoles.value.filter((r: any) => r.enabled))
-const form = ref({ name: '', username: '', departmentName: '神经内科', title: '主治医师', roleId: '', linkedDoctorId: 0 })
+const form = ref({ name: '', username: '', password: '', departmentName: '神经内科', title: '主治医师', roleId: '', linkedDoctorId: 0 })
 
 const filteredDoctors = computed(() => {
   return doctors.value.filter((d: any) => {
@@ -129,13 +135,13 @@ const filteredDoctors = computed(() => {
 
 function openAddModal() {
   editingDoctor.value = null
-  form.value = { name: '', username: '', departmentName: '神经内科', title: '主治医师', roleId: '', linkedDoctorId: 0 }
+  form.value = { name: '', username: '', password: '', departmentName: '神经内科', title: '主治医师', roleId: '', linkedDoctorId: 0 }
   modalOpen.value = true
 }
 
 function openEditModal(doc: any) {
   editingDoctor.value = doc
-  form.value = { name: doc.name, username: doc.username, departmentName: doc.departmentName, title: doc.title, roleId: doc.roleId, linkedDoctorId: doc.linkedDoctorId || 0 }
+  form.value = { name: doc.name, username: doc.username, password: '', departmentName: doc.departmentName, title: doc.title, roleId: doc.roleId, linkedDoctorId: doc.linkedDoctorId || 0 }
   modalOpen.value = true
 }
 
@@ -146,8 +152,13 @@ function closeModal() {
 
 async function saveDoctor() {
   if (!form.value.name || !form.value.username) return
+  if (!editingDoctor.value && !form.value.password) {
+    ElMessage.warning('新增医生必须设置密码')
+    return
+  }
   try {
     const data: any = { ...form.value }
+    if (!data.password) delete data.password
     if (editingDoctor.value) {
       data.doctorAccountId = editingDoctor.value.doctorAccountId
     }
