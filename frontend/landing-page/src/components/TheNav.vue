@@ -17,13 +17,14 @@
         class="hamburger"
         :class="{ open: mobileOpen }"
         :aria-expanded="mobileOpen"
+        aria-controls="nav-menu"
         aria-label="切换导航菜单"
         @click="mobileOpen = !mobileOpen"
       >
         <span></span><span></span><span></span>
       </button>
 
-      <ul class="nav-links" :class="{ open: mobileOpen }" @click="mobileOpen = false">
+      <ul id="nav-menu" class="nav-links" :class="{ open: mobileOpen }" @click="mobileOpen = false">
         <li><a href="#hero">产品</a></li>
         <li><a href="#journey">旅程</a></li>
         <li><a href="#capabilities">能力</a></li>
@@ -201,45 +202,63 @@ onUnmounted(() => {
   background: var(--neutral-soft);
 }
 
-/* 移动端 */
+/* ── 移动端菜单 ── */
 .hamburger {
   display: none;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 5px;
-  border-radius: 8px;
+  border-radius: 10px;
+  background: transparent;
+  transition: background 0.3s var(--ease);
+  /* 确保点击区域够大 */
+  min-width: 44px;
+  min-height: 44px;
+}
+.hamburger:hover {
+  background: oklch(97.5% 0.006 160 / 0.08);
+}
+.nav.scrolled .hamburger:hover {
+  background: var(--neutral-soft);
 }
 .hamburger span {
   display: block;
   width: 18px;
   height: 1.5px;
-  background: var(--ink);
+  background: var(--on-dark-fg);
+  border-radius: 1px;
   transition: all 0.3s var(--ease);
+  transform-origin: center;
+}
+.nav.scrolled .hamburger span {
+  background: var(--neutral-fg);
 }
 .hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
-.hamburger.open span:nth-child(2) { opacity: 0; }
+.hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
 .hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
 
-@media (max-width: 768px) {
+/* 平板及以下 */
+@media (max-width: 848px) {
   .nav-links {
     position: fixed;
-    top: 70px;
-    left: 16px;
-    right: 16px;
+    top: 76px;
+    left: var(--wrap-pad, 16px);
+    right: var(--wrap-pad, 16px);
     flex-direction: column;
     gap: 0;
-    padding: 12px;
+    padding: 10px;
     background: var(--neutral-surface);
     border: 1px solid var(--neutral-border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
-    transform: translateY(-20px);
+    transform: translateY(-16px);
     opacity: 0;
     pointer-events: none;
-    transition: all 0.3s var(--ease);
+    transition: all 0.35s var(--ease);
+    z-index: 100;
   }
   .nav-links.open {
     transform: translateY(0);
@@ -248,7 +267,14 @@ onUnmounted(() => {
   }
   .nav-links a {
     display: block;
-    padding: 12px;
+    padding: 14px 12px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .nav-links a:hover {
+    background: var(--neutral-soft);
+    color: var(--smart-teal);
   }
   .hamburger {
     display: flex;
@@ -256,15 +282,51 @@ onUnmounted(() => {
   .cta-secondary {
     display: none;
   }
+  .scrolled .nav-links {
+    top: 72px;
+  }
 }
 
-@media (max-width: 480px) {
-  .cta-primary {
-    padding: 8px 14px;
-    font-size: 0.82rem;
+/* 手机端导航进一步优化 */
+@media (max-width: 520px) {
+  .nav {
+    padding: 16px 0;
   }
+  .nav.scrolled {
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    padding: 10px 0;
+  }
+  .nav-links {
+    top: 66px;
+    left: 14px;
+    right: 14px;
+  }
+  .scrolled .nav-links {
+    top: 60px;
+  }
+  .nav-links a {
+    padding: 16px 12px;
+    font-size: 1.05rem;
+  }
+  .cta-primary {
+    padding: 10px 16px;
+    font-size: 0.85rem;
+  }
+  .brand-name:not(.scrolled) {
+    display: inline;
+  }
+}
+
+/* 极小屏:仅保留 icon */
+@media (max-width: 380px) {
   .brand-name {
     display: none;
+  }
+  .cta-primary {
+    padding: 8px 12px;
+    font-size: 0.78rem;
   }
 }
 </style>

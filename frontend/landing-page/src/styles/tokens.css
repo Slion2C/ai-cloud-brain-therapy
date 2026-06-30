@@ -85,9 +85,40 @@
   --wrap-pad: 32px;
 }
 
-/* 响应式容器边距 */
+/* ── 响应式设计令牌(分层覆盖) ── */
+
+/* 小平板 / 横屏手机 */
+@media (max-width: 820px) {
+  :root {
+    --wrap-pad: 24px;
+    --gap-lg: 24px;
+    --gap-xl: 36px;
+    --gap-xxl: 56px;
+  }
+}
+
+/* 手机 */
 @media (max-width: 620px) {
   :root {
-    --wrap-pad: 20px;
+    --wrap-pad: 18px;
+    --gap-xl: 28px;
+    --gap-xxl: 44px;
+  }
+}
+
+/* 小屏手机 */
+@media (max-width: 420px) {
+  :root {
+    --wrap-pad: 14px;
+    --gap-lg: 20px;
+    --gap-xl: 24px;
+    --gap-xxl: 36px;
+  }
+}
+
+/* 保证超大屏舒适 */
+@media (min-width: 1600px) {
+  :root {
+    --wrap-pad: 48px;
   }
 }

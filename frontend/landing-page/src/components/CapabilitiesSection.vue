@@ -162,12 +162,65 @@
   margin: 0;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
+  .cap-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cap-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 820px) {
   .cap-grid {
     grid-template-columns: 1fr;
   }
+  .cap-card:last-child {
+    grid-column: auto;
+  }
+}
+@media (max-width: 620px) {
+  .capabilities {
+    padding: 80px 0;
+  }
+  .cap-head {
+    margin-bottom: 40px;
+  }
   .cap-title {
-    font-size: clamp(2rem, 5vw, 3rem);
+    font-size: clamp(1.7rem, 6vw, 2.4rem);
+    max-width: 12ch;
+  }
+  .cap-grid {
+    gap: 12px;
+  }
+  .cap-card {
+    padding: 24px 22px;
+    gap: 14px;
+  }
+  .cap-card-badge {
+    width: 38px;
+    height: 38px;
+    font-size: 0.9rem;
+    border-radius: 10px;
+  }
+  .cap-card-heading {
+    font-size: 1.05rem;
+  }
+  .cap-card-desc {
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 400px) {
+  .capabilities {
+    padding: 60px 0;
+  }
+  .cap-card {
+    padding: 20px 18px;
+  }
+  .cap-card-badge {
+    width: 34px;
+    height: 34px;
+    font-size: 0.82rem;
+    border-radius: 8px;
   }
 }
 </style>

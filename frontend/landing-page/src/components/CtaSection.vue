@@ -135,9 +135,55 @@
   letter-spacing: 0.04em;
 }
 
+@media (max-width: 900px) {
+  .cta { padding: 90px 0; }
+  .cta-title { font-size: clamp(2rem, 5vw, 3.2rem); }
+}
 @media (max-width: 620px) {
+  .cta {
+    padding: 70px 0;
+  }
   .cta-inner {
-    padding: 56px 26px 50px;
+    padding: 50px 22px 44px;
+    border-radius: 32px;
+  }
+  .cta-title {
+    font-size: clamp(1.6rem, 6vw, 2.2rem);
+  }
+  .cta-sub {
+    font-size: 0.92rem;
+    margin-bottom: 26px;
+  }
+  .cta-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cta-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 14px 24px;
+    font-size: 0.92rem;
+  }
+  .cta-disclaimer {
+    font-size: 0.75rem;
+    margin-top: 22px;
+  }
+}
+@media (max-width: 400px) {
+  .cta-inner {
+    padding: 40px 18px 36px;
+    border-radius: 24px;
+  }
+  .cta-eyebrow {
+    font-size: 0.7rem;
+    margin-bottom: 12px;
+  }
+  .cta-title {
+    font-size: 1.4rem;
+  }
+  .cta-btn {
+    padding: 12px 18px;
+    font-size: 0.85rem;
   }
 }
 </style>
