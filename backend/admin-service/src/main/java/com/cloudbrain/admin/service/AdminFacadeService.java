@@ -66,6 +66,58 @@ public class AdminFacadeService {
         return authInternalClient.adminAccounts();
     }
 
+    public AuthInternalClient.RoleListResponse rbacRoles(String keyword, Boolean enabled) {
+        return authInternalClient.rbacRoles(keyword, enabled);
+    }
+
+    public AuthInternalClient.RoleSaveResponse saveRbacRole(AuthInternalClient.RoleSaveRequest request) {
+        return authInternalClient.rbacSaveRole(request);
+    }
+
+    public AuthInternalClient.RoleStatusResponse updateRbacRoleStatus(AuthInternalClient.RoleStatusRequest request) {
+        return authInternalClient.rbacUpdateRoleStatus(request);
+    }
+
+    public AuthInternalClient.MenuListResponse rbacMenus(Boolean enabled, String appCode) {
+        return authInternalClient.rbacMenus(enabled, appCode);
+    }
+
+    public AuthInternalClient.MenuSaveResponse saveRbacMenu(AuthInternalClient.MenuSaveRequest request) {
+        return authInternalClient.rbacSaveMenu(request);
+    }
+
+    public AuthInternalClient.MenuStatusResponse updateRbacMenuStatus(AuthInternalClient.MenuStatusRequest request) {
+        return authInternalClient.rbacUpdateMenuStatus(request);
+    }
+
+    public AuthInternalClient.PermissionListResponse rbacPermissions(String keyword, Boolean enabled) {
+        return authInternalClient.rbacPermissions(keyword, enabled);
+    }
+
+    public AuthInternalClient.PermissionSaveResponse saveRbacPermission(AuthInternalClient.PermissionSaveRequest request) {
+        return authInternalClient.rbacSavePermission(request);
+    }
+
+    public AuthInternalClient.PermissionStatusResponse updateRbacPermissionStatus(
+            AuthInternalClient.PermissionStatusRequest request) {
+        return authInternalClient.rbacUpdatePermissionStatus(request);
+    }
+
+    public AuthInternalClient.RoleAssignMenusResponse assignRbacMenus(
+            AuthInternalClient.RoleAssignMenusRequest request) {
+        return authInternalClient.rbacAssignMenus(request);
+    }
+
+    public AuthInternalClient.RoleAssignPermissionsResponse assignRbacPermissions(
+            AuthInternalClient.RoleAssignPermissionsRequest request) {
+        return authInternalClient.rbacAssignPermissions(request);
+    }
+
+    public AuthInternalClient.AccountAssignRolesResponse assignRbacAccountRoles(
+            AuthInternalClient.AccountAssignRolesRequest request) {
+        return authInternalClient.rbacAssignAccountRoles(request);
+    }
+
     public List<RegistrationInternalClient.DepartmentSummary> departments() {
         return registrationInternalClient.adminDepartments();
     }

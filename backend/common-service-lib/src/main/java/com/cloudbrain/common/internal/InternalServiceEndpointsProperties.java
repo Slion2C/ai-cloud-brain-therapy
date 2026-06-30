@@ -11,8 +11,6 @@ public class InternalServiceEndpointsProperties {
     private final Map<String, Endpoint> endpoints = new HashMap<>();
 
     public InternalServiceEndpointsProperties() {
-        // 默认 localhost，非 Docker 开发环境可直接使用
-        // Docker 环境下由 config-repo/application.yml 中 INTERNAL_URL_* 变量覆盖
         endpoints.put("auth-service", new Endpoint("http://localhost:8082"));
         endpoints.put("ai-service", new Endpoint("http://localhost:8083"));
         endpoints.put("notification-service", new Endpoint("http://localhost:8084"));

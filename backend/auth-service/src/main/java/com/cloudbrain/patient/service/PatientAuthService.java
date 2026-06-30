@@ -9,6 +9,7 @@ import com.cloudbrain.patient.dto.PatientLoginResponse;
 import com.cloudbrain.patient.dto.PatientProfile;
 import com.cloudbrain.patient.dto.PatientRegisterRequest;
 import com.cloudbrain.patient.repository.PatientRepository;
+import com.cloudbrain.rbac.service.RbacService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,15 +21,18 @@ public class PatientAuthService {
     private final PasswordEncoder passwordEncoder;
     private final CaptchaService captchaService;
     private final JwtTokenService jwtTokenService;
+    private final RbacService rbacService;
 
     public PatientAuthService(PatientRepository patientRepository,
                               PasswordEncoder passwordEncoder,
                               CaptchaService captchaService,
-                              JwtTokenService jwtTokenService) {
+                              JwtTokenService jwtTokenService,
+                              RbacService rbacService) {
         this.patientRepository = patientRepository;
         this.passwordEncoder = passwordEncoder;
         this.captchaService = captchaService;
         this.jwtTokenService = jwtTokenService;
+        this.rbacService = rbacService;
     }
 
     @Transactional
@@ -68,7 +72,9 @@ public class PatientAuthService {
         }
         captchaService.verify(request.captchaToken(), request.captchaCode());
         String token = jwtTokenService.createPatientToken(patient.getId(), patient.getUsername());
-        return new PatientLoginResponse(token, "Bearer", jwtTokenService.expiresInSeconds(), PatientProfile.from(patient));
+        return new PatientLoginResponse(token, "Bearer", jwtTokenService.expiresInSeconds(), PatientProfile.from(patient),
+                rbacService.loginUserInfo("PATIENT", patient.getId(), patient.getUsername(), patient.getName(),
+                        "patient"));
     }
 
     @Transactional(readOnly = true)
