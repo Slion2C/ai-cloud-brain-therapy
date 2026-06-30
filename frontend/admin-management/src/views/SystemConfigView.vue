@@ -15,7 +15,7 @@
             <div class="config-desc">启用或禁用 AI 辅助诊疗服务</div>
           </div>
           <label class="toggle">
-            <input type="checkbox" v-model="config.aiEnabled" />
+            <input type="checkbox" v-model="uiConfig.aiEnabled" />
             <span class="toggle-slider"></span>
           </label>
         </div>
@@ -25,48 +25,128 @@
             <div class="config-desc">启用 Mock 模式后，AI 调用将返回模拟数据而不调用真实模型</div>
           </div>
           <label class="toggle">
-            <input type="checkbox" v-model="config.mockEnabled" />
+            <input type="checkbox" v-model="uiConfig.mockEnabled" />
             <span class="toggle-slider"></span>
           </label>
         </div>
       </div>
     </div>
 
-    <!-- 模型服务 -->
+    <!-- LLM 配置 -->
     <div class="section-card">
-      <div class="section-title">模型服务设置</div>
+      <div class="section-title">LLM 模型配置</div>
+      <div class="section-body">
+        <div class="config-row">
+          <div class="config-info">
+            <div class="config-label">启用 LLM</div>
+            <div class="config-desc">启用或禁用大语言模型推理服务</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" v-model="llmConfig.enabled" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>接口地址</label>
+            <input type="text" class="form-control" v-model="llmConfig.baseUrl" placeholder="https://api.siliconflow.cn/v1" />
+          </div>
+          <div class="form-group">
+            <label>模型名称</label>
+            <input type="text" class="form-control" v-model="llmConfig.model" placeholder="Qwen/Qwen2.5-72B-Instruct" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>API Key</label>
+            <div class="api-key-row">
+              <input v-if="llmKeyEditing" type="text" class="form-control" v-model="llmConfig.apiKey" placeholder="输入新的 API Key" />
+              <input v-else type="password" class="form-control" :value="llmConfig.apiKeyMasked || '未配置'" readonly />
+              <button class="btn btn-sm" @click="llmKeyEditing = !llmKeyEditing">
+                {{ llmKeyEditing ? '取消' : '修改' }}
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>超时时间 (秒)</label>
+            <input type="number" class="form-control" v-model.number="llmConfig.timeoutSeconds" min="5" max="300" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Embedding 配置 -->
+    <div class="section-card">
+      <div class="section-title">Embedding 模型配置</div>
       <div class="section-body">
         <div class="form-row">
           <div class="form-group">
-            <label>模型服务提供方</label>
-            <select class="form-control" v-model="config.provider">
-              <option value="openai">OpenAI</option>
-              <option value="anthropic">Anthropic Claude</option>
-              <option value="aliyun">阿里云通义千问</option>
-              <option value="baidu">百度文心一言</option>
-              <option value="local">本地部署模型</option>
-            </select>
+            <label>接口地址</label>
+            <input type="text" class="form-control" v-model="embConfig.baseUrl" placeholder="https://api.siliconflow.cn/v1" />
           </div>
           <div class="form-group">
-            <label>模型服务地址</label>
-            <input type="text" class="form-control" v-model="config.endpoint" placeholder="https://api.example.com/v1" />
+            <label>模型名称</label>
+            <input type="text" class="form-control" v-model="embConfig.model" placeholder="Qwen/Qwen3-Embedding-8B" />
           </div>
         </div>
-        <div class="form-row-3">
+        <div class="form-row">
+          <div class="form-group">
+            <label>API Key</label>
+            <div class="api-key-row">
+              <input v-if="embKeyEditing" type="text" class="form-control" v-model="embConfig.apiKey" placeholder="输入新的 API Key" />
+              <input v-else type="password" class="form-control" :value="embConfig.apiKeyMasked || '未配置'" readonly />
+              <button class="btn btn-sm" @click="embKeyEditing = !embKeyEditing">
+                {{ embKeyEditing ? '取消' : '修改' }}
+              </button>
+            </div>
+          </div>
           <div class="form-group">
             <label>超时时间 (秒)</label>
-            <input type="number" class="form-control" v-model.number="config.timeout" min="5" max="120" />
+            <input type="number" class="form-control" v-model.number="embConfig.timeoutSeconds" min="5" max="300" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RAG 配置 -->
+    <div class="section-card">
+      <div class="section-title">RAG 知识库配置</div>
+      <div class="section-body">
+        <div class="config-row">
+          <div class="config-info">
+            <div class="config-label">启用 RAG</div>
+            <div class="config-desc">启用或禁用知识库检索增强生成</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" v-model="ragConfig.enabled" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Top-K 检索数量</label>
+            <input type="number" class="form-control" v-model.number="ragConfig.topK" min="1" max="50" />
           </div>
           <div class="form-group">
-            <label>重试次数</label>
-            <input type="number" class="form-control" v-model.number="config.retryCount" min="0" max="5" />
+            <label></label>
+            <span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chroma 配置 -->
+    <div class="section-card">
+      <div class="section-title">Chroma 向量数据库配置</div>
+      <div class="section-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>接口地址</label>
+            <input type="text" class="form-control" v-model="chromaConfig.baseUrl" placeholder="http://localhost:8000" />
           </div>
           <div class="form-group">
-            <label>高风险阈值 (%)</label>
-            <div class="threshold-input">
-              <input type="range" min="0" max="100" v-model.number="config.riskThreshold" class="threshold-slider" />
-              <span class="threshold-value">{{ config.riskThreshold }}%</span>
-            </div>
+            <label>集合名称</label>
+            <input type="text" class="form-control" v-model="chromaConfig.collectionName" placeholder="cloudbrain" />
           </div>
         </div>
       </div>
@@ -78,7 +158,7 @@
       <div class="section-body">
         <div class="form-group">
           <label>公告内容</label>
-          <textarea class="form-control" v-model="config.announcement" placeholder="输入系统公告内容，留空则不显示" rows="3"></textarea>
+          <textarea class="form-control" v-model="uiConfig.announcement" placeholder="输入系统公告内容，留空则不显示" rows="3"></textarea>
         </div>
         <div class="config-row" style="border-bottom:0;">
           <div class="config-info">
@@ -86,7 +166,7 @@
             <div class="config-desc">在医生工作站和患者端顶部显示公告</div>
           </div>
           <label class="toggle">
-            <input type="checkbox" v-model="config.showAnnouncement" />
+            <input type="checkbox" v-model="uiConfig.showAnnouncement" />
             <span class="toggle-slider"></span>
           </label>
         </div>
@@ -334,20 +414,71 @@ onMounted(() => {
   fetchDiseaseRules()
   fetchIndicatorRules()
   fetchDepts()
-  aiConfig.fetch()
+  loadAiConfig()
 })
 
-const config = reactive({
+// ─── 模型服务配置（从 API 加载） ───
+const llmConfig = reactive({
+  enabled: true,
+  baseUrl: 'https://api.siliconflow.cn/v1',
+  apiKeyMasked: '',
+  apiKey: '',
+  model: 'Qwen/Qwen2.5-72B-Instruct',
+  timeoutSeconds: 60,
+})
+const embConfig = reactive({
+  baseUrl: 'https://api.siliconflow.cn/v1',
+  apiKeyMasked: '',
+  apiKey: '',
+  model: 'Qwen/Qwen3-Embedding-8B',
+  timeoutSeconds: 60,
+})
+const ragConfig = reactive({
+  enabled: true,
+  topK: 5,
+})
+const chromaConfig = reactive({
+  baseUrl: 'http://localhost:8000',
+  collectionName: 'cloudbrain',
+})
+const llmKeyEditing = ref(false)
+const embKeyEditing = ref(false)
+
+// ─── 界面级配置 ───
+const uiConfig = reactive({
   aiEnabled: true,
   mockEnabled: false,
-  provider: 'openai',
-  endpoint: 'https://api.openai.com/v1',
-  timeout: 30,
-  retryCount: 3,
-  riskThreshold: 75,
   announcement: '欢迎使用 AI 智慧云脑诊疗平台。系统将于每周四凌晨 02:00-04:00 进行例行维护。',
   showAnnouncement: true,
 })
+
+async function loadAiConfig() {
+  await aiConfig.fetch()
+  if (aiConfig.config.value) {
+    const c = aiConfig.config.value
+    Object.assign(llmConfig, {
+      enabled: c.llm.enabled,
+      baseUrl: c.llm.baseUrl,
+      apiKeyMasked: c.llm.apiKeyMasked,
+      model: c.llm.model,
+      timeoutSeconds: c.llm.timeoutSeconds,
+    })
+    Object.assign(embConfig, {
+      baseUrl: c.embedding.baseUrl,
+      apiKeyMasked: c.embedding.apiKeyMasked,
+      model: c.embedding.model,
+      timeoutSeconds: c.embedding.timeoutSeconds,
+    })
+    Object.assign(ragConfig, {
+      enabled: c.rag.enabled,
+      topK: c.rag.topK,
+    })
+    Object.assign(chromaConfig, {
+      baseUrl: c.chroma.baseUrl,
+      collectionName: c.chroma.collectionName,
+    })
+  }
+}
 
 // ─── Prompt 模板 ───
 const promptExpanded = ref(false)
@@ -486,8 +617,37 @@ function toggleIndicator(item: IndicatorRule) {
 
 async function saveConfig() {
   try {
-    await aiConfig.save(config)
+    const payload: any = {
+      rag: { enabled: ragConfig.enabled, topK: ragConfig.topK },
+      llm: {
+        enabled: llmConfig.enabled,
+        baseUrl: llmConfig.baseUrl,
+        model: llmConfig.model,
+        timeoutSeconds: llmConfig.timeoutSeconds,
+      },
+      embedding: {
+        baseUrl: embConfig.baseUrl,
+        model: embConfig.model,
+        timeoutSeconds: embConfig.timeoutSeconds,
+      },
+      chroma: {
+        baseUrl: chromaConfig.baseUrl,
+        collectionName: chromaConfig.collectionName,
+      },
+    }
+    // 仅在用户点击"修改"并填入了新 key 时发送
+    if (llmKeyEditing.value && llmConfig.apiKey) {
+      payload.llm.apiKey = llmConfig.apiKey
+    }
+    if (embKeyEditing.value && embConfig.apiKey) {
+      payload.embedding.apiKey = embConfig.apiKey
+    }
+    await aiConfig.save(payload)
     showToast('配置已保存', 'success')
+    // 重新加载
+    await loadAiConfig()
+    llmKeyEditing.value = false
+    embKeyEditing.value = false
   } catch {
     showToast('配置保存失败', 'error')
   }
@@ -535,4 +695,8 @@ function showToast(msg: string, type?: string) {
 .threshold-value { font: 500 13px/1 var(--font-body); min-width: 40px; color: var(--accent); }
 
 .save-bar { display: flex; justify-content: center; padding: 20px 0 40px; }
+.api-key-row { display: flex; gap: 8px; align-items: center; }
+.api-key-row input { flex: 1; }
+.btn-sm { padding: 6px 12px; font-size: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; white-space: nowrap; }
+.btn-sm:hover { background: var(--accent-soft); }
 </style>
