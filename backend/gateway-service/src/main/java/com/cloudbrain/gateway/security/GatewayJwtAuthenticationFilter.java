@@ -110,6 +110,9 @@ public class GatewayJwtAuthenticationFilter implements GlobalFilter, Ordered {
         if (pathMatcher.match("/api/admin/**", path)) {
             return ROLE_ADMIN.equals(tokenRole);
         }
+        if (pathMatcher.match("/api/pharmacy/inventory/list", path)) {
+            return ROLE_DOCTOR.equals(tokenRole) || hasDoctorRole(tokenRole, roleId, "pharmacy");
+        }
         if (pathMatcher.match("/api/pharmacy/**", path)) {
             return hasDoctorRole(tokenRole, roleId, "pharmacy");
         }
