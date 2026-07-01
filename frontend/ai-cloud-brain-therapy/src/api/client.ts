@@ -61,13 +61,9 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
   catch { throw new Error('后端响应格式异常') }
 
   if (response.status === 401 || payload.code === 401) {
-    // 401 仅当是认证相关接口时清除 session 跳登录
-    // 业务接口的 401 可能因后端尚未实现，交由调用方 .catch() 处理
-    const isAuthEndpoint = ['/login', '/register', '/info', '/captcha'].some(p => path.includes(p))
-    if (isAuthEndpoint) {
-      clearPatientSession()
-      if (window.location.pathname !== '/login') window.location.href = '/login'
-    }
+    // 任何接口返回 401 都说明 token 过期或无效，清除 session 并跳转登录页
+    clearPatientSession()
+    if (window.location.pathname !== '/login') window.location.href = '/login'
     throw new Error(payload.message || '请先登录')
   }
 

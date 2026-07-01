@@ -62,7 +62,7 @@
             <div v-if="notifications.length === 0" class="notification-empty">暂无通知</div>
           </div>
         </div>
-        <div class="user-badge" aria-label="当前用户" @click="$router.push('/profile')">
+        <div class="user-badge" aria-label="当前用户" @click="goToProfile">
           <div class="avatar" aria-hidden="true">{{ currentUser?.name?.[0] || '我' }}</div>
           <span>{{ currentUser?.name || '用户' }}</span>
           <button class="logout-btn" @click.stop="handleLogout">退出</button>
@@ -198,6 +198,9 @@ function goProfile() {
   closeDrawer()
   router.push('/profile')
 }
+function goToProfile() {
+  router.push('/profile')
+}
 
 // 路由变化自动关闭抽屉
 watch(
@@ -300,6 +303,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .user-actions { display: flex; align-items: center; gap: 10px; }
+.user-badge { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .notification-wrap { position: relative; }
 .notification-btn { position: relative; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); cursor: pointer; }
 .notification-badge { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
