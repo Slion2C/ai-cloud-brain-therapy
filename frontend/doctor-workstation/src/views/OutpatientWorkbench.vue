@@ -90,6 +90,10 @@
               </div>
             </div>
             <div class="summary-actions">
+              <button type="button" class="action-btn" @click="toggleChat" :class="{ active: chatVisible }" title="对话面板">
+                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M3 3h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H7l-2 2v-2H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/></svg>
+                <span class="action-btn-text">对话</span>
+              </button>
               <button
                 type="button"
                 class="action-btn"
@@ -110,6 +114,11 @@
                 <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M3 2h8v10H3z"/><path d="M5 6h4M5 9h3"/></svg>
                 处方
                 <span v-if="drugs.length > 0" class="action-badge">{{ drugs.length }}</span>
+              </button>
+              <button type="button" class="action-btn" :class="{ active: recordVisible }" @click="toggleRecord" title="病历草稿" aria-label="切换病历草稿">
+                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M2 3h10M2 7h10M2 11h6"/></svg>
+                <span class="action-btn-text">草稿</span>
+                <span v-if="!recordVisible && hasRecordChanges" class="action-badge warn">!</span>
               </button>
               <button
                 type="button"
@@ -156,9 +165,9 @@
         </header>
 
         <!-- 2. 主工作区：对话流 + 病历草稿（chat 布局） -->
-        <div class="workspace">
+        <div class="workspace" ref="workspaceRef">
           <!-- 左侧：问诊对话 -->
-          <div class="ws-chat">
+          <div class="ws-chat" :style="{ flex: chatFlex }" v-show="chatVisible">
             <ChatPanel
               :patient-id="currentPatient?.patientId"
               :patient-name="currentPatient?.name"
@@ -169,10 +178,20 @@
             />
           </div>
 
+          <!-- 可拖拽分隔线 -->
+          <div
+            class="resize-handle"
+            :class="{ collapsed: chatVisible !== recordVisible }"
+            @mousedown="startResize"
+            v-show="chatVisible && recordVisible"
+          ></div>
+
           <!-- 右侧：病历草稿（内嵌表单，AI 填充为辅助） -->
-          <aside class="ws-record">
+          <aside class="ws-record" :style="{ flex: recordFlex }" v-show="recordVisible">
             <div class="record-header">
-              <h4>病历草稿</h4>
+              <div class="record-header-left">
+                <h4>病历草稿</h4>
+              </div>
               <div class="record-tools">
                 <span v-if="generating" class="record-status loading">AI 生成中</span>
                 <span v-else-if="hasRecordChanges" class="record-status unsaved">未保存</span>
@@ -542,7 +561,7 @@ const route = useRoute()
 // ═══ Composables ═══
 const { fetchDoctorPatientQueue, completeDoctorVisit } = useDoctorPatient()
 const { fetchExamItems, fetchLabItems, createExamOrder, createLabOrder, fetchDoctorExamOrders, fetchDoctorLabOrders } = useDoctorOrder()
-const { saveConsultation } = useDoctorConsultation()
+const { saveConsultation, generateMedicalRecord } = useDoctorConsultation()
 const { saveMedicalRecord } = useDoctorConsultation()
 const { checkPrescription, createPrescription } = useDoctorPrescription()
 
@@ -715,7 +734,55 @@ function selectPatient(id) {
   selectedId.value = id
 }
 
-// ═══ 订单 / 病历详情弹窗 ═══
+// ═══ 工作区：对话 / 草稿布局 ═══
+const workspaceRef = ref(null)
+const chatVisible = ref(true)
+const recordVisible = ref(true)
+const chatFlex = ref('1.4 1 0')
+const recordFlex = ref('1 1 0')
+let isResizing = false
+
+function startResize(e) {
+  isResizing = true
+  const parent = workspaceRef.value
+  if (!parent) return
+  if (!recordVisible.value) recordVisible.value = true
+  if (!chatVisible.value) chatVisible.value = true
+  const rect = parent.getBoundingClientRect()
+  function onMove(ev) {
+    if (!isResizing) return
+    const chatW = ev.clientX - rect.left
+    const total = rect.width
+    const handleW = 5
+    let rRatio = (total - chatW - handleW) / total
+    // 拖到左边界 → 用 v-show 完全隐藏聊天区
+    if (rRatio > 0.92) {
+      chatVisible.value = false
+      recordFlex.value = '1 1 0'
+      return
+    }
+    // 拖到右边界 → 用 v-show 完全隐藏记录区
+    if (rRatio < 0.08) {
+      recordVisible.value = false
+      chatFlex.value = '1 1 0'
+      return
+    }
+    // 中间范围：按比例分配
+    if (!recordVisible.value) recordVisible.value = true
+    if (!chatVisible.value) chatVisible.value = true
+    const cRatio = Math.max(0, 1 - rRatio - handleW / total)
+    chatFlex.value = `${cRatio} 1 0`
+    recordFlex.value = `${rRatio} 1 0`
+  }
+  function onUp() {
+    isResizing = false
+    document.removeEventListener('mousemove', onMove)
+    document.removeEventListener('mouseup', onUp)
+  }
+  document.addEventListener('mousemove', onMove)
+  document.addEventListener('mouseup', onUp)
+}
+
 const selectedOrder = ref(null)
 const orderDetailVisible = ref(false)
 const selectedRecord = ref(null)
@@ -731,8 +798,30 @@ function showRecordDetail(record) {
   recordDetailVisible.value = true
 }
 
+function toggleChat() {
+  chatVisible.value = !chatVisible.value
+  if (chatVisible.value) {
+    chatFlex.value = '1.4 1 0'
+    recordFlex.value = '1 1 0'
+    if (!recordVisible.value) recordVisible.value = true
+  } else {
+    chatFlex.value = '0 1 0'
+  }
+}
+function toggleRecord() {
+  recordVisible.value = !recordVisible.value
+  if (recordVisible.value) {
+    recordFlex.value = '1 1 0'
+    chatFlex.value = '1.4 1 0'
+    if (!chatVisible.value) chatVisible.value = true
+  } else {
+    recordFlex.value = '0 1 0'
+  }
+}
+
 // ═══ 问诊聊天 + AI 生成 ═══
-const { generating, draft, generate: runGenerate, reset: resetAi } = useAiRecord()
+const { reset: resetAi } = useAiRecord()
+const generating = ref(false)
 const { create: createRecord, getByPatient, syncFromApi } = useMedicalRecord()
 
 const localMessages = ref([])
@@ -764,18 +853,40 @@ function onSendMessage(text) {
 
 async function onGenerate() {
   if (!currentPatient.value) return
-  // 不打开旧 drawer，直接把 AI 输出同步到内嵌的 recordForm
-  await runGenerate(localMessages.value)
-  if (draft.value) {
-    recordForm.value = {
-      chiefComplaint: draft.value.chiefComplaint || '',
-      presentHistory: draft.value.presentHistory || '',
-      pastHistory: draft.value.pastHistory || '',
-      physicalExam: draft.value.physicalExam || '',
-      diagnosis: draft.value.diagnosis || '',
+  generating.value = true
+  try {
+    // 1. 先保存问诊记录获取 consultationId
+    const convText = localMessages.value.filter(m => m.sender === 'patient').map(m => m.text).join('；')
+    const consultationResp = await saveConsultation({
+      registrationId: currentPatient.value.registrationId,
+      patientId: currentPatient.value.patientId,
+      chiefComplaint: recordForm.value.chiefComplaint || convText.slice(0, 100),
+      presentIllness: recordForm.value.presentHistory || convText,
+      pastHistory: recordForm.value.pastHistory || '',
+      physicalExam: recordForm.value.physicalExam || '',
+      initialDiagnosis: recordForm.value.diagnosis || '',
+    })
+    // 2. 调用 AI 生成病历草稿
+    const result = await generateMedicalRecord({
+      consultationId: consultationResp.consultationId,
+      registrationId: currentPatient.value.registrationId,
+      patientId: currentPatient.value.patientId,
+    })
+    if (result) {
+      recordForm.value = {
+        chiefComplaint: result.chiefComplaint || '',
+        presentHistory: result.presentIllness || '',
+        pastHistory: result.pastHistory || '',
+        physicalExam: result.physicalExam || '',
+        diagnosis: result.diagnosis || '',
+      }
+      recordBaseline.value = { ...recordForm.value }
+      recordErrors.value = []
     }
-    recordBaseline.value = { ...recordForm.value }
-    recordErrors.value = []
+  } catch (e) {
+    showToast(e.message || 'AI 生成失败，请重试', 'danger')
+  } finally {
+    generating.value = false
   }
 }
 
@@ -1214,6 +1325,14 @@ onMounted(async () => {
   height: calc(100vh - var(--header-h) - 32px);
   min-height: 600px;
 }
+/* 响应式：窄屏时队列缩小 */
+@media (max-width: 1100px) {
+  .workbench { grid-template-columns: 240px 1fr; gap: 12px; }
+}
+@media (max-width: 720px) {
+  .workbench { grid-template-columns: 1fr; height: auto; min-height: auto; }
+  .queue-pane { max-height: 200px; }
+}
 
 /* ═══ 队列侧栏（独立滚动） ═══ */
 .queue-pane {
@@ -1300,16 +1419,18 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding: 14px 20px;
+  gap: 12px;
+  padding: 12px 16px;
+  flex-wrap: wrap;
 }
 .summary-id { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
 .summary-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 700 16px/1 var(--font-display); flex-shrink: 0; }
 .summary-avatar.risk-high { background: var(--danger-soft); color: var(--danger); }
 .summary-avatar.risk-mid { background: var(--warning-soft); color: var(--warning); }
 .summary-avatar.risk-low { background: var(--success-soft); color: var(--success); }
-.summary-text { flex: 1; min-width: 0; }
-.summary-line1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.summary-text { flex: 1; min-width: 0; overflow: hidden; }
+.summary-line1 { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.summary-line1 h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .summary-line1 h2 { font: 700 17px/1.2 var(--font-display); color: var(--fg); margin: 0; letter-spacing: -0.01em; }
 .summary-line2 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; font: 400 12px/1.4 var(--font-body); color: var(--muted); }
 .summary-complaint { color: var(--fg); font-weight: 500; }
@@ -1322,7 +1443,7 @@ onMounted(async () => {
 .allergy-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 6px; font: 500 11px/1.3 var(--font-body); color: var(--danger); background: var(--danger-soft); }
 
 /* 功能按钮组 */
-.summary-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.summary-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
 .action-btn {
   display: inline-flex;
   align-items: center;
@@ -1379,12 +1500,12 @@ onMounted(async () => {
 .badge-info { background: var(--info-soft); color: var(--info); }
 .badge-accent { background: var(--accent-soft); color: var(--accent); }
 
-/* ═══ 主工作区：对话 + 草稿（chat 布局） ═══ */
+/* ═══ 主工作区：对话 + 草稿（flex 布局） ═══ */
 .workspace {
   flex: 1;
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
   min-height: 0;
   overflow: hidden;
 }
@@ -1392,15 +1513,93 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-right: 1px solid var(--border);
+  min-width: 0;
+  overflow: hidden;
   padding: 14px 18px;
+  flex: 1.4 1 0;
 }
 .ws-record {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   background: var(--bg);
   overflow: hidden;
+  flex: 1 1 0;
+}
+
+/* 可拖拽分隔线 */
+.resize-handle {
+  flex: 0 0 5px;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  z-index: 5;
+}
+.resize-handle:hover,
+.resize-handle:active {
+  background: var(--accent-soft);
+}
+.resize-handle.collapsed {
+  cursor: e-resize;
+}
+.resize-handle.collapsed:hover {
+  background: var(--accent);
+  opacity: 0.5;
+}
+.resize-handle::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 32px;
+  background: var(--border);
+  border-radius: 1px;
+}
+
+/* 病历草稿头部控制 */
+.record-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.collapse-record-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0;
+}
+.collapse-record-btn:hover {
+  background: var(--fg-soft);
+  color: var(--fg);
+}
+
+/* 响应式：大屏显示文字，小屏仅图标，极窄屏按钮紧凑 */
+.action-btn-text { display: inline; }
+.action-btn { padding: 6px 12px; }
+@media (max-width: 1000px) {
+  .summary-complaint { display: none; }
+}
+@media (max-width: 900px) {
+  .action-btn-text { display: none; }
+  .action-btn { padding: 6px 8px; }
+}
+@media (max-width: 720px) {
+  .summary-avatar { display: none; }
+  .summary-main { padding: 8px 10px; gap: 8px; }
+  .action-btn { padding: 5px 6px; }
+}
+@media (max-width: 500px) {
+  .risk-pill { display: none; }
 }
 .record-header {
   display: flex;
