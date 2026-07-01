@@ -365,12 +365,16 @@
         <div v-if="rxDrawerOpen" class="drawer-mask" @click.self="closeRxDrawer">
           <aside class="drawer" role="dialog" aria-modal="true" aria-label="处方">
             <header class="drawer-header">
-              <h3>开具处方</h3>
+              <h3>{{ rxReadonly ? '查看处方' : '开具处方' }}</h3>
               <button type="button" class="drawer-close" @click="closeRxDrawer" aria-label="关闭">×</button>
             </header>
 
             <div class="drawer-body">
-              <div class="rx-ai-bar">
+              <div v-if="rxReadonly" class="rx-readonly-banner">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><path d="M8 2v12M2 8h12"/></svg>
+                已有处方（{{ rxExistingPrescription?.prescriptionNo }}），仅可查看
+              </div>
+              <div v-if="!rxReadonly" class="rx-ai-bar">
                 <button type="button" class="btn btn-primary btn-sm" :disabled="aiRxGenerating" @click="generateAiPrescription">
                   <span v-if="aiRxGenerating" class="spinner spinner-sm" aria-hidden="true"></span>
                   {{ aiRxGenerating ? 'AI 分析中…' : 'AI 智能开方' }}
@@ -406,44 +410,24 @@
                 </div>
               </div>
 
-              <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry">
-                <button v-if="drugs.length > 1" class="drug-remove" @click="removeDrug(idx)" :aria-label="'删除 ' + (drug.name || '药品')">×</button>
-                <div class="form-row two-col">
-                  <div>
-                    <label class="required">药品名称</label>
-                    <input v-model="drug.name" type="text" placeholder="输入药品名称" />
-                  </div>
-                  <div>
-                    <label class="required">规格</label>
-                    <input v-model="drug.spec" type="text" placeholder="如 250ml:50g" />
-                  </div>
+              <div v-for="(drug, idx) in drugs" :key="idx" class="drug-entry" :class="{ readonly: rxReadonly }">
+                <div class="de-row-1">
+                  <input v-model="drug.name" type="text" placeholder="药品名称" class="de-name" :disabled="rxReadonly" />
+                  <input v-model="drug.spec" type="text" placeholder="规格" class="de-spec" :disabled="rxReadonly" />
+                  <button v-if="drugs.length > 1 && !rxReadonly" class="de-del" @click="removeDrug(idx)">×</button>
                 </div>
-                <div class="form-row three-col">
-                  <div>
-                    <label class="required">用量</label>
-                    <input v-model="drug.dosage" type="text" placeholder="如 250ml" />
-                  </div>
-                  <div>
-                    <label class="required">频次</label>
-                    <select v-model="drug.frequency">
-                      <option>每日 1 次</option>
-                      <option>每日 2 次</option>
-                      <option>每日 3 次</option>
-                      <option>每 8 小时</option>
-                      <option>睡前 1 次</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="required">用法</label>
-                    <select v-model="drug.route">
-                      <option>口服</option>
-                      <option>静脉滴注</option>
-                      <option>外用</option>
-                    </select>
-                  </div>
+                <div class="de-row-2">
+                  <input v-model="drug.dosage" type="text" placeholder="用量" class="de-dosage" :disabled="rxReadonly" />
+                  <select v-model="drug.frequency" class="de-freq" :disabled="rxReadonly">
+                    <option>每日 1 次</option><option>每日 2 次</option><option>每日 3 次</option>
+                    <option>每 8 小时</option><option>睡前 1 次</option>
+                  </select>
+                  <select v-model="drug.route" class="de-route" :disabled="rxReadonly">
+                    <option>口服</option><option>静脉滴注</option><option>外用</option>
+                  </select>
                 </div>
               </div>
-              <button class="btn btn-ghost btn-sm add-drug" @click="addDrug">+ 添加药品</button>
+              <button v-if="!rxReadonly" class="add-drug-btn" @click="addDrug">+ 添加药品</button>
             </div>
 
             <!-- AI 处方审核结果 -->
@@ -471,7 +455,8 @@
             </div>
 
             <footer class="drawer-footer">
-              <div class="drawer-actions">
+              <div v-if="rxReadonly" class="rx-readonly-tip">已有处方，不可修改</div>
+              <div v-else class="drawer-actions">
                 <span class="muted">共 {{ drugs.length }} 种</span>
                 <button class="btn btn-secondary" @click="savePrescriptionDraft">暂存</button>
                 <button class="btn btn-primary" :disabled="submittingRx || !canSubmitAudit" :title="submitBtnTitle" @click="submitPrescription">
@@ -1208,7 +1193,25 @@ function dismissAudit() {
   auditStatus.value = 'idle'
 }
 
-function openRxDrawer() { rxDrawerOpen.value = true; orderDrawerOpen.value = false }
+const rxExistingPrescription = ref(null)
+const rxReadonly = computed(() => !!rxExistingPrescription.value)
+
+async function openRxDrawer() {
+  rxDrawerOpen.value = true; orderDrawerOpen.value = false
+  rxExistingPrescription.value = null
+  if (!currentPatient.value) return
+  try {
+    const { fetchDoctorPrescriptionByRegistration } = await import('@/api/client')
+    const existing = await fetchDoctorPrescriptionByRegistration(currentPatient.value.registrationId)
+    if (existing && existing.items?.length) {
+      rxExistingPrescription.value = existing
+      drugs.value = existing.items.map(item => ({
+        name: item.drugName, spec: item.specification, dosage: item.dosage,
+        frequency: item.frequency, route: item.usageMethod,
+      }))
+    }
+  } catch { /* 无处方 */ }
+}
 function closeRxDrawer() { rxDrawerOpen.value = false }
 
 function addDrug() {
@@ -1849,7 +1852,27 @@ onMounted(async () => {
 .rx-status.accepted { background: var(--success-soft); color: var(--success); }
 .rx-status.rejected { background: var(--fg-soft); color: var(--muted); }
 
-.drug-entry { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; position: relative; margin-bottom: 10px; }
+/* 紧凑型药品条目 */
+.drug-entry { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+.drug-entry.readonly { opacity: 0.65; background: var(--fg-soft); }
+.drug-entry.readonly input, .drug-entry.readonly select { background: var(--surface); cursor: not-allowed; }
+.de-row-1, .de-row-2 { display: flex; gap: 8px; align-items: center; }
+.de-row-2 { margin-top: 6px; }
+.de-name { flex: 2; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font: 13px/1.4 var(--font-body); outline: none; background: var(--surface); }
+.de-name:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.de-spec { flex: 1; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font: 13px/1.4 var(--font-body); outline: none; background: var(--surface); }
+.de-spec:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.de-del { width: 26px; height: 26px; border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 4px; font-size: 16px; display: grid; place-items: center; flex-shrink: 0; }
+.de-del:hover { background: var(--danger-soft); color: var(--danger); }
+.de-dosage { flex: 1; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font: 12px/1.3 var(--font-body); outline: none; background: var(--surface); }
+.de-freq, .de-route { flex: 1; padding: 5px 6px; border: 1px solid var(--border); border-radius: 6px; font: 12px/1.3 var(--font-body); background: var(--surface); outline: none; cursor: pointer; }
+.de-dosage:focus, .de-freq:focus, .de-route:focus { border-color: var(--accent); }
+.add-drug-btn { width: 100%; padding: 7px; border: 1px dashed var(--border); border-radius: 6px; background: transparent; color: var(--muted); font: 400 12px/1 var(--font-body); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.add-drug-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.rx-readonly-banner { display: flex; align-items: center; gap: 6px; padding: 10px 14px; margin-bottom: 12px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 8px; font: 500 12px/1.4 var(--font-body); color: var(--accent); }
+.rx-readonly-banner svg { flex-shrink: 0; }
+.rx-readonly-tip { font: 400 12px/1 var(--font-body); color: var(--muted); padding: 8px 0; text-align: center; }
 .drug-remove { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 50%; font-size: 16px; }
 .drug-remove:hover { background: var(--danger-soft); color: var(--danger); }
 .add-drug { margin-top: 4px; }
