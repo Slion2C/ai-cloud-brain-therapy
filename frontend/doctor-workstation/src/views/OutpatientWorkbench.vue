@@ -134,9 +134,9 @@
                 <h6>本次检查 / 检验</h6>
                 <div v-if="patientOrders.length === 0" class="empty-hint">尚无检查/检验</div>
                 <ul v-else class="detail-list">
-                  <li v-for="o in patientOrders" :key="o.id" class="detail-item">
+                  <li v-for="o in patientOrders" :key="o.id" class="detail-item clickable" @click="showOrderDetail(o)">
                     <span class="badge" :class="o.type === 'lab' ? 'badge-info' : 'badge-accent'">{{ o.type === 'lab' ? '检验' : '检查' }}</span>
-                    <span class="detail-item-name">{{ o.category }}</span>
+                    <span class="detail-item-name">{{ o.itemName || o.category }}</span>
                     <span class="status-tag" :class="o.status === 'completed' ? 'done' : 'wait'">{{ o.status === 'completed' ? '已完成' : '待结果' }}</span>
                   </li>
                 </ul>
@@ -145,7 +145,7 @@
                 <h6>历史病历</h6>
                 <div v-if="patientRecords.length === 0" class="empty-hint">尚无历史病历</div>
                 <ul v-else class="detail-list">
-                  <li v-for="r in patientRecords.slice(0, 4)" :key="r.id" class="detail-item">
+                  <li v-for="r in patientRecords.slice(0, 4)" :key="r.id" class="detail-item clickable" @click="showRecordDetail(r)">
                     <span class="detail-item-date">{{ formatDate(r.createdAt) }}</span>
                     <span class="detail-item-name">{{ r.fields.diagnosis || '(无诊断)' }}</span>
                   </li>
@@ -475,6 +475,53 @@
     <Teleport to="body">
       <div class="toast" :class="[toastType, toastVisible ? 'show' : '']" role="alert" aria-live="polite">{{ toastMsg }}</div>
     </Teleport>
+
+    <!-- ═══ 订单详情弹窗 ═══ -->
+    <Teleport to="body">
+      <div v-if="orderDetailVisible" class="drawer-mask" @click.self="orderDetailVisible = false">
+        <aside class="drawer-sm" role="dialog" aria-modal="true" aria-label="订单详情">
+          <header class="drawer-header">
+            <h3>{{ selectedOrder?.type === 'lab' ? '检验' : '检查' }}详情</h3>
+            <button type="button" class="drawer-close" @click="orderDetailVisible = false" aria-label="关闭">×</button>
+          </header>
+          <div class="drawer-body" v-if="selectedOrder">
+            <dl class="detail-pairs">
+              <div class="pair"><dt>项目名称</dt><dd>{{ selectedOrder.itemName || selectedOrder.category }}</dd></div>
+              <div class="pair"><dt>类型</dt><dd>{{ selectedOrder.type === 'lab' ? '检验' : '检查' }}</dd></div>
+              <div class="pair"><dt>单号</dt><dd>{{ selectedOrder.orderNo || '-' }}</dd></div>
+              <div class="pair"><dt>临床诊断</dt><dd>{{ selectedOrder.clinicalDiagnosis || '-' }}</dd></div>
+              <div class="pair"><dt>检查目的</dt><dd>{{ selectedOrder.purpose || '-' }}</dd></div>
+              <div class="pair"><dt>备注</dt><dd>{{ selectedOrder.remark || '-' }}</dd></div>
+              <div class="pair"><dt>状态</dt><dd><span class="status-tag" :class="selectedOrder.status === 'completed' ? 'done' : 'wait'">{{ selectedOrder.status === 'completed' ? '已完成' : '待结果' }}</span></dd></div>
+              <div class="pair no-border"><dt>创建时间</dt><dd>{{ formatDate(selectedOrder.createdAt) || '-' }}</dd></div>
+            </dl>
+          </div>
+        </aside>
+      </div>
+    </Teleport>
+
+    <!-- ═══ 病历详情弹窗 ═══ -->
+    <Teleport to="body">
+      <div v-if="recordDetailVisible" class="drawer-mask" @click.self="recordDetailVisible = false">
+        <aside class="drawer-sm" role="dialog" aria-modal="true" aria-label="病历详情">
+          <header class="drawer-header">
+            <h3>病历详情</h3>
+            <button type="button" class="drawer-close" @click="recordDetailVisible = false" aria-label="关闭">×</button>
+          </header>
+          <div class="drawer-body" v-if="selectedRecord">
+            <dl class="detail-pairs">
+              <div class="pair"><dt>就诊时间</dt><dd>{{ formatDate(selectedRecord.createdAt) || '-' }}</dd></div>
+              <div class="pair"><dt>主诉</dt><dd>{{ selectedRecord.fields?.chiefComplaint || '-' }}</dd></div>
+              <div class="pair"><dt>现病史</dt><dd>{{ selectedRecord.fields?.presentHistory || '-' }}</dd></div>
+              <div class="pair"><dt>既往史</dt><dd>{{ selectedRecord.fields?.pastHistory || '-' }}</dd></div>
+              <div class="pair"><dt>体格检查</dt><dd>{{ selectedRecord.fields?.physicalExam || '-' }}</dd></div>
+              <div class="pair"><dt>初步诊断</dt><dd class="diagnosis-text">{{ selectedRecord.fields?.diagnosis || '-' }}</dd></div>
+              <div class="pair no-border"><dt>医生</dt><dd>{{ selectedRecord.fields?.doctorName || selectedRecord.fields?.doctorName || '-' }}</dd></div>
+            </dl>
+          </div>
+        </aside>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -545,17 +592,33 @@ async function loadPatientOrders(patientId, registrationId) {
     patientOrders.value = [
       ...(examOrders || []).map(o => ({
         id: 'exam-' + o.orderId,
+        orderId: o.orderId,
+        orderNo: o.orderNo || '',
         patientId,
         type: 'exam',
         category: o.itemName || '',
+        itemName: o.itemName || '',
+        clinicalDiagnosis: o.clinicalDiagnosis || '',
+        purpose: o.purpose || '',
+        remark: o.remark || '',
         status: o.status === 'COMPLETED' ? 'completed' : 'pending',
+        rawStatus: o.status || '',
+        createdAt: o.createdAt || '',
       })),
       ...(labOrders || []).map(o => ({
         id: 'lab-' + o.orderId,
+        orderId: o.orderId,
+        orderNo: o.orderNo || '',
         patientId,
         type: 'lab',
         category: o.itemName || '',
+        itemName: o.itemName || '',
+        clinicalDiagnosis: o.clinicalDiagnosis || '',
+        purpose: o.purpose || '',
+        remark: o.remark || '',
         status: o.status === 'COMPLETED' ? 'completed' : 'pending',
+        rawStatus: o.status || '',
+        createdAt: o.createdAt || '',
       })),
     ]
   } catch {
@@ -650,6 +713,22 @@ function selectPatient(id) {
     draftCache.value[prevPid] = [...localMessages.value]
   }
   selectedId.value = id
+}
+
+// ═══ 订单 / 病历详情弹窗 ═══
+const selectedOrder = ref(null)
+const orderDetailVisible = ref(false)
+const selectedRecord = ref(null)
+const recordDetailVisible = ref(false)
+
+function showOrderDetail(order) {
+  selectedOrder.value = order
+  orderDetailVisible.value = true
+}
+
+function showRecordDetail(record) {
+  selectedRecord.value = record
+  recordDetailVisible.value = true
 }
 
 // ═══ 问诊聊天 + AI 生成 ═══
@@ -1292,6 +1371,8 @@ onMounted(async () => {
 .detail-col h6 { font: 500 10px/1 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 8px; }
 .detail-list { list-style: none; padding: 0; margin: 0; }
 .detail-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; font: 400 12px/1.4 var(--font-body); }
+.detail-item.clickable { cursor: pointer; transition: background 0.1s; border-radius: 4px; padding: 4px 6px; margin: 0 -6px; }
+.detail-item.clickable:hover { background: var(--accent-soft); }
 .detail-item-name { flex: 1; color: var(--fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail-item-date { font: 400 11px/1 var(--font-mono); color: var(--muted); flex-shrink: 0; }
 .badge { padding: 2px 8px; border-radius: 999px; font: 500 10px/1.3 var(--font-mono); flex-shrink: 0; }
@@ -1567,9 +1648,34 @@ onMounted(async () => {
 .toast.warning { border-left: 3px solid var(--warning); }
 .toast.danger { border-left: 3px solid var(--danger); }
 
+/* 小号抽屉 */
+.drawer-sm {
+  width: 420px;
+  max-width: 90vw;
+  height: 100%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -8px 0 32px rgba(0,0,0,0.12);
+}
+.detail-pairs { display: grid; margin: 0; }
+.pair {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.pair.no-border { border-bottom: 0; }
+.pair dt { font: 500 12px/1.5 var(--font-body); color: var(--muted); }
+.pair dd { font: 400 13px/1.5 var(--font-body); color: var(--fg); margin: 0; }
+.pair .diagnosis-text { font-weight: 500; color: var(--accent); }
+
 /* Drawer 过渡 */
 .drawer-enter-active, .drawer-leave-active { transition: opacity 0.2s var(--ease-out); }
 .drawer-enter-active .drawer, .drawer-leave-active .drawer { transition: transform 0.25s var(--ease-out); }
+.drawer-enter-active .drawer-sm, .drawer-leave-active .drawer-sm { transition: transform 0.25s var(--ease-out); }
 .drawer-enter-from, .drawer-leave-to { opacity: 0; }
 .drawer-enter-from .drawer, .drawer-leave-to .drawer { transform: translateX(100%); }
+.drawer-enter-from .drawer-sm, .drawer-leave-to .drawer-sm { transform: translateX(100%); }
 </style>
