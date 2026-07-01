@@ -160,6 +160,15 @@ public class PrescriptionService {
         return PrescriptionResponse.of(prescription);
     }
 
+    public PrescriptionResponse byRegistration(DoctorAccount account, Long registrationId) {
+        requireOutpatientDoctor(account);
+        Prescription prescription = prescriptionRepository
+                .findTopByRegistrationIdOrderByCreatedAtDesc(registrationId)
+                .orElse(null);
+        if (prescription == null) return null;
+        return PrescriptionResponse.of(prescription);
+    }
+
     private void requireOutpatientDoctor(DoctorAccount account) {
         if (!"doctor".equals(account.getRoleId())) {
             throw new BusinessException(403, "仅门诊医生可审核和创建处方");

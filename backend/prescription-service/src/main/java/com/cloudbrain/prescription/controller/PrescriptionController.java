@@ -104,6 +104,13 @@ public class PrescriptionController {
         return Result.success(prescriptionService.doctorDetail(account, prescriptionId));
     }
 
+    @GetMapping("/doctor/by-registration/{registrationId}")
+    public Result<PrescriptionResponse> byRegistration(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                                       @PathVariable Long registrationId) {
+        DoctorAccount account = currentDoctorService.requireDoctor(authorization);
+        return Result.success(prescriptionService.byRegistration(account, registrationId));
+    }
+
     private void writeEvent(java.io.OutputStream outputStream, String event, String data) throws java.io.IOException {
         String payload = "event: " + event + "\n" + "data: " + data + "\n\n";
         outputStream.write(payload.getBytes(StandardCharsets.UTF_8));
