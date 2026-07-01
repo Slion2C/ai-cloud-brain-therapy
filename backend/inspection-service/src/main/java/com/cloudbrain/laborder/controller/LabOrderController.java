@@ -53,9 +53,10 @@ public class LabOrderController {
     @GetMapping("/doctor/list")
     public Result<List<LabOrderResponse>> doctorList(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @RequestParam(required = false) Long patientId) {
+            @RequestParam(required = false) Long patientId,
+            @RequestParam(required = false) Long registrationId) {
         DoctorAccount account = currentDoctorService.requireDoctor(authorization);
-        return Result.success(labOrderService.doctorList(account, patientId));
+        return Result.success(labOrderService.doctorList(account, patientId, registrationId));
     }
 
     @GetMapping("/doctor/result-list")

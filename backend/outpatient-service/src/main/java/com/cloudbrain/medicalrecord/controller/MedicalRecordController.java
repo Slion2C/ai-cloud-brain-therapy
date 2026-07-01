@@ -47,9 +47,10 @@ public class MedicalRecordController {
 
     @GetMapping("/doctor/list")
     public Result<List<MedicalRecordResponse>> doctorList(@RequestHeader(value = "Authorization", required = false) String authorization,
-                                                          @RequestParam Long patientId) {
+                                                          @RequestParam Long patientId,
+                                                          @RequestParam(required = false) Long registrationId) {
         CurrentDoctorContext account = currentUserService.requireDoctor(authorization);
-        return Result.success(medicalRecordService.doctorList(account, patientId));
+        return Result.success(medicalRecordService.doctorList(account, patientId, registrationId));
     }
 
     @GetMapping("/detail/{recordId}")

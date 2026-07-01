@@ -54,7 +54,7 @@ public class MedicalRecordService {
     }
 
     @Transactional(readOnly = true)
-    public List<MedicalRecordResponse> doctorList(CurrentDoctorContext account, Long patientId) {
+    public List<MedicalRecordResponse> doctorList(CurrentDoctorContext account, Long patientId, Long registrationId) {
         consultationService.requireOutpatientDoctor(account);
         if (patientId == null) {
             throw new BusinessException(400, "患者 ID 不能为空");
@@ -62,6 +62,8 @@ public class MedicalRecordService {
         return medicalRecordRepository
                 .findByPatientIdAndDoctorIdOrderByVisitTimeDesc(patientId, account.linkedDoctorId())
                 .stream()
+                .filter(record -> registrationId == null || (record.getRegistration() != null
+                        && record.getRegistration().getId().equals(registrationId)))
                 .map(MedicalRecordResponse::of)
                 .toList();
     }

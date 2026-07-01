@@ -109,10 +109,11 @@ public class LabOrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<LabOrderResponse> doctorList(DoctorAccount doctorAccount, Long patientId) {
+    public List<LabOrderResponse> doctorList(DoctorAccount doctorAccount, Long patientId, Long registrationId) {
         AuthInternalClient.DoctorAccountSummary doctor = requireDoctor(doctorAccount);
         return labOrderRepository.findByDoctorIdOrderByCreatedAtDesc(doctor.linkedDoctorId()).stream()
                 .filter(order -> patientId == null || order.getPatient().getId().equals(patientId))
+                .filter(order -> registrationId == null || order.getRegistration().getId().equals(registrationId))
                 .map(LabOrderResponse::of)
                 .toList();
     }
