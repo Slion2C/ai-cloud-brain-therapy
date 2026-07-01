@@ -14,7 +14,8 @@
 | 问诊记录 | `POST /api/consultation/save` |
 | AI 病历 | `POST /api/medical-record/generate/stream`、`POST /api/medical-record/save` |
 | 病历首页 | `GET /api/medical-record/doctor/list`、`GET /api/medical-record/doctor/detail/{recordId}` |
-| 开具处方 | `POST /api/prescription/check/stream`、`POST /api/prescription/create` |
+| 开具处方 | `POST /api/prescription/check/stream`、`POST /api/prescription/create`、`GET /api/prescription/doctor/by-registration/{registrationId}`、`GET /api/prescription/doctor/detail/{prescriptionId}` |
+| 处方管理 | `GET /api/prescription/doctor/by-registration/{registrationId}`（加载已有处方）、`GET /api/pharmacy/inventory/list`（库存搜索） |
 | 检查申请 | `GET /api/exam-item/list`、`POST /api/exam-order/create` |
 | 检验申请 | `GET /api/lab-item/list`、`POST /api/lab-order/create` |
 | 门诊确认 | `POST /api/registration/doctor/complete` |

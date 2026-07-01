@@ -25,6 +25,8 @@
 | POST | `/api/prescription/check` | AI 处方审核 |
 | POST | `/api/prescription/create` | 创建处方 |
 | GET | `/api/prescription/doctor/detail/:prescriptionId` | 获取处方详情 |
+| GET | `/api/prescription/doctor/by-registration/:registrationId` | 按挂号 ID 查询已有处方 |
+| GET | `/api/pharmacy/inventory/list` | 获取药品库存列表（医生可访问） |
 | GET | `/api/exam-item/list` | 获取检查项目列表 |
 | GET | `/api/lab-item/list` | 获取检验项目列表 |
 | POST | `/api/exam-order/create` | 创建检查申请 |
