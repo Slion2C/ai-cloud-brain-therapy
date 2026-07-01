@@ -1,59 +1,165 @@
 <template>
-  <div>
-    <div class="content-header fade-in">
-      <h2>个人中心</h2>
-      <p>医生信息与系统设置</p>
-    </div>
-
-    <div class="grid-2-1">
-      <div class="profile-stack">
-        <div class="section-card fade-in">
-          <div class="section-title">基本信息</div>
-          <div class="section-body">
-            <div class="profile-header">
-              <div class="profile-avatar">张</div>
-              <div class="profile-info">
-                <h3>张明远</h3>
-                <p>主任医师 · 神经内科</p>
-              </div>
-            </div>
-            <div class="detail-row"><span class="detail-label">工号</span><span class="detail-value">DOC2023001</span></div>
-            <div class="detail-row"><span class="detail-label">科室</span><span class="detail-value">神经内科</span></div>
-            <div class="detail-row"><span class="detail-label">职称</span><span class="detail-value">主任医师</span></div>
-            <div class="detail-row"><span class="detail-label">从医年限</span><span class="detail-value">22 年</span></div>
-            <div class="detail-row"><span class="detail-label">联系电话</span><span class="detail-value">139****1234</span></div>
-            <div class="detail-row no-border"><span class="detail-label">电子邮箱</span><span class="detail-value">zhangmingyuan@hospital.com</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="profile-stack">
-        <div class="section-card fade-in">
-          <div class="section-title">今日排班</div>
-          <div class="section-body">
-            <div class="detail-row"><span class="detail-label">时段</span><span class="detail-value">上午 08:00 - 12:00</span></div>
-            <div class="detail-row no-border"><span class="detail-label">诊室</span><span class="detail-value">门诊楼 3 层 · 神经内科 305</span></div>
-          </div>
-        </div>
-        <div class="section-card fade-in">
-          <div class="section-title">系统</div>
-          <div class="section-body" style="display:flex;flex-direction:column;gap:8px;">
-            <router-link to="/login" class="btn btn-secondary w-full" style="justify-content:center;">退出登录</router-link>
-          </div>
-        </div>
+  <div class="profile-card" v-if="doctorInfo">
+    <div class="card-hero">
+      <span class="avatar" aria-hidden="true">{{ avatarChar }}</span>
+      <div>
+        <h1>{{ doctorInfo.name }}</h1>
+        <p class="sub">{{ doctorInfo.title }} · {{ doctorInfo.departmentName }}</p>
       </div>
     </div>
+
+    <dl class="card-body">
+      <div class="row">
+        <dt>工号</dt>
+        <dd>{{ doctorInfo.username }}</dd>
+      </div>
+      <div class="row">
+        <dt>电话</dt>
+        <dd>{{ doctorInfo.phone || emptyVal }}</dd>
+      </div>
+      <div class="row">
+        <dt>邮箱</dt>
+        <dd>{{ doctorInfo.email || emptyVal }}</dd>
+      </div>
+    </dl>
+
+    <div class="card-footer">
+      <router-link to="/dashboard" class="back-link">返回工作台</router-link>
+      <button class="logout-link" @click="handleLogout">退出</button>
+    </div>
+  </div>
+
+  <div class="profile-card" v-else>
+    <el-skeleton :rows="5" animated />
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessageBox } from 'element-plus'
+import { getDoctorInfo, clearDoctorSession } from '@/api/client'
+
+const router = useRouter()
+const doctorInfo = getDoctorInfo()
+const avatarChar = computed(() => doctorInfo?.name?.[0] || '医')
+const emptyVal = '—'
+
+async function handleLogout() {
+  try {
+    await ElMessageBox.confirm('确认退出当前账号？', '退出', {
+      confirmButtonText: '退出',
+      cancelButtonText: '取消',
+      type: 'warning',
+      distinguishCancelAndClose: true,
+    })
+    clearDoctorSession()
+    router.push('/login')
+  } catch { /* 用户取消 */ }
+}
 </script>
 
 <style scoped>
-.profile-stack { display: flex; flex-direction: column; gap: 20px; }
-.profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
-.profile-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 700 22px/1 var(--font-display); flex-shrink: 0; }
-.profile-info h3 { font: 600 18px/1.3 var(--font-display); }
-.profile-info p { font: 400 13px/1.4 var(--font-body); color: var(--muted); margin-top: 2px; }
-.no-border { border-bottom: 0; }
+.profile-card {
+  max-width: 460px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.card-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 24px 0;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font: 700 20px/1 var(--font-display);
+  flex-shrink: 0;
+}
+
+.card-hero h1 {
+  font: 600 18px/1.3 var(--font-display);
+  margin: 0;
+}
+
+.sub {
+  font: 400 13px/1.5 var(--font-body);
+  color: var(--muted);
+  margin: 1px 0 0;
+}
+
+/* ===== Body ===== */
+.card-body {
+  display: grid;
+  margin: 0;
+  padding: 16px 24px 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row dt {
+  font: 500 13px/1.5 var(--font-body);
+  color: var(--muted);
+}
+
+.row dd {
+  font: 400 14px/1.5 var(--font-body);
+  color: var(--fg);
+  margin: 0;
+}
+
+/* ===== Footer ===== */
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+}
+
+.back-link {
+  font: 400 12px/1 var(--font-body);
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.back-link:hover {
+  color: var(--accent);
+}
+
+.logout-link {
+  border: 0;
+  background: none;
+  font: 400 12px/1 var(--font-body);
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px 0;
+  transition: color 0.15s;
+}
+
+.logout-link:hover {
+  color: oklch(50% 0.14 30);
+}
 </style>
