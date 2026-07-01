@@ -706,6 +706,7 @@ export interface MedicalRecordFields {
 export interface MedicalRecord {
   id: string
   patientId: number
+  registrationId?: number
   patientName: string
   queNo: string
   doctorId: number

@@ -195,7 +195,7 @@
               <div class="record-tools">
                 <span v-if="generating" class="record-status loading">AI 生成中</span>
                 <span v-else-if="hasRecordChanges" class="record-status unsaved">未保存</span>
-                <span v-else-if="patientRecords.length > 0" class="record-status saved">已保存 {{ patientRecords.length }} 条</span>
+                <span v-else-if="currentRecordSaved" class="record-status saved">已保存</span>
                 <button
                   type="button"
                   class="btn btn-secondary btn-sm"
@@ -547,7 +547,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useAiRecord } from '@/composables/useAiRecord'
 import { useMedicalRecord } from '@/composables/useMedicalRecord'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
@@ -820,7 +819,6 @@ function toggleRecord() {
 }
 
 // ═══ 问诊聊天 + AI 生成 ═══
-const { reset: resetAi } = useAiRecord()
 const generating = ref(false)
 const { create: createRecord, getByPatient, syncFromApi } = useMedicalRecord()
 
@@ -917,6 +915,10 @@ const hasRecordChanges = computed(() => {
     (recordForm.value[k] || '') !== (recordBaseline.value[k] || '')
   )
 })
+const currentRecordSaved = computed(() => {
+  if (!currentPatient.value || !recordBaseline.value) return false
+  return !hasRecordChanges.value && Object.values(recordBaseline.value).some(v => v)
+})
 
 function isRecordInvalid(field) {
   return recordErrors.value.some(e => e.startsWith(recordFieldLabel(field)))
@@ -964,6 +966,7 @@ async function onSaveRecord() {
     // 同时写入本地缓存以便 computed 立即反映
     createRecord({
       patientId: currentPatient.value.patientId,
+      registrationId: currentPatient.value.registrationId,
       fields: { ...recordForm.value },
     })
     recordBaseline.value = { ...recordForm.value }
@@ -1003,12 +1006,25 @@ watch(selectedId, async (newId) => {
   } else {
     localMessages.value = []
   }
-  resetAi()
+  generating.value = false
   detailExpanded.value = false
   // 切换患者时重置草稿和已选
   if (newId) {
-    // 病历草稿默认就是空表单，医生可立即手写（不必先 AI 填充）
-    recordForm.value = createEmptyRecord()
+    const p = patients.value.find(q => q.id === newId)
+    const pid = p?.patientId ?? null
+    // 尝试加载本次就诊已保存的病历
+    const rec = pid ? getByPatient(pid).find(r => r.registrationId === newId) : null
+    if (rec) {
+      recordForm.value = {
+        chiefComplaint: rec.fields.chiefComplaint || '',
+        presentHistory: rec.fields.presentHistory || '',
+        pastHistory: rec.fields.pastHistory || '',
+        physicalExam: rec.fields.physicalExam || '',
+        diagnosis: rec.fields.diagnosis || '',
+      }
+    } else {
+      recordForm.value = createEmptyRecord()
+    }
     recordBaseline.value = { ...recordForm.value }
     recordErrors.value = []
     selectedOrders.value = []

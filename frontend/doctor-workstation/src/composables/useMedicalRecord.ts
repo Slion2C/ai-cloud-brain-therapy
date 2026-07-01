@@ -21,6 +21,7 @@ export function useMedicalRecord() {
         const mapped = apiRecords.map((r: any) => ({
           id: 'rec-' + r.recordId,
           patientId,
+          registrationId: r.registrationId,
           patientName: '',
           queNo: '',
           doctorId: 0,
@@ -61,10 +62,11 @@ export function useMedicalRecord() {
     /**
    * 创建一条本地病历记录（用于工作台草稿保存）
    */
-  function create(payload: { patientId: number; fields: Partial<MedicalRecord['fields']> }): MedicalRecord {
+  function create(payload: { patientId: number; registrationId?: number; fields: Partial<MedicalRecord['fields']> }): MedicalRecord {
     const record: MedicalRecord = {
       id: 'rec-' + Date.now(),
       patientId: Number(payload.patientId),
+      registrationId: payload.registrationId,
       patientName: '',
       queNo: '',
       doctorId: 0,
