@@ -90,36 +90,7 @@
               </div>
             </div>
             <div class="summary-actions">
-              <button type="button" class="action-btn" @click="toggleChat" :class="{ active: chatVisible }" title="对话面板">
-                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M3 3h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H7l-2 2v-2H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/></svg>
-                <span class="action-btn-text">对话</span>
-              </button>
-              <button
-                type="button"
-                class="action-btn"
-                :class="{ active: detailExpanded }"
-                @click="detailExpanded = !detailExpanded"
-                :aria-expanded="detailExpanded"
-                aria-controls="detail-panel"
-              >
-                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M2 4h10M2 7h10M2 10h7"/></svg>
-                {{ detailExpanded ? '收起详情' : '患者详情' }}
-              </button>
-              <button type="button" class="action-btn" @click="openOrderDrawer" :disabled="orderDrawerOpen">
-                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M2 3h10M2 7h10M2 11h6"/></svg>
-                开单
-                <span v-if="patientOrders.length > 0" class="action-badge">{{ patientOrders.length }}</span>
-              </button>
-              <button type="button" class="action-btn" @click="openRxDrawer" :disabled="rxDrawerOpen">
-                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M3 2h8v10H3z"/><path d="M5 6h4M5 9h3"/></svg>
-                处方
-                <span v-if="drugs.length > 0" class="action-badge">{{ drugs.length }}</span>
-              </button>
-              <button type="button" class="action-btn" :class="{ active: recordVisible }" @click="toggleRecord" title="病历草稿" aria-label="切换病历草稿">
-                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M2 3h10M2 7h10M2 11h6"/></svg>
-                <span class="action-btn-text">草稿</span>
-                <span v-if="!recordVisible && hasRecordChanges" class="action-badge warn">!</span>
-              </button>
+              <!-- 始终显示的核心按钮 -->
               <button
                 type="button"
                 class="action-btn primary"
@@ -127,8 +98,42 @@
                 @click="confirmVisit"
               >
                 <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12" aria-hidden="true"><path d="M2 7l3 3 7-7"/></svg>
-                {{ visitConfirmed ? '已完成' : '完成就诊' }}
+                <span class="action-btn-text">{{ visitConfirmed ? '已完成' : '完成就诊' }}</span>
               </button>
+
+              <!-- 更多操作下拉菜单 -->
+              <div class="more-wrap" ref="moreRef">
+                <button type="button" class="action-btn more-btn" @click="moreOpen = !moreOpen" title="更多操作">
+                  <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><circle cx="7" cy="3" r="1"/><circle cx="7" cy="7" r="1"/><circle cx="7" cy="11" r="1"/></svg>
+                </button>
+                <div v-if="moreOpen" class="more-dropdown" @click="moreOpen = false">
+                  <button type="button" class="more-item" @click="toggleChat">
+                    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M3 3h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H7l-2 2v-2H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/></svg>
+                    对话面板
+                    <span class="more-status" :class="{ on: chatVisible }">{{ chatVisible ? '显示' : '隐藏' }}</span>
+                  </button>
+                  <button type="button" class="more-item" @click="detailExpanded = !detailExpanded">
+                    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M2 4h10M2 7h10M2 10h7"/></svg>
+                    {{ detailExpanded ? '收起详情' : '患者详情' }}
+                  </button>
+                  <button type="button" class="more-item" @click="openOrderDrawer">
+                    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M2 3h10M2 7h10M2 11h6"/></svg>
+                    开单
+                    <span v-if="patientOrders.length > 0" class="more-badge">{{ patientOrders.length }}</span>
+                  </button>
+                  <button type="button" class="more-item" @click="openRxDrawer">
+                    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M3 2h8v10H3z"/><path d="M5 6h4M5 9h3"/></svg>
+                    处方
+                    <span v-if="drugs.length > 0" class="more-badge">{{ drugs.length }}</span>
+                  </button>
+                  <button type="button" class="more-item" @click="toggleRecord">
+                    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M2 3h10M2 7h10M2 11h6"/></svg>
+                    病历草稿
+                    <span class="more-status" :class="{ on: recordVisible }">{{ recordVisible ? '显示' : '隐藏' }}</span>
+                    <span v-if="!recordVisible && hasRecordChanges" class="more-badge warn">!</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -735,6 +740,16 @@ function selectPatient(id) {
 
 // ═══ 工作区：对话 / 草稿布局 ═══
 const workspaceRef = ref(null)
+const moreRef = ref(null)
+const moreOpen = ref(false)
+onMounted(() => {
+  function onDocClick(e) {
+    if (moreRef.value && !moreRef.value.contains(e.target)) {
+      moreOpen.value = false
+    }
+  }
+  document.addEventListener('click', onDocClick)
+})
 const chatVisible = ref(true)
 const recordVisible = ref(true)
 const chatFlex = ref('1.4 1 0')
@@ -1437,7 +1452,6 @@ onMounted(async () => {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  flex-wrap: wrap;
 }
 .summary-id { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
 .summary-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 700 16px/1 var(--font-display); flex-shrink: 0; }
@@ -1599,23 +1613,53 @@ onMounted(async () => {
   color: var(--fg);
 }
 
-/* 响应式：大屏显示文字，小屏仅图标，极窄屏按钮紧凑 */
+/* 更多操作下拉菜单 */
+.more-wrap { position: relative; }
+.more-btn { padding: 6px 8px !important; }
+.more-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 100;
+  min-width: 180px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  padding: 4px;
+}
+.more-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: 400 13px/1.4 var(--font-body);
+  cursor: pointer;
+  border-radius: 6px;
+  text-align: left;
+  transition: background 0.1s;
+}
+.more-item:hover { background: var(--fg-soft); }
+.more-item svg { flex-shrink: 0; color: var(--muted); }
+.more-status { margin-left: auto; font: 400 11px/1 var(--font-mono); color: var(--muted); }
+.more-status.on { color: var(--accent); }
+.more-badge { margin-left: auto; padding: 1px 6px; border-radius: 999px; font: 500 10px/1.3 var(--font-mono); background: var(--accent-soft); color: var(--accent); }
+.more-badge.warn { background: var(--warning-soft); color: var(--warning); }
+
+/* 响应式：因按钮已收进菜单，header 始终单行 */
 .action-btn-text { display: inline; }
-.action-btn { padding: 6px 12px; }
-@media (max-width: 1000px) {
+@media (max-width: 800px) {
   .summary-complaint { display: none; }
-}
-@media (max-width: 900px) {
-  .action-btn-text { display: none; }
-  .action-btn { padding: 6px 8px; }
-}
-@media (max-width: 720px) {
   .summary-avatar { display: none; }
-  .summary-main { padding: 8px 10px; gap: 8px; }
-  .action-btn { padding: 5px 6px; }
+  .summary-main { padding: 8px 12px; gap: 8px; }
 }
 @media (max-width: 500px) {
-  .risk-pill { display: none; }
+  .summary-line2 .dot-sep, .summary-line2 span:first-child { display: none; }
+  .risk-pill { font-size: 10px; padding: 2px 6px; }
 }
 .record-header {
   display: flex;
