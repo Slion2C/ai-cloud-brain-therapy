@@ -10,6 +10,15 @@ spring:
     gateway:
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin RETAIN_UNIQUE
+        - name: Retry
+          args:
+            retries: 3
+            series: SERVER_ERROR
+            methods: GET
+            backoff:
+              firstBackoff: 500ms
+              maxBackoff: 3s
+              factor: 2
       globalcors:
         cors-configurations:
           '[/**]':
