@@ -24,11 +24,28 @@ export interface DoctorInfo {
   title: string
   linkedDoctorId: number
   enabled: boolean
+  phone?: string
+  email?: string
+  consultingRoom?: string
 }
 
 export interface DoctorLoginResponse {
   token: string
   doctor: DoctorInfo
+}
+
+// ===== 排班 =====
+
+export interface DoctorScheduleItem {
+  scheduleId: number
+  scheduleDate: string
+  timeSlot: string
+  shiftType: string
+  startTime: string
+  endTime: string
+  totalQuota: number
+  leftQuota: number
+  status: string
 }
 
 // ===== 工作台 =====

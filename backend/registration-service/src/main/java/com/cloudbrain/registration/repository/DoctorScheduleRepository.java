@@ -27,6 +27,9 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
     List<DoctorSchedule> findByDoctorIdOrderByScheduleDateAscTimeSlotAsc(Long doctorId);
 
     @EntityGraph(attributePaths = {"doctor", "doctor.department"})
+    List<DoctorSchedule> findByDoctorIdAndScheduleDate(Long doctorId, LocalDate scheduleDate);
+
+    @EntityGraph(attributePaths = {"doctor", "doctor.department"})
     List<DoctorSchedule> findByScheduleDateBetweenOrderByScheduleDateAscTimeSlotAsc(LocalDate startDate,
                                                                                     LocalDate endDate);
 

@@ -72,6 +72,25 @@ const handlers: Record<string, MockHandler> = {
     }
   },
 
+  'GET /api/doctor/my-schedule': async () => {
+    await delay(200)
+    return {
+      data: [
+        {
+          scheduleId: 1,
+          scheduleDate: new Date().toISOString().slice(0, 10),
+          timeSlot: '08:00-12:00',
+          shiftType: 'AM',
+          startTime: '08:00',
+          endTime: '12:00',
+          totalQuota: 30,
+          leftQuota: 12,
+          status: 'OPEN',
+        },
+      ],
+    }
+  },
+
   // ===== 门诊医生 =====
 
   'GET /api/registration/doctor/list': async () => {

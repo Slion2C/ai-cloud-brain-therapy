@@ -2,6 +2,7 @@ import { config } from '@/config'
 import { getMockHandler } from './mockHandlers'
 import type {
   DoctorLoginRequest, DoctorLoginResponse,
+  DoctorScheduleItem,
   WorkbenchResponse,
   TodayStatistics,
   QueuePatient,
@@ -148,7 +149,11 @@ export function fetchDoctorTodayStatistics(): Promise<TodayStatistics> {
   return apiRequest<TodayStatistics>('/api/doctor/today-statistics')
 }
 
-// ===== 患者队列 =====
+// ===== 排班 =====
+
+export function fetchDoctorTodaySchedule(): Promise<DoctorScheduleItem[]> {
+  return apiRequest<DoctorScheduleItem[]>('/api/doctor/my-schedule')
+}
 
 export function fetchDoctorPatientQueue(): Promise<QueuePatient[]> {
   return apiRequest<QueuePatient[]>('/api/registration/doctor/list')

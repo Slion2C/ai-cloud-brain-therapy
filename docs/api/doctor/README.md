@@ -9,6 +9,7 @@
 | POST | `/api/doctor/login` | 医生登录，返回 token 和医生信息 |
 | GET | `/api/doctor/workbench?roleId=` | 获取医生工作台数据（待处理统计、最近患者） |
 | GET | `/api/doctor/today-statistics` | 今日统计数据（待处理、进行中、已完成数量） |
+| GET | `/api/doctor/my-schedule` | 获取当前医生今日排班（时段、号源等信息） |
 
 ## 门诊医生
 

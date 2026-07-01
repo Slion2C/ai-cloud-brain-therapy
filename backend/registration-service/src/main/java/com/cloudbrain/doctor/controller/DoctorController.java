@@ -4,11 +4,13 @@ import com.cloudbrain.common.Result;
 import com.cloudbrain.doctor.domain.DoctorAccount;
 import com.cloudbrain.doctor.dto.DoctorDetailResponse;
 import com.cloudbrain.doctor.dto.DoctorResponse;
+import com.cloudbrain.doctor.dto.DoctorScheduleResponse;
 import com.cloudbrain.doctor.dto.DoctorStatisticsResponse;
 import com.cloudbrain.doctor.dto.DoctorWorkbenchResponse;
 import com.cloudbrain.doctor.repository.DoctorRepository;
 import com.cloudbrain.doctor.service.CurrentDoctorService;
 import com.cloudbrain.doctor.service.DoctorWorkbenchService;
+import com.cloudbrain.registration.repository.DoctorScheduleRepository;
 import com.cloudbrain.registration.service.RegistrationService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 
@@ -28,15 +31,18 @@ public class DoctorController {
     private final DoctorRepository doctorRepository;
     private final CurrentDoctorService currentDoctorService;
     private final DoctorWorkbenchService doctorWorkbenchService;
+    private final DoctorScheduleRepository doctorScheduleRepository;
     private final RegistrationService registrationService;
 
     public DoctorController(DoctorRepository doctorRepository,
                             CurrentDoctorService currentDoctorService,
                             DoctorWorkbenchService doctorWorkbenchService,
+                            DoctorScheduleRepository doctorScheduleRepository,
                             RegistrationService registrationService) {
         this.doctorRepository = doctorRepository;
         this.currentDoctorService = currentDoctorService;
         this.doctorWorkbenchService = doctorWorkbenchService;
+        this.doctorScheduleRepository = doctorScheduleRepository;
         this.registrationService = registrationService;
     }
 
@@ -54,6 +60,21 @@ public class DoctorController {
             @RequestParam(required = false) String roleId) {
         DoctorAccount account = currentDoctorService.requireDoctor(authorization);
         return Result.success(doctorWorkbenchService.workbench(account, roleId));
+    }
+
+    @GetMapping("/my-schedule")
+    public Result<List<DoctorScheduleResponse>> mySchedule(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        DoctorAccount account = currentDoctorService.requireDoctor(authorization);
+        if (account.getLinkedDoctor() == null) {
+            return Result.success(List.of());
+        }
+        List<DoctorScheduleResponse> schedules = doctorScheduleRepository
+                .findByDoctorIdAndScheduleDate(account.getLinkedDoctor().getId(), LocalDate.now())
+                .stream()
+                .map(DoctorScheduleResponse::from)
+                .toList();
+        return Result.success(schedules);
     }
 
     @GetMapping("/list")

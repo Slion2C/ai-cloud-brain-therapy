@@ -8,6 +8,7 @@
 |---|---|
 | 登录 | `POST /api/doctor/login` |
 | 工作台 | `GET /api/doctor/workbench`、`GET /api/doctor/today-statistics` |
+| 个人中心 | `GET /api/doctor/my-schedule` |
 | 患者列表 | `GET /api/registration/doctor/list` |
 | 患者详情 | `GET /api/registration/doctor/detail/{registrationId}` |
 | 问诊记录 | `POST /api/consultation/save` |
