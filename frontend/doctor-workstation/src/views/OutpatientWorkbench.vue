@@ -48,7 +48,7 @@
             <div class="queue-detail">{{ p.complaint }}</div>
             <div class="queue-meta">
               <span class="status-tag" :class="p.status">{{ statusText(p.status) }}</span>
-              <span v-if="draftCache[p.id]" class="draft-pill" :title="'该患者有未保存草稿'">草稿</span>
+              <span v-if="draftCache[p.patientId]" class="draft-pill" :title="'该患者有未保存草稿'">草稿</span>
             </div>
           </div>
         </li>
@@ -160,7 +160,7 @@
           <!-- 左侧：问诊对话 -->
           <div class="ws-chat">
             <ChatPanel
-              :patient-id="currentPatient?.id"
+              :patient-id="currentPatient?.patientId"
               :patient-name="currentPatient?.name"
               :messages="localMessages"
               :loading="generating"
@@ -535,12 +535,12 @@ const currentPatient = computed(() =>
 // ═══ 患者订单（来自 API） ═══
 const patientOrders = ref([])
 
-async function loadPatientOrders(patientId) {
+async function loadPatientOrders(patientId, registrationId) {
   if (!patientId) { patientOrders.value = []; return }
   try {
     const [examOrders, labOrders] = await Promise.all([
-      fetchDoctorExamOrders({ patientId }),
-      fetchDoctorLabOrders({ patientId }),
+      fetchDoctorExamOrders({ patientId, registrationId }),
+      fetchDoctorLabOrders({ patientId, registrationId }),
     ])
     patientOrders.value = [
       ...(examOrders || []).map(o => ({
@@ -642,9 +642,12 @@ function hasUnsavedDraft(patientId) {
 
 function selectPatient(id) {
   if (id === selectedId.value) return
-  if (selectedId.value && hasUnsavedDraft(selectedId.value)) {
+  const prevPid = selectedId.value
+    ? patients.value.find(q => q.id === selectedId.value)?.patientId
+    : null
+  if (prevPid && hasUnsavedDraft(prevPid)) {
     if (!confirm('当前患者有未保存的问诊草稿，切换后可在原患者卡片上继续。是否继续切换？')) return
-    draftCache.value[selectedId.value] = [...localMessages.value]
+    draftCache.value[prevPid] = [...localMessages.value]
   }
   selectedId.value = id
 }
@@ -660,7 +663,7 @@ const toastVisible = ref(false)
 const toastType = ref('info')
 
 const patientRecords = computed(() =>
-  currentPatient.value ? getByPatient(currentPatient.value.id) : []
+  currentPatient.value ? getByPatient(currentPatient.value.patientId) : []
 )
 
 function showToast(msg, type = 'info') {
@@ -748,7 +751,7 @@ async function onSaveRecord() {
     // 1. 先保存问诊记录，获取 consultationId
     const consultationResp = await saveConsultation({
       registrationId: currentPatient.value.registrationId,
-      patientId: currentPatient.value.id,
+      patientId: currentPatient.value.patientId,
       chiefComplaint: recordForm.value.chiefComplaint,
       presentIllness: recordForm.value.presentHistory,
       pastHistory: recordForm.value.pastHistory,
@@ -759,7 +762,7 @@ async function onSaveRecord() {
     await saveMedicalRecord({
       consultationId: consultationResp.consultationId,
       registrationId: currentPatient.value.registrationId,
-      patientId: currentPatient.value.id,
+      patientId: currentPatient.value.patientId,
       chiefComplaint: recordForm.value.chiefComplaint,
       presentIllness: recordForm.value.presentHistory,
       pastHistory: recordForm.value.pastHistory,
@@ -770,7 +773,7 @@ async function onSaveRecord() {
     })
     // 同时写入本地缓存以便 computed 立即反映
     createRecord({
-      patientId: currentPatient.value.id,
+      patientId: currentPatient.value.patientId,
       fields: { ...recordForm.value },
     })
     recordBaseline.value = { ...recordForm.value }
@@ -793,17 +796,20 @@ function onRecordReset() {
 // 监听选中患者变化
 watch(selectedId, async (newId) => {
   if (newId) {
+    const p = patients.value.find(q => q.id === newId)
+    const pid = p?.patientId ?? Number(newId)
     await Promise.all([
-      syncFromApi(Number(newId)),
-      loadPatientOrders(Number(newId)),
+      syncFromApi(pid),
+      loadPatientOrders(pid, newId),
     ])
   } else {
     patientOrders.value = []
   }
-  if (newId && draftCache.value[newId]) {
-    localMessages.value = [...draftCache.value[newId]]
-  } else if (newId) {
-    localMessages.value = getInitialMessages(newId)
+  const pid = newId ? (patients.value.find(q => q.id === newId)?.patientId ?? null) : null
+  if (pid && draftCache.value[pid]) {
+    localMessages.value = [...draftCache.value[pid]]
+  } else if (pid) {
+    localMessages.value = getInitialMessages(pid)
   } else {
     localMessages.value = []
   }
@@ -892,7 +898,7 @@ async function submitOrders() {
     if (orderType.value === 'exam') {
       await createExamOrder({
         registrationId: currentPatient.value.registrationId,
-        patientId: currentPatient.value.id,
+        patientId: currentPatient.value.patientId,
         itemIds: selectedOrders.value,
         clinicalDiagnosis: currentPatient.value.complaint || '',
         purpose: orderNotes.value,
@@ -900,7 +906,7 @@ async function submitOrders() {
     } else {
       await createLabOrder({
         registrationId: currentPatient.value.registrationId,
-        patientId: currentPatient.value.id,
+        patientId: currentPatient.value.patientId,
         itemIds: selectedOrders.value,
         clinicalDiagnosis: currentPatient.value.complaint || '',
         purpose: orderNotes.value,
@@ -912,7 +918,7 @@ async function submitOrders() {
     orderDrawerOpen.value = false
     showToast('检查/检验单已开具', 'success')
     // 刷新当前患者的订单列表
-    await loadPatientOrders(currentPatient.value.id)
+    await loadPatientOrders(currentPatient.value.patientId, currentPatient.value.registrationId)
   } catch {
     showToast('开单失败，请重试', 'danger')
   }
@@ -1089,8 +1095,9 @@ onMounted(async () => {
 
     // 映射 API QueuePatient 到旧 Patient 形状以保持模板兼容
     patients.value = (queue || []).map(p => ({
-      id: p.patientId,
+      id: p.registrationId,
       registrationId: p.registrationId,
+	      patientId: p.patientId,
       name: p.patientName,
       age: p.age,
       gender: p.gender,
