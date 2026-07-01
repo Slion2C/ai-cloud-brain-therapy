@@ -216,6 +216,10 @@ export function fetchDoctorPrescriptionDetail(prescriptionId: number | string): 
   return apiRequest<PrescriptionDetailResponse>(`/api/prescription/doctor/detail/${encodeURIComponent(prescriptionId)}`)
 }
 
+export function fetchDoctorPrescriptionByRegistration(registrationId: number | string): Promise<PrescriptionDetailResponse | null> {
+  return apiRequest<PrescriptionDetailResponse | null>(`/api/prescription/doctor/by-registration/${encodeURIComponent(registrationId)}`)
+}
+
 // ===== 检查/检验项目 =====
 
 export function fetchExamItems(): Promise<ExamItem[]> {
