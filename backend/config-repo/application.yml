@@ -31,21 +31,21 @@ cloudbrain:
   internal-services:
     endpoints:
       auth-service:
-        base-url: http://auth-service:8082
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_AUTH_SERVICE_BASE_URL:http://localhost:8082}
       ai-service:
-        base-url: http://ai-service:8083
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_AI_SERVICE_BASE_URL:http://localhost:8083}
       notification-service:
-        base-url: http://notification-service:8084
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_NOTIFICATION_SERVICE_BASE_URL:http://localhost:8084}
       registration-service:
-        base-url: http://registration-service:8085
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_REGISTRATION_SERVICE_BASE_URL:http://localhost:8085}
       outpatient-service:
-        base-url: http://outpatient-service:8086
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_OUTPATIENT_SERVICE_BASE_URL:http://localhost:8086}
       prescription-service:
-        base-url: http://prescription-service:8087
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_PRESCRIPTION_SERVICE_BASE_URL:http://localhost:8087}
       inspection-service:
-        base-url: http://inspection-service:8088
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_INSPECTION_SERVICE_BASE_URL:http://localhost:8088}
       admin-service:
-        base-url: http://admin-service:8089
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_ADMIN_SERVICE_BASE_URL:http://localhost:8089}
 
 ---
 spring:

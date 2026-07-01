@@ -21,7 +21,10 @@
       "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8080/)",
       "Bash(curl -s http://localhost:8761/eureka/apps)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8082/)",
-      "mcp__plugin_playwright_playwright__browser_navigate"
+      "mcp__plugin_playwright_playwright__browser_navigate",
+      "Bash(docker info *)",
+      "Bash(mvn --version)",
+      "Bash(java -version)"
     ],
     "additionalDirectories": [
       "d:\\project\\ai-cloud-brain-therapy\\frontend\\ai-cloud-brain-therapy\\src\\{router,assets\\styles,components,composables,views"
