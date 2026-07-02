@@ -13,6 +13,7 @@ import type {
   MedicalRecordItem, MedicalRecordDetail,
   PrescriptionCheckRequest, PrescriptionCheckResponse,
   PrescriptionCreateRequest, PrescriptionCreateResponse,
+  PrescriptionGenerateRequest, PrescriptionGenerateResponse,
   PrescriptionDetailResponse,
   ExamItem, LabItem,
   ExamOrderItem, LabOrderItem,
@@ -207,6 +208,13 @@ export function checkPrescription(payload: PrescriptionCheckRequest): Promise<Pr
 
 export function createPrescription(payload: PrescriptionCreateRequest): Promise<PrescriptionCreateResponse> {
   return apiRequest<PrescriptionCreateResponse>('/api/prescription/create', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function generatePrescription(payload: PrescriptionGenerateRequest): Promise<PrescriptionGenerateResponse> {
+  return apiRequest<PrescriptionGenerateResponse>('/api/prescription/generate', {
     method: 'POST',
     body: JSON.stringify(payload),
   })

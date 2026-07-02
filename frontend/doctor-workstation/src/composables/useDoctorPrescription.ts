@@ -1,5 +1,5 @@
-import { checkPrescription, createPrescription, fetchDoctorPrescriptionDetail } from '@/api/client'
+import { checkPrescription, createPrescription, fetchDoctorPrescriptionDetail, generatePrescription } from '@/api/client'
 
 export function useDoctorPrescription() {
-  return { checkPrescription, createPrescription, fetchDoctorPrescriptionDetail }
+  return { checkPrescription, createPrescription, fetchDoctorPrescriptionDetail, generatePrescription }
 }

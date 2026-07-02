@@ -552,7 +552,7 @@ const { fetchDoctorPatientQueue, completeDoctorVisit } = useDoctorPatient()
 const { fetchExamItems, fetchLabItems, createExamOrder, createLabOrder, fetchDoctorExamOrders, fetchDoctorLabOrders } = useDoctorOrder()
 const { saveConsultation, generateMedicalRecord } = useDoctorConsultation()
 const { saveMedicalRecord } = useDoctorConsultation()
-const { checkPrescription, createPrescription } = useDoctorPrescription()
+const { checkPrescription, createPrescription, generatePrescription } = useDoctorPrescription()
 
 // ═══ 候诊列表 ═══
 const loading = ref(true)
@@ -1222,31 +1222,37 @@ function removeDrug(idx) {
 }
 function savePrescriptionDraft() { showToast('处方已暂存', 'info') }
 
-function generateAiPrescription() {
-  if (!currentPatient.value) return
-  aiRxGenerating.value = true
+async function generateAiPrescription() {
   const p = currentPatient.value
-  const delay = 1500 + Math.random() * 1000
-  setTimeout(() => {
-    aiRxGenerating.value = false
-    const rxMap = {
-      high: [
-        { name: '甘露醇注射液', spec: '250ml:50g', dosage: '250ml', frequency: '每 8 小时', route: '静脉滴注', reason: '基于突发头痛 + 呕吐，建议降颅压脱水治疗' },
-        { name: '氨甲环酸注射液', spec: '5ml:0.5g', dosage: '1g', frequency: '每日 2 次', route: '静脉滴注', reason: '辅助止血，防止出血加重' },
-        { name: '硝苯地平控释片', spec: '30mg', dosage: '30mg', frequency: '每日 1 次', route: '口服', reason: '患者高血压病史，控制血压' },
-      ],
-      mid: [
-        { name: '阿司匹林肠溶片', spec: '100mg', dosage: '100mg', frequency: '每日 1 次', route: '口服', reason: '基于肢体麻木主诉，抗血小板治疗' },
-        { name: '甲钴胺片', spec: '0.5mg', dosage: '0.5mg', frequency: '每日 3 次', route: '口服', reason: '营养神经，辅助恢复' },
-      ],
-      low: [
-        { name: '对乙酰氨基酚片', spec: '500mg', dosage: '500mg', frequency: '每日 1 次', route: '口服', reason: '对症止痛，患者无禁忌' },
-      ],
+  if (!p) return
+  aiRxGenerating.value = true
+  try {
+    const result = await generatePrescription({
+      registrationId: p.registrationId,
+      patientId: p.patientId,
+      chiefComplaint: p.complaint || '',
+      presentIllness: '',
+      initialDiagnosis: p.complaint || '',
+    })
+    const items = (result?.items || []).map(it => ({
+      name: it.drugName,
+      spec: it.specification,
+      dosage: it.dosage,
+      frequency: it.frequency,
+      route: it.usageMethod,
+      reason: it.reason || '',
+      accepted: false,
+      rejected: false,
+    }))
+    aiRxDraft.value = items
+    if (items.length === 0) {
+      showToast(result?.reasoning || 'AI 暂无建议，请手动开方', 'info')
     }
-    const base = rxMap[p.risk] || rxMap.low
-    const filtered = p.allergy ? base.filter(d => !d.name.includes(p.allergy.replace('过敏', '').trim())) : base
-    aiRxDraft.value = filtered.map(d => ({ ...d, accepted: false, rejected: false }))
-  }, delay)
+  } catch (e) {
+    showToast(e.message || '生成失败', 'warning')
+  } finally {
+    aiRxGenerating.value = false
+  }
 }
 
 function acceptAiRx(idx) { aiRxDraft.value[idx].accepted = true; drugs.value.push({ ...aiRxDraft.value[idx] }) }

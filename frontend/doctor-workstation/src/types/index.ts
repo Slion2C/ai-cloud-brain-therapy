@@ -275,6 +275,31 @@ export interface PrescriptionCreateRequest {
   items: PrescriptionDrugItem[]
 }
 
+export interface PrescriptionGenerateRequest {
+  registrationId: number
+  patientId: number
+  chiefComplaint?: string
+  presentIllness?: string
+  initialDiagnosis?: string
+}
+
+export interface PrescriptionGeneratedItem {
+  drugName: string
+  specification: string
+  dosage: string
+  frequency: string
+  usageMethod: string
+  quantity: string
+  reason: string
+}
+
+export interface PrescriptionGenerateResponse {
+  items: PrescriptionGeneratedItem[]
+  reasoning: string
+  modelUsed: boolean
+  mockUsed: boolean
+}
+
 export interface PrescriptionCreateItem {
   itemId: number
   drugName: string

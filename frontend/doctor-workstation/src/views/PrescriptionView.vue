@@ -180,7 +180,7 @@ import { useDoctorPrescription } from '@/composables/useDoctorPrescription'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
 import { fetchDoctorPrescriptionByRegistration } from '@/api/client'
 const router = useRouter()
-const { checkPrescription, createPrescription } = useDoctorPrescription()
+const { checkPrescription, createPrescription, generatePrescription } = useDoctorPrescription()
 const { fetchDoctorPatientQueue } = useDoctorPatient()
 
 const queueLoading = ref(true)
@@ -262,12 +262,21 @@ async function generateAiPrescription() {
   const p = currentPatient.value; if (!p) return
   aiRxGenerating.value = true
   try {
-    const items = drugs.value.filter(d => d.name.trim()).map(d => ({ drugName: d.name, specification: d.spec, dosage: d.dosage, frequency: d.frequency, usageMethod: d.route, quantity: '1' }))
-    const result = await checkPrescription({ registrationId: p.registrationId, patientId: p.patientId, diagnosis: p.chiefComplaint || '', items })
-    const suggested = items.length > 0
-      ? drugs.value.filter(d => d.name.trim()).map(d => ({ name: d.name, spec: d.spec, dosage: d.dosage, frequency: d.frequency, route: d.route, reason: result.reviewSuggestion || '审核通过', accepted: false, rejected: false }))
-      : generateSuggestedDrugs(p)
-    aiRxDraft.value = suggested.map(d => ({ ...d, accepted: false, rejected: false }))
+    const result = await generatePrescription({
+      registrationId: p.registrationId,
+      patientId: p.patientId,
+      chiefComplaint: p.chiefComplaint || '',
+      presentIllness: p.presentIllness || '',
+      initialDiagnosis: p.initialDiagnosis || p.chiefComplaint || ''
+    })
+    const suggested = (result?.items || []).map(it => ({
+      name: it.drugName, spec: it.specification, dosage: it.dosage,
+      frequency: it.frequency, route: it.usageMethod,
+      reason: it.reason || '', accepted: false, rejected: false
+    }))
+    aiRxDraft.value = suggested.length > 0
+      ? suggested
+      : generateSuggestedDrugs(p).map(d => ({ ...d, accepted: false, rejected: false }))
   } catch (e) { showToastMsg(e.message || '生成失败', 'warning') }
   finally { aiRxGenerating.value = false }
 }
