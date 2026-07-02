@@ -7,6 +7,7 @@ public record PrescriptionCheckResponse(
         String reviewResult,
         String reviewSuggestion,
         List<PrescriptionInteractionResponse> interactions,
+        List<AllergyRiskResponse> allergyRisks,
         boolean modelUsed,
         boolean mockUsed,
         boolean allowSubmit

@@ -8,6 +8,8 @@ import com.cloudbrain.patient.service.CurrentPatientService;
 import com.cloudbrain.prescription.dto.PrescriptionCheckRequest;
 import com.cloudbrain.prescription.dto.PrescriptionCheckResponse;
 import com.cloudbrain.prescription.dto.PrescriptionCreateRequest;
+import com.cloudbrain.prescription.dto.PrescriptionGenerateRequest;
+import com.cloudbrain.prescription.dto.PrescriptionGenerateResponse;
 import com.cloudbrain.prescription.dto.PrescriptionResponse;
 import com.cloudbrain.prescription.service.PrescriptionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -95,6 +97,13 @@ public class PrescriptionController {
                                                @RequestBody PrescriptionCreateRequest request) {
         DoctorAccount account = currentDoctorService.requireDoctor(authorization);
         return Result.success(prescriptionService.create(account, request));
+    }
+
+    @PostMapping("/generate")
+    public Result<PrescriptionGenerateResponse> generate(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                                         @RequestBody PrescriptionGenerateRequest request) {
+        DoctorAccount account = currentDoctorService.requireDoctor(authorization);
+        return Result.success(prescriptionService.generate(account, request));
     }
 
     @GetMapping("/doctor/detail/{prescriptionId}")

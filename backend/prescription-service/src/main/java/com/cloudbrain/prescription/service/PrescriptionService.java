@@ -1,6 +1,7 @@
 package com.cloudbrain.prescription.service;
 
 import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.common.internal.client.AiInternalClient;
 import com.cloudbrain.common.internal.client.AuthInternalClient;
 import com.cloudbrain.common.internal.client.NotificationInternalClient;
 import com.cloudbrain.common.internal.client.OutpatientInternalClient;
@@ -9,11 +10,15 @@ import com.cloudbrain.department.domain.Department;
 import com.cloudbrain.doctor.domain.Doctor;
 import com.cloudbrain.doctor.domain.DoctorAccount;
 import com.cloudbrain.patient.domain.Patient;
+import com.cloudbrain.pharmacy.domain.PharmacyInventory;
+import com.cloudbrain.pharmacy.repository.PharmacyInventoryRepository;
 import com.cloudbrain.prescription.domain.Prescription;
 import com.cloudbrain.prescription.domain.PrescriptionItem;
 import com.cloudbrain.prescription.dto.PrescriptionCheckRequest;
 import com.cloudbrain.prescription.dto.PrescriptionCheckResponse;
 import com.cloudbrain.prescription.dto.PrescriptionCreateRequest;
+import com.cloudbrain.prescription.dto.PrescriptionGenerateRequest;
+import com.cloudbrain.prescription.dto.PrescriptionGenerateResponse;
 import com.cloudbrain.prescription.dto.PrescriptionItemRequest;
 import com.cloudbrain.prescription.dto.PrescriptionResponse;
 import com.cloudbrain.prescription.repository.PrescriptionRepository;
@@ -24,31 +29,40 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class PrescriptionService {
 
+    private static final int MAX_INVENTORY_TO_LLM = 200;
+
     private final PrescriptionRepository prescriptionRepository;
     private final PrescriptionReviewService prescriptionReviewService;
+    private final PharmacyInventoryRepository pharmacyInventoryRepository;
     private final RegistrationInternalClient registrationInternalClient;
     private final OutpatientInternalClient outpatientInternalClient;
     private final AuthInternalClient authInternalClient;
+    private final AiInternalClient aiInternalClient;
     private final NotificationInternalClient notificationInternalClient;
     private final EntityManager entityManager;
 
     public PrescriptionService(PrescriptionRepository prescriptionRepository,
                                PrescriptionReviewService prescriptionReviewService,
+                               PharmacyInventoryRepository pharmacyInventoryRepository,
                                RegistrationInternalClient registrationInternalClient,
                                OutpatientInternalClient outpatientInternalClient,
                                AuthInternalClient authInternalClient,
+                               AiInternalClient aiInternalClient,
                                NotificationInternalClient notificationInternalClient,
                                EntityManager entityManager) {
         this.prescriptionRepository = prescriptionRepository;
         this.prescriptionReviewService = prescriptionReviewService;
+        this.pharmacyInventoryRepository = pharmacyInventoryRepository;
         this.registrationInternalClient = registrationInternalClient;
         this.outpatientInternalClient = outpatientInternalClient;
         this.authInternalClient = authInternalClient;
+        this.aiInternalClient = aiInternalClient;
         this.notificationInternalClient = notificationInternalClient;
         this.entityManager = entityManager;
     }
@@ -86,6 +100,65 @@ public class PrescriptionService {
             );
         }
         return response;
+    }
+
+    @Transactional(readOnly = true)
+    public PrescriptionGenerateResponse generate(DoctorAccount account, PrescriptionGenerateRequest request) {
+        requireOutpatientDoctor(account);
+        if (request == null || request.registrationId() == null) {
+            throw new BusinessException(400, "registrationId 不能为空");
+        }
+        if (request.patientId() == null) {
+            throw new BusinessException(400, "patientId 不能为空");
+        }
+        RegistrationInternalClient.RegistrationSummary registration =
+                requireOwnedRegistration(account, request.registrationId(), request.patientId());
+        AuthInternalClient.PatientSummary patient = requirePatientSummary(registration.patientId());
+
+        List<PharmacyInventory> inventoryEntities = pharmacyInventoryRepository
+                .findByEnabledTrueOrderByDrugNameAscSpecificationAsc();
+        List<AiInternalClient.PrescriptionGenerateRequest.AvailableDrug> inventory = new ArrayList<>();
+        for (PharmacyInventory inv : inventoryEntities) {
+            if (inventory.size() >= MAX_INVENTORY_TO_LLM) break;
+            inventory.add(new AiInternalClient.PrescriptionGenerateRequest.AvailableDrug(
+                    inv.getDrugName(),
+                    inv.getSpecification(),
+                    inv.getStockQuantity()
+            ));
+        }
+
+        AiInternalClient.PrescriptionGenerateRequest aiRequest =
+                new AiInternalClient.PrescriptionGenerateRequest(
+                        registration.registrationId(),
+                        patient.patientId(),
+                        patient.name(),
+                        patient.age(),
+                        patient.gender(),
+                        request.chiefComplaint(),
+                        request.presentIllness(),
+                        patient.pastHistory(),
+                        patient.allergyHistory(),
+                        patient.currentMedication(),
+                        request.initialDiagnosis(),
+                        inventory
+                );
+        AiInternalClient.PrescriptionGeneration generation = aiInternalClient.generatePrescription(aiRequest);
+        if (generation == null) {
+            return new PrescriptionGenerateResponse(List.of(),
+                    "AI 服务暂不可用，请手动开方。", false, true);
+        }
+        List<PrescriptionGenerateResponse.Item> items = generation.items() == null ? List.of()
+                : generation.items().stream()
+                .map(i -> new PrescriptionGenerateResponse.Item(
+                        i.drugName(), i.specification(), i.dosage(), i.frequency(),
+                        i.usageMethod(), i.quantity(), i.reason()))
+                .toList();
+        return new PrescriptionGenerateResponse(
+                items,
+                generation.reasoning(),
+                generation.modelUsed(),
+                generation.mockUsed()
+        );
     }
 
     @Transactional
