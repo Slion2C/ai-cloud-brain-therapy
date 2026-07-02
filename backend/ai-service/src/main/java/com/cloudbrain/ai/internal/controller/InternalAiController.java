@@ -7,7 +7,10 @@ import com.cloudbrain.ai.internal.dto.InternalAiMedicalRecordRequest;
 import com.cloudbrain.ai.internal.dto.InternalAiMedicalRecordResponse;
 import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionCheckRequest;
 import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionCheckResponse;
+import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionGenerateRequest;
+import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionGenerateResponse;
 import com.cloudbrain.ai.internal.service.InternalMedicalRecordDraftService;
+import com.cloudbrain.ai.internal.service.InternalPrescriptionGenerateService;
 import com.cloudbrain.ai.internal.service.InternalPrescriptionReviewService;
 import com.cloudbrain.clinicalai.service.ClinicalResultAiInterpretationService;
 import com.cloudbrain.clinicalai.service.ClinicalResultContext;
@@ -25,15 +28,18 @@ public class InternalAiController {
 
     private final InternalMedicalRecordDraftService medicalRecordDraftService;
     private final InternalPrescriptionReviewService prescriptionReviewService;
+    private final InternalPrescriptionGenerateService prescriptionGenerateService;
     private final ClinicalResultAiInterpretationService clinicalResultAiInterpretationService;
     private final InternalHealthAdviceRuleService healthAdviceRuleService;
 
     public InternalAiController(InternalMedicalRecordDraftService medicalRecordDraftService,
                                 InternalPrescriptionReviewService prescriptionReviewService,
+                                InternalPrescriptionGenerateService prescriptionGenerateService,
                                 ClinicalResultAiInterpretationService clinicalResultAiInterpretationService,
                                 InternalHealthAdviceRuleService healthAdviceRuleService) {
         this.medicalRecordDraftService = medicalRecordDraftService;
         this.prescriptionReviewService = prescriptionReviewService;
+        this.prescriptionGenerateService = prescriptionGenerateService;
         this.clinicalResultAiInterpretationService = clinicalResultAiInterpretationService;
         this.healthAdviceRuleService = healthAdviceRuleService;
     }
@@ -46,6 +52,11 @@ public class InternalAiController {
     @PostMapping("/prescription/check")
     public Result<InternalAiPrescriptionCheckResponse> checkPrescription(@RequestBody InternalAiPrescriptionCheckRequest request) {
         return Result.success(prescriptionReviewService.review(request));
+    }
+
+    @PostMapping("/prescription/generate")
+    public Result<InternalAiPrescriptionGenerateResponse> generatePrescription(@RequestBody InternalAiPrescriptionGenerateRequest request) {
+        return Result.success(prescriptionGenerateService.generate(request));
     }
 
     @PostMapping("/clinical-result/interpret")
