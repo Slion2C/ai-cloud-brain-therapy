@@ -1,61 +1,74 @@
 <template>
   <div>
-    <div class="content-header fade-in">
+    <div class="page-header">
       <h2>检验管理</h2>
-      <p>检验录入结果列表</p>
     </div>
 
-    <div class="section-card mb-md">
-      <div class="filter-bar">
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
-          <label for="lt-search" class="visually-hidden">搜索患者</label>
-          <input id="lt-search" type="text" class="search-input" v-model="searchQuery" placeholder="搜索患者姓名…" />
-        </div>
-        <div class="filter-tabs">
-          <button v-for="tab in tabs" :key="tab.key" class="filter-tab" :class="{ active: activeTab === tab.key }"
-            @click="activeTab = tab.key">{{ tab.label }}</button>
-        </div>
-        <span class="order-count">共 {{ filteredOrders.length }} 项</span>
+    <div class="filter-bar">
+      <div class="filter-bar__row">
+        <el-input v-model="searchQuery" placeholder="搜索患者姓名" clearable style="width:240px" @input="onSearchInput" />
+        <span class="filter-bar__count">{{ filteredOrders.length }} 项</span>
+      </div>
+      <div class="filter-bar__tabs">
+        <button
+          class="filter-tab"
+          :class="{ active: activeTab === 'all' }"
+          @click="activeTab = 'all'"
+        >全部</button>
+        <button
+          v-for="t in countTabs"
+          :key="t.key"
+          class="filter-tab"
+          :class="{ active: activeTab === t.key }"
+          @click="activeTab = t.key"
+        >
+          {{ t.label }}
+          <span class="filter-tab__badge">{{ t.count }}</span>
+        </button>
       </div>
     </div>
 
-    <div v-if="filteredOrders.length === 0" class="state-box">
-      <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16v.5"/></svg>
-      <h3>暂无检验记录</h3>
-      <p>尚无检验录入结果</p>
-    </div>
+    <el-table :data="filteredOrders" stripe v-loading="loading" style="width:100%">
+      <el-table-column prop="patientName" label="患者" min-width="120" />
+      <el-table-column prop="itemName" label="项目" min-width="140" />
+      <el-table-column label="类型" width="80">
+        <template #default>
+          <el-tag size="small" effect="plain" type="primary">检验</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="statusType(row.status)" size="small" effect="plain">
+            {{ statusLabel(row.status) }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="开单时间" width="150">
+        <template #default="{ row }">
+          <span class="time-cell">{{ fmtTime(row.createdAt) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="130" class-name="action-col">
+        <template #default="{ row }">
+          <el-button
+            v-if="row.status === 'PENDING'"
+            size="small" type="primary"
+            @click="$router.push('/orders/' + row.orderId + '/result')"
+          >录入结果</el-button>
+          <el-button
+            v-else-if="row.status === 'PROCESSING'"
+            size="small" type="warning" plain
+            @click="$router.push('/orders/' + row.orderId + '/result')"
+          >继续录入</el-button>
+          <el-button
+            v-else size="small" link
+            @click="$router.push('/lab-test-detail/' + row.orderId)"
+          >查看详情</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
 
-    <div v-else v-for="o in filteredOrders" :key="o.orderId" class="section-card mb-sm">
-      <div class="lt-header">
-        <div class="lt-info">
-          <strong class="lt-patient">{{ o.patientName }}</strong>
-          <span class="badge badge-info">检验</span>
-          <span>{{ o.labItemName }}</span>
-        </div>
-        <div class="lt-meta">
-          <span class="lt-date">{{ formatTime(o.createdAt) }}</span>
-          <span class="status-tag" :class="labStatusClass(o.status)">{{ labStatusLabel(o.status) }}</span>
-        </div>
-      </div>
-      <div v-if="o.status === 'COMPLETED'" class="lt-result">
-        <p>已完成</p>
-      </div>
-      <div v-else-if="o.status === 'PROCESSING'" class="lt-no-result">
-        <span>检验进行中</span>
-        <router-link :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-primary">继续录入</router-link>
-      </div>
-      <div v-else class="lt-no-result">
-        <span>未录入结果</span>
-        <button class="btn btn-sm btn-outline" @click="markCompleted(o.orderId)">标记完成</button>
-      </div>
-      <div class="lt-actions">
-        <router-link v-if="o.status === 'PENDING'" :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-primary">录入结果</router-link>
-        <router-link v-else-if="o.status === 'PROCESSING'" :to="'/orders/' + o.orderId + '/result'" class="btn btn-sm btn-outline">继续录入</router-link>
-        <router-link v-else :to="'/lab-test-detail/' + o.orderId" class="btn btn-sm btn-ghost">查看详情</router-link>
-      </div>
-      <div v-if="o.remark" class="lt-notes">备注：{{ o.remark }}</div>
-    </div>
+    <el-empty v-if="!loading && filteredOrders.length === 0" description="暂无检验记录" />
   </div>
 </template>
 
@@ -63,26 +76,18 @@
 import { ref, computed, onMounted } from 'vue'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
 
-const { fetchLabDoctorOrders, completeLabOrder } = useDoctorOrder()
+const { fetchLabDoctorOrders } = useDoctorOrder()
 
 const searchQuery = ref('')
 const activeTab = ref('all')
 const orders = ref([])
+const loading = ref(false)
 
-const tabs = [
-  { key: 'all', label: '全部' },
-  { key: 'completed', label: '已录入' },
-  { key: 'pending', label: '待录入' },
-]
-
-onMounted(async () => {
-  try {
-    const res = await fetchLabDoctorOrders()
-    orders.value = res
-  } catch (e) {
-    console.error('加载检验记录失败', e)
-  }
-})
+const countTabs = computed(() => [
+  { key: 'pending',    label: '待录入',  count: orders.value.filter(o => o.status === 'PENDING').length },
+  { key: 'processing', label: '检验中',   count: orders.value.filter(o => o.status === 'PROCESSING').length },
+  { key: 'completed',  label: '已录入',   count: orders.value.filter(o => o.status === 'COMPLETED').length },
+])
 
 const filteredOrders = computed(() => {
   let list = orders.value
@@ -90,68 +95,133 @@ const filteredOrders = computed(() => {
     list = list.filter(o => o.status === activeTab.value.toUpperCase())
   }
   if (searchQuery.value) {
-    const q = searchQuery.value
-    list = list.filter(o => o.patientName.includes(q))
+    const q = searchQuery.value.toLowerCase()
+    list = list.filter(o => (o.patientName || '').toLowerCase().includes(q))
   }
   return list
 })
 
-function labStatusClass(s) {
-  const map = { PENDING: 'wait', PROCESSING: 'treating', COMPLETED: 'done' }
-  return map[s] || ''
+let searchTimer
+function onSearchInput() {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    loading.value = true
+    fetchLabDoctorOrders()
+      .then(res => { orders.value = res })
+      .catch(e => { console.error('加载失败', e) })
+      .finally(() => { loading.value = false })
+  }, 200)
 }
-function labStatusLabel(s) {
+
+onMounted(async () => {
+  loading.value = true
+  try {
+    orders.value = await fetchLabDoctorOrders()
+  } catch (e) {
+    console.error('加载检验记录失败', e)
+  } finally {
+    loading.value = false
+  }
+})
+
+function statusType(s) {
+  const map = { PENDING: 'info', PROCESSING: 'warning', COMPLETED: 'success' }
+  return map[s] || 'info'
+}
+function statusLabel(s) {
   const map = { PENDING: '待检验', PROCESSING: '检验中', COMPLETED: '已录入' }
   return map[s] || s
 }
-
-function formatTime(t) {
+function fmtTime(t) {
   if (!t) return ''
   const d = new Date(t)
-  return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
-}
-
-async function markCompleted(id) {
-  try {
-    await completeLabOrder({
-      orderId: id,
-      resultSummary: '已完成（未填写详情）',
-      abnormalFlags: '',
-      doctorInterpretation: '',
-      aiInterpretation: '',
-    })
-    const res = await fetchLabDoctorOrders()
-    orders.value = res
-  } catch (e) {
-    console.error('标记完成失败', e)
-  }
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 </script>
 
 <style scoped>
-.mb-md { margin-bottom: 16px; }
-.mb-sm { margin-bottom: 8px; }
+.page-header {
+  margin-bottom: 20px;
+}
+.page-header h2 {
+  font: 600 20px/1.3 var(--font-body, system-ui, sans-serif);
+  margin: 0;
+}
 
-.filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; flex-wrap: wrap; }
-.search-wrap { position: relative; flex: 1; min-width: 160px; }
-.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.search-input { width: 100%; padding: 7px 10px 7px 30px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
-.search-input:focus { border-color: var(--accent); }
-.filter-tabs { display: flex; gap: 4px; }
-.filter-tab { padding: 4px 12px; border-radius: 999px; font: 500 11px/1 var(--font-body); border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; }
-.filter-tab.active { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.filter-tab:hover:not(.active) { background: var(--fg-soft); }
-.order-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+/* ── Filter bar ── */
+.filter-bar {
+  margin-bottom: 16px;
+}
+.filter-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.filter-bar__count {
+  font: 400 12px/1 var(--font-body, system-ui, sans-serif);
+  color: var(--el-text-color-secondary, oklch(48% 0.01 160));
+  margin-left: auto;
+  white-space: nowrap;
+}
+.filter-bar__tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
-.lt-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; flex-wrap: wrap; gap: 6px; }
-.lt-info { display: flex; align-items: center; gap: 8px; font-size: 13px; flex-wrap: wrap; }
-.lt-patient { font-size: 14px; }
-.lt-meta { display: flex; align-items: center; gap: 10px; }
-.lt-date { font: 400 11px/1 var(--font-body); color: var(--muted); }
-.lt-result { padding: 0 20px 8px; }
-.lt-result p { font: 400 13px/1.5 var(--font-body); background: var(--bg); padding: 10px 14px; border-radius: 8px; margin: 0; white-space: pre-wrap; }
-.lt-no-result { padding: 0 20px 8px; font: 400 12px/1.4 var(--font-body); color: var(--muted); display: flex; align-items: center; gap: 10px; }
-.lt-actions { padding: 0 20px 12px; }
-.lt-notes { font: 400 11px/1.4 var(--font-body); color: var(--muted); padding: 0 20px 10px; }
+/* ── Filter pill tabs ── */
+.filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font: 500 13px/1 var(--font-body, system-ui, sans-serif);
+  border: 1px solid var(--el-border-color, oklch(89% 0.007 160));
+  background: transparent;
+  color: var(--el-text-color-secondary, oklch(48% 0.01 160));
+  cursor: pointer;
+  transition: all 0.15s ease;
+  outline: none;
+}
+.filter-tab:hover {
+  border-color: var(--el-color-primary, oklch(54% 0.12 160));
+  color: var(--el-color-primary, oklch(54% 0.12 160));
+}
+.filter-tab.active {
+  background: var(--el-color-primary-light-8, color-mix(in oklch, oklch(54% 0.12 160) 14%, transparent));
+  color: var(--el-color-primary, oklch(54% 0.12 160));
+  border-color: transparent;
+}
+
+/* ── Badge inside tab ── */
+.filter-tab__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  font: 600 10px/1 var(--font-mono, monospace);
+  background: var(--el-color-primary-light-7, color-mix(in oklch, oklch(54% 0.12 160) 8%, transparent));
+  color: var(--el-color-primary, oklch(54% 0.12 160));
+}
+.filter-tab:not(.active) .filter-tab__badge {
+  background: var(--el-fill-color-light, oklch(93% 0.008 160));
+  color: var(--el-text-color-secondary, oklch(48% 0.01 160));
+}
+
+/* ── Table cells ── */
+.time-cell {
+  font: 400 12px/1.3 var(--font-mono, monospace);
+  color: var(--el-text-color-secondary, oklch(48% 0.01 160));
+  white-space: nowrap;
+}
+.action-col :deep(.cell) {
+  padding-left: 0;
+  display: flex;
+  gap: 8px;
+}
 </style>

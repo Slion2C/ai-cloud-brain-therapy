@@ -27,7 +27,7 @@
         <div class="section-card">
           <div class="section-title">检验信息</div>
           <div class="section-body">
-            <div class="detail-row"><span class="detail-label">项目名称</span><span class="detail-value"><strong>{{ order.labItemName }}</strong></span></div>
+            <div class="detail-row"><span class="detail-label">项目名称</span><span class="detail-value"><strong>{{ order.itemName }}</strong></span></div>
             <div class="detail-row"><span class="detail-label">类型</span><span class="detail-value"><span class="badge badge-info">检验</span></span></div>
             <div class="detail-row"><span class="detail-label">开单时间</span><span class="detail-value">—</span></div>
             <div class="detail-row no-border"><span class="detail-label">状态</span><span class="detail-value"><span class="status-tag" :class="labStatusClass(order.status)">{{ labStatusLabel(order.status) }}</span></span></div>

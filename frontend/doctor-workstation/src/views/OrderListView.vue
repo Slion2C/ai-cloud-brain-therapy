@@ -115,7 +115,7 @@ async function loadOrders() {
       ...(examOrders || []).map((o: ExamDoctorOrder) => ({
         id: o.orderId,
         patientName: o.patientName,
-        category: o.examItemName,
+        category: o.itemName,
         type: 'imaging' as const,
         status: normalizeStatus(o.status),
         createdAt: o.createdAt,
@@ -123,7 +123,7 @@ async function loadOrders() {
       ...(labOrders || []).map((o: LabDoctorOrder) => ({
         id: o.orderId,
         patientName: o.patientName,
-        category: o.labItemName,
+        category: o.itemName,
         type: 'lab' as const,
         status: normalizeStatus(o.status),
         createdAt: o.createdAt,

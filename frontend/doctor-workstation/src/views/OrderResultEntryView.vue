@@ -4,7 +4,7 @@
     <div class="section-card">
       <div class="order-info-bar">
         <div>
-          <h2>{{ order.examItemName || order.labItemName || order.category || '未知项目' }}</h2>
+          <h2>{{ order.itemName || order.category || '未知项目' }}</h2>
           <div class="order-meta">
             <span>{{ order.orderNo || order.orderId }}</span>
             <span class="sep">·</span>

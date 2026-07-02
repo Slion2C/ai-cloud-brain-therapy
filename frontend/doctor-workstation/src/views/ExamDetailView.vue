@@ -18,7 +18,7 @@
           <div class="detail-avatar">{{ order.patientName?.[0] || '患' }}</div>
           <div class="detail-info">
             <h3>{{ order.patientName }}</h3>
-            <p class="detail-meta">{{ order.doctorName || '—' }} · 检查单号: {{ order.orderNo }}</p>
+            <p class="detail-meta">{{ order.applyDoctorName || '—' }} · 检查单号: {{ order.orderNo }}</p>
           </div>
           <router-link to="/lab-manage" class="btn btn-secondary btn-sm">返回列表</router-link>
         </div>
@@ -29,7 +29,7 @@
         <div class="section-card">
           <div class="section-title">检查信息</div>
           <div class="section-body">
-            <div class="detail-row"><span class="detail-label">项目名称</span><span class="detail-value"><strong>{{ order.examItemName }}</strong></span></div>
+            <div class="detail-row"><span class="detail-label">项目名称</span><span class="detail-value"><strong>{{ order.itemName }}</strong></span></div>
             <div class="detail-row"><span class="detail-label">检查类型</span><span class="detail-value"><span class="badge badge-accent">影像</span></span></div>
             <div class="detail-row"><span class="detail-label">开单时间</span><span class="detail-value">{{ '—' }}</span></div>
             <div class="detail-row no-border"><span class="detail-label">状态</span><span class="detail-value"><span class="status-tag" :class="examStatusClass(order.status)">{{ examStatusLabel(order.status) }}</span></span></div>

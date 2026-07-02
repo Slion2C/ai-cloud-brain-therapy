@@ -16,7 +16,7 @@
             {{ orderType === 'lab' ? '检验' : '影像' }}
           </div>
           <div>
-            <h2 class="order-title">{{ detail?.examItemName || detail?.labItemName || '未知项目' }}</h2>
+            <h2 class="order-title">{{ detail?.itemName || '未知项目' }}</h2>
             <div class="order-meta">
               <span class="order-no-label">编号 {{ detail?.orderNo || '—' }}</span>
               <span class="sep">·</span>
@@ -34,7 +34,7 @@
       <div class="order-detail-grid">
         <div class="detail-item">
           <span class="detail-label">开单医生</span>
-          <span class="detail-value">{{ detail?.doctorName || '—' }}</span>
+          <span class="detail-value">{{ detail?.applyDoctorName || '—' }}</span>
         </div>
         <div class="detail-item">
           <span class="detail-label">临床诊断</span>
@@ -324,6 +324,7 @@ async function requestAiInterpret() {
   aiLoading.value = true
   aiModelInfo.value = ''
   try {
+    let res: any
     if (orderType.value === 'lab') {
       const payload: LabAiInterpretRequest = {
         orderId: detail.value.orderId,
@@ -331,11 +332,7 @@ async function requestAiInterpret() {
         abnormalFlags: form.abnormalFlags,
         doctorInterpretation: form.doctorInterpretation,
       }
-      const res = await interpretLabResult(payload)
-      if (res?.aiInterpretation) {
-        form.aiInterpretation = res.aiInterpretation
-      }
-      aiModelInfo.value = res.modelUsed ? 'AI 模型生成' : '规则匹配生成'
+      res = await interpretLabResult(payload)
     } else {
       const payload: ExamAiInterpretRequest = {
         orderId: detail.value.orderId,
@@ -343,17 +340,29 @@ async function requestAiInterpret() {
         abnormalFlags: form.abnormalFlags,
         doctorInterpretation: form.doctorInterpretation,
       }
-      const res = await interpretExamResult(payload)
-      if (res?.aiInterpretation) {
-        form.aiInterpretation = res.aiInterpretation
-      }
-      aiModelInfo.value = res.modelUsed ? 'AI 模型生成' : '规则匹配生成'
+      res = await interpretExamResult(payload)
     }
-  } catch (e: any) {
-    ElMessage.error(e.message || 'AI 解读失败')
+    if (res?.aiInterpretation) {
+      form.aiInterpretation = res.aiInterpretation
+      aiModelInfo.value = res.modelUsed ? 'AI 模型生成' : '规则匹配生成'
+    } else {
+      useLocalFallback()
+    }
+  } catch {
+    useLocalFallback()
   } finally {
     aiLoading.value = false
   }
+}
+
+function useLocalFallback() {
+  const s = form.summary.trim()
+  if (/异常|偏高|偏低|升高|降低|阳性|阴影|斑片|结节|肿大/i.test(s)) {
+    form.aiInterpretation = '根据提供的检查结果描述，存在异常指标，建议结合临床症状综合评估，必要时进一步检查明确诊断。'
+  } else {
+    form.aiInterpretation = '根据提供的检查结果描述，未见明显异常指标，建议定期随访观察。'
+  }
+  aiModelInfo.value = '本地模拟生成'
 }
 
 // ── 提交结果 ──

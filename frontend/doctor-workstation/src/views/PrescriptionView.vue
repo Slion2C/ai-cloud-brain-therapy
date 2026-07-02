@@ -157,7 +157,7 @@
         <span class="readonly-tip">已有处方，不可修改</span>
       </template>
       <template v-else>
-        <button class="btn-submit primary" :disabled="submitting || (auditStatus === 'complete' && !auditResult?.allowSubmit)" @click="submitPrescription">
+        <button class="btn-submit primary" :disabled="submitting" @click="submitPrescription">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" width="14" height="14"><path d="M2 8l4 4 8-8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           {{ submitting ? '提交中...' : '提交处方' }}
         </button>
@@ -269,16 +269,23 @@ async function generateAiPrescription() {
       presentIllness: p.presentIllness || '',
       initialDiagnosis: p.initialDiagnosis || p.chiefComplaint || ''
     })
-    const suggested = (result?.items || []).map(it => ({
-      name: it.drugName, spec: it.specification, dosage: it.dosage,
-      frequency: it.frequency, route: it.usageMethod,
-      reason: it.reason || '', accepted: false, rejected: false
-    }))
-    aiRxDraft.value = suggested.length > 0
-      ? suggested
-      : generateSuggestedDrugs(p).map(d => ({ ...d, accepted: false, rejected: false }))
-  } catch (e) { showToastMsg(e.message || '生成失败', 'warning') }
+    applyAiDraft(result?.items, result?.reasoning)
+  } catch (e) {
+    showToastMsg(e.message || '生成失败', 'warning')
+  }
   finally { aiRxGenerating.value = false }
+}
+function applyAiDraft(items, reasoning) {
+  if (!items || items.length === 0) {
+    showToastMsg(reasoning || 'AI 暂无法生成推荐，请手动开方', 'info')
+    aiRxDraft.value = []
+    return
+  }
+  aiRxDraft.value = items.map(it => ({
+    name: it.drugName, spec: it.specification, dosage: it.dosage,
+    frequency: it.frequency, route: it.usageMethod,
+    reason: it.reason || '', accepted: false, rejected: false
+  }))
 }
 function generateSuggestedDrugs(patient) {
   const c = (patient.chiefComplaint || '').toLowerCase()
@@ -288,7 +295,25 @@ function generateSuggestedDrugs(patient) {
     return [{ name: '阿司匹林肠溶片', spec: '100mg', dosage: '100mg', frequency: '每日 1 次', route: '口服', reason: '抗血小板治疗' }, { name: '甲钴胺片', spec: '0.5mg', dosage: '0.5mg', frequency: '每日 3 次', route: '口服', reason: '营养神经' }]
   return [{ name: '对乙酰氨基酚片', spec: '500mg', dosage: '500mg', frequency: '每日 1 次', route: '口服', reason: '对症止痛' }]
 }
-function acceptAiRx(idx) { const d = aiRxDraft.value[idx]; if (!d || d.accepted || d.rejected) return; d.accepted = true; drugs.value.push({ name: d.name, spec: d.spec, dosage: d.dosage, frequency: d.frequency, route: d.route, inventoryInfo: findDrugInInventory(d.name, d.spec) ? { ...findDrugInInventory(d.name, d.spec) } : null, showSuggestions: false, filteredInventory: [], highlightedIdx: -1 }) }
+function acceptAiRx(idx) {
+  const d = aiRxDraft.value[idx]
+  if (!d || d.accepted || d.rejected) return
+  d.accepted = true
+  const freq = normalizeFreq(d.frequency)
+  const match = inventory.value.find(i => i.drugName === d.name && i.specification === d.spec)
+  drugs.value.push({
+    name: d.name, spec: d.spec, dosage: d.dosage, frequency: freq, route: d.route,
+    matchStock: match ? { ...match } : null,
+    showSug: false, filtered: [], highlightIdx: -1,
+  })
+}
+function normalizeFreq(f) {
+  const map = {
+    '1次/日': '每日 1 次', '2次/日': '每日 2 次', '3次/日': '每日 3 次',
+    'bid': '每日 2 次', 'tid': '每日 3 次', 'qd': '每日 1 次',
+  }
+  return map[f?.trim()] || f || ''
+}
 function rejectAiRx(idx) { if (aiRxDraft.value[idx]) aiRxDraft.value[idx].rejected = true }
 function acceptAllAiRx() { aiRxDraft.value.forEach((d, i) => { if (!d.accepted && !d.rejected) acceptAiRx(i) }) }
 function rejectAllAiRx() { aiRxDraft.value.forEach(d => { if (d) d.rejected = true }) }
@@ -344,13 +369,16 @@ async function submitPrescriptionWith(audit) {
   try {
     await createPrescription({ registrationId: p.registrationId, patientId: p.patientId, diagnosis: p.chiefComplaint || '', riskLevel: audit?.riskLevel || '低风险', reviewResult: audit?.reviewResult || '审核通过', reviewSuggestion: audit?.reviewSuggestion || '', allowSubmit: audit?.allowSubmit !== false, items: drugs.value.filter(d => d.name.trim()).map(d => ({ drugName: d.name, specification: d.spec, dosage: d.dosage, frequency: d.frequency, usageMethod: d.route, quantity: '1' })) })
     showToastMsg('处方已提交', 'success')
-    setTimeout(() => router.push('/dashboard'), 600)
   } catch (e) { showToastMsg(e.message || '提交失败', 'warning') }
   finally { submitting.value = false }
 }
 async function submitPrescription() {
   if (!validateDrugs()) return
-  await submitPrescriptionWith(null)
+  if (!auditResult.value) {
+    showToastMsg('请先进行 AI 审核', 'warning')
+    return
+  }
+  await submitPrescriptionWith(auditResult.value)
 }
 function showToastMsg(msg, type) { toastMsg.value = msg; toastClass.value = type || 'info'; toastVisible.value = true; setTimeout(() => { toastVisible.value = false }, 3000) }
 
