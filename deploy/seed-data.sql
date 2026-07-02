@@ -233,13 +233,28 @@ VALUES ('TRIAGE', 'Qwen/Qwen2.5-72B-Instruct', '{"symptoms":"头痛1个月","dep
 INSERT IGNORE INTO notification_message (receiver_type, receiver_id, message_type, title, content, status, event_id, created_at)
 VALUES ('PATIENT', '2', 'APPOINTMENT_REMINDER', '就诊提醒', '您于明日08:00在神经内科有预约，请提前15分钟到达。', 'UNREAD', UUID(), @now);
 
--- 7.3 药房库存
+-- 7.3 药房库存（AI 开方白名单基础药品）
 INSERT IGNORE INTO pharmacy_inventory (id, drug_name, specification, stock_quantity, warning_threshold, created_at) VALUES
-(1, '阿莫西林胶囊', '0.5g*24粒', 500, 50, @now),
-(2, '布洛芬缓释胶囊','0.3g*20粒', 300, 30, @now),
-(3, '硝苯地平控释片','30mg*7片',  200, 20, @now),
-(4, '头孢克肟分散片','50mg*6片',  150, 20, @now),
-(5, '奥美拉唑肠溶片','20mg*14片', 250, 30, @now);
+(1,  '阿莫西林胶囊',       '0.5g*24粒',  500, 50, @now),
+(2,  '布洛芬缓释胶囊',     '0.3g*20粒',  300, 30, @now),
+(3,  '硝苯地平控释片',     '30mg*7片',   200, 20, @now),
+(4,  '头孢克肟分散片',     '50mg*6片',   150, 20, @now),
+(5,  '奥美拉唑肠溶片',     '20mg*14片',  250, 30, @now),
+(6,  '阿司匹林肠溶片',     '100mg*30片', 400, 40, @now),
+(7,  '甲钴胺片',           '0.5mg*20片', 200, 20, @now),
+(8,  '对乙酰氨基酚片',     '500mg*20片', 350, 30, @now),
+(9,  '氨氯地平片',         '5mg*7片',    220, 20, @now),
+(10, '盐酸二甲双胍片',     '0.5g*20片',  260, 30, @now),
+(11, '氯雷他定片',         '10mg*6片',   180, 20, @now),
+(12, '蒙脱石散',           '3g*15袋',    140, 15, @now),
+(13, '复方甘草片',         '100片/瓶',   120, 15, @now),
+(14, '维生素B6片',         '10mg*100片', 200, 20, @now),
+(15, '维生素C片',          '100mg*100片',200, 20, @now),
+(16, '硫酸沙丁胺醇片',     '2.4mg*20片', 100, 10, @now),
+(17, '孟鲁司特钠片',       '10mg*7片',   120, 10, @now),
+(18, '甘露醇注射液',       '250ml:50g',  100, 10, @now),
+(19, '氨甲环酸注射液',     '5ml:0.5g',   80,  10, @now),
+(20, '生理盐水',           '250ml',      500, 50, @now);
 
 INSERT IGNORE INTO pharmacy_inventory_batch (inventory_id, batch_no, manufacturer, production_date, expire_date, package_quantity, min_unit_quantity, locked_min_unit_quantity)
 SELECT id, CONCAT('BATCH', DATE_FORMAT(@now, '%Y%m'), LPAD(id, 3, '0')), '默认供应商', @now, DATE_ADD(@now, INTERVAL 2 YEAR), 1, 0, 0

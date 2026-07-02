@@ -254,6 +254,43 @@
 - **请求字段**：同 `POST /api/prescription/check`。
 - **响应字段**：SSE 事件；`final` 事件 `data` 字段同同步审核接口。
 
+### POST /api/prescription/generate
+
+- **用途**：调用 AI 从当前药房库存中生成处方草稿（AI 开方）。LLM 必须严格从库存白名单挑药，禁止编造库存外药品；模型不可用或库存为空时返回空 `items` + 说明文字。
+- **Token**：`doctorToken`，要求 `roleId=doctor`。
+- **请求字段**：
+
+```json
+{
+  "registrationId": 1,
+  "patientId": 1,
+  "chiefComplaint": "反复头痛 3 天",
+  "presentIllness": "……",
+  "initialDiagnosis": "偏头痛"
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "items": [
+    {
+      "drugName": "对乙酰氨基酚片",
+      "specification": "500mg*20片",
+      "dosage": "500mg",
+      "frequency": "每日 3 次",
+      "usageMethod": "口服",
+      "quantity": "1",
+      "reason": "对症止痛，患者无肝功能异常"
+    }
+  ],
+  "reasoning": "以上为 AI 根据当前症状与库存生成的处方草稿，请医生核对后确认。",
+  "modelUsed": true,
+  "mockUsed": false
+}
+```
+
 ### POST /api/prescription/create
 
 - **用途**：确认创建正式处方。
