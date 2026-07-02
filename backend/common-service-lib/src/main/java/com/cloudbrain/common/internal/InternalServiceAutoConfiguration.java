@@ -11,7 +11,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.web.client.RestClient;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Configuration
 @EnableConfigurationProperties({
@@ -42,8 +45,12 @@ public class InternalServiceAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public RestClient.Builder internalRestClientBuilder() {
-        return RestClient.builder();
+    public RestClient.Builder internalRestClientBuilder(ObjectMapper objectMapper) {
+        return RestClient.builder()
+                .messageConverters(converters -> {
+                    converters.removeIf(MappingJackson2HttpMessageConverter.class::isInstance);
+                    converters.add(new MappingJackson2HttpMessageConverter(objectMapper));
+                });
     }
 
     @Bean

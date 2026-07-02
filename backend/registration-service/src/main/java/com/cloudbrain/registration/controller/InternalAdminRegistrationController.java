@@ -98,6 +98,7 @@ public class InternalAdminRegistrationController {
     }
 
     @GetMapping("/doctors")
+    @Transactional(readOnly = true)
     public Result<List<DoctorSummaryResponse>> doctors() {
         return Result.success(doctorRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
                 .map(DoctorSummaryResponse::from)
@@ -105,6 +106,7 @@ public class InternalAdminRegistrationController {
     }
 
     @GetMapping("/schedules")
+    @Transactional(readOnly = true)
     public Result<List<ScheduleSummaryResponse>> schedules(@RequestParam(required = false) Long doctorId,
                                                            @RequestParam(required = false) LocalDate dateFrom,
                                                            @RequestParam(required = false) LocalDate dateTo) {
