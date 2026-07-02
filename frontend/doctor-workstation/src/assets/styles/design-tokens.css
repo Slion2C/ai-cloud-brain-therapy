@@ -344,10 +344,14 @@ tr:nth-child(even):hover td { background: var(--accent-bg); }
 .btn-secondary:hover { border-color: var(--muted); text-decoration: none; }
 .btn-outline { background: transparent; color: var(--accent); border-color: var(--accent); }
 .btn-outline:hover { background: var(--accent-soft); text-decoration: none; }
+.btn-outline:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-ghost { color: var(--muted); background: transparent; border-color: transparent; }
 .btn-ghost:hover { color: var(--fg); background: var(--fg-soft); text-decoration: none; }
+.btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
 .btn-danger:hover { background: color-mix(in oklch, var(--danger) 85%, black); text-decoration: none; }
+.btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 6px; }
 .btn-lg { padding: 12px 28px; font-size: 15px; }
 

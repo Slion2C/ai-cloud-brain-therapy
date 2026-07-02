@@ -121,7 +121,16 @@ async function apiRequest<T = any>(path: string, options: RequestInit = {}): Pro
     ...options,
     headers,
   })
+
   const body = await response.json().catch(() => null)
+
+  // 后端可能返回 HTTP 401 或 HTTP 200 + body.code === 401（如 token 过期）
+  if (response.status === 401 || body?.code === 401) {
+    clearDoctorSession()
+    if (window.location.pathname !== '/login') window.location.href = '/login'
+    throw new Error(body?.message || '登录已过期，请重新登录')
+  }
+
   if (!response.ok || (body && body.code && body.code !== 200)) {
     const message = body?.message || `请求失败: ${response.status}`
     throw new Error(message)

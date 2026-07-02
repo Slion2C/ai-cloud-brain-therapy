@@ -445,8 +445,8 @@ const handlers: Record<string, MockHandler> = {
     await delay(300)
     return {
       data: [
-        { orderId: 1, orderNo: 'EXO202606230001', patientId: 1, patientName: '王小明', examItemName: '胸部 CT', departmentName: '呼吸内科', clinicalDiagnosis: '胸闷待查', purpose: '进一步明确病因', status: 'PENDING', statusText: '待检查', createdAt: '2026-06-23 10:30' },
-        { orderId: 2, orderNo: 'EXO202606230002', patientId: 2, patientName: '李秀英', examItemName: '头颅 MRI', departmentName: '神经内科', clinicalDiagnosis: '右侧肢体麻木', purpose: '进一步明确病因', status: 'COMPLETED', statusText: '已完成', createdAt: '2026-06-23 09:30' },
+        { orderId: 1, orderNo: 'EXO202606230001', patientId: 1, patientName: '王小明', itemName: '胸部 CT', departmentName: '呼吸内科', clinicalDiagnosis: '胸闷待查', purpose: '进一步明确病因', status: 'PENDING', statusText: '待检查', createdAt: '2026-06-23 10:30' },
+        { orderId: 2, orderNo: 'EXO202606230002', patientId: 2, patientName: '李秀英', itemName: '头颅 MRI', departmentName: '神经内科', clinicalDiagnosis: '右侧肢体麻木', purpose: '进一步明确病因', status: 'COMPLETED', statusText: '已完成', createdAt: '2026-06-23 09:30' },
       ],
     }
   },
@@ -458,9 +458,9 @@ const handlers: Record<string, MockHandler> = {
         orderId: params?.orderId || 1,
         orderNo: 'EXO202606230001',
         patientName: '王小明',
-        examItemName: '胸部 CT',
+        itemName: '胸部 CT',
         departmentName: '呼吸内科',
-        doctorName: '张医生',
+        applyDoctorName: '张医生',
         clinicalDiagnosis: '胸闷待查',
         purpose: '进一步明确病因',
         remark: '必要时加急',
@@ -490,8 +490,8 @@ const handlers: Record<string, MockHandler> = {
     await delay(300)
     return {
       data: [
-        { orderId: 3, orderNo: 'LABO202606230001', patientId: 1, patientName: '王小明', labItemName: '血常规', sampleType: '静脉血', departmentName: '呼吸内科', clinicalDiagnosis: '胸闷待查', purpose: '进一步明确病因', status: 'PENDING', statusText: '待检验', createdAt: '2026-06-23 10:35' },
-        { orderId: 4, orderNo: 'LABO202606230002', patientId: 2, patientName: '李秀英', labItemName: '凝血功能', sampleType: '静脉血', departmentName: '神经内科', clinicalDiagnosis: '右侧肢体麻木', purpose: '进一步明确病因', status: 'COMPLETED', statusText: '已完成', createdAt: '2026-06-23 09:40' },
+        { orderId: 3, orderNo: 'LABO202606230001', patientId: 1, patientName: '王小明', itemName: '血常规', sampleType: '静脉血', departmentName: '呼吸内科', clinicalDiagnosis: '胸闷待查', purpose: '进一步明确病因', status: 'PENDING', statusText: '待检验', createdAt: '2026-06-23 10:35' },
+        { orderId: 4, orderNo: 'LABO202606230002', patientId: 2, patientName: '李秀英', itemName: '凝血功能', sampleType: '静脉血', departmentName: '神经内科', clinicalDiagnosis: '右侧肢体麻木', purpose: '进一步明确病因', status: 'COMPLETED', statusText: '已完成', createdAt: '2026-06-23 09:40' },
       ],
     }
   },
@@ -503,10 +503,10 @@ const handlers: Record<string, MockHandler> = {
         orderId: params?.orderId || 3,
         orderNo: 'LABO202606230001',
         patientName: '王小明',
-        labItemName: '血常规',
+        itemName: '血常规',
         sampleType: '静脉血',
         departmentName: '呼吸内科',
-        doctorName: '张医生',
+        applyDoctorName: '张医生',
         clinicalDiagnosis: '胸闷待查',
         purpose: '进一步明确病因',
         remark: '必要时加急',
@@ -574,6 +574,20 @@ const handlers: Record<string, MockHandler> = {
       data: [
         { prescriptionId: 3, prescriptionNo: 'RX202606230003', patientName: '陈志强', status: 'DISPENSED', items: [] },
       ],
+    }
+  },
+
+  'POST /api/prescription/generate': async (params: any) => {
+    await delay(600)
+    return {
+      data: {
+        items: [
+          { drugName: '阿莫西林胶囊', specification: '0.5g*24粒', dosage: '0.5g', frequency: '每日3次', usageMethod: '口服', quantity: 2, reason: '抗感染治疗' },
+        ],
+        reasoning: '根据患者症状和诊断，建议抗感染治疗。',
+        modelUsed: false,
+        mockUsed: true,
+      },
     }
   },
 

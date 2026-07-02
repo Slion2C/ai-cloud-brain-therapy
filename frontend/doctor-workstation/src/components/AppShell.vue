@@ -36,11 +36,6 @@
         </span>
         <div class="header-spacer"></div>
         <div class="header-actions">
-          <div class="role-switcher">
-            <select class="role-select" v-model="currentRole">
-              <option v-for="r in ROLES" :key="r.id" :value="r.id">{{ r.label }}</option>
-            </select>
-          </div>
           <button class="icon-btn" @click="showToast(unreadCount > 0 ? `未读 ${unreadCount} 条通知` : '暂无新通知','info')" title="通知">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18"><path d="M10 2a6 6 0 0 0-6 6v3l-1 2h14l-1-2V8a6 6 0 0 0-6-6zM8 16a2 2 0 1 0 4 0"/></svg>
             <span v-if="unreadCount > 0" class="dot"></span>
@@ -66,13 +61,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useRole } from '@/composables/useRole'
 import { getDoctorInfo, fetchNotifications } from '@/api/client'
 
 const route = useRoute()
-const router = useRouter()
 const sidebarCollapsed = ref(false)
 const toastVisible = ref(false)
 const toastMsg = ref('')
@@ -82,7 +76,7 @@ const unreadCount = ref(0)
 const title = computed(() => route.meta?.title || '')
 const breadcrumb = computed<Array<{ to: string; label: string }>>(() => (route.meta?.breadcrumb as any) || [])
 
-const { currentRole, ROLES } = useRole()
+const { currentRole } = useRole()
 const doctorInfo = computed(() => getDoctorInfo())
 
 const doctorName = computed(() => doctorInfo.value?.name || '张明远')
@@ -92,18 +86,6 @@ const doctorTitle = computed(() => {
   return `${info.title || ''} · ${info.departmentName || ''}`
 })
 const doctorAvatar = computed(() => doctorName.value[0] || '张')
-const ROLE_HOME = {
-  doctor: '/dashboard',
-  exam: '/exam-orders',
-  lab: '/lab-orders',
-  pharmacy: '/pharmacy-dispense',
-}
-watch(currentRole, (role) => {
-  const target = ROLE_HOME[role]
-  if (target && route.path !== target) {
-    router.push(target)
-  }
-})
 
 // SVG icon path generators (kept as inline strings since they're tiny)
 const ICONS = {
@@ -179,14 +161,6 @@ defineExpose({ showToast })
 </script>
 
 <style scoped>
-.role-switcher { margin-right: 8px; }
-.role-select {
-  padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px;
-  font: 500 12px/1 var(--font-body); background: var(--surface); color: var(--fg);
-  cursor: pointer; outline: none;
-}
-.role-select:focus { border-color: var(--accent); }
-
 /* 个人中心固定在侧边栏底部 */
 .nav-bottom { margin-top: auto; }
 </style>

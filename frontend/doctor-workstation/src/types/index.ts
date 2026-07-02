@@ -439,7 +439,7 @@ export interface ExamDoctorOrder {
   orderNo: string
   patientId: number
   patientName: string
-  examItemName: string
+  itemName: string
   departmentName: string
   clinicalDiagnosis: string
   purpose: string
@@ -452,9 +452,9 @@ export interface ExamDoctorOrderDetail {
   orderId: number
   orderNo: string
   patientName: string
-  examItemName: string
+  itemName: string
   departmentName: string
-  doctorName: string
+  applyDoctorName: string
   clinicalDiagnosis: string
   purpose: string
   remark: string
@@ -503,7 +503,7 @@ export interface LabDoctorOrder {
   orderNo: string
   patientId: number
   patientName: string
-  labItemName: string
+  itemName: string
   sampleType: string
   departmentName: string
   clinicalDiagnosis: string
@@ -517,10 +517,10 @@ export interface LabDoctorOrderDetail {
   orderId: number
   orderNo: string
   patientName: string
-  labItemName: string
+  itemName: string
   sampleType: string
   departmentName: string
-  doctorName: string
+  applyDoctorName: string
   clinicalDiagnosis: string
   purpose: string
   remark: string
