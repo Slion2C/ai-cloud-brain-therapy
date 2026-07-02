@@ -24,7 +24,9 @@
       "mcp__plugin_playwright_playwright__browser_navigate",
       "Bash(docker info *)",
       "Bash(mvn --version)",
-      "Bash(java -version)"
+      "Bash(java -version)",
+      "Bash(./init.sh)",
+      "Bash(node C:/Users/35009/.claude/skills/impeccable/scripts/load-context.mjs)"
     ],
     "additionalDirectories": [
       "d:\\project\\ai-cloud-brain-therapy\\frontend\\ai-cloud-brain-therapy\\src\\{router,assets\\styles,components,composables,views"
