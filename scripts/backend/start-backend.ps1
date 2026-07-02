@@ -15,6 +15,26 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# ─── 加载同级 .env 文件（仅设置尚未存在的环境变量） ───
+$envFile = Join-Path $PSScriptRoot ".env"
+if (Test-Path $envFile) {
+  Get-Content $envFile | ForEach-Object {
+    if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
+      $key = $Matches[1].Trim()
+      $val = $Matches[2].Trim()
+      if (-not (Test-Path "env:$key")) {
+        Set-Item -Path "env:$key" -Value $val
+      }
+    }
+  }
+  Write-Host "[OK] 已加载 $envFile" -ForegroundColor Green
+}
+
+# 从环境变量刷新参数（.env 加载后可能新增了值）
+if (-not $MysqlUsername) { $MysqlUsername = $env:MYSQL_USERNAME }
+if (-not $MysqlPassword) { $MysqlPassword = $env:MYSQL_PASSWORD }
+if (-not $MysqlUrl) { $MysqlUrl = $env:MYSQL_URL }
+
 $backendDir = Join-Path $ProjectRoot "backend"
 $logDir = Join-Path $backendDir "logs"
 $pidFile = Join-Path $logDir "backend-services.pids.json"
