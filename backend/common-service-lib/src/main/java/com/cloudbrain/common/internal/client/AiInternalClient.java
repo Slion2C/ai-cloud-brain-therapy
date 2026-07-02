@@ -30,6 +30,11 @@ public class AiInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<PrescriptionCheck>>() {});
     }
 
+    public PrescriptionGeneration generatePrescription(PrescriptionGenerateRequest request) {
+        return post("/internal/ai/prescription/generate", request,
+                new ParameterizedTypeReference<Result<PrescriptionGeneration>>() {});
+    }
+
     public ClinicalInterpretation interpretClinicalResult(ClinicalInterpretRequest request) {
         return post("/internal/ai/clinical-result/interpret", request,
                 new ParameterizedTypeReference<Result<ClinicalInterpretation>>() {});
@@ -167,9 +172,28 @@ public class AiInternalClient extends AbstractInternalClient {
     }
 
     public record PrescriptionCheck(String riskLevel, String reviewResult, String reviewSuggestion,
-                                    List<Interaction> interactions, boolean modelUsed, boolean mockUsed,
-                                    boolean allowSubmit) {
+                                    List<Interaction> interactions, List<AllergyRisk> allergyRisks,
+                                    boolean modelUsed, boolean mockUsed, boolean allowSubmit) {
         public record Interaction(String level, String message) {
+        }
+
+        public record AllergyRisk(String drugName, String allergen, String description) {
+        }
+    }
+
+    public record PrescriptionGenerateRequest(Long registrationId, Long patientId, String patientName,
+                                              Integer age, String gender, String chiefComplaint,
+                                              String presentIllness, String pastHistory,
+                                              String allergyHistory, String currentMedication,
+                                              String initialDiagnosis, List<AvailableDrug> inventory) {
+        public record AvailableDrug(String drugName, String specification, Integer stockQuantity) {
+        }
+    }
+
+    public record PrescriptionGeneration(List<GeneratedItem> items, String reasoning,
+                                         boolean modelUsed, boolean mockUsed) {
+        public record GeneratedItem(String drugName, String specification, String dosage, String frequency,
+                                    String usageMethod, String quantity, String reason) {
         }
     }
 
