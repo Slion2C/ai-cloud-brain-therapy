@@ -150,6 +150,7 @@ public class GatewayJwtAuthenticationFilter implements GlobalFilter, Ordered {
                 || pathMatcher.match("/api/prescription/check", path)
                 || pathMatcher.match("/api/prescription/check/stream", path)
                 || pathMatcher.match("/api/prescription/create", path)
+                || pathMatcher.match("/api/prescription/generate", path)
                 || pathMatcher.match("/api/prescription/doctor/**", path)
                 || pathMatcher.match("/api/medical-record/generate", path)
                 || pathMatcher.match("/api/medical-record/generate/stream", path)
