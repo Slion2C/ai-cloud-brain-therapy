@@ -1,4 +1,22 @@
 // ================================================================
+// Token / Session 管理
+// ================================================================
+
+export function getAdminToken(): string | null {
+  return localStorage.getItem('adminToken')
+}
+
+export function saveAdminSession(loginData: Record<string, any>): void {
+  localStorage.setItem('adminToken', loginData.token)
+  localStorage.setItem('adminInfo', JSON.stringify(loginData.admin))
+}
+
+export function clearAdminSession(): void {
+  localStorage.removeItem('adminToken')
+  localStorage.removeItem('adminInfo')
+}
+
+// ================================================================
 // API 请求核心（含 mock 拦截器）
 // ================================================================
 
@@ -44,7 +62,13 @@ export async function apiRequest<T = any>(
     try {
       const result = handler(body || {})
       console.log(`[Mock] ${method} ${path}`, result)
-      return { code: 200, message: 'ok', ...result }
+      const merged = { code: 200, message: 'ok', ...result }
+      if (merged.code === 401) {
+        clearAdminSession()
+        if (window.location.pathname !== '/login') window.location.href = '/login'
+        return merged
+      }
+      return merged
     } catch (err) {
       console.error(`[Mock] ❌ ${method} ${path}`, err)
       return { code: 500, message: String(err) }
@@ -68,11 +92,32 @@ export async function apiRequest<T = any>(
     })
     clearTimeout(timeout)
 
+    if (res.status === 401) {
+      clearAdminSession()
+      if (window.location.pathname !== '/login') window.location.href = '/login'
+      return { code: 401, message: '登录已过期，请重新登录' }
+    }
+
     if (!res.ok) {
+      // 优先解析后端 JSON body 中的真实错误信息
+      try {
+        const errBody = await res.json()
+        if (errBody && errBody.message) {
+          return { code: errBody.code ?? res.status, message: errBody.message }
+        }
+      } catch { /* 忽略解析失败，回退到 HTTP 状态文本 */ }
       return { code: res.status, message: `HTTP ${res.status}: ${res.statusText}` }
     }
 
     const json = await res.json()
+
+    // 后端可能返回 HTTP 200 + body.code === 401（如 token 过期）
+    if (json.code === 401) {
+      clearAdminSession()
+      if (window.location.pathname !== '/login') window.location.href = '/login'
+      return { code: 401, message: json.message || '登录已过期，请重新登录' }
+    }
+
     // 后端统一包装: { code, message, data: actualPayload }
     // 展开 data 到顶层，使调用方可用 result.token / result.admin 等
     const payload: Record<string, any> = { code: json.code ?? 200, message: json.message || 'ok' }

@@ -56,12 +56,19 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
 
   const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers })
 
+  // 先检查 HTTP 401，确保即使 body 非 JSON 也能跳转
+  if (response.status === 401) {
+    clearPatientSession()
+    if (window.location.pathname !== '/login') window.location.href = '/login'
+    throw new Error('登录已过期，请重新登录')
+  }
+
   let payload: any
   try { payload = await response.json() }
   catch { throw new Error('后端响应格式异常') }
 
-  if (response.status === 401 || payload.code === 401) {
-    // 任何接口返回 401 都说明 token 过期或无效，清除 session 并跳转登录页
+  // 再检查 body 中的 code === 401（后端可能返回 HTTP 200 + JSON 内 401）
+  if (payload.code === 401) {
     clearPatientSession()
     if (window.location.pathname !== '/login') window.location.href = '/login'
     throw new Error(payload.message || '请先登录')

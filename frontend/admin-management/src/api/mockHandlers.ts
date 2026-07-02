@@ -35,10 +35,16 @@ const handlers: Record<string, Handler> = {
   // ================================================================
   // 认证
   // ================================================================
-  'POST /api/admin/login': () => ({
-    token: 'admin-jwt',
-    admin: { id: 1, username: 'admin', name: '系统管理员', roleId: 'admin', enabled: true },
-  }),
+  'POST /api/admin/login': (params) => {
+    const { username, password } = params
+    if (username !== 'admin' || password !== 'admin123') {
+      throw new Error('用户名或密码错误')
+    }
+    return {
+      token: 'admin-jwt',
+      admin: { id: 1, username: 'admin', name: '系统管理员', roleId: 'admin', enabled: true },
+    }
+  },
 
   // ================================================================
   // 患者管理

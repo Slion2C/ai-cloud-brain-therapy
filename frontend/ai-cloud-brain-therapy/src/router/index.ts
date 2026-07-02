@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { getPatientToken } from '@/api/client'
 
 import '@/types/router'
 
@@ -27,6 +28,16 @@ const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior() { return { top: 0 } },
+})
+
+router.beforeEach((to) => {
+  // 登录/注册页（blank 布局）始终放行
+  if (to.meta?.layout === 'blank') return true
+  // 无 token 时跳转登录
+  if (!getPatientToken()) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  return true
 })
 
 export default router
