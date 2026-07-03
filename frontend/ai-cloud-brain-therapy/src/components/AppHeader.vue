@@ -47,19 +47,18 @@
             <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
           </button>
           <div v-if="notificationsOpen" class="notification-panel">
-            <div class="notification-title">通知</div>
+            <div class="notification-title">通知 <span v-if="unreadCount > 0" class="notification-title-count">{{ unreadCount }} 条未读</span></div>
             <button
-              v-for="message in notifications"
+              v-for="message in unreadNotifications"
               :key="message.id"
               type="button"
               class="notification-item"
-              :class="{ unread: !message.read }"
               @click="readNotification(message)"
             >
               <strong>{{ message.title }}</strong>
               <span>{{ message.content }}</span>
             </button>
-            <div v-if="notifications.length === 0" class="notification-empty">暂无通知</div>
+            <div v-if="unreadNotifications.length === 0" class="notification-empty">暂无未读通知</div>
           </div>
         </div>
         <div class="user-badge" aria-label="当前用户" @click="goToProfile">
@@ -135,7 +134,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import type { NotificationItem } from '@/types'
@@ -147,7 +146,22 @@ const { isLoggedIn, currentUser, logout, getPatientToken, fetchNotifications, ma
 const notifications = ref<NotificationItem[]>([])
 const unreadCount = ref(0)
 const notificationsOpen = ref(false)
+/** 面板仅展示未读通知（后端原生格式：readAt 为空 + status 不是已读状态 = 未读） */
+const unreadNotifications = computed(() => notifications.value.filter(n =>
+  !n.readAt && !['READ', 'COMPLETED', 'ACKED'].includes(n.status || '')
+))
 let notificationSocket: { disconnect: () => void; connect: () => void; markRead: (id: string) => void } | null = null
+
+/** 根据 messageType 映射跳转路由 */
+const notificationRouteMap: Record<string, string> = {
+  EXAM_RESULT_COMPLETED: '/records/test-results',
+  LAB_RESULT_COMPLETED: '/records/test-results',
+  REGISTRATION_REMINDER: '/records',
+  REGISTRATION_CONFIRMED: '/records',
+  PRESCRIPTION_CREATED: '/records/prescriptions',
+  PRESCRIPTION_DISPENSED: '/records/prescriptions',
+  MEDICAL_RECORD_CREATED: '/records/medical',
+}
 
 // 移动端抽屉状态
 const drawerOpen = ref(false)
@@ -246,13 +260,14 @@ function handleNotificationEvent(event: { type?: string; unreadCount?: number; i
     if (!isNew) return
     const newItem: NotificationItem = {
       id: event.id ?? Date.now(),
-      eventId: '',
-      messageType: '',
+      eventId: (event as any).eventId || '',
+      messageType: (event as any).messageType || '',
       title: event.title ?? '',
       content: event.content ?? '',
-      read: false,
-      deliveryStatus: 'DELIVERED',
-      createdAt: new Date().toISOString(),
+      status: (event as any).status || '',
+      readAt: event.readAt || null,
+      deliveryStatus: (event as any).deliveryStatus || 'DELIVERED',
+      createdAt: (event as any).createdAt || new Date().toISOString(),
     }
     notifications.value = [newItem, ...notifications.value.filter((item) => item.id !== newItem.id)].slice(0, 50)
     return
@@ -275,14 +290,21 @@ function connectNotifications() {
   notificationSocket?.connect()
 }
 
-async function readNotification(message: { id: number }) {
+async function readNotification(message: { id: number; messageType?: string }) {
   if (!message?.id) return
+  // 标记已读
   notificationSocket?.markRead(String(message.id))
   try {
     await markNotificationRead(message.id)
     await loadNotifications()
   } catch {
-    /* WebSocket 已读失败时保持页面可用 */
+    /* 已读失败不影响跳转 */
+  }
+  // 关闭面板并跳转
+  notificationsOpen.value = false
+  const path = notificationRouteMap[message.messageType || ''] || ''
+  if (path) {
+    router.push(path)
   }
 }
 
@@ -322,7 +344,8 @@ onBeforeUnmount(() => {
 .notification-btn { position: relative; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); cursor: pointer; }
 .notification-badge { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
 .notification-panel { position: absolute; right: 0; top: 42px; z-index: 30; width: 300px; max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: 0 12px 30px rgba(0,0,0,.12); }
-.notification-title { padding: 12px 14px; font-weight: 700; border-bottom: 1px solid var(--border); }
+.notification-title { padding: 12px 14px; font-weight: 700; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
+.notification-title-count { font-weight: 400; font-size: 12px; color: var(--muted); }
 .notification-item { width: 100%; border: 0; border-bottom: 1px solid var(--border); background: transparent; padding: 10px 14px; text-align: left; display: grid; gap: 4px; cursor: pointer; }
 .notification-item strong { font-size: 13px; color: var(--fg); }
 .notification-item span { font-size: 12px; color: var(--muted); line-height: 1.5; }

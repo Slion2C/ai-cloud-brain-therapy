@@ -362,7 +362,12 @@ export interface NotificationItem {
   messageType: string
   title: string
   content: string
-  read: boolean
+  /** 前端格式布尔值 */
+  read?: boolean
+  /** 后端原生字段：状态（DELIVERED/READ/ACKED 等） */
+  status?: string
+  /** 后端原生字段：已读时间，非空=已读 */
+  readAt?: string | null
   deliveryStatus: string
   createdAt: string
 }

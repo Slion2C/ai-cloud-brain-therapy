@@ -516,8 +516,11 @@ const handlers: Record<string, MockHandler> = {
       data: {
         unreadCount: 2,
         messages: [
-          { id: 1, eventId: 'NOTIFY-001', messageType: 'EXAM_RESULT_COMPLETED', title: '检查结果已完成', content: '胸部 CT 结果已完成', read: false, deliveryStatus: 'DELIVERED', createdAt: '2026-06-23 12:00' },
-          { id: 2, eventId: 'NOTIFY-002', messageType: 'REGISTRATION_REMINDER', title: '就诊提醒', content: '您明天 09:30 在呼吸内科就诊', read: false, deliveryStatus: 'DELIVERED', createdAt: '2026-06-22 10:00' },
+          { id: 1, eventId: 'NOTIFY-001', messageType: 'EXAM_RESULT_COMPLETED', title: '检查结果已完成', content: '胸部 CT 结果已完成，请查看报告详情', status: 'READ', readAt: '2026-06-23 12:30', deliveryStatus: 'DELIVERED', createdAt: '2026-06-23 12:00' },
+          { id: 2, eventId: 'NOTIFY-002', messageType: 'REGISTRATION_REMINDER', title: '就诊提醒', content: '您明天 09:30 在呼吸内科就诊，请准时到达', status: 'DELIVERED', readAt: null, deliveryStatus: 'DELIVERED', createdAt: '2026-06-22 10:00' },
+          { id: 3, eventId: 'NOTIFY-003', messageType: 'PRESCRIPTION_DISPENSED', title: '处方已发药', content: '处方 RX202606230001 已发药，请按时服药', status: 'READ', readAt: '2026-06-24 14:30', deliveryStatus: 'DELIVERED', createdAt: '2026-06-24 14:00' },
+          { id: 4, eventId: 'NOTIFY-004', messageType: 'MEDICAL_RECORD_CREATED', title: '电子病历已生成', content: '本次就诊电子病历已生成，可随时查看', status: 'DELIVERED', readAt: null, deliveryStatus: 'DELIVERED', createdAt: '2026-06-24 15:30' },
+          { id: 5, eventId: 'NOTIFY-005', messageType: 'REGISTRATION_CONFIRMED', title: '挂号成功', content: '您已成功挂号呼吸内科张明远医生，就诊时间 2026-06-25 09:30', status: 'ACKED', readAt: '2026-06-21 08:30', deliveryStatus: 'DELIVERED', createdAt: '2026-06-21 08:00' },
         ],
       },
     }
