@@ -691,6 +691,13 @@ export interface MarkNotificationReadResponse {
   unreadCount: number
 }
 
+export interface AsrConfigResponse {
+  baseUrl: string
+  model: string
+  apiKey: string
+}
+
+
 // ===== 旧类型（兼容保留，逐步迁移后移除） =====
 
 export interface Patient {

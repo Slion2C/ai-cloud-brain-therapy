@@ -17,6 +17,22 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: false,
       },
+      '/asr-proxy': {
+        target: 'wss://dashscope.aliyuncs.com',
+        ws: true,
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/asr-proxy/, ''),
+        configure: (proxy) => {
+          proxy.on('proxyReqWs', (proxyReq, req) => {
+            // 从查询参数中读取 token，设为 Authorization 请求头
+            const parsed = new URL(req.url || '', 'http://localhost')
+            const token = parsed.searchParams.get('token')
+            if (token) {
+              proxyReq.setHeader('Authorization', `Bearer ${token}`)
+            }
+          })
+        }
+      }
     },
   },
   build: {

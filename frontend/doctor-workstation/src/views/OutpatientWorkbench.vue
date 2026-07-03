@@ -179,7 +179,7 @@
               :messages="localMessages"
               :loading="generating"
               @send-message="onSendMessage"
-              @generate="onGenerate"
+              @edit-message="onEditMessage"
             />
           </div>
 
@@ -647,64 +647,33 @@ const aiRiskAlert = computed(() => {
 
 function statusText(s) { return { wait: '待诊', treating: '就诊中', done: '已完成' }[s] || '' }
 
-// ═══ 问诊对话种子数据（本地内联，不再依赖 mockData） ═══
-const conversationSeed = {
-  1: [
-    { id: 'msg-1-1', sender: 'patient', text: '医生您好，我父亲2小时前突然剧烈头痛，还吐了2次', ts: '2026-06-17T08:35:12.000Z' },
-    { id: 'msg-1-2', sender: 'doctor',  text: '好的，头是哪个位置痛？是一跳一跳的还是持续的？', ts: '2026-06-17T08:36:01.000Z' },
-    { id: 'msg-1-3', sender: 'patient', text: '整个头都疼，胀痛那种，一阵一阵加重', ts: '2026-06-17T08:36:45.000Z' },
-    { id: 'msg-1-4', sender: 'doctor',  text: '之前有没有高血压、糖尿病这些？', ts: '2026-06-17T08:37:20.000Z' },
-    { id: 'msg-1-5', sender: 'patient', text: '高血压10年了，糖尿病3年，以前还有一次脑梗', ts: '2026-06-17T08:38:00.000Z' },
-    { id: 'msg-1-6', sender: 'doctor',  text: '眼睛看东西清楚吗？手脚发麻吗？', ts: '2026-06-17T08:38:42.000Z' },
-    { id: 'msg-1-7', sender: 'patient', text: '眼睛还行，腿有点软', ts: '2026-06-17T08:39:15.000Z' },
-    { id: 'msg-1-8', sender: 'doctor',  text: '青霉素过敏吗？', ts: '2026-06-17T08:39:50.000Z' },
-    { id: 'msg-1-9', sender: 'patient', text: '对，青霉素过敏，用了会起疹子', ts: '2026-06-17T08:40:20.000Z' },
-  ],
-  2: [
-    { id: 'msg-2-1', sender: 'patient', text: '医生，我右侧手脚发麻3天了', ts: '2026-06-17T09:05:00.000Z' },
-    { id: 'msg-2-2', sender: 'doctor',  text: '麻木是从什么时候开始的？是突然出现还是慢慢加重？', ts: '2026-06-17T09:05:30.000Z' },
-    { id: 'msg-2-3', sender: 'patient', text: '慢慢加重的，先是手指尖，然后整只手', ts: '2026-06-17T09:06:10.000Z' },
-    { id: 'msg-2-4', sender: 'doctor',  text: '有没有头晕、说话不清楚？', ts: '2026-06-17T09:06:45.000Z' },
-    { id: 'msg-2-5', sender: 'patient', text: '说话没问题，就是右手写字拿不住筷子', ts: '2026-06-17T09:07:20.000Z' },
-    { id: 'msg-2-6', sender: 'doctor',  text: 'BP 145/90 mmHg，我先给你查一下体', ts: '2026-06-17T09:08:00.000Z' },
-  ],
-  3: [
-    { id: 'msg-3-1', sender: 'patient', text: '医生，我反复头晕1个礼拜了', ts: '2026-06-17T09:30:00.000Z' },
-    { id: 'msg-3-2', sender: 'doctor',  text: '什么情况下晕？站起来的时候还是一直晕？', ts: '2026-06-17T09:30:30.000Z' },
-    { id: 'msg-3-3', sender: 'patient', text: '站起来会晕，眼前发黑', ts: '2026-06-17T09:31:00.000Z' },
-    { id: 'msg-3-4', sender: 'doctor',  text: '吃过什么药吗？', ts: '2026-06-17T09:31:30.000Z' },
-    { id: 'msg-3-5', sender: 'patient', text: '没吃过，磺胺类过敏所以一直没敢乱吃', ts: '2026-06-17T09:32:00.000Z' },
-  ],
-  5: [
-    { id: 'msg-5-1', sender: 'patient', text: '大夫，我脸麻嘴歪4个小时了', ts: '2026-06-17T10:00:00.000Z' },
-    { id: 'msg-5-2', sender: 'doctor',  text: '眼睛能闭紧吗？喝水会漏吗？', ts: '2026-06-17T10:00:30.000Z' },
-    { id: 'msg-5-3', sender: 'patient', text: '右眼闭不紧，喝水会漏', ts: '2026-06-17T10:01:00.000Z' },
-    { id: 'msg-5-4', sender: 'doctor',  text: '考虑面神经麻痹，需要做头颅 MRI 排除脑梗', ts: '2026-06-17T10:02:00.000Z' },
-  ],
-  7: [
-    { id: 'msg-7-1', sender: 'patient', text: '医生，我走路不稳，讲话也说不利索', ts: '2026-06-17T10:30:00.000Z' },
-    { id: 'msg-7-2', sender: 'doctor',  text: '什么时候开始的？有没有跌倒？', ts: '2026-06-17T10:30:30.000Z' },
-    { id: 'msg-7-3', sender: 'patient', text: '今天早上起床开始的，走路往一边偏', ts: '2026-06-17T10:31:00.000Z' },
-    { id: 'msg-7-4', sender: 'doctor',  text: '阿司匹林过敏是吗？', ts: '2026-06-17T10:31:30.000Z' },
-    { id: 'msg-7-5', sender: 'patient', text: '对，吃阿司匹林会胃出血', ts: '2026-06-17T10:32:00.000Z' },
-  ],
+// ═══ 问诊对话：localStorage 持久化 ═══
+const STORAGE_KEY = 'doctor-chat-messages'
+
+function loadMessages(patientId, registrationId) {
+  try {
+    const raw = localStorage.getItem(`${STORAGE_KEY}-${patientId}-${registrationId}`)
+    return raw ? JSON.parse(raw) : []
+  } catch { return [] }
 }
 
-function getConversationByPatient(patientId) {
-  return conversationSeed[patientId] || []
+function saveMessages(patientId, registrationId, messages) {
+  try {
+    localStorage.setItem(`${STORAGE_KEY}-${patientId}-${registrationId}`, JSON.stringify(messages))
+  } catch { /* localStorage 满则静默降级 */ }
+}
+
+function getInitialMessages(patientId, registrationId) {
+  return loadMessages(patientId, registrationId)
 }
 
 // ═══ 草稿缓存（切换患者保留） ═══
 const draftCache = ref({})
 
-function getInitialMessages(patientId) {
-  return [...getConversationByPatient(patientId)]
-}
-
-function hasUnsavedDraft(patientId) {
+function hasUnsavedDraft(patientId, registrationId) {
   const cached = draftCache.value[patientId]
   if (!cached) return false
-  const baseline = getInitialMessages(patientId)
+  const baseline = getInitialMessages(patientId, registrationId)
   return cached.length > baseline.length || cached.some((m, i) => {
     const base = baseline[i]
     return !base || m.id !== base.id || m.text !== base.text
@@ -713,10 +682,9 @@ function hasUnsavedDraft(patientId) {
 
 function selectPatient(id) {
   if (id === selectedId.value) return
-  const prevPid = selectedId.value
-    ? patients.value.find(q => q.id === selectedId.value)?.patientId
-    : null
-  if (prevPid && hasUnsavedDraft(prevPid)) {
+  const prev = selectedId.value ? patients.value.find(q => q.id === selectedId.value) : null
+  const prevPid = prev?.patientId ?? null
+  if (prevPid && hasUnsavedDraft(prevPid, prev?.registrationId)) {
     if (!confirm('当前患者有未保存的问诊草稿，切换后可在原患者卡片上继续。是否继续切换？')) return
     draftCache.value[prevPid] = [...localMessages.value]
   }
@@ -843,10 +811,14 @@ function showToast(msg, type = 'info') {
 function onSendMessage(text) {
   localMessages.value.push({
     id: 'msg-local-' + Date.now(),
-    sender: 'doctor',
     text,
     ts: new Date().toISOString(),
   })
+}
+
+function onEditMessage({ id, text }) {
+  const msg = localMessages.value.find(m => m.id === id)
+  if (msg) msg.text = text
 }
 
 async function onGenerate() {
@@ -854,7 +826,7 @@ async function onGenerate() {
   generating.value = true
   try {
     // 1. 先保存问诊记录获取 consultationId
-    const convText = localMessages.value.filter(m => m.sender === 'patient').map(m => m.text).join('；')
+    const convText = localMessages.value.map(m => m.text).join('；')
     const consultationResp = await saveConsultation({
       registrationId: currentPatient.value.registrationId,
       patientId: currentPatient.value.patientId,
@@ -998,11 +970,13 @@ watch(selectedId, async (newId) => {
   } else {
     patientOrders.value = []
   }
-  const pid = newId ? (patients.value.find(q => q.id === newId)?.patientId ?? null) : null
+  const p = newId ? patients.value.find(q => q.id === newId) : null
+  const pid = p?.patientId ?? null
+  const regId = p?.registrationId ?? null
   if (pid && draftCache.value[pid]) {
     localMessages.value = [...draftCache.value[pid]]
   } else if (pid) {
-    localMessages.value = getInitialMessages(pid)
+    localMessages.value = getInitialMessages(pid, regId)
   } else {
     localMessages.value = []
   }
@@ -1033,6 +1007,17 @@ watch(selectedId, async (newId) => {
     drugs.value = [{ name: '', spec: '', dosage: '', frequency: '每日 1 次', route: '口服' }]
   }
 }, { immediate: true })
+
+// ═══ 问诊对话：自动保存到 localStorage ═══
+let saveTimer = null
+watch(localMessages, (msgs) => {
+  const p = selectedId.value ? patients.value.find(q => q.id === selectedId.value) : null
+  const pid = p?.patientId ?? null
+  const regId = p?.registrationId ?? null
+  if (pid == null || regId == null) return
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => saveMessages(pid, regId, msgs), 300)
+}, { deep: true })
 
 // ═══ 开单（抽屉） ═══
 const orderDrawerOpen = ref(false)
@@ -1308,7 +1293,7 @@ async function confirmVisit() {
     await completeDoctorVisit(currentPatient.value.registrationId)
     visitConfirmed.value = true
     showToast('就诊已完成', 'success')
-    setTimeout(() => router.push('/queue'), 600)
+    // 留在当前页面，不需要跳转
   } catch {
     showToast('完成就诊失败', 'danger')
   }

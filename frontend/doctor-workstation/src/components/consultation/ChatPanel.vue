@@ -15,23 +15,49 @@
           v-for="msg in messages"
           :key="msg.id"
           class="chat-msg"
-          :class="msg.sender"
         >
-          <div class="chat-avatar" :class="msg.sender" aria-hidden="true">
-            {{ msg.sender === 'doctor' ? '医' : '患' }}
-          </div>
-          <div class="chat-bubble" :class="msg.sender">
-            <div class="chat-sender">{{ msg.sender === 'doctor' ? '医生' : '患者' }}</div>
-            <div class="chat-text">{{ msg.text }}</div>
-            <div class="chat-time">{{ formatTime(msg.ts) }}</div>
+          <div class="chat-bubble">
+            <div v-if="editingId !== msg.id" class="chat-text" @dblclick="startEdit(msg)">
+              {{ msg.text }}
+            </div>
+            <textarea
+              v-else
+              ref="editInputRef"
+              v-model="editText"
+              class="chat-edit-input"
+              rows="2"
+              @blur="confirmEdit(msg)"
+              @keydown.enter.prevent="confirmEdit(msg)"
+              @keydown.escape="cancelEdit"
+            ></textarea>
+            <div class="chat-time">
+              <span>{{ formatTime(msg.ts) }}</span>
+              <button v-if="editingId !== msg.id" class="chat-edit-btn" @click="startEdit(msg)" title="编辑">✎</button>
+            </div>
           </div>
         </div>
         <div v-if="messages.length === 0" class="chat-empty">
-          <p>暂无对话记录</p>
+          <p>暂无对话记录，输入文字或使用语音录入</p>
         </div>
       </div>
 
       <div class="chat-input-bar">
+        <button
+          type="button"
+          class="mic-btn"
+          :class="{ recording: asrStatus === 'recording' }"
+          :title="micTitle"
+          @click="toggleVoice"
+          aria-label="语音输入"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+            <path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="8" y1="22" x2="16" y2="22"/>
+          </svg>
+          <span v-if="asrStatus !== 'idle'" class="mic-dot"></span>
+        </button>
         <input
           v-model="draftText"
           type="text"
@@ -47,24 +73,17 @@
           :disabled="!draftText.trim() || loading"
           @click="onSend"
         >发送</button>
-        <button
-          type="button"
-          class="btn btn-primary"
-          :disabled="loading || messages.length === 0"
-          :aria-busy="loading"
-          :aria-label="loading ? 'AI 正在生成病历' : '调用 AI 生成结构化病历'"
-          @click="onGenerate"
-        >
-          <span v-if="loading" class="spinner spinner-sm" aria-hidden="true"></span>
-          {{ loading ? 'AI 生成中…' : 'AI 生成病历' }}
-        </button>
+      </div>
+      <div v-if="speechTip" class="speech-tip" :class="{ error: speechTip.includes('失败') || speechTip.includes('拒绝') || speechTip.includes('中断') }">
+        {{ speechTip }}
       </div>
     </template>
   </div>
 </template>
 
 <script setup>
-import { ref, nextTick, watch } from 'vue'
+import { ref, nextTick, watch, computed } from 'vue'
+import { fetchAsrConfig } from '@/api/client'
 
 const props = defineProps({
   patientId: { type: Number, default: null },
@@ -73,15 +92,187 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['generate', 'sendMessage'])
+const emit = defineEmits(['sendMessage', 'editMessage'])
 
 const draftText = ref('')
 const messagesRef = ref(null)
+const editingId = ref(null)
+const editText = ref('')
+const editInputRef = ref(null)
+const speechTip = ref('')
+let speechTipTimer = null
 
+// ── ASR 状态机 ──
+const asrConfig = ref(null)  // { baseUrl, model, apiKey }
+const asrConfigLoading = ref(false)
+const asrStatus = ref('idle')  // idle → connecting → recording → stopping → idle
+
+const micTitle = computed(() => {
+  if (asrStatus.value === 'idle') return '语音输入（阿里云百炼）'
+  if (asrStatus.value === 'recording') return '点击停止录音'
+  return '语音处理中...'
+})
+
+let ws = null
+let audioCtx = null
+let mediaStream = null
+let processor = null
+
+function setSpeechTip(msg, isError = false) {
+  speechTip.value = msg
+  if (speechTipTimer) clearTimeout(speechTipTimer)
+  speechTipTimer = setTimeout(() => { speechTip.value = '' }, isError ? 10000 : 3000)
+}
+
+function sendWsEvent(type, extra = {}) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return
+  ws.send(JSON.stringify({ event_id: 'evt_' + Date.now(), type, ...extra }))
+}
+
+function cleanup() {
+  asrStatus.value = 'idle'
+  if (processor) { processor.disconnect(); processor = null }
+  if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null }
+  if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null }
+  if (ws) {
+    try { if (ws.readyState === WebSocket.OPEN) ws.close() } catch {}
+    ws = null
+  }
+}
+
+async function toggleVoice() {
+  // 录音中 → 停止
+  if (asrStatus.value === 'recording') {
+    asrStatus.value = 'stopping'
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      sendWsEvent('session.finish')
+      setTimeout(() => { if (asrStatus.value !== 'idle') cleanup() }, 3000)
+    } else {
+      cleanup()
+    }
+    return
+  }
+  // 过渡状态中 → 不响应
+  if (asrStatus.value !== 'idle') return
+
+  await startVoice()
+}
+
+async function startVoice() {
+  if (asrStatus.value !== 'idle') return
+  asrStatus.value = 'connecting'
+
+  // 从后端获取 ASR 配置
+  if (!asrConfig.value) {
+    try {
+      asrConfigLoading.value = true
+      const cfg = await fetchAsrConfig()
+      if (!cfg.apiKey) {
+        setSpeechTip('管理员尚未配置语音识别 API Key，请联系管理员', true)
+        cleanup()
+        return
+      }
+      asrConfig.value = cfg
+    } catch {
+      setSpeechTip('获取语音识别配置失败，请稍后重试', true)
+      cleanup()
+      return
+    } finally {
+      asrConfigLoading.value = false
+    }
+  }
+
+  try {
+    const model = asrConfig.value.model || 'qwen3-asr-flash-realtime'
+    const proxyUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/asr-proxy/api-ws/v1/realtime?model=${encodeURIComponent(model)}&token=${encodeURIComponent(asrConfig.value.apiKey)}`
+    ws = new WebSocket(proxyUrl)
+
+    ws.onopen = () => {
+      sendWsEvent('session.update', {
+        session: {
+          input_audio_format: 'pcm',
+          sample_rate: 16000,
+          input_audio_transcription: { language: 'zh' },
+          turn_detection: { type: 'server_vad', threshold: 0.0, silence_duration_ms: 400 }
+        }
+      })
+    }
+
+    ws.onmessage = (event) => {
+      let data
+      try { data = JSON.parse(event.data) } catch { return }
+
+      switch (data.type) {
+        case 'session.updated':
+          startMicrophone()
+          asrStatus.value = 'recording'
+          setSpeechTip('录音中，说话会自动转为文字')
+          break
+        case 'conversation.item.input_audio_transcription.completed': {
+          const transcript = (data.transcript || data.text || '').trim()
+          if (transcript) emit('sendMessage', transcript)
+          break
+        }
+        case 'session.finished':
+          cleanup()
+          break
+        case 'error':
+          setSpeechTip('识别错误: ' + (data.error?.message || ''), true)
+          cleanup()
+          break
+      }
+    }
+
+    ws.onerror = () => {
+      setSpeechTip('连接失败，请检查网络', true)
+      cleanup()
+    }
+
+    ws.onclose = () => {
+      if (asrStatus.value !== 'idle') cleanup()
+    }
+  } catch (err) {
+    setSpeechTip('启动失败: ' + (err.message || ''), true)
+    cleanup()
+  }
+}
+
+async function startMicrophone() {
+  if (mediaStream || audioCtx || processor) return
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    audioCtx = new AudioContext({ sampleRate: 16000 })
+    const source = audioCtx.createMediaStreamSource(mediaStream)
+    processor = audioCtx.createScriptProcessor(4096, 1, 1)
+
+    processor.onaudioprocess = (e) => {
+      if (asrStatus.value !== 'recording' || !ws || ws.readyState !== WebSocket.OPEN) return
+      const input = e.inputBuffer.getChannelData(0)
+      const pcm = new Int16Array(input.length)
+      for (let i = 0; i < input.length; i++) {
+        const s = Math.max(-1, Math.min(1, input[i]))
+        pcm[i] = s < 0 ? s * 0x8000 : s * 0x7FFF
+      }
+      const bytes = new Uint8Array(pcm.buffer)
+      let binary = ''
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
+      sendWsEvent('input_audio_buffer.append', { audio: btoa(binary) })
+    }
+
+    source.connect(processor)
+    processor.connect(audioCtx.destination)
+  } catch (err) {
+    setSpeechTip('麦克风启动失败: ' + (err.message || ''), true)
+    cleanup()
+  }
+}
+
+// ── 消息操作 ──
 function formatTime(iso) {
   if (!iso) return ''
   const d = new Date(iso)
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const pad = n => String(n).padStart(2, '0')
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 function onSend() {
@@ -91,10 +282,32 @@ function onSend() {
   draftText.value = ''
 }
 
-function onGenerate() {
-  emit('generate')
+function startEdit(msg) {
+  editingId.value = msg.id
+  editText.value = msg.text
+  nextTick(() => {
+    if (editInputRef.value) {
+      editInputRef.value.focus()
+      editInputRef.value.select()
+    }
+  })
 }
 
+function confirmEdit(msg) {
+  const newText = editText.value.trim()
+  if (newText && newText !== msg.text) {
+    emit('editMessage', { id: msg.id, text: newText })
+  }
+  editingId.value = null
+  editText.value = ''
+}
+
+function cancelEdit() {
+  editingId.value = null
+  editText.value = ''
+}
+
+// ── 自动滚动 ──
 watch(() => props.messages.length, async () => {
   await nextTick()
   if (messagesRef.value) messagesRef.value.scrollTop = messagesRef.value.scrollHeight
@@ -103,33 +316,31 @@ watch(() => props.messages.length, async () => {
 
 <style scoped>
 .chat-panel { display: flex; flex-direction: column; height: 100%; min-height: 480px; }
-
 .chat-empty { display: grid; place-items: center; flex: 1; color: var(--muted); font: 400 13px/1.4 var(--font-body); padding: 40px 20px; text-align: center; }
-
 .chat-header { display: flex; align-items: baseline; justify-content: space-between; padding: 0 0 8px; border-bottom: 1px solid var(--border); }
 .chat-title { font: 600 13px/1.3 var(--font-body); }
 .chat-count { font: 400 11px/1 var(--font-mono); color: var(--muted); }
-
-.chat-messages { flex: 1; overflow-y: auto; padding: 12px 0; display: flex; flex-direction: column; gap: 10px; }
-
-.chat-msg { display: flex; gap: 8px; align-items: flex-start; }
-.chat-msg.patient { flex-direction: row-reverse; }
-.chat-avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 11px/1 var(--font-display); flex-shrink: 0; }
-.chat-avatar.doctor { background: var(--accent); color: #fff; }
-.chat-avatar.patient { background: var(--fg-soft); color: var(--muted); }
-
-.chat-bubble { max-width: 70%; padding: 8px 12px; border-radius: 10px; }
-.chat-bubble.doctor { background: var(--accent-soft); border: 1px solid color-mix(in oklch, var(--accent) 18%, transparent); }
-.chat-bubble.patient { background: var(--fg-soft); border: 1px solid var(--border); }
-.chat-sender { font: 500 10px/1 var(--font-mono); color: var(--muted); margin-bottom: 2px; }
-.chat-text { font: 400 13px/1.5 var(--font-body); color: var(--fg); word-break: break-word; white-space: pre-wrap; }
-.chat-time { font: 400 10px/1 var(--font-mono); color: var(--muted); margin-top: 4px; }
-
-.chat-input-bar { display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); margin-top: 8px; }
+.chat-messages { flex: 1; overflow-y: auto; padding: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.chat-msg { display: flex; justify-content: flex-start; }
+.chat-bubble { max-width: 85%; padding: 8px 12px; border-radius: 10px; background: var(--fg-soft); border: 1px solid var(--border); position: relative; }
+.chat-text { font: 400 13px/1.5 var(--font-body); color: var(--fg); word-break: break-word; white-space: pre-wrap; cursor: text; padding: 2px 0; }
+.chat-edit-input { width: 100%; padding: 4px 6px; border: 1px solid var(--accent); border-radius: 6px; font: 400 13px/1.4 var(--font-body); background: var(--bg); color: var(--fg); outline: none; resize: vertical; box-sizing: border-box; }
+.chat-time { font: 400 10px/1 var(--font-mono); color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+.chat-edit-btn { background: none; border: none; padding: 0 2px; font-size: 12px; color: var(--muted); cursor: pointer; line-height: 1; opacity: 0; transition: opacity 0.15s; }
+.chat-bubble:hover .chat-edit-btn { opacity: 1; }
+.chat-edit-btn:hover { color: var(--accent); }
+.chat-input-bar { display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); margin-top: 8px; align-items: center; }
 .chat-input { flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
 .chat-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .chat-input:disabled { opacity: 0.5; }
-
-.btn-secondary { white-space: nowrap; }
-.btn-primary { white-space: nowrap; }
+.mic-btn { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 50%; background: var(--bg); color: var(--muted); cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
+.mic-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.mic-btn.recording { border-color: var(--danger, #e53e3e); color: var(--danger, #e53e3e); }
+.mic-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.mic-dot { position: absolute; top: -1px; right: -1px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger, #e53e3e); }
+.btn-ghost { white-space: nowrap; padding: 6px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 13px; cursor: pointer; transition: all 0.15s; }
+.btn-ghost:hover:not(:disabled) { border-color: var(--muted); color: var(--fg); }
+.btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+.speech-tip { margin-top: 6px; padding: 5px 10px; border-radius: 6px; font: 400 12px/1.4 var(--font-body); color: var(--muted); background: var(--fg-soft); }
+.speech-tip.error { color: var(--danger, #c53030); background: color-mix(in oklch, var(--danger, #c53030) 8%, transparent); }
 </style>

@@ -10,6 +10,7 @@
     "type-check": "vue-tsc --noEmit"
   },
   "dependencies": {
+    "@amaster.ai/asr-client": "^1.1.50",
     "@element-plus/icons-vue": "^2.3.2",
     "element-plus": "^2.14.2",
     "vue": "^3.5.0",

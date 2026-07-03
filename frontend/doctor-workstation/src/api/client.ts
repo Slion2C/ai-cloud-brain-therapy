@@ -34,7 +34,7 @@ import type {
   PharmacyInventoryUpdateRequest, PharmacyInventoryUpdateResponse,
   PharmacyTransaction,
   FunctionCallRequest, FunctionCallResponse,
-  NotificationListResponse, MarkNotificationReadResponse,
+  NotificationListResponse, MarkNotificationReadResponse, AsrConfigResponse,
 } from '@/types'
 
 const API_BASE_URL = config.apiBaseUrl
@@ -453,6 +453,10 @@ export function fetchPharmacyTransactions(transactionType?: string): Promise<Pha
 
 export function fetchNotifications(): Promise<NotificationListResponse> {
   return apiRequest<NotificationListResponse>('/api/notifications')
+}
+
+export function fetchAsrConfig(): Promise<AsrConfigResponse> {
+  return apiRequest<AsrConfigResponse>('/api/admin/asr-config')
 }
 
 export function markNotificationRead(notificationId: number | string): Promise<MarkNotificationReadResponse> {

@@ -653,6 +653,10 @@ const handlers: Record<string, MockHandler> = {
     ++notificationIdCounter
     return { data: { id: params?.id || 1, read: true, unreadCount: Math.max(0, 2 - notificationIdCounter) } }
   },
+
+  'GET /api/admin/asr-config': async () => {
+    return { data: { baseUrl: 'dashscope.aliyuncs.com', model: 'qwen3-asr-flash-realtime', apiKey: '' } }
+  },
 }
 
 export function getMockHandler(method: string, path: string): MockHandler | undefined {
