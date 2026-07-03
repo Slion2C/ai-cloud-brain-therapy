@@ -1,36 +1,28 @@
-import { ref, computed } from 'vue'
-import type { RoleDefinition, RoleId } from '@/types'
+import { computed } from 'vue'
+import { useContextStore, ROLES } from '@/stores/useContextStore'
+import type { RoleId } from '@/types'
 
-export const ROLES: RoleDefinition[] = [
-  { id: 'doctor', label: '门诊医生' },
-  { id: 'exam', label: '检查医生' },
-  { id: 'lab', label: '检验医生' },
-  { id: 'pharmacy', label: '药房管理员' },
-]
+// Re-export constants so existing import paths still work
+export { ROLES }
 
-const currentRole = ref<RoleId>((localStorage.getItem('doctorRoleId') as RoleId) || 'doctor')
-
+// Module-level named export for useDoctorAuth.ts backward compatibility
 export function setRole(roleId: RoleId): void {
-  if (ROLES.find(role => role.id === roleId)) {
-    currentRole.value = roleId
-    localStorage.setItem('doctorRoleId', roleId)
-  }
+  useContextStore().setRole(roleId)
 }
 
 export function useRole() {
-  const roleLabel = computed(() => {
-    const role = ROLES.find(item => item.id === currentRole.value)
-    return role ? role.label : '门诊医生'
-  })
+  const contextStore = useContextStore()
 
-  const isRole = (roleId: RoleId): boolean => currentRole.value === roleId
-  const isOneOf = (...roleIds: RoleId[]): boolean => roleIds.includes(currentRole.value)
+  const currentRole = computed(() => contextStore.currentRole)
+  const roleLabel = computed(() => contextStore.roleLabel)
+  const isRole = (roleId: RoleId): boolean => contextStore.isRole(roleId)
+  const isOneOf = (...roleIds: RoleId[]): boolean => contextStore.isOneOf(...roleIds)
 
   return {
     currentRole,
     ROLES,
-    setRole,
     roleLabel,
+    setRole: contextStore.setRole,
     isRole,
     isOneOf,
   }
