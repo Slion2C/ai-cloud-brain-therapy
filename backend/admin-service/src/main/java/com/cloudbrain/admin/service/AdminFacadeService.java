@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class AdminFacadeService {
@@ -434,6 +435,44 @@ public class AdminFacadeService {
             String receiverType, String messageType, String status, String deliveryStatus, String keyword) {
         return notificationInternalClient.adminNotificationAudit(receiverType, messageType, status, deliveryStatus,
                 keyword);
+    }
+
+    // ─── 患者管理增强 ───
+
+    public AuthInternalClient.PatientSummary patientDetail(Long patientId) {
+        return authInternalClient.patient(patientId);
+    }
+
+    public List<RegistrationInternalClient.RegistrationSummary> patientRegistrations(Long patientId) {
+        return registrationInternalClient.patientRegistrations(patientId);
+    }
+
+    public List<InspectionInternalClient.OrderSummary> patientExamOrders(Long patientId) {
+        return inspectionInternalClient.patientExamOrders(patientId);
+    }
+
+    public List<PrescriptionInternalClient.PrescriptionSummary> patientPrescriptions(Long patientId) {
+        return prescriptionInternalClient.recentPrescriptions(patientId, 50);
+    }
+
+    public PrescriptionInternalClient.PrescriptionDetail prescriptionDetail(Long prescriptionId) {
+        return prescriptionInternalClient.prescriptionDetail(prescriptionId);
+    }
+
+    public Map<String, Object> patientStatistics() {
+        List<AuthInternalClient.PatientSummary> all = authInternalClient.adminPatients();
+        long total = all.size();
+        long maleCount = all.stream().filter(p -> "男".equals(p.gender())).count();
+        long femaleCount = all.stream().filter(p -> "女".equals(p.gender())).count();
+        long unknownGender = total - maleCount - femaleCount;
+        Map<String, Object> stats = new java.util.HashMap<>();
+        stats.put("totalPatients", total);
+        stats.put("maleCount", maleCount);
+        stats.put("femaleCount", femaleCount);
+        stats.put("unknownGenderCount", unknownGender);
+        stats.put("newThisMonth", 0L);
+        stats.put("visitThisMonth", 0L);
+        return stats;
     }
 
     public record StatisticsOverview(long visitCount, long completedVisitCount, long prescriptionCount,

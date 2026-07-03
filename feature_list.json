@@ -192,10 +192,10 @@
     {
       "id": "feat-admin-patient-management",
       "name": "管理端患者管理功能增强",
-      "description": "将原有简单用户管理页面重构为完整患者管理系统：统计卡片行、多条件查询、列表表格、抽屉详情（基本档案/挂号信息/就诊记录/历史诊疗），支持档案编辑",
+      "description": "将原有简单用户管理页面重构为完整患者管理系统：统计卡片行、多条件查询、列表表格、抽屉详情（基本档案/挂号信息/检查检验/处方记录），支持档案编辑",
       "dependencies": ["feat-admin-mock-api-alignment"],
       "status": "completed",
-      "evidence": "build 通过；统计卡片（总患者数/本月新增/就诊人次/男女比例）、多条件搜索（姓名/性别/年龄/状态/注册日期）、12 条丰富 mock 数据、6 个新 mock handler、抽屉 4 Tab",
+      "evidence": "build 通过；统计卡片、多条件搜索、12 条丰富 mock 数据、抽屉 4 Tab；处方记录已修复数据结构对齐后端 API，药品详情弹窗可查看完整药品明细",
       "scope": "admin-management"
     }
   ]

@@ -97,7 +97,17 @@ export function usePatientManagement() {
 
   async function fetchPatientPrescriptions(patientId: number) {
     const res = await get<PatientPrescription>(`/api/admin/patients/${patientId}/prescriptions`)
-    return (res.items as PatientPrescription[]) ?? (Array.isArray(res.data) ? res.data : [])
+    // API 返回 { items: PatientPrescription[] }
+    const list = (res.items as PatientPrescription[]) ?? (Array.isArray(res.data) ? res.data : [])
+    return list.map(p => ({
+      ...p,
+      items: p.items ?? [],
+    }))
+  }
+
+  async function fetchPrescriptionDetail(prescriptionId: number) {
+    const res = await get<PatientPrescription>(`/api/admin/prescriptions/${prescriptionId}/detail`)
+    return res.data ?? null
   }
 
   async function updatePatient(patientId: number, data: Partial<PatientDetail>) {
@@ -113,6 +123,7 @@ export function usePatientManagement() {
     fetchPatients, fetchPatientStatistics, fetchPatientDetail,
     fetchPatientRegistrations, fetchPatientMedicalRecords,
     fetchPatientExamOrders, fetchPatientLabOrders, fetchPatientPrescriptions,
+    fetchPrescriptionDetail,
     updatePatient, togglePatientStatus,
   }
 }

@@ -122,30 +122,138 @@ export const mockExamOrders = [
   { orderId: 17, patientId: 11, orderNo: 'EXO20260630002', itemName: '颈动脉超声', category: '超声', doctorName: '王建国', status: 'COMPLETED', result: '双侧颈动脉内膜增厚，左侧斑块形成', createdAt: '2026-06-30 09:00:00' },
 ]
 
-export const mockPrescriptions = [
-  // 患者 1 — 王小明
-  { prescriptionId: 1, patientId: 1, prescriptionNo: 'RX20260620001', drugName: '阿奇霉素胶囊', specification: '0.25g*6粒', dosage: '0.5g qd', quantity: 2, doctorName: '张明远', status: 'DISPENSED', createdAt: '2026-06-20 09:35:00' },
-  { prescriptionId: 2, patientId: 1, prescriptionNo: 'RX20260620002', drugName: '布洛芬片', specification: '0.2g*12片', dosage: '0.4g prn（发热>38.5℃时服用）', quantity: 1, doctorName: '张明远', status: 'DISPENSED', createdAt: '2026-06-20 09:35:00' },
-  // 患者 2 — 李秀英
-  { prescriptionId: 3, patientId: 2, prescriptionNo: 'RX20260621001', drugName: '硝苯地平缓释片', specification: '30mg*7片', dosage: '30mg qd', quantity: 4, doctorName: '王建国', status: 'DISPENSED', createdAt: '2026-06-21 09:50:00' },
-  { prescriptionId: 4, patientId: 2, prescriptionNo: 'RX20260621002', drugName: '二甲双胍片', specification: '0.5g*20片', dosage: '0.5g bid', quantity: 3, doctorName: '王建国', status: 'DISPENSED', createdAt: '2026-06-21 09:50:00' },
-  // 患者 3 — 张国强
-  { prescriptionId: 5, patientId: 3, prescriptionNo: 'RX20260622001', drugName: '奥美拉唑肠溶胶囊', specification: '20mg*7粒', dosage: '20mg qd', quantity: 2, doctorName: '陈晓红', status: 'DISPENSED', createdAt: '2026-06-22 10:50:00' },
-  { prescriptionId: 6, patientId: 3, prescriptionNo: 'RX20260622002', drugName: '多潘立酮片', specification: '10mg*20片', dosage: '10mg tid', quantity: 1, doctorName: '陈晓红', status: 'DISPENSED', createdAt: '2026-06-22 10:50:00' },
-  { prescriptionId: 7, patientId: 3, prescriptionNo: 'RX20260628001', drugName: '阿托伐他汀钙片', specification: '20mg*7片', dosage: '20mg qn', quantity: 4, doctorName: '赵丽华', status: 'DISPENSED', createdAt: '2026-06-28 08:50:00' },
-  // 患者 4 — 陈晓茹
-  { prescriptionId: 8, patientId: 4, prescriptionNo: 'RX20260623001', drugName: '普萘洛尔片', specification: '10mg*20片', dosage: '10mg bid', quantity: 2, doctorName: '李慧文', status: 'DISPENSED', createdAt: '2026-06-23 14:50:00' },
-  // 患者 5 — 刘明辉
-  { prescriptionId: 9, patientId: 5, prescriptionNo: 'RX20260624001', drugName: '呋塞米片', specification: '20mg*10片', dosage: '20mg qd', quantity: 3, doctorName: '王建国', status: 'DISPENSED', createdAt: '2026-06-24 09:50:00' },
-  // 患者 7 — 周大辉
-  { prescriptionId: 10, patientId: 7, prescriptionNo: 'RX20260626001', drugName: '奥美拉唑注射液', specification: '40mg/支', dosage: '40mg iv qd', quantity: 3, doctorName: '陈晓红', status: 'DISPENSED', createdAt: '2026-06-26 11:30:00' },
-  // 患者 9 — 孙伟亮
-  { prescriptionId: 11, patientId: 9, prescriptionNo: 'RX20260627001', drugName: '布洛芬缓释胶囊', specification: '0.3g*10粒', dosage: '0.3g prn', quantity: 2, doctorName: '李慧文', status: 'DISPENSED', createdAt: '2026-06-27 15:50:00' },
-  // 患者 10 — 林洁
-  { prescriptionId: 12, patientId: 10, prescriptionNo: 'RX20260629001', drugName: '左甲状腺素钠片', specification: '75μg*28片', dosage: '75μg qd', quantity: 2, doctorName: '赵丽华', status: 'DISPENSED', createdAt: '2026-06-29 08:50:00' },
-  // 患者 11 — 黄永强
-  { prescriptionId: 13, patientId: 11, prescriptionNo: 'RX20260630001', drugName: '氯吡格雷片', specification: '75mg*7片', dosage: '75mg qd', quantity: 4, doctorName: '王建国', status: 'DISPENSED', createdAt: '2026-06-30 08:55:00' },
-  { prescriptionId: 14, patientId: 11, prescriptionNo: 'RX20260630002', drugName: '阿托伐他汀钙片', specification: '20mg*7片', dosage: '20mg qn', quantity: 4, doctorName: '王建国', status: 'PENDING', createdAt: '2026-06-30 08:55:00' },
+// 处方级 Mock 数据（每个处方包含多条药品明细）
+export interface MockPrescription {
+  prescriptionId: number
+  patientId: number
+  prescriptionNo: string
+  diagnosis: string
+  doctorName: string
+  doctorTitle: string
+  departmentName: string
+  status: string
+  createdAt: string
+  items: MockPrescriptionItem[]
+}
+
+export interface MockPrescriptionItem {
+  itemId: number
+  drugName: string
+  specification: string
+  dosage: string
+  frequency: string
+  usageMethod: string
+  quantity: string
+  notes?: string
+}
+
+export const mockPrescriptions: MockPrescription[] = [
+  // 患者 1 — 王小明 — 呼吸内科 张明远
+  {
+    prescriptionId: 1, patientId: 1, prescriptionNo: 'RX20260620001',
+    diagnosis: '急性上呼吸道感染', doctorName: '张明远', doctorTitle: '副主任医师', departmentName: '呼吸内科',
+    status: 'DISPENSED', createdAt: '2026-06-20 09:35:00',
+    items: [
+      { itemId: 101, drugName: '阿奇霉素胶囊', specification: '0.25g*6粒', dosage: '0.5g', frequency: '每日 1 次', usageMethod: '口服', quantity: '2 盒', notes: '饭后服用' },
+      { itemId: 102, drugName: '布洛芬片', specification: '0.2g*12片', dosage: '0.4g', frequency: 'prn', usageMethod: '口服', quantity: '1 盒', notes: '发热>38.5℃时服用' },
+      { itemId: 103, drugName: '复方甘草口服溶液', specification: '100ml/瓶', dosage: '10ml', frequency: '每日 3 次', usageMethod: '口服', quantity: '1 瓶' },
+    ],
+  },
+  // 患者 2 — 李秀英 — 心血管内科 王建国
+  {
+    prescriptionId: 2, patientId: 2, prescriptionNo: 'RX20260621001',
+    diagnosis: '高血压病 2 级', doctorName: '王建国', doctorTitle: '主任医师', departmentName: '心血管内科',
+    status: 'DISPENSED', createdAt: '2026-06-21 09:50:00',
+    items: [
+      { itemId: 201, drugName: '硝苯地平缓释片', specification: '30mg*7片', dosage: '30mg', frequency: '每日 1 次', usageMethod: '口服', quantity: '4 盒' },
+      { itemId: 202, drugName: '二甲双胍片', specification: '0.5g*20片', dosage: '0.5g', frequency: '每日 2 次', usageMethod: '口服', quantity: '3 盒', notes: '餐后服用' },
+    ],
+  },
+  {
+    prescriptionId: 3, patientId: 2, prescriptionNo: 'RX20260625001',
+    diagnosis: '高血压复诊', doctorName: '王建国', doctorTitle: '主任医师', departmentName: '心血管内科',
+    status: 'DISPENSED', createdAt: '2026-06-25 10:00:00',
+    items: [
+      { itemId: 301, drugName: '硝苯地平缓释片', specification: '30mg*7片', dosage: '30mg', frequency: '每日 1 次', usageMethod: '口服', quantity: '2 盒' },
+      { itemId: 302, drugName: '阿司匹林肠溶片', specification: '100mg*30片', dosage: '100mg', frequency: '每日 1 次', usageMethod: '口服', quantity: '1 盒', notes: '早餐前服用' },
+    ],
+  },
+  // 患者 3 — 张国强 — 消化内科 陈晓红
+  {
+    prescriptionId: 4, patientId: 3, prescriptionNo: 'RX20260622001',
+    diagnosis: '胃食管反流病', doctorName: '陈晓红', doctorTitle: '副主任医师', departmentName: '消化内科',
+    status: 'DISPENSED', createdAt: '2026-06-22 10:50:00',
+    items: [
+      { itemId: 401, drugName: '奥美拉唑肠溶胶囊', specification: '20mg*7粒', dosage: '20mg', frequency: '每日 1 次', usageMethod: '口服', quantity: '2 盒', notes: '早餐前 30 分钟服用' },
+      { itemId: 402, drugName: '多潘立酮片', specification: '10mg*20片', dosage: '10mg', frequency: '每日 3 次', usageMethod: '口服', quantity: '1 盒', notes: '餐前 15 分钟服用' },
+    ],
+  },
+  // 患者 3 — 张国强 — 内分泌科 赵丽华
+  {
+    prescriptionId: 5, patientId: 3, prescriptionNo: 'RX20260628001',
+    diagnosis: '混合型高脂血症', doctorName: '赵丽华', doctorTitle: '副主任医师', departmentName: '内分泌科',
+    status: 'DISPENSED', createdAt: '2026-06-28 08:50:00',
+    items: [
+      { itemId: 501, drugName: '阿托伐他汀钙片', specification: '20mg*7片', dosage: '20mg', frequency: '每日 1 次', usageMethod: '口服', quantity: '4 盒', notes: '睡前服用' },
+    ],
+  },
+  // 患者 4 — 陈晓茹 — 神经内科 李慧文
+  {
+    prescriptionId: 6, patientId: 4, prescriptionNo: 'RX20260623001',
+    diagnosis: '偏头痛（无先兆型）', doctorName: '李慧文', doctorTitle: '主任医师', departmentName: '神经内科',
+    status: 'DISPENSED', createdAt: '2026-06-23 14:50:00',
+    items: [
+      { itemId: 601, drugName: '普萘洛尔片', specification: '10mg*20片', dosage: '10mg', frequency: '每日 2 次', usageMethod: '口服', quantity: '2 盒' },
+    ],
+  },
+  // 患者 5 — 刘明辉 — 心血管内科 王建国
+  {
+    prescriptionId: 7, patientId: 5, prescriptionNo: 'RX20260624001',
+    diagnosis: '慢性心力衰竭（NYHA II 级）', doctorName: '王建国', doctorTitle: '主任医师', departmentName: '心血管内科',
+    status: 'DISPENSED', createdAt: '2026-06-24 09:50:00',
+    items: [
+      { itemId: 701, drugName: '呋塞米片', specification: '20mg*10片', dosage: '20mg', frequency: '每日 1 次', usageMethod: '口服', quantity: '3 盒', notes: '晨起服用' },
+      { itemId: 702, drugName: '螺内酯片', specification: '20mg*20片', dosage: '20mg', frequency: '每日 1 次', usageMethod: '口服', quantity: '2 盒' },
+    ],
+  },
+  // 患者 7 — 周大辉 — 消化内科 陈晓红
+  {
+    prescriptionId: 8, patientId: 7, prescriptionNo: 'RX20260626001',
+    diagnosis: '消化性溃疡伴出血', doctorName: '陈晓红', doctorTitle: '副主任医师', departmentName: '消化内科',
+    status: 'DISPENSED', createdAt: '2026-06-26 11:30:00',
+    items: [
+      { itemId: 801, drugName: '奥美拉唑注射液', specification: '40mg/支', dosage: '40mg', frequency: '每日 1 次', usageMethod: '静脉注射', quantity: '3 支' },
+      { itemId: 802, drugName: '硫糖铝混悬液', specification: '120ml/瓶', dosage: '10ml', frequency: '每日 3 次', usageMethod: '口服', quantity: '2 瓶', notes: '餐前服用' },
+    ],
+  },
+  // 患者 9 — 孙伟亮 — 神经内科 李慧文
+  {
+    prescriptionId: 9, patientId: 9, prescriptionNo: 'RX20260627001',
+    diagnosis: '腰椎间盘突出症', doctorName: '李慧文', doctorTitle: '主任医师', departmentName: '神经内科',
+    status: 'DISPENSED', createdAt: '2026-06-27 15:50:00',
+    items: [
+      { itemId: 901, drugName: '布洛芬缓释胶囊', specification: '0.3g*10粒', dosage: '0.3g', frequency: 'prn', usageMethod: '口服', quantity: '2 盒', notes: '疼痛时服用' },
+    ],
+  },
+  // 患者 10 — 林洁 — 内分泌科 赵丽华
+  {
+    prescriptionId: 10, patientId: 10, prescriptionNo: 'RX20260629001',
+    diagnosis: '甲状腺功能减退症', doctorName: '赵丽华', doctorTitle: '副主任医师', departmentName: '内分泌科',
+    status: 'DISPENSED', createdAt: '2026-06-29 08:50:00',
+    items: [
+      { itemId: 1001, drugName: '左甲状腺素钠片', specification: '75μg*28片', dosage: '75μg', frequency: '每日 1 次', usageMethod: '口服', quantity: '2 盒', notes: '早餐前 30 分钟空腹服用' },
+    ],
+  },
+  // 患者 11 — 黄永强 — 心血管内科 王建国
+  {
+    prescriptionId: 11, patientId: 11, prescriptionNo: 'RX20260630001',
+    diagnosis: '脑梗死恢复期', doctorName: '王建国', doctorTitle: '主任医师', departmentName: '心血管内科',
+    status: 'DISPENSED', createdAt: '2026-06-30 08:55:00',
+    items: [
+      { itemId: 1101, drugName: '氯吡格雷片', specification: '75mg*7片', dosage: '75mg', frequency: '每日 1 次', usageMethod: '口服', quantity: '4 盒' },
+      { itemId: 1102, drugName: '阿托伐他汀钙片', specification: '20mg*7片', dosage: '20mg', frequency: '每日 1 次', usageMethod: '口服', quantity: '4 盒', notes: '睡前服用' },
+    ],
+  },
 ]
 
 export const mockPatientMedicalRecords: MockMedicalRecord[] = [

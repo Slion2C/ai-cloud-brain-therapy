@@ -2,7 +2,7 @@
 
 **最后更新**: 2026-07-03
 **当前分支**: `master`
-**活跃功能**: 管理端患者管理功能增强 (已完成)
+**活跃功能**: 管理端患者管理处方记录修复 (已完成)
 
 ## 项目状态概览
 
@@ -56,6 +56,30 @@
 ### Plan E: 管理端 API 对齐（2026-06-27）
 
 **14 个 commits，31 个文件变更**
+
+### 管理端患者管理处方记录修复（2026-07-03）
+
+**问题**: 管理员端查看患者处方记录时，数据不匹配（扁平结构，药物字段与后端不兼容），且无法查看处方包含的药品详情。
+
+**根因**:
+- 前端 `PatientPrescription` 类型定义了 `drugName`/`specification`/`dosage`/`quantity` 等药品级字段，但后端 `PatientPrescriptionResponse` 返回的是处方级数据（prescriptionNo/diagnosis/drugSummary/status），字段完全不一致
+- 表格将处方编号和单种药品铺平在同一行展示，一片方含多种药时数据重复混乱
+- 无"查看详情"入口，无法展开查看处方内的全部药品明细
+
+**修改的文件（15 个，+574 / -46 行）**:
+
+前端（5 个）:
+- `types/index.ts`: 新增 `PrescriptionItem` 接口；`PatientPrescription` 改为处方级结构（prescriptionId/prescriptionNo/diagnosis/doctorName/items[]）
+- `mock/patients.ts`: 重构 mock 数据为处方级结构（每个处方含多药品明细，含诊断/科室/医生职称信息）
+- `api/mockHandlers.ts`: 更新处方列表 mock；新增 `GET /api/admin/prescriptions/{prescriptionId}/detail` mock
+- `composables/useUsers.ts`: 新增 `fetchPrescriptionDetail` 方法
+- `views/UserManagementView.vue`: 处方 Tab 改为单行每处方（编号/诊断/医生/药品数/状态/操作），新增"查看详情"按钮 + 药品详情弹窗（含用量/频次/用法/备注）
+
+后端（4 个）:
+- `InternalPrescriptionSummary.java`: 新增 `doctorName`、`drugSummary`（自动拼接前5种药品名）
+- `InternalPrescriptionController.java`: 新增 `GET /internal/prescriptions/{prescriptionId}/detail` 返回带 items 的完整处方详情
+- `PrescriptionInternalClient.java`: `PrescriptionSummary` 新增 `doctorName`/`drugSummary`；新增 `PrescriptionDetail/PrescriptionDetailItem` 记录和 `prescriptionDetail()` 方法
+- `AdminManagementController.java`: `PatientPrescriptionResponse` 映射 `doctorName`/`drugSummary`；新增 `PrescriptionDetailResponse`/`PrescriptionDetailItemResponse` DTO 和 `GET /api/admin/prescriptions/{prescriptionId}/detail` 接口
 
 - 类型定义层：types/index.ts 全部 30+ 接口字段名重写
 - Mock 层：mockHandlers.ts 全部端点输出字段对齐 + 新增 maintenance/list 端点

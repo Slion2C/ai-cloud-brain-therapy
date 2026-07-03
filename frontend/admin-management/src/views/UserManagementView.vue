@@ -253,17 +253,25 @@
           <!-- Tab 4: 处方记录 -->
           <el-tab-pane label="处方记录" name="prescriptions">
             <div v-if="presLoading" class="tab-loading">加载中…</div>
+            <template v-else-if="prescriptions.length === 0">
+              <div class="tab-placeholder">暂无处方记录</div>
+            </template>
             <el-table v-else :data="prescriptions" stripe style="width:100%" size="small">
               <el-table-column prop="prescriptionNo" label="处方编号" width="140" />
-              <el-table-column prop="drugName" label="药品名称" width="120" />
-              <el-table-column prop="specification" label="规格" width="90" />
-              <el-table-column prop="dosage" label="用法用量" min-width="160" />
-              <el-table-column prop="quantity" label="数量" width="60" />
+              <el-table-column prop="diagnosis" label="诊断" min-width="120" />
               <el-table-column prop="doctorName" label="开方医生" width="90" />
+              <el-table-column label="药品数" width="70" align="center">
+                <template #default="{ row }">{{ row.items?.length ?? 0 }} 种</template>
+              </el-table-column>
               <el-table-column prop="createdAt" label="开方时间" width="130" />
               <el-table-column label="状态" width="80">
                 <template #default="{ row }">
-                  <el-tag :type="row.status === 'DISPENSED' ? 'success' : 'warning'" size="small">{{ row.status === 'DISPENSED' ? '已发药' : '待发药' }}</el-tag>
+                  <el-tag :type="presStatusType(row.status)" size="small">{{ presStatusLabel(row.status) }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="80" fixed="right">
+                <template #default="{ row }">
+                  <el-button size="small" type="primary" plain @click="showPrescriptionDetail(row)">查看详情</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -296,6 +304,41 @@
       </div>
       <template #footer><el-button @click="orderDetailOpen = false">关闭</el-button></template>
     </el-dialog>
+
+    <!-- ═══ 处方详情弹窗 ═══ -->
+    <el-dialog v-model="presDetailOpen" :title="presDetailTitle" width="650px">
+      <template v-if="selectedPrescription">
+        <!-- 处方概览信息 -->
+        <div class="profile-grid" style="grid-template-columns:1fr 1fr">
+          <div class="profile-field"><label>处方编号</label><span>{{ selectedPrescription.prescriptionNo }}</span></div>
+          <div class="profile-field"><label>诊断</label><span>{{ selectedPrescription.diagnosis }}</span></div>
+          <div class="profile-field"><label>开方医生</label><span>{{ selectedPrescription.doctorName }} {{ selectedPrescription.doctorTitle ? '/ ' + selectedPrescription.doctorTitle : '' }}</span></div>
+          <div class="profile-field"><label>科室</label><span>{{ selectedPrescription.departmentName || '-' }}</span></div>
+          <div class="profile-field"><label>开方时间</label><span>{{ selectedPrescription.createdAt }}</span></div>
+          <div class="profile-field"><label>状态</label><span>
+            <el-tag :type="presStatusType(selectedPrescription.status)" size="small">{{ presStatusLabel(selectedPrescription.status) }}</el-tag>
+          </span></div>
+        </div>
+
+        <!-- 药品明细表 -->
+        <div class="profile-section" style="margin-top:20px">
+          <h4 style="margin-bottom:8px">药品明细</h4>
+          <el-table :data="selectedPrescription.items" stripe size="small" style="width:100%">
+            <el-table-column type="index" label="序号" width="50" />
+            <el-table-column prop="drugName" label="药品名称" width="130" />
+            <el-table-column prop="specification" label="规格" width="100" />
+            <el-table-column prop="dosage" label="用量" width="80" />
+            <el-table-column prop="frequency" label="频次" width="100" />
+            <el-table-column prop="usageMethod" label="用法" width="80" />
+            <el-table-column prop="quantity" label="数量" width="80" />
+            <el-table-column v-if="hasNotes(selectedPrescription.items)" prop="notes" label="备注" min-width="100">
+              <template #default="{ row }">{{ row.notes || '-' }}</template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </template>
+      <template #footer><el-button @click="presDetailOpen = false">关闭</el-button></template>
+    </el-dialog>
   </div>
 </template>
 
@@ -303,10 +346,10 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { usePatientManagement, useUsers } from '@/composables/useUsers'
-import type { AdminUser, PatientDetail, PatientRegistration, PatientExamOrder, PatientPrescription } from '@/types'
+import type { AdminUser, PatientDetail, PatientRegistration, PatientExamOrder, PatientPrescription, PrescriptionItem } from '@/types'
 
 // ─── Composables ───
-const { patients, loading, statistics, fetchPatients, fetchPatientStatistics, fetchPatientDetail, fetchPatientRegistrations, fetchPatientExamOrders, fetchPatientPrescriptions, updatePatient, togglePatientStatus: toggleStatusApi } = usePatientManagement()
+const { patients, loading, statistics, fetchPatients, fetchPatientStatistics, fetchPatientDetail, fetchPatientRegistrations, fetchPatientExamOrders, fetchPatientPrescriptions, fetchPrescriptionDetail, updatePatient, togglePatientStatus: toggleStatusApi } = usePatientManagement()
 const { saveUser: saveUserApi } = useUsers()
 
 // ─── 搜索过滤 ───
@@ -477,6 +520,7 @@ function onDrawerClosed() {
   registrations.value = []
   examOrders.value = []
   prescriptions.value = []
+  selectedPrescription.value = null
 }
 
 // ─── 编辑档案 ───
@@ -507,6 +551,33 @@ function showOrderDetail(order: PatientExamOrder) {
   orderDetailOpen.value = true
 }
 
+// ─── 处方详情弹窗 ───
+const presDetailOpen = ref(false)
+const selectedPrescription = ref<PatientPrescription | null>(null)
+const presDetailTitle = computed(() => selectedPrescription.value
+  ? `处方详情 — ${selectedPrescription.value.prescriptionNo}`
+  : '处方详情')
+
+async function showPrescriptionDetail(prescription: PatientPrescription) {
+  selectedPrescription.value = prescription
+  presDetailOpen.value = true
+  // 如果列表返回未包含 items（真实后端场景），则通过详情接口获取
+  if (!prescription.items || prescription.items.length === 0) {
+    try {
+      const detail = await fetchPrescriptionDetail(prescription.prescriptionId)
+      if (detail) {
+        selectedPrescription.value = detail
+      }
+    } catch {
+      // 静默失败，使用列表数据
+    }
+  }
+}
+
+function hasNotes(items: PrescriptionItem[]) {
+  return items.some(item => item.notes)
+}
+
 // ─── 工具函数 ───
 function statusType(status: string) {
   const map: Record<string, string> = { PENDING: 'info', IN_PROGRESS: 'warning', COMPLETED: 'success', CANCELLED: 'danger' }
@@ -518,8 +589,14 @@ function statusLabel(status: string) {
   return map[status] || status
 }
 
-function truncate(s: string, n: number) {
-  return s && s.length > n ? s.slice(0, n) + '…' : s
+function presStatusType(status: string) {
+  const map: Record<string, string> = { PENDING_DISPENSE: 'warning', DISPENSED: 'success', COMPLETED: 'success', RETURNED: 'danger', RETURNED_PARTIAL: 'warning' }
+  return map[status] || 'info'
+}
+
+function presStatusLabel(status: string) {
+  const map: Record<string, string> = { PENDING_DISPENSE: '待取药', DISPENSED: '已发药', COMPLETED: '已完成', RETURNED: '已退药', RETURNED_PARTIAL: '部分退药' }
+  return map[status] || '已开具'
 }
 
 // ─── 初始化 ───

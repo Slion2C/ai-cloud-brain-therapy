@@ -7,7 +7,9 @@ import com.cloudbrain.examresult.repository.ExamResultRepository;
 import com.cloudbrain.laborder.domain.LabOrder;
 import com.cloudbrain.laborder.repository.LabOrderRepository;
 import com.cloudbrain.labresult.repository.LabResultRepository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +18,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
+@Transactional(readOnly = true)
 public class InternalInspectionOrderController {
 
     private final ExamOrderRepository examOrderRepository;
@@ -31,6 +34,18 @@ public class InternalInspectionOrderController {
         this.labOrderRepository = labOrderRepository;
         this.examResultRepository = examResultRepository;
         this.labResultRepository = labResultRepository;
+    }
+
+    @GetMapping("/internal/exam-orders/patients/{patientId}")
+    public Result<List<OrderSummaryResponse>> patientExamOrders(@PathVariable Long patientId) {
+        return Result.success(examOrderRepository.findByPatientIdOrderByCreatedAtDesc(patientId)
+                .stream().map(this::toExamOrderSummary).toList());
+    }
+
+    @GetMapping("/internal/lab-orders/patients/{patientId}")
+    public Result<List<OrderSummaryResponse>> patientLabOrders(@PathVariable Long patientId) {
+        return Result.success(labOrderRepository.findByPatientIdOrderByCreatedAtDesc(patientId)
+                .stream().map(this::toLabOrderSummary).toList());
     }
 
     @GetMapping("/internal/exam-orders/active")

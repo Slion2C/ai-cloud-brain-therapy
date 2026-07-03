@@ -186,19 +186,59 @@ const handlers: Record<string, Handler> = {
       }))
     return { items: orders }
   },
+  'GET /api/admin/prescriptions/{prescriptionId}/detail': (params) => {
+    const p = mockPrescriptions.find((p: any) => p.prescriptionId === Number(params.prescriptionId))
+    if (!p) return null
+    return {
+      data: {
+        prescriptionId: p.prescriptionId,
+        prescriptionNo: p.prescriptionNo,
+        diagnosis: p.diagnosis,
+        doctorName: p.doctorName,
+        doctorTitle: p.doctorTitle,
+        departmentName: p.departmentName,
+        status: p.status,
+        statusLabel: p.status === 'DISPENSED' ? '已发药' : p.status === 'PENDING_DISPENSE' ? '待发药' : p.status === 'COMPLETED' ? '已完成' : '已开具',
+        reviewRiskLevel: '低风险',
+        reviewResult: '审核通过',
+        reviewSuggestion: '',
+        createdAt: p.createdAt,
+        items: p.items.map((item: any) => ({
+          itemId: item.itemId,
+          drugName: item.drugName,
+          specification: item.specification,
+          dosage: item.dosage,
+          frequency: item.frequency,
+          usageMethod: item.usageMethod,
+          quantity: item.quantity,
+          notes: item.notes,
+        })),
+      },
+    }
+  },
   'GET /api/admin/patients/{patientId}/prescriptions': (params) => {
     const pres = mockPrescriptions
       .filter((p: any) => p.patientId === Number(params.patientId))
       .map((p: any) => ({
         prescriptionId: p.prescriptionId,
         prescriptionNo: p.prescriptionNo,
-        drugName: p.drugName,
-        specification: p.specification,
-        dosage: p.dosage,
-        quantity: p.quantity,
+        diagnosis: p.diagnosis,
         doctorName: p.doctorName,
+        doctorTitle: p.doctorTitle,
+        departmentName: p.departmentName,
         status: p.status,
+        statusLabel: p.status === 'DISPENSED' ? '已发药' : p.status === 'PENDING_DISPENSE' ? '待发药' : p.status === 'COMPLETED' ? '已完成' : '已开具',
         createdAt: p.createdAt,
+        items: p.items.map((item: any) => ({
+          itemId: item.itemId,
+          drugName: item.drugName,
+          specification: item.specification,
+          dosage: item.dosage,
+          frequency: item.frequency,
+          usageMethod: item.usageMethod,
+          quantity: item.quantity,
+          notes: item.notes,
+        })),
       }))
     return { items: pres }
   },

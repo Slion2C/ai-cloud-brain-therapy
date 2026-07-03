@@ -2,6 +2,7 @@ package com.cloudbrain.prescription.controller;
 
 import com.cloudbrain.common.Result;
 import com.cloudbrain.prescription.dto.InternalPrescriptionSummary;
+import com.cloudbrain.prescription.dto.PrescriptionResponse;
 import com.cloudbrain.prescription.domain.Prescription;
 import com.cloudbrain.prescription.repository.PrescriptionRepository;
 import com.cloudbrain.pharmacy.repository.PharmacyInventoryRepository;
@@ -45,6 +46,13 @@ public class InternalPrescriptionController {
                         prescription.getStatus()
                 ))
                 .orElseGet(() -> new PrescriptionStatusResponse(registrationId, false, null, null)));
+    }
+
+    @GetMapping("/{prescriptionId}/detail")
+    public Result<PrescriptionResponse> detail(@PathVariable Long prescriptionId) {
+        return prescriptionRepository.findWithItemsById(prescriptionId)
+                .map(prescription -> Result.success(PrescriptionResponse.of(prescription)))
+                .orElseGet(() -> Result.fail(404, "处方不存在"));
     }
 
     @GetMapping("/pending-dispense")

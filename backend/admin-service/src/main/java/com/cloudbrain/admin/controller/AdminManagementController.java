@@ -12,6 +12,7 @@ import com.cloudbrain.common.internal.client.RegistrationInternalClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,6 +24,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -55,6 +57,67 @@ public class AdminManagementController {
                                                        @RequestBody PatientStatusRequest request) {
         requireAdmin(authorization);
         return Result.success(PatientResponse.from(adminFacadeService.updatePatientStatus(request.toInternal())));
+    }
+
+    // ═══ 患者管理增强 ═══
+
+    @GetMapping("/patients")
+    public Result<List<PatientListResponse>> patientsList(@RequestHeader("Authorization") String authorization) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.patients().stream().map(PatientListResponse::from).toList());
+    }
+
+    @GetMapping("/patients/statistics")
+    public Result<Map<String, Object>> patientStatistics(@RequestHeader("Authorization") String authorization) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.patientStatistics());
+    }
+
+    @GetMapping("/patients/{patientId}")
+    public Result<PatientDetailResponse> patientDetail(@RequestHeader("Authorization") String authorization,
+                                                       @PathVariable Long patientId) {
+        requireAdmin(authorization);
+        return Result.success(PatientDetailResponse.from(adminFacadeService.patientDetail(patientId)));
+    }
+
+    @GetMapping("/patients/{patientId}/registrations")
+    public Result<List<PatientRegistrationResponse>> patientRegistrations(
+            @RequestHeader("Authorization") String authorization, @PathVariable Long patientId) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.patientRegistrations(patientId).stream()
+                .map(PatientRegistrationResponse::from).toList());
+    }
+
+    @GetMapping("/patients/{patientId}/exam-orders")
+    public Result<List<PatientExamOrderResponse>> patientExamOrders(
+            @RequestHeader("Authorization") String authorization, @PathVariable Long patientId) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.patientExamOrders(patientId).stream()
+                .map(PatientExamOrderResponse::from).toList());
+    }
+
+    @GetMapping("/patients/{patientId}/prescriptions")
+    public Result<List<PatientPrescriptionResponse>> patientPrescriptions(
+            @RequestHeader("Authorization") String authorization, @PathVariable Long patientId) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.patientPrescriptions(patientId).stream()
+                .map(PatientPrescriptionResponse::from).toList());
+    }
+
+    @GetMapping("/prescriptions/{prescriptionId}/detail")
+    public Result<PrescriptionDetailResponse> prescriptionDetail(@RequestHeader("Authorization") String authorization,
+                                                                   @PathVariable Long prescriptionId) {
+        requireAdmin(authorization);
+        return Result.success(PrescriptionDetailResponse.from(adminFacadeService.prescriptionDetail(prescriptionId)));
+    }
+
+    @PutMapping("/patients/{patientId}")
+    public Result<PatientDetailResponse> updatePatient(@RequestHeader("Authorization") String authorization,
+                                                       @PathVariable Long patientId,
+                                                       @RequestBody PatientUpdateRequest request) {
+        requireAdmin(authorization);
+        AuthInternalClient.PatientSaveRequest internal = request.toInternal(patientId);
+        return Result.success(PatientDetailResponse.from(adminFacadeService.savePatient(internal)));
     }
 
     @GetMapping("/users/doctors")
@@ -675,6 +738,90 @@ public class AdminManagementController {
         InspectionInternalClient.MaintenanceSaveRequest toInternal() {
             return new InspectionInternalClient.MaintenanceSaveRequest(maintenanceId, deviceId, maintenanceType,
                     description, result, operatorName, maintenanceTime, nextMaintenanceDate, remark);
+        }
+    }
+
+    // ─── 患者管理增强 DTO ───
+
+    public record PatientListResponse(Long patientId, String username, String name, String phone, Integer age,
+                                      String gender, Boolean enabled) {
+        static PatientListResponse from(AuthInternalClient.PatientSummary patient) {
+            return new PatientListResponse(patient.patientId(), patient.username(), patient.name(), patient.phone(),
+                    patient.age(), patient.gender(), patient.enabled());
+        }
+    }
+
+    public record PatientDetailResponse(Long patientId, String username, String name, String phone, Integer age,
+                                        String gender, String allergyHistory, String pastHistory,
+                                        String currentMedication, Boolean enabled) {
+        static PatientDetailResponse from(AuthInternalClient.PatientSummary patient) {
+            return new PatientDetailResponse(patient.patientId(), patient.username(), patient.name(), patient.phone(),
+                    patient.age(), patient.gender(), patient.allergyHistory(), patient.pastHistory(),
+                    patient.currentMedication(), patient.enabled());
+        }
+    }
+
+    public record PatientRegistrationResponse(Long registrationId, String registrationNo, String departmentName,
+                                               String doctorName, LocalDate visitDate, String timeSlot, String status,
+                                               String queueNo, BigDecimal feeAmount, String paymentMethod,
+                                               LocalDateTime createdAt) {
+        static PatientRegistrationResponse from(RegistrationInternalClient.RegistrationSummary reg) {
+            return new PatientRegistrationResponse(reg.registrationId(), reg.registrationNo(), reg.departmentName(),
+                    reg.doctorName(), reg.visitDate(), reg.timeSlot(), reg.status(), reg.queueNo(),
+                    reg.feeAmount(), reg.paymentMethod(), reg.createdAt());
+        }
+    }
+
+    public record PatientExamOrderResponse(Long orderId, String orderNo, String itemName, String category,
+                                            String doctorName, String status, String result, LocalDateTime createdAt) {
+        static PatientExamOrderResponse from(InspectionInternalClient.OrderSummary o) {
+            return new PatientExamOrderResponse(o.orderId(), o.orderNo(), o.itemName(), "检查",
+                    "", o.status(), o.abnormal() ? "异常" : "正常", o.createdAt());
+        }
+    }
+
+    public record PatientPrescriptionResponse(Long prescriptionId, String prescriptionNo, String diagnosis,
+                                                String doctorName, String drugSummary,
+                                                String status, LocalDateTime createdAt) {
+        static PatientPrescriptionResponse from(PrescriptionInternalClient.PrescriptionSummary p) {
+            return new PatientPrescriptionResponse(p.prescriptionId(), p.prescriptionNo(), p.diagnosis(),
+                    p.doctorName() == null ? "" : p.doctorName(),
+                    p.drugSummary() == null ? "" : p.drugSummary(),
+                    p.status(), p.createdAt());
+        }
+    }
+
+    public record PrescriptionDetailItemResponse(Long itemId, String drugName, String specification,
+                                                   String dosage, String frequency, String usageMethod,
+                                                   String quantity, String notes) {
+        static PrescriptionDetailItemResponse from(PrescriptionInternalClient.PrescriptionDetailItem item) {
+            return new PrescriptionDetailItemResponse(item.itemId(), item.drugName(), item.specification(),
+                    item.dosage(), item.frequency(), item.usageMethod(), item.quantity(), item.notes());
+        }
+    }
+
+    public record PrescriptionDetailResponse(Long prescriptionId, String prescriptionNo, String diagnosis,
+                                               String reviewRiskLevel, String reviewResult, String reviewSuggestion,
+                                               String status, String statusLabel,
+                                               String doctorName, String doctorTitle, String departmentName,
+                                               LocalDateTime createdAt,
+                                               List<PrescriptionDetailItemResponse> items) {
+        static PrescriptionDetailResponse from(PrescriptionInternalClient.PrescriptionDetail detail) {
+            return new PrescriptionDetailResponse(
+                    detail.prescriptionId(), detail.prescriptionNo(), detail.diagnosis(),
+                    detail.reviewRiskLevel(), detail.reviewResult(), detail.reviewSuggestion(),
+                    detail.status(), detail.statusLabel(),
+                    detail.doctorName(), detail.doctorTitle(), detail.departmentName(),
+                    detail.createdAt(),
+                    detail.items().stream().map(PrescriptionDetailItemResponse::from).toList());
+        }
+    }
+
+    public record PatientUpdateRequest(String name, String phone, Integer age, String gender,
+                                        String allergyHistory, String pastHistory, String currentMedication) {
+        AuthInternalClient.PatientSaveRequest toInternal(Long patientId) {
+            return new AuthInternalClient.PatientSaveRequest(patientId, null, null, name, phone, age, gender,
+                    allergyHistory, pastHistory, currentMedication);
         }
     }
 

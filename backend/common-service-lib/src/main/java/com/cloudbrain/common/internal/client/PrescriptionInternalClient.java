@@ -21,6 +21,11 @@ public class PrescriptionInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<List<PrescriptionSummary>>>() {});
     }
 
+    public PrescriptionDetail prescriptionDetail(Long prescriptionId) {
+        return get("/internal/prescriptions/" + prescriptionId + "/detail",
+                new ParameterizedTypeReference<Result<PrescriptionDetail>>() {});
+    }
+
     public PrescriptionStatus registrationPrescriptionStatus(Long registrationId) {
         return get("/internal/prescriptions/registrations/" + registrationId + "/status",
                 new ParameterizedTypeReference<Result<PrescriptionStatus>>() {});
@@ -89,8 +94,23 @@ public class PrescriptionInternalClient extends AbstractInternalClient {
     }
 
     public record PrescriptionSummary(Long prescriptionId, Long patientId, Long registrationId,
-                                      String prescriptionNo, String diagnosis, String status,
+                                      String prescriptionNo, String diagnosis, String doctorName,
+                                      String drugSummary, String status,
                                       String reviewRiskLevel, LocalDateTime createdAt) {
+    }
+
+    public record PrescriptionDetailItem(Long itemId, String drugName, String specification,
+                                          String dosage, String frequency, String usageMethod,
+                                          String quantity, String notes) {
+    }
+
+    public record PrescriptionDetail(Long prescriptionId, String prescriptionNo, String diagnosis,
+                                      String reviewRiskLevel, String reviewResult, String reviewSuggestion,
+                                      String status, String statusLabel,
+                                      Long departmentId, String departmentName,
+                                      Long doctorId, String doctorName, String doctorTitle,
+                                      LocalDateTime createdAt,
+                                      List<PrescriptionDetailItem> items) {
     }
 
     public record PrescriptionStatus(Long registrationId, boolean hasPrescription, Long currentPrescriptionId,

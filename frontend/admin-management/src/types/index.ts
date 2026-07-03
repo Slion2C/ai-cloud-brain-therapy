@@ -91,17 +91,30 @@ export interface PatientLabOrder {
   createdAt: string
 }
 
+// 处方药品明细
+export interface PrescriptionItem {
+  itemId: number
+  drugName: string
+  specification: string
+  dosage: string
+  frequency: string
+  usageMethod: string
+  quantity: string
+  notes?: string
+}
+
 // 患者处方记录（抽屉详情 Tab 4）
 export interface PatientPrescription {
   prescriptionId: number
   prescriptionNo: string
-  drugName: string
-  specification: string
-  dosage: string
-  quantity: number
+  diagnosis: string
   doctorName: string
+  doctorTitle?: string
+  departmentName?: string
   status: string
+  statusLabel?: string
   createdAt: string
+  items: PrescriptionItem[]
 }
 
 // 医生账号
