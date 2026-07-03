@@ -649,7 +649,11 @@ onMounted(async () => {
     gap: var(--gap-sm);
     width: 100%;
     min-width: 0;
+    overflow: hidden;
+    word-break: break-word;
+    overflow-wrap: break-word;
   }
+  .profile-grid * { max-width: 100%; }
 
   .user-banner {
     flex-direction: column;
@@ -667,36 +671,42 @@ onMounted(async () => {
     padding: var(--gap-sm);
     width: 100%;
     min-width: 0;
+    max-width: 100%;
     box-sizing: border-box;
     overflow: hidden;
   }
   .feed-list { margin-bottom: var(--gap-sm); }
   .feed-row {
     flex-wrap: nowrap;
-    gap: 4px;
-    padding: 6px 4px;
+    gap: 3px;
+    padding: 5px 2px;
     width: 100%;
     min-width: 0;
+    max-width: 100%;
     box-sizing: border-box;
+    overflow: hidden;
   }
-  .feed-row > * { min-width: 0; }
+  .feed-row > * { min-width: 0; max-width: 100%; }
   .feed-row .badge {
     flex-shrink: 0;
-    font-size: 10px;
-    padding: 1px 6px;
+    font-size: 9px;
+    padding: 1px 4px;
     white-space: nowrap;
+    max-width: 40%;
   }
-  .feed-date { font-size: 11px; min-width: 24px; flex-shrink: 0; }
+  .feed-date { font-size: 10px; min-width: 22px; flex-shrink: 0; }
   .feed-primary {
-    font-size: 12px;
+    font-size: 11px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     flex-shrink: 1;
     min-width: 0;
+    max-width: 100%;
   }
   .feed-secondary {
     width: 100%;
+    max-width: 100%;
     font-size: 11px;
     order: 10;
     margin-top: 2px;
@@ -710,69 +720,79 @@ onMounted(async () => {
     padding: var(--gap-sm);
     width: 100%;
     min-width: 0;
+    max-width: 100%;
     box-sizing: border-box;
+    overflow: hidden;
   }
   .trend-head { gap: 4px; }
   .trend-links { gap: 4px; flex-shrink: 0; }
-  .trend-links .link-more { font-size: 12px; white-space: nowrap; }
-  .trend-summary { font-size: 13px; margin-bottom: var(--gap-sm); }
+  .trend-links .link-more { font-size: 11px; white-space: nowrap; }
+  .trend-summary { font-size: 12px; margin-bottom: var(--gap-sm); overflow: hidden; text-overflow: ellipsis; }
   .trend-row {
     flex-direction: row;
-    gap: 4px;
+    gap: 3px;
     width: 100%;
     min-width: 0;
+    max-width: 100%;
   }
   .trend-item {
-    padding: 6px 2px;
+    padding: 4px 2px;
     min-width: 0;
-    flex: 1;
     width: 0;
+    flex: 1;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
   }
-  .trend-item strong { font-size: 15px; }
-  .trend-item span { font-size: 11px; white-space: nowrap; }
+  .trend-item strong { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .trend-item span { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
   /* 当前用药卡片 */
   .meds-section { margin-bottom: 0; }
-  .meds-row { gap: 4px; }
+  .meds-row { gap: 3px; }
   .med-chip {
     flex-direction: row;
     flex-wrap: nowrap;
-    gap: 4px;
-    padding: 6px 8px;
+    gap: 3px;
+    padding: 5px 6px;
     align-items: center;
     width: 100%;
     min-width: 0;
+    max-width: 100%;
     box-sizing: border-box;
+    overflow: hidden;
   }
-  .med-chip-name { font-size: 13px; flex-shrink: 0; }
+  .med-chip-name { font-size: 12px; flex-shrink: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
   .med-chip-detail {
-    font-size: 11px;
+    font-size: 10px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
     flex: 1;
+    max-width: 100%;
   }
   .med-chip .badge {
-    font-size: 10px;
-    padding: 1px 6px;
+    font-size: 9px;
+    padding: 1px 4px;
     flex-shrink: 0;
+    max-width: 30%;
   }
 
-  .tag-row { gap: 4px; }
-  .tag { font-size: 11px; padding: 3px 8px; }
+  .tag-row { gap: 3px; }
+  .tag { font-size: 10px; padding: 2px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 }
 
 @media (max-width: 400px) {
   .info-grid { grid-template-columns: 1fr; }
-  .feed-row { padding: 4px 2px; gap: 3px; }
-  .feed-row .badge { font-size: 9px; padding: 1px 4px; }
-  .feed-date { min-width: 20px; font-size: 10px; }
-  .feed-primary { font-size: 11px; }
-  .trend-item strong { font-size: 13px; }
-  .trend-item span { font-size: 10px; }
-  .med-chip { padding: 4px 6px; }
-  .med-chip-name { font-size: 12px; }
-  .med-chip-detail { font-size: 10px; }
+  .feed-row { padding: 4px 1px; gap: 2px; }
+  .feed-row .badge { font-size: 8px; padding: 1px 3px; }
+  .feed-date { min-width: 18px; font-size: 9px; }
+  .feed-primary { font-size: 10px; }
+  .trend-item strong { font-size: 12px; }
+  .trend-item span { font-size: 9px; }
+  .med-chip { padding: 3px 4px; }
+  .med-chip-name { font-size: 11px; }
+  .med-chip-detail { font-size: 9px; }
 }
 </style>
