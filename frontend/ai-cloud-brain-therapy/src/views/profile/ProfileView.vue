@@ -645,30 +645,48 @@ onMounted(async () => {
 }
 
 @media (max-width: 640px) {
+  .profile-grid {
+    gap: var(--gap-sm);
+    width: 100%;
+    min-width: 0;
+  }
+
   .user-banner {
     flex-direction: column;
     text-align: center;
-    padding: var(--gap-md) 0;
+    padding: var(--gap-sm) 0;
     gap: var(--gap-md);
   }
   .user-avatar { width: 48px; height: 48px; font-size: 18px; }
   .user-name { font-size: 18px; }
   .info-grid { grid-template-columns: 1fr 1fr; gap: 4px var(--gap-md); }
+  .info-section { margin-bottom: 0; }
 
-  /* 就诊动态 */
+  /* 就诊动态卡片 */
+  .block-surface {
+    padding: var(--gap-sm);
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .feed-list { margin-bottom: var(--gap-sm); }
   .feed-row {
     flex-wrap: nowrap;
     gap: 4px;
     padding: 6px 4px;
-    overflow: hidden;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
+  .feed-row > * { min-width: 0; }
   .feed-row .badge {
     flex-shrink: 0;
     font-size: 10px;
     padding: 1px 6px;
     white-space: nowrap;
   }
-  .feed-date { font-size: 11px; min-width: 28px; flex-shrink: 0; }
+  .feed-date { font-size: 11px; min-width: 24px; flex-shrink: 0; }
   .feed-primary {
     font-size: 12px;
     white-space: nowrap;
@@ -679,35 +697,52 @@ onMounted(async () => {
   }
   .feed-secondary {
     width: 100%;
-    font-size: 12px;
+    font-size: 11px;
     order: 10;
     margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  /* 健康趋势 */
-  .trend-block { padding: var(--gap-md); }
+  /* 健康趋势卡片 */
+  .trend-block {
+    padding: var(--gap-sm);
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .trend-head { gap: 4px; }
+  .trend-links { gap: 4px; flex-shrink: 0; }
+  .trend-links .link-more { font-size: 12px; white-space: nowrap; }
   .trend-summary { font-size: 13px; margin-bottom: var(--gap-sm); }
   .trend-row {
     flex-direction: row;
     gap: 4px;
-    overflow: hidden;
+    width: 100%;
+    min-width: 0;
   }
   .trend-item {
-    padding: 8px 4px;
+    padding: 6px 2px;
     min-width: 0;
     flex: 1;
+    width: 0;
   }
-  .trend-item strong { font-size: 16px; }
+  .trend-item strong { font-size: 15px; }
   .trend-item span { font-size: 11px; white-space: nowrap; }
 
-  /* 当前用药 */
+  /* 当前用药卡片 */
+  .meds-section { margin-bottom: 0; }
   .meds-row { gap: 4px; }
   .med-chip {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 4px;
-    padding: 8px 10px;
+    padding: 6px 8px;
     align-items: center;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
   .med-chip-name { font-size: 13px; flex-shrink: 0; }
   .med-chip-detail {
@@ -725,20 +760,18 @@ onMounted(async () => {
   }
 
   .tag-row { gap: 4px; }
-  .tag { font-size: 11px; padding: 3px 10px; }
-  .block-surface { padding: var(--gap-md); }
-  .profile-grid { gap: var(--gap-md); }
-  .trend-links { gap: 4px; }
-  .trend-links .link-more { font-size: 12px; }
-  .feed-list { margin-bottom: var(--gap-sm); }
+  .tag { font-size: 11px; padding: 3px 8px; }
 }
 
 @media (max-width: 400px) {
   .info-grid { grid-template-columns: 1fr; }
-  .trend-links { font-size: 12px; }
-  .feed-row { padding: 6px 2px; }
+  .feed-row { padding: 4px 2px; gap: 3px; }
   .feed-row .badge { font-size: 9px; padding: 1px 4px; }
-  .med-chip { padding: 6px 8px; }
+  .feed-date { min-width: 20px; font-size: 10px; }
+  .feed-primary { font-size: 11px; }
+  .trend-item strong { font-size: 13px; }
+  .trend-item span { font-size: 10px; }
+  .med-chip { padding: 4px 6px; }
   .med-chip-name { font-size: 12px; }
   .med-chip-detail { font-size: 10px; }
 }
