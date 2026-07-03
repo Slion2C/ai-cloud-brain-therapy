@@ -12,6 +12,8 @@ import java.util.Map;
 @Component
 public class HealthAdviceAiResponseParser {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(HealthAdviceAiResponseParser.class);
+
     private final ObjectMapper objectMapper;
 
     public HealthAdviceAiResponseParser(ObjectMapper objectMapper) {
@@ -20,7 +22,8 @@ public class HealthAdviceAiResponseParser {
 
     public HealthAdviceResponse parse(String rawContent) {
         try {
-            Map<String, Object> data = objectMapper.readValue(extractJson(rawContent), new TypeReference<>() {
+            String json = extractJson(rawContent);
+            Map<String, Object> data = objectMapper.readValue(json, new TypeReference<>() {
             });
             List<String> dietAdvice = stringList(data.get("dietAdvice"));
             List<String> lifestyleAdvice = stringList(data.get("lifestyleAdvice"));
@@ -29,11 +32,15 @@ public class HealthAdviceAiResponseParser {
             String followUpReminder = stringValue(data.get("followUpReminder"));
             String basisSummary = stringValue(data.get("basisSummary"));
 
+            // 允许 medicationNotes 为空（有些患者暂无处方），只要求前三大类和随访提醒存在。
             if (dietAdvice.isEmpty()
                     || lifestyleAdvice.isEmpty()
                     || exerciseAdvice.isEmpty()
-                    || medicationNotes.isEmpty()
                     || followUpReminder.isBlank()) {
+                log.warn("[HealthAdvice.parse] JSON 字段缺失: diet={} lifestyle={} exercise={} med={} follow={} raw={}",
+                        dietAdvice.size(), lifestyleAdvice.size(), exerciseAdvice.size(),
+                        medicationNotes.size(), followUpReminder.isBlank() ? "blank" : "ok",
+                        truncate(rawContent, 400));
                 return null;
             }
             return new HealthAdviceResponse(
@@ -48,8 +55,14 @@ public class HealthAdviceAiResponseParser {
                     LocalDateTime.now()
             );
         } catch (Exception exception) {
+            log.warn("[HealthAdvice.parse] JSON 解析异常: {} raw={}", exception.getMessage(), truncate(rawContent, 400));
             return null;
         }
+    }
+
+    private String truncate(String value, int max) {
+        if (value == null) return "null";
+        return value.length() <= max ? value : value.substring(0, max) + "...";
     }
 
     private String extractJson(String rawContent) {
