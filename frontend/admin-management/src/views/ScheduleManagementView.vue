@@ -111,8 +111,8 @@
             </el-col>
             <el-col :span="12">
               <el-form-item label="医生" required>
-                <el-select v-model="form.doctorName" style="width:100%" placeholder="选择医生" @visible-change="onDoctorDropdownOpen">
-                  <el-option v-for="doc in filteredDoctors" :key="doc.doctorId" :value="doc.name" :label="doc.name + ' ' + doc.title" />
+                <el-select v-model="form.doctorId" style="width:100%" placeholder="选择医生" @visible-change="onDoctorDropdownOpen">
+                  <el-option v-for="doc in filteredDoctors" :key="doc.doctorId" :value="doc.doctorId" :label="doc.name + ' ' + doc.title" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -171,7 +171,7 @@ import { useSchedules } from '@/composables/useSchedules'
 import { useDepartments } from '@/composables/useDepartments'
 import { useDoctors } from '@/composables/useDoctors'
 
-const { items, fetch, save } = useSchedules()
+const { items, fetch, save, remove } = useSchedules()
 const { items: deptItems, fetch: fetchDepts } = useDepartments()
 const { items: allDoctors, fetch: fetchDoctors } = useDoctors()
 
@@ -208,12 +208,6 @@ function getMonday(d: Date): Date {
   date.setDate(date.getDate() + diff)
   date.setHours(0, 0, 0, 0)
   return date
-}
-
-function shiftDateStr(s: string, days: number): string {
-  const d = new Date(s)
-  d.setDate(d.getDate() + days)
-  return formatDate(d)
 }
 
 const weekDates = computed<string[]>(() => {
@@ -264,7 +258,7 @@ const filteredForWeek = computed(() => {
   })
 })
 
-// 统一时间段的 key 格式：API 返回 "上午", 表单用 "08:00-12:00"
+// 统一时间段的 key 格式：按 AM / PM 归一，避免 "13:00-17:00" 和 "14:00-17:00" 显示为两条
 function normalizeTimeSlot(slot: string): string {
   const map: Record<string, string> = {
     '上午': '08:00-12:00',
@@ -273,7 +267,14 @@ function normalizeTimeSlot(slot: string): string {
     'MORNING': '08:00-12:00',
     'AFTERNOON': '13:00-17:00',
   }
-  return map[slot] || slot
+  const mapped = map[slot]
+  if (mapped) return mapped
+  // 按起始时间归一：08xx → 上午, 13xx/14xx → 下午
+  const trimmed = slot.trim()
+  if (trimmed.startsWith('08') || trimmed.startsWith('09')) return '08:00-12:00'
+  if (trimmed.startsWith('13') || trimmed.startsWith('14')) return '13:00-17:00'
+  if (trimmed.startsWith('18') || trimmed.startsWith('19')) return '18:00-21:00'
+  return trimmed
 }
 
 const scheduleMap = computed(() => {
@@ -297,6 +298,7 @@ const editingSchedule = ref<Schedule | null>(null)
 
 const form = reactive<{
   departmentName: string
+  doctorId: number
   doctorName: string
   scheduleDate: string
   timeSlot: string
@@ -305,6 +307,7 @@ const form = reactive<{
   booked: number
 }>({
   departmentName: '神经内科',
+  doctorId: 0,
   doctorName: '',
   scheduleDate: '',
   timeSlot: '08:00-12:00',
@@ -320,7 +323,15 @@ const filteredDoctors = computed(() =>
 
 // 科室切换时重置医生选择
 watch(() => form.departmentName, () => {
+  form.doctorId = 0
   form.doctorName = ''
+})
+
+// 选择医生时同步姓名（API 需要 doctorName）
+watch(() => form.doctorId, (id) => {
+  if (!id) { form.doctorName = ''; return }
+  const doc = allDoctors.value.find((d: any) => d.doctorId === id)
+  form.doctorName = doc?.name ?? ''
 })
 
 function onDoctorDropdownOpen(visible: boolean) {
@@ -331,6 +342,7 @@ function onDoctorDropdownOpen(visible: boolean) {
 
 function resetForm() {
   form.departmentName = '神经内科'
+  form.doctorId = 0
   form.doctorName = ''
   form.scheduleDate = ''
   form.timeSlot = '08:00-12:00'
@@ -359,6 +371,7 @@ function onCardEdit(s: Schedule) {
   drawerMode.value = 'edit'
   editingSchedule.value = s
   form.departmentName = s.departmentName
+  form.doctorId = s.doctorId
   form.doctorName = s.doctorName
   form.scheduleDate = s.scheduleDate
   form.timeSlot = s.timeSlot
@@ -374,17 +387,31 @@ function closeDrawer() {
 }
 
 function onSave() {
-  if (!form.doctorName.trim() || !form.scheduleDate) {
-    ElMessage.warning('请填写医生姓名和日期')
+  if (!form.doctorId || !form.scheduleDate) {
+    ElMessage.warning('请选择医生和日期')
     return
   }
   if (form.booked > form.totalQuota) {
     ElMessage.warning('已预约号不能超过号源总数')
     return
   }
+  // 本地检查：同医生 + 同日期 + 同时段（按 AM/PM 归一）是否已有排班
+  const formShift = form.timeSlot.startsWith('13') || form.timeSlot.startsWith('14') ? 'PM' : 'AM'
+  const conflict = items.value.find((s) => {
+    if (s.doctorId !== form.doctorId || s.scheduleDate !== form.scheduleDate) return false
+    // 编辑模式排除自身
+    if (drawerMode.value === 'edit' && editingSchedule.value && s.scheduleId === editingSchedule.value.scheduleId) return false
+    const sShift = s.timeSlot.startsWith('13') || s.timeSlot.startsWith('14') ? 'PM' : 'AM'
+    return sShift === formShift
+  })
+  if (conflict) {
+    ElMessage.warning(`${form.doctorName}在${form.scheduleDate}${formShift === 'PM' ? '下午' : '上午'}已有排班，请勿重复添加`)
+    return
+  }
   const scheduleData: Record<string, any> = {
     departmentName: form.departmentName,
     doctorName: form.doctorName,
+    doctorId: form.doctorId,
     scheduleDate: form.scheduleDate,
     timeSlot: form.timeSlot,
     totalQuota: form.totalQuota,
@@ -402,26 +429,29 @@ function onSave() {
       fetch()
       ElMessage.success('排班已创建')
     }
-  }).catch(() => {
-    ElMessage.error('保存失败')
+  }).catch((err: any) => {
+    ElMessage.error(err.message || '保存失败')
   })
   closeDrawer()
 }
 
-function onCardDelete(s: Schedule) {
-  const idx = items.value.findIndex((x) => x.scheduleId === s.scheduleId)
-  if (idx > -1) {
-    items.value.splice(idx, 1)
+async function onCardDelete(s: Schedule) {
+  try {
+    await remove(s.scheduleId)
+    const idx = items.value.findIndex((x) => x.scheduleId === s.scheduleId)
+    if (idx > -1) items.value.splice(idx, 1)
     ElMessage.success('排班已删除')
+  } catch (err: any) {
+    ElMessage.error(err.message || '删除失败')
   }
 }
 
-function onCopyWeek() {
+async function onCopyWeek() {
   const source = filteredForWeek.value
-  let created = 0
   let skipped = 0
+  const saves: { promise: Promise<any>; sch: Schedule }[] = []
   for (const sch of source) {
-    const targetDate = shiftDateStr(sch.scheduleDate, 7)
+    const targetDate = shiftWeekDate(sch.scheduleDate, 1)
     const conflict = items.value.find(
       (s) => s.scheduleDate === targetDate && s.doctorName === sch.doctorName && s.timeSlot === sch.timeSlot
     )
@@ -429,22 +459,50 @@ function onCopyWeek() {
       skipped++
       continue
     }
-    items.value.unshift({
-      scheduleId: 'sch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      doctorId: 1,
-      doctorName: sch.doctorName,
-      departmentName: sch.departmentName,
-      scheduleDate: targetDate,
-      timeSlot: sch.timeSlot,
-      totalQuota: sch.totalQuota,
-      leftQuota: sch.totalQuota,
-      enabled: true,
-    } as unknown as Schedule)
-    created++
+    saves.push({
+      promise: save({
+        doctorId: sch.doctorId,
+        doctorName: sch.doctorName,
+        departmentName: sch.departmentName,
+        scheduleDate: targetDate,
+        timeSlot: sch.timeSlot,
+        totalQuota: sch.totalQuota,
+        leftQuota: sch.totalQuota,
+        enabled: true,
+      }),
+      sch,
+    })
   }
-  ElMessage.success(`已复制 ${created} 条${skipped ? `，跳过 ${skipped} 条冲突` : ''}`)
-  // 跳转到下周
-  shiftWeek(1)
+  if (saves.length === 0) {
+    ElMessage.info(skipped ? '无可复制的排班（全部冲突）' : '本周无排班')
+    return
+  }
+  // 逐一执行而非 Promise.all，避免一条失败导致整体回滚
+  const results = await Promise.allSettled(saves.map(s => s.promise))
+  await fetch()
+  const succeeded = results.filter(r => r.status === 'fulfilled').length
+  const failed = results.filter(r => r.status === 'rejected')
+  // 记录失败详情到控制台
+  failed.forEach((r) => {
+    const idx = results.indexOf(r)
+    const sch = saves[idx]?.sch
+    console.warn(`[复制排班失败] ${sch?.doctorName} ${sch?.scheduleDate} ${sch?.timeSlot}:`, (r as PromiseRejectedResult).reason)
+  })
+  if (failed.length === 0) {
+    ElMessage.success(`已复制 ${succeeded} 条${skipped ? `，跳过 ${skipped} 条冲突` : ''}`)
+    shiftWeek(1)
+  } else {
+    ElMessage.warning(
+      `已复制 ${succeeded} 条${skipped ? `，跳过 ${skipped} 条冲突` : ''}，${failed.length} 条失败，详见控制台`
+    )
+  }
+}
+
+/** 将日期字符串偏移 N 周 */
+function shiftWeekDate(s: string, weeks: number): string {
+  const d = new Date(s)
+  d.setDate(d.getDate() + weeks * 7)
+  return formatDate(d)
 }
 </script>
 

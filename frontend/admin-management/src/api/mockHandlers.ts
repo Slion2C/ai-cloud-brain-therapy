@@ -335,6 +335,10 @@ const handlers: Record<string, Handler> = {
     scheduleId: p.scheduleId,
     enabled: p.enabled,
   }),
+  'POST /api/admin/schedule/delete': (p) => ({
+    success: true,
+    scheduleId: p.scheduleId,
+  }),
   'POST /api/admin/schedule/ai-generate': (p) => {
     const results = []
     const startDate = new Date(p.startDate || '2026-06-23')

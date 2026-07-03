@@ -198,6 +198,14 @@ public class AdminManagementController {
         return Result.success(ScheduleResponse.from(adminFacadeService.updateScheduleStatus(request.toInternal())));
     }
 
+    @PostMapping("/schedule/delete")
+    public Result<Void> deleteSchedule(@RequestHeader("Authorization") String authorization,
+                                       @RequestBody ScheduleDeleteRequest request) {
+        requireAdmin(authorization);
+        adminFacadeService.deleteSchedule(request.toInternal());
+        return Result.success(null);
+    }
+
     @PostMapping("/schedule/ai-generate")
     public Result<List<ScheduleResponse>> generateSchedules(@RequestHeader("Authorization") String authorization,
                                                             @RequestBody ScheduleGenerateRequest request) {
@@ -652,6 +660,12 @@ public class AdminManagementController {
     public record ScheduleStatusRequest(Long scheduleId, Boolean enabled) {
         RegistrationInternalClient.ScheduleStatusRequest toInternal() {
             return new RegistrationInternalClient.ScheduleStatusRequest(scheduleId, enabled);
+        }
+    }
+
+    public record ScheduleDeleteRequest(Long scheduleId) {
+        RegistrationInternalClient.ScheduleDeleteRequest toInternal() {
+            return new RegistrationInternalClient.ScheduleDeleteRequest(scheduleId);
         }
     }
 

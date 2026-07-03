@@ -129,6 +129,8 @@ function toggleDeptStatus(dept: any) {
   toggleStatus({ departmentId: dept.departmentId, enabled: newEnabled }).then(() => {
     dept.enabled = newEnabled
     ElMessage.success(`科室已${newEnabled ? '启用' : '禁用'}`)
+  }).catch((err: any) => {
+    ElMessage.error(err.message || '操作失败')
   })
 }
 </script>

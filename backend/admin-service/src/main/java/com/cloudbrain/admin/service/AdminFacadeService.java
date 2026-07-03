@@ -152,6 +152,10 @@ public class AdminFacadeService {
         return registrationInternalClient.adminUpdateScheduleStatus(request);
     }
 
+    public void deleteSchedule(RegistrationInternalClient.ScheduleDeleteRequest request) {
+        registrationInternalClient.adminDeleteSchedule(request);
+    }
+
     public List<RegistrationInternalClient.ScheduleSummary> generateSchedules(
             RegistrationInternalClient.ScheduleGenerateRequest request) {
         return registrationInternalClient.adminGenerateSchedules(request);

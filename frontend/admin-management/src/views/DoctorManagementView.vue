@@ -191,6 +191,8 @@ function toggleDoctorStatus(doc: any) {
   toggleDoctorStatusApi({ doctorAccountId: doc.doctorAccountId, enabled: newEnabled }).then(() => {
     doc.enabled = newEnabled
     ElMessage.success(`医生已${newEnabled ? '启用' : '停用'}`)
+  }).catch((err: any) => {
+    ElMessage.error(err.message || '操作失败')
   })
 }
 </script>

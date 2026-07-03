@@ -108,6 +108,11 @@ public class RegistrationInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<ScheduleSummary>>() {});
     }
 
+    public void adminDeleteSchedule(ScheduleDeleteRequest request) {
+        post("/internal/admin/schedules/delete", request,
+                new ParameterizedTypeReference<Result<Void>>() {});
+    }
+
     public List<ScheduleSummary> adminGenerateSchedules(ScheduleGenerateRequest request) {
         return post("/internal/admin/schedules/ai-generate", request,
                 new ParameterizedTypeReference<Result<List<ScheduleSummary>>>() {});
@@ -219,6 +224,9 @@ public class RegistrationInternalClient extends AbstractInternalClient {
     }
 
     public record ScheduleStatusRequest(Long scheduleId, Boolean enabled) {
+    }
+
+    public record ScheduleDeleteRequest(Long scheduleId) {
     }
 
     public record ScheduleGenerateRequest(Long doctorId, LocalDate startDate, Integer days,

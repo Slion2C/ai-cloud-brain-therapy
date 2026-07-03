@@ -442,6 +442,8 @@ function toggleStatus(user: AdminUser) {
   toggleStatusApi(user.patientId, newEnabled).then(() => {
     user.enabled = newEnabled
     ElMessage.success(`患者已${newEnabled ? '启用' : '禁用'}`)
+  }).catch((err: any) => {
+    ElMessage.error(err.message || '操作失败')
   })
 }
 

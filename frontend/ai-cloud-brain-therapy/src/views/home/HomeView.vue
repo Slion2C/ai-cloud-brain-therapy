@@ -207,12 +207,13 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useHealth } from '@/composables/useHealth'
 import { useRecords } from '@/composables/useRecords'
-import { useAuth } from '@/composables/useAuth'
+import { useAppStore } from '@/stores/useAppStore'
 import type { HomeSummary, MedicalRecordSummary, PrescriptionSummary, ExamResultSummary, LabResultSummary } from '@/types'
 
-const { isLoggedIn } = useAuth()
+const { isLoggedIn } = storeToRefs(useAppStore())
 const { getHomeSummary } = useHealth()
 const { getMedicalRecordList, getPrescriptionList, getExamResultList, getLabResultList } = useRecords()
 

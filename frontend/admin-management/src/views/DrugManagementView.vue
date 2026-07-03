@@ -128,6 +128,8 @@ function toggleDrugStatus(drug: any) {
   toggleStatus({ drugId: drug.drugId, enabled: newEnabled }).then(() => {
     drug.enabled = newEnabled
     ElMessage.success(`药品已${newEnabled ? '启用' : '停用'}`)
+  }).catch((err: any) => {
+    ElMessage.error(err.message || '操作失败')
   })
 }
 </script>

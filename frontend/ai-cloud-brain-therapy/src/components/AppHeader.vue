@@ -136,13 +136,17 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import { useAuth } from '@/composables/useAuth'
+import { useAppStore } from '@/stores/useAppStore'
 import type { NotificationItem } from '@/types'
 import { createNotificationSocket } from '@/api/notificationSocket'
 
 const route = useRoute()
 const router = useRouter()
-const { isLoggedIn, currentUser, logout, getPatientToken, fetchNotifications, markNotificationRead } = useAuth()
+const appStore = useAppStore()
+const { isLoggedIn, currentUser } = storeToRefs(appStore)
+const { logout, getPatientToken, fetchNotifications, markNotificationRead } = useAuth()
 const notifications = ref<NotificationItem[]>([])
 const unreadCount = ref(0)
 const notificationsOpen = ref(false)

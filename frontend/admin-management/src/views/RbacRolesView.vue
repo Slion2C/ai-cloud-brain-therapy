@@ -191,8 +191,8 @@ function confirmMenuAssign() {
   post('/api/admin/rbac/role/assign-menus', { roleId: editingItem.value?.roleId, menuIds: checkedKeys }).then(() => {
     menuDialogOpen.value = false
     ElMessage.success('菜单权限已分配')
-  }).catch(() => {
-    ElMessage.error('菜单权限分配失败')
+  }).catch((err: any) => {
+    ElMessage.error(err.message || '菜单权限分配失败')
   })
 }
 
@@ -206,8 +206,8 @@ function confirmPermissionAssign() {
   post('/api/admin/rbac/role/assign-permissions', { roleId: editingItem.value?.roleId, permissionIds: checkedKeys }).then(() => {
     permissionDialogOpen.value = false
     ElMessage.success('权限已分配')
-  }).catch(() => {
-    ElMessage.error('权限分配失败')
+  }).catch((err: any) => {
+    ElMessage.error(err.message || '权限分配失败')
   })
 }
 </script>

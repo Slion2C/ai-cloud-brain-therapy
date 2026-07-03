@@ -1,32 +1,13 @@
-import { ref } from 'vue'
 import type { PatientInfo, LoginResponse, NotificationListResponse, MarkNotificationReadResponse } from '@/types'
 import { getPatientToken, savePatientSession, clearPatientSession, postJson, getJson, apiRequest } from '@/api/client'
-
-const isLoggedIn = ref(Boolean(getPatientToken()))
-const currentUser = ref<PatientInfo | null>(loadUser())
-
-function loadUser(): PatientInfo | null {
-  const raw = localStorage.getItem('patientInfo')
-  if (!raw) return null
-  try {
-    const patient = JSON.parse(raw) as PatientInfo
-    return patient
-  } catch { return null }
-}
-
-function refreshAuthState() {
-  isLoggedIn.value = Boolean(getPatientToken())
-  currentUser.value = loadUser()
-}
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('patient-session-changed', refreshAuthState)
-}
+import { useAppStore } from '@/stores/useAppStore'
 
 export function useAuth() {
+  const appStore = useAppStore()
+
   function logout() {
     clearPatientSession()
-    refreshAuthState()
+    appStore.setUser(null)
   }
 
   async function sendCaptcha(phone: string) {
@@ -37,6 +18,7 @@ export function useAuth() {
   async function login(data: Record<string, any>): Promise<LoginResponse> {
     const loginData = await postJson('/api/patient/login', data)
     savePatientSession(loginData)
+    appStore.setUser(loginData.patient)
     return loginData
   }
 
@@ -61,7 +43,7 @@ export function useAuth() {
   }
 
   return {
-    isLoggedIn, currentUser, refreshAuthState, logout,
+    logout,
     sendCaptcha, login, register,
     getPatientInfo, updatePatientInfo,
     fetchNotifications, markNotificationRead,

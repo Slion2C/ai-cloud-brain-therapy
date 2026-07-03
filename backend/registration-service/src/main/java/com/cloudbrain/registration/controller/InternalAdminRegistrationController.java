@@ -4,6 +4,7 @@ import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.common.Result;
 import com.cloudbrain.common.internal.client.RegistrationInternalClient.DepartmentSaveRequest;
 import com.cloudbrain.common.internal.client.RegistrationInternalClient.DepartmentStatusRequest;
+import com.cloudbrain.common.internal.client.RegistrationInternalClient.ScheduleDeleteRequest;
 import com.cloudbrain.common.internal.client.RegistrationInternalClient.ScheduleGenerateRequest;
 import com.cloudbrain.common.internal.client.RegistrationInternalClient.ScheduleSaveRequest;
 import com.cloudbrain.common.internal.client.RegistrationInternalClient.ScheduleSlotSaveRequest;
@@ -182,6 +183,19 @@ public class InternalAdminRegistrationController {
                     doctorScheduleSlotRepository.save(slot);
                 });
         return Result.success(toScheduleSummary(doctorScheduleRepository.findById(schedule.getId()).orElse(schedule)));
+    }
+
+    @Transactional
+    @PostMapping("/schedules/delete")
+    public Result<Void> deleteSchedule(@RequestBody ScheduleDeleteRequest request) {
+        if (request.scheduleId() == null) {
+            throw new BusinessException(400, "scheduleId is required");
+        }
+        DoctorSchedule schedule = doctorScheduleRepository.findById(request.scheduleId())
+                .orElseThrow(() -> new BusinessException(404, "schedule not found"));
+        doctorScheduleSlotRepository.deleteByScheduleId(schedule.getId());
+        doctorScheduleRepository.delete(schedule);
+        return Result.success(null);
     }
 
     @Transactional

@@ -32,12 +32,23 @@ interface ApiResponse<T> {
   [key: string]: any
 }
 
+/** API 业务异常：携带后端返回的 code / message，会让 Promise reject */
+class ApiError extends Error {
+  code: number
+  constructor(message: string, code: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+  }
+}
+
 let requestId = 0
 
 /**
  * 核心请求函数
  * - useMock=true 时拦截到 mockHandlers
  * - useMock=false 时发起真实 HTTP 请求
+ * - code !== 200 且不是 401 时，Promise reject(ApiError)，携带后端 message
  */
 export async function apiRequest<T = any>(
   method: string,
@@ -48,7 +59,6 @@ export async function apiRequest<T = any>(
   const ts = new Date().toLocaleTimeString()
 
   if (useMock) {
-    // Mock 模式：查找 mock handler
     const handler = getMockHandler(method, path)
 
     if (!handler) {
@@ -56,7 +66,6 @@ export async function apiRequest<T = any>(
       return { code: 404, message: `Mock handler not found: ${method} ${path}` }
     }
 
-    // 模拟网络延迟
     await new Promise(r => setTimeout(r, 100 + Math.random() * 200))
 
     try {
@@ -68,8 +77,13 @@ export async function apiRequest<T = any>(
         if (window.location.pathname !== '/login') window.location.href = '/login'
         return merged
       }
+      // Mock 模拟业务错误
+      if (merged.code !== 200) {
+        throw new ApiError(merged.message || 'Request failed', merged.code)
+      }
       return merged
     } catch (err) {
+      if (err instanceof ApiError) throw err
       console.error(`[Mock] ❌ ${method} ${path}`, err)
       return { code: 500, message: String(err) }
     }
@@ -92,34 +106,39 @@ export async function apiRequest<T = any>(
     })
     clearTimeout(timeout)
 
+    // 401 → 登录过期跳转
     if (res.status === 401) {
       clearAdminSession()
       if (window.location.pathname !== '/login') window.location.href = '/login'
       return { code: 401, message: '登录已过期，请重新登录' }
     }
 
+    // HTTP 错误状态 → 解析后端 message 并 reject
     if (!res.ok) {
-      // 优先解析后端 JSON body 中的真实错误信息
       try {
         const errBody = await res.json()
         if (errBody && errBody.message) {
-          return { code: errBody.code ?? res.status, message: errBody.message }
+          throw new ApiError(errBody.message, errBody.code ?? res.status)
         }
-      } catch { /* 忽略解析失败，回退到 HTTP 状态文本 */ }
-      return { code: res.status, message: `HTTP ${res.status}: ${res.statusText}` }
+      } catch (e) { if (e instanceof ApiError) throw e }
+      throw new ApiError(`HTTP ${res.status}: ${res.statusText}`, res.status)
     }
 
     const json = await res.json()
 
-    // 后端可能返回 HTTP 200 + body.code === 401（如 token 过期）
+    // body 内 401 → 登录过期跳转
     if (json.code === 401) {
       clearAdminSession()
       if (window.location.pathname !== '/login') window.location.href = '/login'
       return { code: 401, message: json.message || '登录已过期，请重新登录' }
     }
 
-    // 后端统一包装: { code, message, data: actualPayload }
-    // 展开 data 到顶层，使调用方可用 result.token / result.admin 等
+    // 业务错误 (code !== 200) → reject，携带后端真实消息
+    if (json.code !== undefined && json.code !== 200) {
+      throw new ApiError(json.message || 'Request failed', json.code)
+    }
+
+    // 成功
     const payload: Record<string, any> = { code: json.code ?? 200, message: json.message || 'ok' }
     if (json.data !== undefined) {
       payload.data = json.data
@@ -129,6 +148,9 @@ export async function apiRequest<T = any>(
     }
     return payload
   } catch (err: any) {
+    // ApiError（后端业务错误）继续保持 reject
+    if (err instanceof ApiError) throw err
+    // 网络/意外错误 → 作为 resolved 返回，向后兼容
     return { code: 0, message: err.message || 'Network error' }
   }
 }
