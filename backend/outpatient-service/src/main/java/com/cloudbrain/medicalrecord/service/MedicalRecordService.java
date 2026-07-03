@@ -12,6 +12,7 @@ import com.cloudbrain.medicalrecord.repository.MedicalRecordRepository;
 import com.cloudbrain.outpatient.auth.CurrentDoctorContext;
 import com.cloudbrain.outpatient.auth.CurrentPatientContext;
 import com.cloudbrain.registration.domain.Registration;
+import com.cloudbrain.registration.repository.RegistrationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,15 +26,18 @@ public class MedicalRecordService {
     private final ConsultationRecordRepository consultationRecordRepository;
     private final ConsultationService consultationService;
     private final MedicalRecordAiService medicalRecordAiService;
+    private final RegistrationRepository registrationRepository;
 
     public MedicalRecordService(MedicalRecordRepository medicalRecordRepository,
                                 ConsultationRecordRepository consultationRecordRepository,
                                 ConsultationService consultationService,
-                                MedicalRecordAiService medicalRecordAiService) {
+                                MedicalRecordAiService medicalRecordAiService,
+                                RegistrationRepository registrationRepository) {
         this.medicalRecordRepository = medicalRecordRepository;
         this.consultationRecordRepository = consultationRecordRepository;
         this.consultationService = consultationService;
         this.medicalRecordAiService = medicalRecordAiService;
+        this.registrationRepository = registrationRepository;
     }
 
     @Transactional(readOnly = true)
@@ -120,7 +124,16 @@ public class MedicalRecordService {
                 LocalDateTime.now()
         );
         consultation.markRecordGenerated();
-        return MedicalRecordResponse.of(medicalRecordRepository.save(record));
+        MedicalRecordResponse response = MedicalRecordResponse.of(medicalRecordRepository.save(record));
+
+        // 同步更新挂号记录主诉，供医生队列和 AI 开方使用
+        String complaint = request.chiefComplaint().trim();
+        if (!complaint.equals(registration.getSymptomDescription())) {
+            registration.setSymptomDescription(complaint);
+            registrationRepository.save(registration);
+        }
+
+        return response;
     }
 
     private ConsultationRecord requireOwnedConsultation(CurrentDoctorContext account, Long consultationId) {

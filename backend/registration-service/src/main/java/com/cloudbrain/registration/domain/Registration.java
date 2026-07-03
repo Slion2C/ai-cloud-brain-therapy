@@ -173,6 +173,7 @@ public class Registration {
     public LocalDate getVisitDate() { return visitDate; }
     public String getTimeSlot() { return timeSlot; }
     public String getSymptomDescription() { return symptomDescription; }
+    public void setSymptomDescription(String symptomDescription) { this.symptomDescription = symptomDescription; }
     public String getQueueNo() { return queueNo; }
     public Integer getQueueAheadCount() { return queueAheadCount; }
     public Integer getEstimatedWaitMinutes() { return estimatedWaitMinutes; }
