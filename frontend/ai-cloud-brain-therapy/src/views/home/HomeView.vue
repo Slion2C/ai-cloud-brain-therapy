@@ -254,7 +254,7 @@ const abnormalResultName = computed(() => {
   const abnormal = [...examResults.value, ...labResults.value].find(
     r => r.abnormalFlags && r.abnormalFlags !== '未见明显异常' && r.abnormalFlags !== '无明显异常'
   )
-  return abnormal ? `${abnormal.itemName} · 有异常指标` : ''
+  return abnormal ? `${(abnormal as any).examItem || (abnormal as any).labItemName || (abnormal as any).itemName || '项目'} · 有异常指标` : ''
 })
 const abnormalResultSummary = computed(() => {
   const abnormal = [...examResults.value, ...labResults.value].find(

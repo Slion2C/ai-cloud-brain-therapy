@@ -66,23 +66,21 @@
         </div>
       </div>
 
-      <div v-if="selectedPrescription" class="detail-panel" v-animate>
-        <div class="detail-head">
-          <h2 class="group-title">处方详情</h2>
-          <button class="btn btn-ghost" @click="selectedPrescription = null">关闭</button>
-        </div>
-        <div class="review-box">
-          <strong>{{ selectedPrescription.statusText }}</strong>
-          <p>{{ selectedPrescription.diagnosis }}</p>
-        </div>
-        <div class="detail-meds">
-          <div v-for="item in selectedPrescription.items" :key="item.itemId" class="detail-med">
-            <strong>{{ item.drugName }}</strong>
-            <span>{{ item.specification }} · {{ item.dosage }} · {{ item.frequency }} · {{ item.usageMethod }} · {{ item.quantity }}</span>
-            <small>{{ item.notes }}</small>
+      <el-dialog v-model="detailOpen" title="处方详情" :width="dialogWidth" class="rx-dialog" @closed="selectedPrescription = null">
+        <template v-if="selectedPrescription">
+          <div class="review-box">
+            <strong>{{ selectedPrescription.statusText }}</strong>
+            <p>{{ selectedPrescription.diagnosis }}</p>
           </div>
-        </div>
-      </div>
+          <div class="detail-meds">
+            <div v-for="item in selectedPrescription.items" :key="item.itemId" class="detail-med">
+              <strong>{{ item.drugName }}</strong>
+              <span>{{ item.specification }} · {{ item.dosage }} · {{ item.frequency }} · {{ item.usageMethod }} · {{ item.quantity }}</span>
+              <small v-if="item.notes">{{ item.notes }}</small>
+            </div>
+          </div>
+        </template>
+      </el-dialog>
 
     </div>
   </section>
@@ -90,7 +88,7 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRecords } from '@/composables/useRecords'
 
 const { getPrescriptionList, getPrescriptionDetail } = useRecords()
@@ -98,8 +96,12 @@ const { getPrescriptionList, getPrescriptionDetail } = useRecords()
 const loading = ref(true)
 const error = ref(false)
 const selectedPrescription = ref(null)
-
 const prescriptions = ref([])
+const detailOpen = ref(false)
+const dialogWidth = ref('600px')
+function updateDialogWidth() { dialogWidth.value = window.innerWidth < 640 ? 'calc(100vw - 32px)' : '600px' }
+onMounted(() => { updateDialogWidth(); window.addEventListener('resize', updateDialogWidth) })
+onBeforeUnmount(() => window.removeEventListener('resize', updateDialogWidth))
 
 function formatDate(iso) {
   if (!iso) return '—'
@@ -132,7 +134,10 @@ async function loadPrescriptions() {
 }
 
 async function openPrescription(rx) {
-  selectedPrescription.value = await getPrescriptionDetail(rx.id)
+  try {
+    selectedPrescription.value = await getPrescriptionDetail(rx.id)
+    detailOpen.value = true
+  } catch { /* 保持页面可用 */ }
 }
 
 async function retryLoad() {
@@ -321,21 +326,6 @@ onMounted(async () => {
   font-size: 13px;
 }
 
-.detail-panel {
-  margin-top: var(--gap-lg);
-  padding: var(--gap-lg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-.detail-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--gap-md);
-  margin-bottom: var(--gap-md);
-}
-.detail-head .group-title { margin-bottom: 0; }
 .review-box {
   padding: var(--gap-md);
   border-radius: var(--radius);
@@ -429,5 +419,6 @@ onMounted(async () => {
   .rx-row { padding: var(--gap-md); }
   .rx-head { flex-direction: column; gap: var(--gap-sm); }
   .med-item { flex-direction: column; gap: 2px; }
+  :deep(.rx-dialog .el-dialog__body) { padding: 16px; }
 }
 </style>

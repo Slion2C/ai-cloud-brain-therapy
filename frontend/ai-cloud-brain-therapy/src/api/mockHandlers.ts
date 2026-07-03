@@ -422,7 +422,7 @@ const handlers: Record<string, MockHandler> = {
     await delay(300)
     return {
       data: [
-        { resultId: 1, type: 'EXAM', itemName: '胸部 CT', resultSummary: '胸部 CT 未见明显异常', abnormalFlags: '未见明显异常', doctorInterpretation: '建议结合临床症状随访', aiInterpretation: 'AI 辅助解释内容', createdAt: '2026-06-23 11:00' },
+        { examId: 1, examNo: 'EXR202606230001', examItem: '胸部 CT', examType: 'RADIOLOGY', examTime: '2026-06-23T10:30:00', summary: '胸部 CT 未见明显异常', abnormalFlags: '未见明显异常', doctorInterpretation: '建议结合临床症状随访', aiInterpretation: 'AI 辅助解释内容', source: 'EXAM_DOCTOR_ENTRY', sourceLabel: '检查医生录入', departmentName: '影像科', doctorName: '王医生', createdAt: '2026-06-23 11:00' },
       ],
     }
   },
@@ -431,13 +431,19 @@ const handlers: Record<string, MockHandler> = {
     await delay(300)
     return {
       data: {
-        resultId: 1,
+        examId: 1,
         examNo: 'EXR202606230001',
-        itemName: '胸部 CT',
-        resultSummary: '胸部 CT 未见明显异常',
+        examItem: '胸部 CT',
+        examType: 'RADIOLOGY',
+        examTime: '2026-06-23T10:30:00',
+        summary: '胸部 CT 未见明显异常',
         abnormalFlags: '未见明显异常',
         doctorInterpretation: '建议结合临床症状随访',
         aiInterpretation: 'AI 辅助解释内容',
+        source: 'EXAM_DOCTOR_ENTRY',
+        sourceLabel: '检查医生录入',
+        departmentName: '影像科',
+        doctorName: '王医生',
         createdAt: '2026-06-23 11:00',
       },
     }
@@ -449,7 +455,7 @@ const handlers: Record<string, MockHandler> = {
     await delay(300)
     return {
       data: [
-        { resultId: 1, type: 'LAB', itemName: '血常规', resultSummary: '白细胞轻度升高', abnormalFlags: '白细胞偏高', doctorInterpretation: '提示可能存在感染或炎症反应', aiInterpretation: 'AI 辅助解释内容', createdAt: '2026-06-23 11:30' },
+        { labId: 1, labNo: 'LAB202606230001', labItemName: '血常规', sampleType: '静脉血', labTime: '2026-06-23T11:00:00', resultSummary: '白细胞轻度升高', abnormalFlags: '白细胞偏高', doctorInterpretation: '提示可能存在感染或炎症反应', aiInterpretation: 'AI 辅助解释内容', source: 'LAB_DOCTOR_ENTRY', sourceLabel: '检验医生录入', departmentName: '检验科', doctorName: '李医生', createdAt: '2026-06-23 11:30' },
       ],
     }
   },
@@ -458,10 +464,11 @@ const handlers: Record<string, MockHandler> = {
     await delay(300)
     return {
       data: {
-        resultId: 1,
+        labId: 1,
         labNo: 'LAB202606230001',
-        itemName: '血常规',
+        labItemName: '血常规',
         sampleType: '静脉血',
+        labTime: '2026-06-23T11:00:00',
         resultSummary: '白细胞轻度升高',
         abnormalFlags: '白细胞偏高',
         doctorInterpretation: '提示可能存在感染或炎症反应',
@@ -508,7 +515,7 @@ const handlers: Record<string, MockHandler> = {
     return {
       data: {
         unreadCount: 2,
-        items: [
+        messages: [
           { id: 1, eventId: 'NOTIFY-001', messageType: 'EXAM_RESULT_COMPLETED', title: '检查结果已完成', content: '胸部 CT 结果已完成', read: false, deliveryStatus: 'DELIVERED', createdAt: '2026-06-23 12:00' },
           { id: 2, eventId: 'NOTIFY-002', messageType: 'REGISTRATION_REMINDER', title: '就诊提醒', content: '您明天 09:30 在呼吸内科就诊', read: false, deliveryStatus: 'DELIVERED', createdAt: '2026-06-22 10:00' },
         ],

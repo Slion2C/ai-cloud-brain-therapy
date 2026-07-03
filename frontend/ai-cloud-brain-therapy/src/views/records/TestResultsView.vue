@@ -61,12 +61,8 @@
         </button>
       </div>
 
-      <div v-if="selectedReport" class="detail-panel" v-animate>
-        <div class="detail-head">
-          <h2 class="group-title">{{ selectedReport.resultTypeLabel }}详情</h2>
-          <button class="btn btn-ghost" @click="selectedReport = null">关闭</button>
-        </div>
-        <div class="detail-grid">
+      <el-dialog v-model="detailOpen" :title="detailTitle" :width="dialogWidth" class="report-dialog" @closed="selectedReport = null">
+        <div v-if="selectedReport" class="detail-grid">
           <div><span>报告编号</span><p>{{ selectedReport.reportNo }}</p></div>
           <div><span>报告类型</span><p>{{ selectedReport.resultTypeLabel }}</p></div>
           <div><span>项目类型</span><p>{{ selectedReport.itemType }}</p></div>
@@ -76,14 +72,14 @@
           <div><span>医生解读</span><p>{{ selectedReport.doctorInterpretation }}</p></div>
           <div><span>AI 辅助解释</span><p>{{ selectedReport.aiInterpretation || '暂未接入 AI 解读' }}</p></div>
         </div>
-      </div>
+      </el-dialog>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
 // @ts-nocheck
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRecords } from '@/composables/useRecords'
 
 const { getExamResultList, getLabResultList, getLabResultDetail, getExamResultDetail } = useRecords()
@@ -92,6 +88,20 @@ const loading = ref(true)
 const error = ref(false)
 const selectedReport = ref(null)
 const reports = ref([])
+const detailOpen = ref(false)
+const detailTitle = computed(() => selectedReport.value
+  ? `${selectedReport.value.resultTypeLabel}详情`
+  : '报告详情')
+// 响应式弹窗宽度：窄屏撑满，宽屏固定 600px
+const dialogWidth = ref('600px')
+function updateDialogWidth() {
+  dialogWidth.value = window.innerWidth < 640 ? 'calc(100vw - 32px)' : '600px'
+}
+onMounted(() => {
+  updateDialogWidth()
+  window.addEventListener('resize', updateDialogWidth)
+})
+onBeforeUnmount(() => window.removeEventListener('resize', updateDialogWidth))
 
 function formatDate(iso) {
   if (!iso) return '-'
@@ -102,41 +112,41 @@ function formatDate(iso) {
 
 function mapExamReport(item: any) {
   return {
-    id: item.resultId,
+    id: item.examId ?? item.resultId,
     resultType: 'EXAM',
     resultTypeLabel: '检查结果',
-    name: item.itemName,
+    name: item.examItem || item.itemName,
     dept: item.departmentName || '',
     date: item.createdAt,
     abnormal: Boolean(item.abnormalFlags && item.abnormalFlags !== '无明显异常' && item.abnormalFlags !== '未见明显异常'),
-    note: item.resultSummary,
+    note: item.summary || item.resultSummary,
     abnormalFlags: item.abnormalFlags,
-    source: 'EXAM_DOCTOR_ENTRY',
-    sourceLabel: '检查医生录入',
-    summary: item.resultSummary,
+    source: item.source || 'EXAM_DOCTOR_ENTRY',
+    sourceLabel: item.sourceLabel || '检查医生录入',
+    summary: item.summary || item.resultSummary,
     doctorInterpretation: item.doctorInterpretation,
     aiInterpretation: item.aiInterpretation,
-    examNo: '',
+    examNo: item.examNo || '',
   }
 }
 
 function mapLabReport(item: any) {
   return {
-    id: item.resultId,
+    id: item.labId ?? item.resultId,
     resultType: 'LAB',
     resultTypeLabel: '检验结果',
-    name: item.itemName,
+    name: item.labItemName || item.itemName,
     dept: item.departmentName || '',
     date: item.createdAt,
     abnormal: Boolean(item.abnormalFlags && item.abnormalFlags !== '无明显异常' && item.abnormalFlags !== '未见明显异常'),
     note: item.resultSummary,
     abnormalFlags: item.abnormalFlags,
-    source: 'LAB_DOCTOR_ENTRY',
-    sourceLabel: '检验医生录入',
+    source: item.source || 'LAB_DOCTOR_ENTRY',
+    sourceLabel: item.sourceLabel || '检验医生录入',
     summary: item.resultSummary,
     doctorInterpretation: item.doctorInterpretation,
     aiInterpretation: item.aiInterpretation,
-    labNo: '',
+    labNo: item.labNo || '',
   }
 }
 
@@ -153,30 +163,39 @@ async function loadReports() {
 }
 
 async function openReport(report: any) {
-  if (report.resultType === 'LAB') {
-    const detail = await getLabResultDetail(report.id)
-    selectedReport.value = {
-      resultTypeLabel: '检验结果',
-      reportNo: detail.labNo,
-      itemType: detail.sampleType,
-      abnormalFlags: detail.abnormalFlags,
-      sourceLabel: '检验医生录入',
-      summary: detail.resultSummary,
-      doctorInterpretation: detail.doctorInterpretation,
-      aiInterpretation: detail.aiInterpretation,
+  if (!report.id) return
+  try {
+    if (report.resultType === 'LAB') {
+      const detail = await getLabResultDetail(report.id)
+      if (!detail) return
+      selectedReport.value = {
+        resultTypeLabel: '检验结果',
+        reportNo: detail.labNo || '',
+        itemType: detail.sampleType || detail.labItemName || '',
+        abnormalFlags: detail.abnormalFlags || '',
+        sourceLabel: detail.sourceLabel || '检验医生录入',
+        summary: detail.resultSummary || '',
+        doctorInterpretation: detail.doctorInterpretation || '',
+        aiInterpretation: detail.aiInterpretation || '',
+      }
+    } else {
+      const detail = await getExamResultDetail(report.id)
+      if (!detail) return
+      selectedReport.value = {
+        resultTypeLabel: '检查结果',
+        reportNo: detail.examNo || '',
+        itemType: detail.examItem || '',
+        abnormalFlags: detail.abnormalFlags || '',
+        sourceLabel: detail.sourceLabel || '检查医生录入',
+        summary: detail.summary || '',
+        doctorInterpretation: detail.doctorInterpretation || '',
+        aiInterpretation: detail.aiInterpretation || '',
+      }
     }
-    return
-  }
-  const detail = await getExamResultDetail(report.id)
-  selectedReport.value = {
-    resultTypeLabel: '检查结果',
-    reportNo: detail.examNo,
-    itemType: detail.itemName,
-    abnormalFlags: detail.abnormalFlags,
-    sourceLabel: '检查医生录入',
-    summary: detail.resultSummary,
-    doctorInterpretation: detail.doctorInterpretation,
-    aiInterpretation: detail.aiInterpretation,
+    // 数据加载完成后再打开弹窗
+    detailOpen.value = true
+  } catch {
+    /* 详情加载失败时保持页面可用 */
   }
 }
 
@@ -225,9 +244,7 @@ onMounted(async () => {
 .report-meta { font-size: 13px; color: var(--muted); }
 .test-summary { font-size: 12px; color: var(--muted); margin-bottom: var(--gap-sm); padding-left: 2px; }
 .report-note { margin-top: var(--gap-md); padding: 10px 14px; background: var(--accent-bg); border-radius: var(--radius); font-size: 13px; color: var(--fg); line-height: 1.5; }
-.detail-panel { margin-top: var(--gap-lg); padding: var(--gap-lg); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
-.detail-head { display: flex; justify-content: space-between; align-items: center; gap: var(--gap-md); margin-bottom: var(--gap-md); }
-.detail-head .group-title { margin-bottom: 0; }
+:deep(.report-dialog .el-dialog__body) { padding: 20px; }
 .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-md); }
 .detail-grid span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
 .detail-grid p { margin: 0; line-height: 1.6; font-size: 14px; }
@@ -247,5 +264,6 @@ onMounted(async () => {
   .report-card { padding: var(--gap-md); }
   .report-head { flex-direction: column; gap: var(--gap-sm); }
   .detail-grid { grid-template-columns: 1fr; }
+  :deep(.report-dialog .el-dialog__body) { padding: 16px; }
 }
 </style>

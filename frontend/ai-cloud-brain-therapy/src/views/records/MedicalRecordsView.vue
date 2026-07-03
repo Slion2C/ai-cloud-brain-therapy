@@ -57,12 +57,8 @@
         </div>
       </div>
 
-      <div v-if="selectedRecord" class="detail-panel" v-animate>
-        <div class="detail-head">
-          <h2 class="group-title">病历详情</h2>
-          <button class="btn btn-ghost" @click="selectedRecord = null">关闭</button>
-        </div>
-        <div class="detail-grid">
+      <el-dialog v-model="detailOpen" title="病历详情" :width="dialogWidth" class="record-dialog" @closed="selectedRecord = null">
+        <div v-if="selectedRecord" class="detail-grid">
           <div><span>主诉</span><p>{{ selectedRecord.chiefComplaint }}</p></div>
           <div><span>现病史</span><p>{{ selectedRecord.presentIllness }}</p></div>
           <div><span>既往史</span><p>{{ selectedRecord.pastHistory }}</p></div>
@@ -70,7 +66,7 @@
           <div><span>初步诊断</span><p>{{ selectedRecord.diagnosis }}</p></div>
           <div><span>治疗意见</span><p>{{ selectedRecord.treatmentAdvice }}</p></div>
         </div>
-      </div>
+      </el-dialog>
 
     </div>
   </section>
@@ -78,7 +74,7 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRecords } from '@/composables/useRecords'
 
 const { getMedicalRecordList, getMedicalRecordDetail } = useRecords()
@@ -86,8 +82,12 @@ const { getMedicalRecordList, getMedicalRecordDetail } = useRecords()
 const loading = ref(true)
 const error = ref(false)
 const selectedRecord = ref(null)
-
 const records = ref([])
+const detailOpen = ref(false)
+const dialogWidth = ref('600px')
+function updateDialogWidth() { dialogWidth.value = window.innerWidth < 640 ? 'calc(100vw - 32px)' : '600px' }
+onMounted(() => { updateDialogWidth(); window.addEventListener('resize', updateDialogWidth) })
+onBeforeUnmount(() => window.removeEventListener('resize', updateDialogWidth))
 
 function formatDate(iso) {
   if (!iso) return '—'
@@ -97,7 +97,10 @@ function formatDate(iso) {
 }
 
 async function openRecord(rec) {
-  selectedRecord.value = await getMedicalRecordDetail(rec.id)
+  try {
+    selectedRecord.value = await getMedicalRecordDetail(rec.id)
+    detailOpen.value = true
+  } catch { /* 保持页面可用 */ }
 }
 
 async function loadRecords() {
@@ -217,21 +220,6 @@ onMounted(async () => {
   gap: 6px;
 }
 
-.detail-panel {
-  margin-top: var(--gap-lg);
-  padding: var(--gap-lg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-.detail-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--gap-md);
-  margin-bottom: var(--gap-md);
-}
-.detail-head .group-title { margin-bottom: 0; }
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -311,5 +299,6 @@ onMounted(async () => {
   .rd { flex-direction: column; gap: 0; }
   .rd-label { min-width: auto; }
   .detail-grid { grid-template-columns: 1fr; }
+  :deep(.record-dialog .el-dialog__body) { padding: 16px; }
 }
 </style>
