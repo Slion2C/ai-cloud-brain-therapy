@@ -26,7 +26,9 @@
       "Bash(mvn --version)",
       "Bash(java -version)",
       "Bash(./init.sh)",
-      "Bash(node C:/Users/35009/.claude/skills/impeccable/scripts/load-context.mjs)"
+      "Bash(node C:/Users/35009/.claude/skills/impeccable/scripts/load-context.mjs)",
+      "Bash(curl -s http://localhost:8761)",
+      "Bash(curl -s http://localhost:8080/api/registration/doctor/list)"
     ],
     "additionalDirectories": [
       "d:\\project\\ai-cloud-brain-therapy\\frontend\\ai-cloud-brain-therapy\\src\\{router,assets\\styles,components,composables,views"

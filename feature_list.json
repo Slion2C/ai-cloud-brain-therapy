@@ -190,12 +190,12 @@
       "scope": "admin-management"
     },
     {
-      "id": "feat-admin-mock-api-alignment",
-      "name": "管理端 Mock API 与文档对齐",
-      "description": "对齐 admin-management 全部 TypeScript 接口、Mock 处理器输出、视图模板字段和 composable 签名与 API 文档一致，并连接视图保存/状态操作到真实 API 调用",
-      "dependencies": ["feat-admin-migration", "feat-admin-system-config-extension", "feat-api-service"],
+      "id": "feat-admin-patient-management",
+      "name": "管理端患者管理功能增强",
+      "description": "将原有简单用户管理页面重构为完整患者管理系统：统计卡片行、多条件查询、列表表格、抽屉详情（基本档案/挂号信息/就诊记录/历史诊疗），支持档案编辑",
+      "dependencies": ["feat-admin-mock-api-alignment"],
       "status": "completed",
-      "evidence": "types/index.ts 全部 30+ 接口对齐 API 文档；mockHandlers.ts 全域修复；25+ 视图字段对齐；所有 POST 保存/状态切换接入 API 调用；npm run build 通过",
+      "evidence": "build 通过；统计卡片（总患者数/本月新增/就诊人次/男女比例）、多条件搜索（姓名/性别/年龄/状态/注册日期）、12 条丰富 mock 数据、6 个新 mock handler、抽屉 4 Tab",
       "scope": "admin-management"
     }
   ]

@@ -6,7 +6,7 @@ import '@/types/router'
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'Login', component: () => import('@/views/LoginView.vue'), meta: { layout: 'blank', title: '管理员登录' } },
   { path: '/', name: 'Home', component: () => import('@/views/HomeView.vue'), meta: { navId: 'home', title: '首页概览' } },
-  { path: '/users', name: 'UserManagement', component: () => import('@/views/UserManagementView.vue'), meta: { navId: 'users', title: '用户管理' } },
+  { path: '/users', name: 'UserManagement', component: () => import('@/views/UserManagementView.vue'), meta: { navId: 'users', title: '患者管理' } },
   { path: '/doctors', name: 'DoctorManagement', component: () => import('@/views/DoctorManagementView.vue'), meta: { navId: 'doctors', title: '医生管理' } },
   { path: '/departments', name: 'DepartmentManagement', component: () => import('@/views/DepartmentManagementView.vue'), meta: { navId: 'depts', title: '科室管理' } },
   { path: '/schedules', name: 'ScheduleManagement', component: () => import('@/views/ScheduleManagementView.vue'), meta: { navId: 'schedules', title: '排班管理' } },

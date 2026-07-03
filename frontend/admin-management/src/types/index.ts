@@ -1,4 +1,6 @@
-// 患者（管理端用户管理）
+// ─── 患者管理 ───
+
+// 患者列表项（管理端患者管理）
 export interface AdminUser {
   patientId: number
   username: string
@@ -7,6 +9,63 @@ export interface AdminUser {
   age?: number
   gender?: string
   enabled: boolean
+  lastRegistration?: string
+  lastVisit?: string
+  regCount?: number
+}
+
+// 患者完整档案（抽屉详情页 Tab 1）
+export interface PatientDetail {
+  patientId: number
+  username: string
+  name: string
+  phone: string
+  age: number
+  gender: string
+  allergyHistory: string
+  pastHistory: string
+  currentMedication: string
+  enabled: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+// 挂号记录（抽屉详情页 Tab 2）
+export interface PatientRegistration {
+  registrationId: number
+  registrationNo: string
+  departmentName: string
+  doctorName: string
+  visitDate: string
+  timeSlot: string
+  status: string
+  feeAmount: number
+  paymentMethod: string
+  queueNo: string
+  createdAt: string
+}
+
+// 病历/就诊记录（抽屉详情页 Tab 3）
+export interface PatientMedicalRecord {
+  recordId: number
+  visitTime: string
+  departmentName: string
+  doctorName: string
+  chiefComplaint: string
+  diagnosis: string
+  treatmentAdvice: string
+  aiGenerated: boolean
+  doctorConfirmed: boolean
+}
+
+// 患者统计数据
+export interface PatientStatistics {
+  totalPatients: number
+  newThisMonth: number
+  visitThisMonth: number
+  maleCount: number
+  femaleCount: number
+  unknownGenderCount: number
 }
 
 // 医生账号
