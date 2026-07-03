@@ -652,29 +652,92 @@ onMounted(async () => {
   .user-avatar { width: 48px; height: 48px; font-size: 18px; }
   .user-name { font-size: 18px; }
   .info-grid { grid-template-columns: 1fr 1fr; gap: 4px var(--gap-md); }
-  .feed-row { flex-wrap: wrap; gap: 4px; }
-  .feed-secondary { width: 100%; }
-  .feed-date { font-size: 11px; min-width: 28px; }
-  .feed-primary { font-size: 13px; }
-  .med-chip {
-    flex-direction: column;
-    text-align: center;
-    gap: 2px;
-    padding: 8px 12px;
+
+  /* 就诊动态 */
+  .feed-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 6px 4px;
+    overflow: hidden;
   }
-  .med-chip-detail { font-size: 12px; }
-  .trend-row { flex-direction: column; gap: var(--gap-sm); }
-  .trend-item { padding: 10px; }
-  .trend-item strong { font-size: 18px; }
-  .trend-summary { font-size: 13px; }
+  .feed-row .badge {
+    flex-shrink: 0;
+    font-size: 10px;
+    padding: 1px 6px;
+    white-space: nowrap;
+  }
+  .feed-date { font-size: 11px; min-width: 28px; flex-shrink: 0; }
+  .feed-primary {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .feed-secondary {
+    width: 100%;
+    font-size: 12px;
+    order: 10;
+    margin-top: 2px;
+  }
+
+  /* 健康趋势 */
+  .trend-block { padding: var(--gap-md); }
+  .trend-summary { font-size: 13px; margin-bottom: var(--gap-sm); }
+  .trend-row {
+    flex-direction: row;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .trend-item {
+    padding: 8px 4px;
+    min-width: 0;
+    flex: 1;
+  }
+  .trend-item strong { font-size: 16px; }
+  .trend-item span { font-size: 11px; white-space: nowrap; }
+
+  /* 当前用药 */
+  .meds-row { gap: 4px; }
+  .med-chip {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 10px;
+    align-items: center;
+  }
+  .med-chip-name { font-size: 13px; flex-shrink: 0; }
+  .med-chip-detail {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1;
+  }
+  .med-chip .badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    flex-shrink: 0;
+  }
+
   .tag-row { gap: 4px; }
   .tag { font-size: 11px; padding: 3px 10px; }
   .block-surface { padding: var(--gap-md); }
+  .profile-grid { gap: var(--gap-md); }
+  .trend-links { gap: 4px; }
+  .trend-links .link-more { font-size: 12px; }
+  .feed-list { margin-bottom: var(--gap-sm); }
 }
 
 @media (max-width: 400px) {
   .info-grid { grid-template-columns: 1fr; }
   .trend-links { font-size: 12px; }
-  .feed-row { padding: 8px 4px; }
+  .feed-row { padding: 6px 2px; }
+  .feed-row .badge { font-size: 9px; padding: 1px 4px; }
+  .med-chip { padding: 6px 8px; }
+  .med-chip-name { font-size: 12px; }
+  .med-chip-detail { font-size: 10px; }
 }
 </style>
