@@ -181,33 +181,98 @@ INSERT IGNORE INTO doctor_schedule (id, doctor_id, schedule_date, shift_type, ti
 -- 上午 08:00-12:00 → 4 个 slot，下午 13:30-17:00 → 3 个 slot
 
 -- schedule_id=1 (张明远 @d1 上午)
-INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count) VALUES
-(1, 1, '08:00', '09:00', 5, 4), (1, 1, '09:00', '10:00', 5, 4),
-(1, 1, '10:00', '11:00', 5, 4), (1, 1, '11:00', '12:00', 5, 3);
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(1, 1, '08:00', '09:00', 5, 4, @now), (1, 1, '09:00', '10:00', 5, 4, @now),
+(1, 1, '10:00', '11:00', 5, 4, @now), (1, 1, '11:00', '12:00', 5, 3, @now);
 
 -- schedule_id=2 (张明远 @d1 下午)
-INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count) VALUES
-(2, 1, '13:30', '14:30', 5, 4), (2, 1, '14:30', '15:30', 5, 4), (2, 1, '15:30', '16:30', 5, 4);
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(2, 1, '13:30', '14:30', 5, 4, @now), (2, 1, '14:30', '15:30', 5, 4, @now), (2, 1, '15:30', '16:30', 5, 4, @now);
 
 -- schedule_id=5 (刘伟 @d1 上午)
-INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count) VALUES
-(5, 2, '08:00', '09:00', 7, 5), (5, 2, '09:00', '10:00', 6, 5),
-(5, 2, '10:00', '11:00', 6, 5), (5, 2, '11:00', '12:00', 6, 5);
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(5, 2, '08:00', '09:00', 7, 5, @now), (5, 2, '09:00', '10:00', 6, 5, @now),
+(5, 2, '10:00', '11:00', 6, 5, @now), (5, 2, '11:00', '12:00', 6, 5, @now);
 
 -- schedule_id=10 (陈芳 @d1 上午)
-INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count) VALUES
-(10, 3, '08:00', '09:00', 5, 4), (10, 3, '09:00', '10:00', 5, 4),
-(10, 3, '10:00', '11:00', 5, 4), (10, 3, '11:00', '12:00', 5, 4);
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(10, 3, '08:00', '09:00', 5, 4, @now), (10, 3, '09:00', '10:00', 5, 4, @now),
+(10, 3, '10:00', '11:00', 5, 4, @now), (10, 3, '11:00', '12:00', 5, 4, @now);
 
 -- schedule_id=14 (孙丽 @d1 上午)
-INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count) VALUES
-(14, 5, '08:00', '09:00', 5, 4), (14, 5, '09:00', '10:00', 5, 4),
-(14, 5, '10:00', '11:00', 4, 3), (14, 5, '11:00', '12:00', 4, 3);
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(14, 5, '08:00', '09:00', 5, 4, @now), (14, 5, '09:00', '10:00', 5, 4, @now),
+(14, 5, '10:00', '11:00', 4, 3, @now), (14, 5, '11:00', '12:00', 4, 3, @now);
 
 -- schedule_id=18 (周平 @d1 上午)
-INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count) VALUES
-(18, 6, '08:00', '09:00', 6, 5), (18, 6, '09:00', '10:00', 6, 5),
-(18, 6, '10:00', '11:00', 5, 4), (18, 6, '11:00', '12:00', 5, 4);
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(18, 6, '08:00', '09:00', 6, 5, @now), (18, 6, '09:00', '10:00', 6, 5, @now),
+(18, 6, '10:00', '11:00', 5, 4, @now), (18, 6, '11:00', '12:00', 5, 4, @now);
+
+-- schedule_id=3 (张明远 @d2 上午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(3, 1, '08:00', '09:00', 5, 5, @now), (3, 1, '09:00', '10:00', 5, 5, @now),
+(3, 1, '10:00', '11:00', 5, 5, @now), (3, 1, '11:00', '12:00', 5, 5, @now);
+
+-- schedule_id=4 (张明远 @d3 上午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(4, 1, '08:00', '09:00', 5, 5, @now), (4, 1, '09:00', '10:00', 5, 5, @now),
+(4, 1, '10:00', '11:00', 5, 5, @now), (4, 1, '11:00', '12:00', 5, 5, @now);
+
+-- schedule_id=6 (刘伟 @d1 下午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(6, 2, '13:30', '14:30', 7, 6, @now), (6, 2, '14:30', '15:30', 7, 6, @now), (6, 2, '15:30', '16:30', 6, 6, @now);
+
+-- schedule_id=7 (刘伟 @d2 上午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(7, 2, '08:00', '09:00', 7, 7, @now), (7, 2, '09:00', '10:00', 6, 6, @now),
+(7, 2, '10:00', '11:00', 6, 6, @now), (7, 2, '11:00', '12:00', 6, 6, @now);
+
+-- schedule_id=8 (刘伟 @d2 下午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(8, 2, '13:30', '14:30', 7, 7, @now), (8, 2, '14:30', '15:30', 7, 7, @now), (8, 2, '15:30', '16:30', 6, 6, @now);
+
+-- schedule_id=9 (刘伟 @d3 上午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(9, 2, '08:00', '09:00', 7, 7, @now), (9, 2, '09:00', '10:00', 6, 6, @now),
+(9, 2, '10:00', '11:00', 6, 6, @now), (9, 2, '11:00', '12:00', 6, 6, @now);
+
+-- schedule_id=11 (陈芳 @d1 下午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(11, 3, '13:30', '14:30', 5, 5, @now), (11, 3, '14:30', '15:30', 5, 5, @now), (11, 3, '15:30', '16:30', 5, 4, @now);
+
+-- schedule_id=12 (陈芳 @d2 上午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(12, 3, '08:00', '09:00', 5, 5, @now), (12, 3, '09:00', '10:00', 5, 5, @now),
+(12, 3, '10:00', '11:00', 5, 5, @now), (12, 3, '11:00', '12:00', 5, 5, @now);
+
+-- schedule_id=13 (陈芳 @d3 上午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(13, 3, '08:00', '09:00', 5, 5, @now), (13, 3, '09:00', '10:00', 5, 5, @now),
+(13, 3, '10:00', '11:00', 5, 5, @now), (13, 3, '11:00', '12:00', 5, 5, @now);
+
+-- schedule_id=15 (孙丽 @d1 下午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(15, 5, '13:30', '14:30', 5, 4, @now), (15, 5, '14:30', '15:30', 4, 4, @now), (15, 5, '15:30', '16:30', 5, 4, @now);
+
+-- schedule_id=16 (孙丽 @d2 上午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(16, 5, '08:00', '09:00', 5, 5, @now), (16, 5, '09:00', '10:00', 5, 5, @now),
+(16, 5, '10:00', '11:00', 4, 4, @now), (16, 5, '11:00', '12:00', 4, 4, @now);
+
+-- schedule_id=17 (孙丽 @d3 上午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(17, 5, '08:00', '09:00', 5, 5, @now), (17, 5, '09:00', '10:00', 5, 5, @now),
+(17, 5, '10:00', '11:00', 4, 4, @now), (17, 5, '11:00', '12:00', 4, 4, @now);
+
+-- schedule_id=19 (周平 @d2 上午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(19, 6, '08:00', '09:00', 6, 6, @now), (19, 6, '09:00', '10:00', 6, 6, @now),
+(19, 6, '10:00', '11:00', 5, 5, @now), (19, 6, '11:00', '12:00', 5, 5, @now);
+
+-- schedule_id=20 (周平 @d2 下午)
+INSERT IGNORE INTO doctor_schedule_slot (schedule_id, doctor_id, slot_start_time, slot_end_time, max_visit_count, left_visit_count, created_at) VALUES
+(20, 6, '13:30', '14:30', 5, 5, @now), (20, 6, '14:30', '15:30', 5, 5, @now), (20, 6, '15:30', '16:30', 6, 6, @now);
 
 -- ══════════════════════════════════════════════
 -- 5. 挂号记录（3 位患者 × 多个状态）
