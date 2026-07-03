@@ -16,6 +16,9 @@ export const useAppStore = defineStore('app', () => {
   const userName = computed(() => currentUser.value?.name ?? '')
   const isAuthenticated = computed(() => isLoggedIn.value && currentUser.value !== null)
 
+  // ─── Router (top-level, not inside an action) ───
+  const router = useRouter()
+
   // ─── Actions ───
   function setUser(user: PatientInfo | null) {
     currentUser.value = user
@@ -35,7 +38,6 @@ export const useAppStore = defineStore('app', () => {
     setUser(null)
     clearPatientSession()
     localStorage.removeItem('patientInfo')
-    const router = useRouter()
     router.push('/login')
   }
 

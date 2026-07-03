@@ -367,6 +367,7 @@ export interface RbacRole {
   roleId: number
   roleName: string
   roleCode: string
+  description?: string
   enabled: boolean
   menus: string[]
   permissions: string[]
@@ -394,6 +395,8 @@ export interface RbacPermission {
   permissionCode: string
   apiPattern: string
   method: string
+  module?: string
+  path?: string
   enabled: boolean
 }
 

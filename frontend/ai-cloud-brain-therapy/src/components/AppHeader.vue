@@ -145,10 +145,9 @@ import { createNotificationSocket } from '@/api/notificationSocket'
 const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
-const { isLoggedIn, currentUser } = storeToRefs(appStore)
+const { isLoggedIn, currentUser, unreadCount } = storeToRefs(appStore)
 const { logout, getPatientToken, fetchNotifications, markNotificationRead } = useAuth()
 const notifications = ref<NotificationItem[]>([])
-const unreadCount = ref(0)
 const notificationsOpen = ref(false)
 /** 面板仅展示未读通知（后端原生格式：readAt 为空 + status 不是已读状态 = 未读） */
 const unreadNotifications = computed(() => notifications.value.filter(n =>
@@ -244,7 +243,7 @@ async function loadNotifications() {
     // 后端字段名为 messages（非 items），兼容两种格式
     const list = data?.messages || data?.items || []
     notifications.value = list
-    unreadCount.value = data?.unreadCount || 0
+    appStore.setUnreadCount(data?.unreadCount || 0)
   } catch {
     /* 通知失败不影响患者主流程 */
   }
@@ -252,7 +251,7 @@ async function loadNotifications() {
 
 function handleNotificationEvent(event: { type?: string; unreadCount?: number; id?: number; readAt?: string; title?: string; content?: string }) {
   if (!event || event.type === 'CONNECTED' || event.type === 'PONG' || event.type === 'ACK') return
-  if (typeof event.unreadCount === 'number') unreadCount.value = event.unreadCount
+  if (typeof event.unreadCount === 'number') appStore.setUnreadCount(event.unreadCount)
   if (event.type === 'READ') {
     notifications.value = notifications.value.map((item) =>
       item.id === event.id ? { ...item, read: true } as NotificationItem : item
@@ -332,7 +331,7 @@ watch(isLoggedIn, (value) => {
   } else {
     notificationSocket?.disconnect()
     notifications.value = []
-    unreadCount.value = 0
+    appStore.setUnreadCount(0)
   }
 })
 
