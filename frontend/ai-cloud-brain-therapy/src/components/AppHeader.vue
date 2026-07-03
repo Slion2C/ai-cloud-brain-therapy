@@ -210,16 +210,22 @@ watch(
   }
 )
 
-// 通知（原逻辑保留）
+// 通知
 function toggleNotifications() {
   notificationsOpen.value = !notificationsOpen.value
+  // 每次打开面板时从 REST API 重新加载，确保列表与小红点一致
+  if (notificationsOpen.value) {
+    loadNotifications()
+  }
 }
 
 async function loadNotifications() {
   if (!getPatientToken()) return
   try {
     const data = await fetchNotifications()
-    notifications.value = data?.items || []
+    // 后端字段名为 messages（非 items），兼容两种格式
+    const list = data?.messages || data?.items || []
+    notifications.value = list
     unreadCount.value = data?.unreadCount || 0
   } catch {
     /* 通知失败不影响患者主流程 */
@@ -236,6 +242,8 @@ function handleNotificationEvent(event: { type?: string; unreadCount?: number; i
     return
   }
   if (event.type === 'NOTIFICATION') {
+    const isNew = !notifications.value.some((item) => item.id === event.id)
+    if (!isNew) return
     const newItem: NotificationItem = {
       id: event.id ?? Date.now(),
       eventId: '',
@@ -247,6 +255,12 @@ function handleNotificationEvent(event: { type?: string; unreadCount?: number; i
       createdAt: new Date().toISOString(),
     }
     notifications.value = [newItem, ...notifications.value.filter((item) => item.id !== newItem.id)].slice(0, 50)
+    return
+  }
+  // 降级：WebSocket 事件未携带通知数据，但小红点显示有未读
+  // 主动从 REST API 重新加载通知列表
+  if (unreadCount.value > 0 && notifications.value.length === 0) {
+    loadNotifications()
   }
 }
 

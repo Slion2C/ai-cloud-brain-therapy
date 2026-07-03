@@ -76,6 +76,12 @@ export interface HealthTrendItem {
 
 // ===== AI 分诊 =====
 
+/** SSE 流式事件 */
+export interface SseEvent {
+  event: 'start' | 'delta' | 'final' | 'error'
+  data: string
+}
+
 export interface TriageMessage {
   id: number
   type: 'user' | 'ai'
@@ -297,52 +303,45 @@ export interface PrescriptionDetail {
   items: PrescriptionItem[]
 }
 
-// ===== 检查/检验结果 =====
+// ===== 检查/检验结果（对齐后端 inspection-service DTO）=====
 
 export interface ExamResultSummary {
-  resultId: number
-  type: string
-  itemName: string
-  resultSummary: string
+  examId: number
+  examNo: string
+  examItem: string
+  examType: string
+  examTime: string
+  summary: string
   abnormalFlags: string
   doctorInterpretation: string
   aiInterpretation: string
+  source: string
+  sourceLabel: string
+  departmentName: string
+  doctorName: string
   createdAt: string
 }
 
-export interface ExamResultDetail {
-  resultId: number
-  examNo: string
-  itemName: string
-  resultSummary: string
-  abnormalFlags: string
-  doctorInterpretation: string
-  aiInterpretation: string
-  createdAt: string
-}
+export type ExamResultDetail = ExamResultSummary
 
 export interface LabResultSummary {
-  resultId: number
-  type: string
-  itemName: string
+  labId: number
+  labNo: string
+  labItemName: string
+  sampleType: string
+  labTime: string
   resultSummary: string
   abnormalFlags: string
   doctorInterpretation: string
   aiInterpretation: string
+  source: string
+  sourceLabel: string
+  departmentName: string
+  doctorName: string
   createdAt: string
 }
 
-export interface LabResultDetail {
-  resultId: number
-  labNo: string
-  itemName: string
-  sampleType: string
-  resultSummary: string
-  abnormalFlags: string
-  doctorInterpretation: string
-  aiInterpretation: string
-  createdAt: string
-}
+export type LabResultDetail = LabResultSummary
 
 // ===== 健康建议 =====
 
@@ -370,7 +369,9 @@ export interface NotificationItem {
 
 export interface NotificationListResponse {
   unreadCount: number
-  items: NotificationItem[]
+  items?: NotificationItem[]
+  /** 后端实际使用 messages 字段名 */
+  messages?: NotificationItem[]
 }
 
 export interface MarkNotificationReadResponse {
