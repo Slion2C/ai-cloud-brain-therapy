@@ -4,6 +4,7 @@
 // ================================================================
 
 import { mockUsers } from '@/mock/users'
+import { mockPatients, mockPatientRegistrations, mockPatientMedicalRecords } from '@/mock/patients'
 import { mockDoctors } from '@/mock/doctors'
 import { mockDepartments } from '@/mock/departments'
 import { mockSchedules } from '@/mock/schedules'
@@ -68,6 +69,108 @@ const handlers: Record<string, Handler> = {
     patientId: p.patientId,
     enabled: p.enabled,
   }),
+
+  // ================================================================
+  // 患者管理增强（多条件查询 + 详情 + 统计数据）
+  // ================================================================
+  'GET /api/admin/patients': (params) => {
+    let result = mapItems(mockPatients, (p: any) => {
+      const regs = mockPatientRegistrations.filter((r: any) => r.patientId === p.patientId)
+      const completedRegs = regs.filter((r: any) => r.status === 'COMPLETED')
+      const records = mockPatientMedicalRecords.filter((r: any) => r.patientId === p.patientId)
+      return {
+        patientId: p.patientId,
+        username: p.username,
+        name: p.name,
+        phone: p.phone,
+        age: p.age,
+        gender: p.gender,
+        enabled: p.enabled,
+        lastRegistration: regs.length > 0 ? regs[regs.length - 1].visitDate : null,
+        lastVisit: completedRegs.length > 0 ? completedRegs[completedRegs.length - 1].visitDate : null,
+        regCount: regs.length,
+      }
+    })
+    // 多条件过滤
+    if (params.keyword) {
+      const kw = params.keyword.toLowerCase()
+      result = result.filter((p: any) => p.name.toLowerCase().includes(kw) || p.phone.includes(kw))
+    }
+    if (params.gender && params.gender !== 'all') result = result.filter((p: any) => p.gender === params.gender)
+    if (params.ageMin !== undefined) result = result.filter((p: any) => p.age >= Number(params.ageMin))
+    if (params.ageMax !== undefined) result = result.filter((p: any) => p.age <= Number(params.ageMax))
+    if (params.status && params.status !== 'all') result = result.filter((p: any) => p.enabled === (params.status === 'true'))
+    if (params.startDate) result = result.filter((p: any) => p.lastRegistration >= params.startDate)
+    if (params.endDate) result = result.filter((p: any) => p.lastRegistration <= params.endDate)
+    return { items: result }
+  },
+  'GET /api/admin/patients/statistics': () => {
+    const now = new Date()
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+    const newThisMonth = mockPatients.filter((p: any) => new Date(p.createdAt) >= monthStart).length
+    const activeRegs = mockPatientRegistrations.filter((r: any) => r.status === 'COMPLETED' || r.status === 'IN_PROGRESS')
+    const maleCount = mockPatients.filter((p: any) => p.gender === '男').length
+    const femaleCount = mockPatients.filter((p: any) => p.gender === '女').length
+    return {
+      data: {
+        totalPatients: mockPatients.length,
+        newThisMonth,
+        visitThisMonth: activeRegs.length,
+        maleCount,
+        femaleCount,
+        unknownGenderCount: mockPatients.length - maleCount - femaleCount,
+      },
+    }
+  },
+  'GET /api/admin/patients/{patientId}': (params) => {
+    const p = mockPatients.find((p: any) => p.patientId === Number(params.patientId))
+    if (!p) return { code: 404, message: '患者不存在' }
+    return { data: { ...p } }
+  },
+  'GET /api/admin/patients/{patientId}/registrations': (params) => {
+    const regs = mockPatientRegistrations
+      .filter((r: any) => r.patientId === Number(params.patientId))
+      .map((r: any) => ({
+        registrationId: r.registrationId,
+        registrationNo: r.registrationNo,
+        departmentName: r.departmentName,
+        doctorName: r.doctorName,
+        visitDate: r.visitDate,
+        timeSlot: r.timeSlot,
+        status: r.status,
+        feeAmount: r.feeAmount,
+        paymentMethod: r.paymentMethod,
+        queueNo: r.queueNo,
+        createdAt: r.createdAt,
+      }))
+    return { items: regs }
+  },
+  'GET /api/admin/patients/{patientId}/medical-records': (params) => {
+    const records = mockPatientMedicalRecords
+      .filter((r: any) => r.patientId === Number(params.patientId))
+      .map((r: any) => ({
+        recordId: r.recordId,
+        visitTime: r.visitTime,
+        departmentName: r.departmentName,
+        doctorName: r.doctorName,
+        chiefComplaint: r.chiefComplaint,
+        diagnosis: r.diagnosis,
+        treatmentAdvice: r.treatmentAdvice,
+        aiGenerated: r.aiGenerated,
+        doctorConfirmed: r.doctorConfirmed,
+      }))
+    return { items: records }
+  },
+  'PUT /api/admin/patients/{patientId}': (params) => {
+    const idx = mockPatients.findIndex((p: any) => p.patientId === Number(params.patientId))
+    if (idx === -1) return { code: 404, message: '患者不存在' }
+    // 更新可编辑字段
+    const editable = ['name', 'phone', 'gender', 'age', 'allergyHistory', 'pastHistory', 'currentMedication']
+    for (const field of editable) {
+      if (params[field] !== undefined) (mockPatients as any)[idx][field] = params[field]
+    }
+    return { data: { ...mockPatients[idx] }, message: '更新成功' }
+  },
 
   // ================================================================
   // 医生账号管理
@@ -316,11 +419,13 @@ const handlers: Record<string, Handler> = {
     llm: { enabled: true, baseUrl: 'https://api.siliconflow.cn/v1', apiKeyMasked: 'sk-***', model: 'Qwen/Qwen2.5-72B-Instruct', timeoutSeconds: 60 },
     embedding: { baseUrl: 'https://api.siliconflow.cn/v1', apiKeyMasked: 'sk-***', model: 'Qwen/Qwen3-Embedding-8B', timeoutSeconds: 60 },
     chroma: { baseUrl: 'http://localhost:8000', collectionName: 'cloudbrain' },
+    asr: { baseUrl: 'dashscope.aliyuncs.com', apiKeyMasked: '********', model: 'qwen3-asr-flash-realtime' },
   }),
   'POST /api/admin/ai-config/save': (p) => ({
     ...p,
     llm: { ...p.llm, apiKeyMasked: 'sk-***' },
     embedding: { ...p.embedding, apiKeyMasked: 'sk-***' },
+    asr: { ...p.asr, apiKeyMasked: p.asr?.apiKey ? '********' : '' },
   }),
 
   // ================================================================

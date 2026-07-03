@@ -152,6 +152,35 @@
       </div>
     </div>
 
+        <!-- ASR 实时语音识别配置 -->
+    <div class="section-card">
+      <div class="section-title">ASR 实时语音识别（阿里云百炼）</div>
+      <div class="section-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>API Key</label>
+            <div class="api-key-row">
+              <input v-if="asrKeyEditing" type="text" class="form-control" v-model="asrConfig.apiKey" placeholder="输入阿里云百炼 API Key" />
+              <input v-else type="password" class="form-control" :value="asrConfig.apiKeyMasked || '未配置'" readonly />
+              <button class="btn btn-sm" @click="asrKeyEditing = !asrKeyEditing">
+                {{ asrKeyEditing ? '取消' : '修改' }}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>模型名称</label>
+            <input type="text" class="form-control" v-model="asrConfig.model" placeholder="qwen3-asr-flash-realtime" />
+          </div>
+          <div class="form-group">
+            <label>接入端点</label>
+            <input type="text" class="form-control" v-model="asrConfig.baseUrl" placeholder="dashscope.aliyuncs.com" />
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 系统公告 -->
     <div class="section-card">
       <div class="section-title">系统公告</div>
@@ -441,6 +470,13 @@ const chromaConfig = reactive({
   baseUrl: 'http://localhost:8000',
   collectionName: 'cloudbrain',
 })
+const asrConfig = reactive({
+  baseUrl: '',
+  apiKeyMasked: '',
+  apiKey: '',
+  model: 'qwen3-asr-flash-realtime',
+})
+const asrKeyEditing = ref(false)
 const llmKeyEditing = ref(false)
 const embKeyEditing = ref(false)
 
@@ -477,6 +513,13 @@ async function loadAiConfig() {
       baseUrl: c.chroma.baseUrl,
       collectionName: c.chroma.collectionName,
     })
+    if (c.asr) {
+      Object.assign(asrConfig, {
+        baseUrl: c.asr.baseUrl || '',
+        apiKeyMasked: c.asr.apiKeyMasked || '',
+        model: c.asr.model || 'qwen3-asr-flash-realtime',
+      })
+    }
   }
 }
 
@@ -634,6 +677,13 @@ async function saveConfig() {
         baseUrl: chromaConfig.baseUrl,
         collectionName: chromaConfig.collectionName,
       },
+      asr: {
+        baseUrl: asrConfig.baseUrl,
+        model: asrConfig.model,
+      },
+    }
+    if (asrKeyEditing.value && asrConfig.apiKey) {
+      payload.asr.apiKey = asrConfig.apiKey
     }
     // 仅在用户点击"修改"并填入了新 key 时发送
     if (llmKeyEditing.value && llmConfig.apiKey) {

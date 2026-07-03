@@ -6,6 +6,7 @@ export interface AiConfig {
   llm: { enabled: boolean; baseUrl: string; apiKeyMasked: string; model: string; timeoutSeconds: number }
   embedding: { baseUrl: string; apiKeyMasked: string; model: string; timeoutSeconds: number }
   chroma: { baseUrl: string; collectionName: string }
+  asr: { baseUrl: string; apiKeyMasked: string; model: string }
 }
 
 /** 保存时传给后端的载荷，apiKey 传实际值（非掩码） */
@@ -14,6 +15,7 @@ export interface AiConfigSavePayload {
   llm: { enabled: boolean; baseUrl: string; apiKey?: string; model: string; timeoutSeconds: number }
   embedding: { baseUrl: string; apiKey?: string; model: string; timeoutSeconds: number }
   chroma: { baseUrl: string; collectionName: string }
+  asr: { baseUrl?: string; apiKey?: string; model?: string }
 }
 
 export function useAiConfig() {
@@ -29,6 +31,7 @@ export function useAiConfig() {
         llm: res.llm || { enabled: true, baseUrl: '', apiKeyMasked: '', model: '', timeoutSeconds: 60 },
         embedding: res.embedding || { baseUrl: '', apiKeyMasked: '', model: '', timeoutSeconds: 60 },
         chroma: res.chroma || { baseUrl: '', collectionName: '' },
+        asr: res.asr || { baseUrl: '', apiKeyMasked: '', model: '' },
       }
     } finally {
       loading.value = false
