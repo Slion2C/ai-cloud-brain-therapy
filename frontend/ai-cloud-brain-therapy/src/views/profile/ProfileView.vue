@@ -73,15 +73,15 @@
               <p class="trend-summary">近 3 个月关键指标趋于稳定，建议继续当前治疗方案。</p>
               <div class="trend-row">
                 <div class="trend-item">
-                  <strong class="num">↓30%</strong>
+                  <strong class="num">{{ visitTrendText }}</strong>
                   <span>就诊频率</span>
                 </div>
                 <div class="trend-item">
-                  <strong>2</strong>
+                  <strong>{{ monthlyVisits }}</strong>
                   <span>本月就诊</span>
                 </div>
-                <div class="trend-item good">
-                  <strong>低</strong>
+                <div class="trend-item" :class="riskLevelClass">
+                  <strong>{{ riskLevelText }}</strong>
                   <span>风险等级</span>
                 </div>
               </div>
@@ -157,10 +157,12 @@
 // @ts-nocheck
 import { ref, computed, onMounted } from 'vue'
 import { useAuth } from '@/composables/useAuth'
+import { useHealth } from '@/composables/useHealth'
 import { useRecords } from '@/composables/useRecords'
 import { useRegistration } from '@/composables/useRegistration'
-import type { PatientInfo } from '@/types'
+import type { PatientInfo, HealthTrendItem } from '@/types'
 const { getPatientInfo } = useAuth()
+const { getHealthTrend } = useHealth()
 const { getMedicalRecordList, getPrescriptionList } = useRecords()
 const { getRegistrationList } = useRegistration()
 
@@ -170,6 +172,7 @@ const patientInfo = ref<PatientInfo | null>(null)
 const recentVisits = ref<any[]>([])
 const recentMedicalRecords = ref<any[]>([])
 const recentPrescriptions = ref<any[]>([])
+const trendData = ref<HealthTrendItem[]>([])
 
 const basicInfo = ref([
   { label: '性别', value: '—' },
@@ -186,6 +189,49 @@ const historyTags = [
   { name: '无心脏病史', neutral: true },
   { name: '无手术史', neutral: true },
 ]
+
+// 健康趋势统计
+const thisMonth = computed(() => new Date().getMonth() + 1)
+const thisYear = computed(() => new Date().getFullYear())
+const thisMonthData = computed(() =>
+  trendData.value.filter(d => {
+    const m = d.date.slice(5, 7)
+    return m === String(thisMonth.value).padStart(2, '0')
+  })
+)
+const lastMonthData = computed(() => {
+  const lm = thisMonth.value === 1 ? 12 : thisMonth.value - 1
+  const ly = thisMonth.value === 1 ? thisYear.value - 1 : thisYear.value
+  return trendData.value.filter(d => {
+    const parts = d.date.split('-')
+    return Number(parts[0]) === ly && Number(parts[1]) === lm
+  })
+})
+const monthlyVisits = computed(() => {
+  const days = new Set(thisMonthData.value.map(d => d.date))
+  return days.size
+})
+const lastMonthlyVisits = computed(() => {
+  const days = new Set(lastMonthData.value.map(d => d.date))
+  return days.size
+})
+const visitTrendText = computed(() => {
+  if (lastMonthlyVisits.value === 0) return '—'
+  const change = ((monthlyVisits.value - lastMonthlyVisits.value) / lastMonthlyVisits.value * 100).toFixed(0)
+  const symbol = monthlyVisits.value >= lastMonthlyVisits.value ? '↑' : '↓'
+  return `${symbol}${Math.abs(Number(change))}%`
+})
+const riskLevelText = computed(() => {
+  const abnormal = trendData.value.filter(d => d.status === 'ABNORMAL').length
+  if (abnormal > 10) return '高'
+  if (abnormal > 3) return '中'
+  return '低'
+})
+const riskLevelClass = computed(() => {
+  if (riskLevelText.value === '高') return 'bad'
+  if (riskLevelText.value === '中') return ''
+  return 'good'
+})
 
 // 当前用药从患者信息的 currentMedication 字段解析
 const currentMeds = computed(() => {
@@ -247,12 +293,14 @@ function mapPrescription(item) {
 }
 
 async function loadVisitFeed() {
-  const [info, visits, records, prescriptions] = await Promise.all([
+  const [info, visits, records, prescriptions, trends] = await Promise.all([
     getPatientInfo().catch(() => null),
     getRegistrationList().catch(() => []),
     getMedicalRecordList().catch(() => []),
     getPrescriptionList().catch(() => []),
+    getHealthTrend().catch(() => []),
   ])
+  trendData.value = trends || []
   if (info) {
     patientInfo.value = info
     basicInfo.value = [
