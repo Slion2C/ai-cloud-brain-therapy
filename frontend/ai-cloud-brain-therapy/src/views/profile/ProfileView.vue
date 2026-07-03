@@ -182,13 +182,15 @@ const basicInfo = ref([
   { label: '既往史', value: '—' },
 ])
 
-// HARDCODED — 无后端 API。需决策：删除或新增 /api/patient/history-tags
-const historyTags = [
-  { name: '高血压（2023 年确诊）' },
-  { name: '无糖尿病史', neutral: true },
-  { name: '无心脏病史', neutral: true },
-  { name: '无手术史', neutral: true },
-]
+// 既往病史从患者信息的 pastHistory 字段解析
+const historyTags = computed(() => {
+  const raw = patientInfo.value?.pastHistory
+  if (!raw || !raw.trim()) return [{ name: '—', neutral: true }]
+  return raw.split(/[,，;；]/).filter(Boolean).map((item) => {
+    const trimmed = item.trim()
+    return { name: trimmed, neutral: trimmed.startsWith('无') || trimmed.startsWith('否认') }
+  })
+})
 
 // 健康趋势统计
 const thisMonth = computed(() => new Date().getMonth() + 1)
