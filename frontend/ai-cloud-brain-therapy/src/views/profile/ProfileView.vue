@@ -233,13 +233,13 @@ const riskLevelClass = computed(() => {
   return 'good'
 })
 
-// 当前用药从患者信息的 currentMedication 字段解析
+// 当前用药取最近处方中的药品
 const currentMeds = computed(() => {
-  const raw = patientInfo.value?.currentMedication
-  if (!raw || !raw.trim()) return [{ name: '暂无', detail: '', type: '未开具' }]
-  return raw.split(/[,，;；]/).filter(Boolean).map((item) => {
-    const trimmed = item.trim()
-    return { name: trimmed, detail: '', type: '服用中' }
+  const latest = recentPrescriptions.value?.[0]
+  if (!latest?.items?.length) return [{ name: '暂无', detail: '', type: '未开具' }]
+  return latest.items.map((item: any) => {
+    const detail = [item.specification, item.dosage, item.frequency, item.usageMethod].filter(Boolean).join(' · ')
+    return { name: item.drugName, detail, type: '服用中' }
   })
 })
 
@@ -643,11 +643,38 @@ onMounted(async () => {
 }
 
 @media (max-width: 640px) {
-  .user-banner { flex-direction: column; text-align: center; }
-  .info-grid { grid-template-columns: 1fr 1fr; }
+  .user-banner {
+    flex-direction: column;
+    text-align: center;
+    padding: var(--gap-md) 0;
+    gap: var(--gap-md);
+  }
+  .user-avatar { width: 48px; height: 48px; font-size: 18px; }
+  .user-name { font-size: 18px; }
+  .info-grid { grid-template-columns: 1fr 1fr; gap: 4px var(--gap-md); }
   .feed-row { flex-wrap: wrap; gap: 4px; }
   .feed-secondary { width: 100%; }
-  .med-chip { flex-direction: column; text-align: center; gap: 2px; }
-  .trend-row { flex-direction: column; }
+  .feed-date { font-size: 11px; min-width: 28px; }
+  .feed-primary { font-size: 13px; }
+  .med-chip {
+    flex-direction: column;
+    text-align: center;
+    gap: 2px;
+    padding: 8px 12px;
+  }
+  .med-chip-detail { font-size: 12px; }
+  .trend-row { flex-direction: column; gap: var(--gap-sm); }
+  .trend-item { padding: 10px; }
+  .trend-item strong { font-size: 18px; }
+  .trend-summary { font-size: 13px; }
+  .tag-row { gap: 4px; }
+  .tag { font-size: 11px; padding: 3px 10px; }
+  .block-surface { padding: var(--gap-md); }
+}
+
+@media (max-width: 400px) {
+  .info-grid { grid-template-columns: 1fr; }
+  .trend-links { font-size: 12px; }
+  .feed-row { padding: 8px 4px; }
 }
 </style>
