@@ -231,7 +231,7 @@ async function handleStart(order: ExamDoctorOrder | LabDoctorOrder) {
     // After status change, refresh affected tabs
     loadTab('PENDING')
     loadTab('PROCESSING')
-    loadTab('ALL').then(() => fillTabsFromAll())
+    loadTab('ALL')
   } catch (e: any) {
     ElMessage.error(e.message || '操作失败')
   }

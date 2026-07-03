@@ -118,7 +118,7 @@ const searchQuery = ref('')
 const moduleFilter = ref('')
 const methodFilter = ref('')
 const dialogOpen = ref(false)
-const form = ref<Partial<RbacPermission>>({})
+const form = ref<any>({})
 
 const modules = computed(() => {
   const set = new Set(items.value.map(p => p.module))

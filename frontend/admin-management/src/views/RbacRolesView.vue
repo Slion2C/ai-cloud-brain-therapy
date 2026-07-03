@@ -123,7 +123,7 @@ const modalOpen = ref(false)
 const menuDialogOpen = ref(false)
 const permissionDialogOpen = ref(false)
 const editingItem = ref<RbacRole | null>(null)
-const form = ref<Partial<RbacRole>>({})
+const form = ref<any>({})
 
 const menuTreeRef = ref<any>(null)
 const permissionTreeRef = ref<any>(null)

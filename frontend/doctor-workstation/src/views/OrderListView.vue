@@ -36,7 +36,7 @@
               <td><span class="status-tag" :class="orderStatusClass(o.status)">{{ orderStatusLabel(o.status) }}</span></td>
               <td>
                 <div class="table-actions">
-                  <router-link v-if="o.status === 'pending' && (isRole('lab') || isRole('imaging'))"
+                  <router-link v-if="o.status === 'pending' && (isRole('lab') || isRole('exam'))"
                     :to="'/orders/' + o.id + '/result'" class="btn btn-sm btn-primary">上传结果</router-link>
                   <span v-else class="btn btn-sm btn-ghost" style="color:var(--muted);cursor:default;">已完成</span>
                 </div>
@@ -71,7 +71,7 @@ const orders = ref<OrderItem[]>([])
 const loading = ref(false)
 
 const tabs = computed(() => {
-  if (isRole('lab') || isRole('imaging')) {
+  if (isRole('lab') || isRole('exam')) {
     return [{ key: 'all', label: '全部' }, { key: 'pending', label: '待处理' }]
   }
   return [{ key: 'all', label: '全部' }, { key: 'pending', label: '待处理' }, { key: 'completed', label: '已完成' }]
@@ -82,7 +82,7 @@ const activeTab = ref('pending')
 const filteredOrders = computed(() => {
   let list = orders.value
   if (isRole('lab')) list = list.filter(o => o.type === 'lab')
-  if (isRole('imaging')) list = list.filter(o => o.type === 'imaging')
+  if (isRole('exam')) list = list.filter(o => o.type === 'imaging')
   if (activeTab.value !== 'all') {
     list = list.filter(o => o.status === activeTab.value)
   }

@@ -106,7 +106,7 @@ function openEditModal(item: DeviceCategory) {
 }
 
 function saveItem() {
-  saveCategory(form.value, editingItem.value)
+  saveCategory(form.value)
   modalOpen.value = false
 }
 

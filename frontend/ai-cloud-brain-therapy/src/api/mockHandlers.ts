@@ -279,9 +279,9 @@ const handlers: Record<string, MockHandler> = {
     return {
       data: {
         doctorId: Number(params?.doctorId) || 1,
-        queueCount: 3,
+        queueAheadCount: 3,
         estimatedWaitMinutes: 30,
-        available: true,
+        estimatedStartTime: '08:30',
       },
     }
   },
@@ -473,6 +473,10 @@ const handlers: Record<string, MockHandler> = {
         abnormalFlags: '白细胞偏高',
         doctorInterpretation: '提示可能存在感染或炎症反应',
         aiInterpretation: 'AI 辅助解释内容',
+        source: 'LAB_DOCTOR_ENTRY',
+        sourceLabel: '检验医生录入',
+        departmentName: '检验科',
+        doctorName: '李医生',
         createdAt: '2026-06-23 11:30',
       },
     }
@@ -564,7 +568,7 @@ export function getMockHandler(method: string, path: string): MockHandler | unde
   // 用调试日志包裹 handler
   return async (params?: any) => {
     try {
-      const result = await handler!(params, cleanPath)
+      const result = await handler!(params)
       console.log(`[Mock] ${method} ${cleanPath}`, result?.data ?? result)
       return result
     } catch (err) {

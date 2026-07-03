@@ -254,7 +254,7 @@
           <el-input v-model="diseaseSearch" placeholder="搜索疾病名称…" clearable style="width:200px" size="small" />
           <el-select v-model="diseaseDeptFilter" placeholder="科室筛选" style="width:150px" size="small">
             <el-option value="all" label="全部科室" />
-            <el-option v-for="d in depts" :key="d.id" :value="d.id" :label="d.name" />
+            <el-option v-for="d in depts" :key="d.departmentId" :value="d.departmentId" :label="d.name" />
           </el-select>
           <span style="color:var(--muted);font-size:12px;">共 {{ filteredDiseaseRules.length }} 条</span>
           <el-button type="primary" size="small" @click="openDiseaseAdd">+ 新增规则</el-button>
@@ -365,7 +365,7 @@
         </el-form-item>
         <el-form-item label="所属科室" required>
           <el-select v-model="diseaseForm.departmentId" style="width:100%" placeholder="请选择科室">
-            <el-option v-for="d in depts" :key="d.id" :value="d.id" :label="d.name" />
+            <el-option v-for="d in depts" :key="d.departmentId" :value="d.departmentId" :label="d.name" />
           </el-select>
         </el-form-item>
         <el-form-item label="关键词" required>
@@ -601,7 +601,7 @@ function openDiseaseEdit(item: DiseaseRule) {
 }
 
 function saveDisease() {
-  const dept = depts.value.find(d => d.id === diseaseForm.value.departmentId)
+  const dept = depts.value.find(d => d.departmentId === Number(diseaseForm.value.departmentId))
   if (dept) {
     diseaseForm.value.departmentName = dept.name
   }

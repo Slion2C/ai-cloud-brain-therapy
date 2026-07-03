@@ -17,7 +17,7 @@ export function useStatistics() {
     loading.value = true
     try {
       const res = await get<any>('/api/admin/statistics/overview')
-      overview.value = res ?? null
+      overview.value = res.data ?? null
     } finally { loading.value = false }
   }
 
@@ -45,24 +45,24 @@ export function useDepartmentStats() {
 
 export function usePharmacyStats() {
   const data = ref<PharmacyStats | null>(null)
-  async function fetch() { data.value = (await get<any>('/api/admin/statistics/pharmacy')) ?? null }
+  async function fetch() { data.value = (await get<any>('/api/admin/statistics/pharmacy')).data ?? null }
   return { data, fetch }
 }
 
 export function useInspectionStats() {
   const data = ref<InspectionStats | null>(null)
-  async function fetch() { data.value = (await get<any>('/api/admin/statistics/inspection')) ?? null }
+  async function fetch() { data.value = (await get<any>('/api/admin/statistics/inspection')).data ?? null }
   return { data, fetch }
 }
 
 export function usePrescriptionStats() {
   const data = ref<PrescriptionStats | null>(null)
-  async function fetch() { data.value = (await get<any>('/api/admin/statistics/prescriptions')) ?? null }
+  async function fetch() { data.value = (await get<any>('/api/admin/statistics/prescriptions')).data ?? null }
   return { data, fetch }
 }
 
 export function useDeviceStats() {
   const data = ref<DeviceStatistics | null>(null)
-  async function fetch() { data.value = (await get<any>('/api/admin/statistics/devices')) ?? null }
+  async function fetch() { data.value = (await get<any>('/api/admin/statistics/devices')).data ?? null }
   return { data, fetch }
 }

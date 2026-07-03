@@ -76,7 +76,7 @@ export function useDeviceUsage() {
 
   async function fetch() {
     const res = await get<any>('/api/admin/devices/usage-records')
-    items.value = res.items ?? res ?? []
+    items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
   }
 
   return { items, fetch }

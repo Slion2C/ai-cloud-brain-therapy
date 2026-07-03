@@ -45,7 +45,7 @@
           <el-table-column label="操作" width="240" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="openEditModal(row)">编辑</el-button>
-              <el-dropdown @command="(cmd) => changeDeviceStatus(row, cmd as DeviceStatus)">
+              <el-dropdown @command="(cmd: string) => changeDeviceStatus(row, cmd as DeviceStatus)">
                 <el-button size="small">状态变更</el-button>
                 <el-dropdown-menu>
                   <el-dropdown-item command="ENABLED">启用</el-dropdown-item>
@@ -86,7 +86,7 @@
           <el-col :span="12">
             <el-form-item label="所属科室" required>
               <el-select v-model="form.departmentId" style="width:100%" placeholder="选择科室">
-                <el-option v-for="dept in mockDepartments" :key="dept.id" :value="dept.id" :label="dept.name" />
+                <el-option v-for="(dept, idx) in mockDepartments" :key="dept.id" :value="idx + 1" :label="dept.name" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -192,7 +192,7 @@ function openAddModal() {
     deviceCode: '',
     deviceName: '',
     categoryId: catItems.value[0]?.categoryId || 0,
-    departmentId: mockDepartments[0]?.id || 0,
+    departmentId: 1,
     manufacturer: '',
     model: '',
     location: '',
@@ -226,7 +226,7 @@ function saveItem() {
     }
     updateCategoryName(newDevice)
     updateDepartmentName(newDevice)
-    saveDevice(newDevice, null)
+    saveDevice(newDevice)
   }
   modalOpen.value = false
 }
@@ -237,7 +237,7 @@ function updateCategoryName(device: Device) {
 }
 
 function updateDepartmentName(device: Device) {
-  const dept = mockDepartments.find(d => d.id === device.departmentId)
+  const dept = mockDepartments.find((d, i) => i + 1 === device.departmentId)
   if (dept) device.departmentName = dept.name
 }
 

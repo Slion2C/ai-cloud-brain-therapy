@@ -57,7 +57,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="排序">
-              <el-input-number v-model="form.sort" :min="1" :max="999" />
+              <el-input-number v-model="form.sortOrder" :min="1" :max="999" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -104,7 +104,7 @@ const flatMenus = computed(() => {
 
 function openAddModal(parent?: RbacMenu) {
   editingItem.value = null
-  form.value = { menuName: '', path: '', icon: '', sort: 1, enabled: true, parentId: parent?.menuId ?? null }
+  form.value = { menuName: '', path: '', icon: '', sortOrder: 1, enabled: true, parentId: parent?.menuId ?? null }
   dialogOpen.value = true
 }
 

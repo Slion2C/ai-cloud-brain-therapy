@@ -117,7 +117,7 @@ const filteredStats = computed(() => {
     ]
   }
   // doctor role
-  const s = (workbenchData.value?.stats || workbenchData.value?.statistics) as any
+  const s = workbenchData.value?.stats as any
   return [
     { value: String(s?.pendingCount ?? 0), label: '今日待诊人数', trend: s?.pendingCount ? `待诊 ${s.pendingCount} 人` : '', trendClass: s?.pendingCount ? 'up' : '', color: 'accent',
       icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
