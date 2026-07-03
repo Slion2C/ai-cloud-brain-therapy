@@ -21,6 +21,16 @@ public class InspectionInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<List<ClinicalResultSummary>>>() {});
     }
 
+    public List<OrderSummary> patientExamOrders(Long patientId) {
+        return get("/internal/exam-orders/patients/" + patientId,
+                new ParameterizedTypeReference<Result<List<OrderSummary>>>() {});
+    }
+
+    public List<OrderSummary> patientLabOrders(Long patientId) {
+        return get("/internal/lab-orders/patients/" + patientId,
+                new ParameterizedTypeReference<Result<List<OrderSummary>>>() {});
+    }
+
     public List<OrderSummary> activeExamOrders(int limit) {
         return get("/internal/exam-orders/active?limit=" + limit,
                 new ParameterizedTypeReference<Result<List<OrderSummary>>>() {});

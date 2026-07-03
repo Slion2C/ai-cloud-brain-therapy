@@ -2,6 +2,7 @@ package com.cloudbrain.registration.dto;
 
 import com.cloudbrain.registration.domain.Registration;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -11,6 +12,7 @@ public record InternalRegistrationSummary(
         Long patientId,
         String patientName,
         Long doctorId,
+        String doctorName,
         Long departmentId,
         String departmentName,
         LocalDate visitDate,
@@ -18,6 +20,9 @@ public record InternalRegistrationSummary(
         String status,
         String symptomDescription,
         String queueNo,
+        BigDecimal feeAmount,
+        String paymentMethod,
+        LocalDateTime createdAt,
         LocalDateTime calledAt,
         LocalDateTime completedAt
 ) {
@@ -28,6 +33,7 @@ public record InternalRegistrationSummary(
                 registration.getPatient().getId(),
                 registration.getPatient().getName(),
                 registration.getDoctor().getId(),
+                registration.getDoctor().getName(),
                 registration.getDepartment().getId(),
                 registration.getDepartment().getName(),
                 registration.getVisitDate(),
@@ -35,6 +41,9 @@ public record InternalRegistrationSummary(
                 registration.getStatus(),
                 registration.getSymptomDescription(),
                 registration.getQueueNo(),
+                registration.getFeeAmount(),
+                registration.getPaymentMethod(),
+                registration.getCreatedAt(),
                 registration.getCalledAt(),
                 registration.getCompletedAt()
         );

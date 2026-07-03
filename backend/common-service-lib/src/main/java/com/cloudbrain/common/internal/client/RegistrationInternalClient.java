@@ -5,6 +5,7 @@ import com.cloudbrain.common.internal.InternalRestClientFactory;
 import com.cloudbrain.common.internal.InternalServiceEndpointsProperties;
 import org.springframework.core.ParameterizedTypeReference;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -20,6 +21,11 @@ public class RegistrationInternalClient extends AbstractInternalClient {
     public RegistrationSummary registration(Long registrationId) {
         return get("/internal/registration/" + registrationId,
                 new ParameterizedTypeReference<Result<RegistrationSummary>>() {});
+    }
+
+    public List<RegistrationSummary> patientRegistrations(Long patientId) {
+        return get("/internal/registration/patients/" + patientId + "/registrations",
+                new ParameterizedTypeReference<Result<List<RegistrationSummary>>>() {});
     }
 
     public DoctorRegistrationAccess doctorAccess(Long registrationId, Long doctorAccountId) {
@@ -163,9 +169,11 @@ public class RegistrationInternalClient extends AbstractInternalClient {
                 + (granularity == null ? "" : "&granularity=" + encode(granularity));
     }
 
-    public record RegistrationSummary(Long registrationId, String registrationNo, Long patientId, Long doctorId,
-                                      Long departmentId, LocalDate visitDate, String timeSlot, String status,
-                                      String chiefComplaint, String queueNo, LocalDateTime createdAt) {
+    public record RegistrationSummary(Long registrationId, String registrationNo, Long patientId, String patientName,
+                                      Long doctorId, String doctorName, Long departmentId, String departmentName,
+                                      LocalDate visitDate, String timeSlot, String status, String symptomDescription,
+                                      String queueNo, BigDecimal feeAmount, String paymentMethod,
+                                      LocalDateTime createdAt, LocalDateTime calledAt, LocalDateTime completedAt) {
     }
 
     public record DoctorRegistrationAccess(boolean allowed, String reason, Long registrationId, Long patientId,

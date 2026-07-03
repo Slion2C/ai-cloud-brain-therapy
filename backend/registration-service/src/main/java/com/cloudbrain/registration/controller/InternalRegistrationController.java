@@ -118,6 +118,17 @@ public class InternalRegistrationController {
         return Result.success(InternalRegistrationSummary.from(registrationRepository.save(registration)));
     }
 
+    @GetMapping("/patients/{patientId}/registrations")
+    @Transactional(readOnly = true)
+    public Result<List<InternalRegistrationSummary>> patientRegistrations(@PathVariable Long patientId) {
+        List<InternalRegistrationSummary> registrations = registrationRepository
+                .findByPatientIdOrderByCreatedAtDesc(patientId)
+                .stream()
+                .map(InternalRegistrationSummary::from)
+                .toList();
+        return Result.success(registrations);
+    }
+
     @GetMapping("/departments")
     @Transactional(readOnly = true)
     public Result<List<DepartmentSummaryResponse>> departments() {
