@@ -222,6 +222,16 @@ public class InternalAdminAiController {
         return Result.success(AiConfigSummaryResponse.from(aiProviderConfigService.save(toCommand(request))));
     }
 
+    @GetMapping("/asr-config")
+    public Result<AsrConfigDetailResponse> asrConfig() {
+        var config = aiProviderConfigService.effectiveConfig();
+        return Result.success(new AsrConfigDetailResponse(
+                config.asrBaseUrl(), config.asrModel(), config.asrApiKey()));
+    }
+
+    public record AsrConfigDetailResponse(String baseUrl, String model, String apiKey) {
+    }
+
     @GetMapping("/rag-documents")
     public Result<List<RagDocumentSummaryResponse>> documents() {
         return Result.success(ragDocumentManagementService.listDocuments().stream()
@@ -276,7 +286,9 @@ public class InternalAdminAiController {
                         request.embedding().baseUrl(), request.embedding().apiKey(),
                         request.embedding().model(), null),
                 request.chroma() == null ? null : new AiProviderConfigService.ChromaCommand(
-                        request.chroma().baseUrl(), request.chroma().collection())
+                        request.chroma().baseUrl(), request.chroma().collection()),
+                request.asr() == null ? null : new AiProviderConfigService.AsrCommand(
+                        request.asr().baseUrl(), request.asr().apiKey(), request.asr().model(), null)
         );
     }
 
@@ -352,7 +364,8 @@ public class InternalAdminAiController {
                                           Boolean llmApiKeyConfigured, String embeddingBaseUrl,
                                           String embeddingModel, Boolean embeddingApiKeyConfigured,
                                           Boolean ragEnabled, String chromaBaseUrl, String chromaCollection,
-                                          Integer topK, Double minScore) {
+                                          Integer topK, Double minScore,
+                                          String asrBaseUrl, String asrModel, Boolean asrApiKeyConfigured) {
         static AiConfigSummaryResponse from(AiProviderConfigService.EffectiveAiConfig config) {
             AiRagProperties properties = config.properties();
             return new AiConfigSummaryResponse(
@@ -367,7 +380,10 @@ public class InternalAdminAiController {
                     properties.getChroma().getBaseUrl(),
                     properties.getChroma().getCollectionName(),
                     properties.getRag().getTopK(),
-                    null
+                    null,
+                    config.asrBaseUrl(),
+                    config.asrModel(),
+                    config.asrApiKey() != null && !config.asrApiKey().isBlank()
             );
         }
     }

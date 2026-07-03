@@ -1047,8 +1047,19 @@ public class AdminManagementController {
         }
     }
 
+    @GetMapping("/asr-config")
+    public Result<AsrDoctorConfigResponse> asrConfig() {
+        AiInternalClient.AsrConfigDetail config = adminFacadeService.asrConfig();
+        return Result.success(new AsrDoctorConfigResponse(
+                config.baseUrl(), config.model(), config.apiKey()));
+    }
+
+    public record AsrDoctorConfigResponse(String baseUrl, String model, String apiKey) {
+    }
+
     public record AiConfigSaveRequest(AiRagConfigRequest rag, AiLlmConfigRequest llm,
-                                      AiEmbeddingConfigRequest embedding, AiChromaConfigRequest chroma) {
+                                      AiEmbeddingConfigRequest embedding, AiChromaConfigRequest chroma,
+                                      AiAsrConfigRequest asr) {
         AiInternalClient.AiConfigSaveRequest toInternal() {
             return new AiInternalClient.AiConfigSaveRequest(
                     llm == null ? null : new AiInternalClient.AiConfigSaveRequest.LlmConfig(
@@ -1058,9 +1069,14 @@ public class AdminManagementController {
                     rag == null ? null : new AiInternalClient.AiConfigSaveRequest.RagConfig(
                             rag.enabled(), rag.topK(), null),
                     chroma == null ? null : new AiInternalClient.AiConfigSaveRequest.ChromaConfig(
-                            chroma.baseUrl(), chroma.collectionName())
+                            chroma.baseUrl(), chroma.collectionName()),
+                    asr == null ? null : new AiInternalClient.AiConfigSaveRequest.AsrConfig(
+                            asr.baseUrl(), asr.apiKey(), asr.model())
             );
         }
+    }
+
+    public record AiAsrConfigRequest(String baseUrl, String apiKey, String model) {
     }
 
     public record AiRagConfigRequest(Boolean enabled, Boolean syncOnStartup, Integer topK) {
@@ -1077,8 +1093,9 @@ public class AdminManagementController {
     }
 
     public record AiConfigResponse(RagConfig rag, LlmConfig llm, EmbeddingConfig embedding, ChromaConfig chroma,
+                                   AsrConfigResponse asr,
                                    boolean ragPersisted, boolean llmPersisted, boolean embeddingPersisted,
-                                   boolean chromaPersisted) {
+                                   boolean chromaPersisted, boolean asrPersisted) {
         static AiConfigResponse from(AiInternalClient.AiConfigSummary config) {
             return new AiConfigResponse(
                     new RagConfig(Boolean.TRUE.equals(config.ragEnabled()), false, safeInt(config.topK())),
@@ -1087,12 +1104,18 @@ public class AdminManagementController {
                     new EmbeddingConfig(config.embeddingBaseUrl(), maskConfigured(config.embeddingApiKeyConfigured()),
                             config.embeddingModel(), 0),
                     new ChromaConfig(config.chromaBaseUrl(), config.chromaCollection()),
+                    new AsrConfigResponse(config.asrBaseUrl(), maskConfigured(config.asrApiKeyConfigured()),
+                            config.asrModel()),
                     false,
                     false,
                     false,
-                    false
+                    false,
+                    Boolean.TRUE.equals(config.asrApiKeyConfigured())
             );
         }
+    }
+
+    public record AsrConfigResponse(String baseUrl, String apiKeyMasked, String model) {
     }
 
     public record RagConfig(boolean enabled, boolean syncOnStartup, int topK) {

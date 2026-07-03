@@ -107,6 +107,9 @@ public class GatewayJwtAuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPathAllowed(String path, String tokenRole, String roleId) {
+        if (pathMatcher.match("/api/admin/asr-config", path)) {
+            return true;  // 医生和管理员都可读 ASR 配置
+        }
         if (pathMatcher.match("/api/admin/**", path)) {
             return ROLE_ADMIN.equals(tokenRole);
         }

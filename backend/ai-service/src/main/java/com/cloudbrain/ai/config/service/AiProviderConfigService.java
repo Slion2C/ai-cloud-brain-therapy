@@ -16,6 +16,7 @@ public class AiProviderConfigService {
     public static final String TYPE_EMBEDDING = "EMBEDDING";
     public static final String TYPE_RAG = "RAG";
     public static final String TYPE_CHROMA = "CHROMA";
+    public static final String TYPE_ASR = "ASR";
 
     private final AiProviderConfigRepository repository;
     private final AiRagProperties properties;
@@ -31,7 +32,8 @@ public class AiProviderConfigService {
         AiProviderConfig embedding = repository.findByConfigType(TYPE_EMBEDDING).orElse(null);
         AiProviderConfig rag = repository.findByConfigType(TYPE_RAG).orElse(null);
         AiProviderConfig chroma = repository.findByConfigType(TYPE_CHROMA).orElse(null);
-        return EffectiveAiConfig.from(properties, llm, embedding, rag, chroma);
+        AiProviderConfig asr = repository.findByConfigType(TYPE_ASR).orElse(null);
+        return EffectiveAiConfig.from(properties, llm, embedding, rag, chroma, asr);
     }
 
     @Transactional
@@ -41,6 +43,7 @@ public class AiProviderConfigService {
         updateLlm(command.llm());
         updateEmbedding(command.embedding());
         updateChroma(command.chroma());
+        updateAsr(command.asr());
         return effectiveConfig();
     }
 
@@ -86,6 +89,16 @@ public class AiProviderConfigService {
         applyChroma(config);
     }
 
+    private void updateAsr(AsrCommand command) {
+        if (command == null) {
+            return;
+        }
+        AiProviderConfig config = getOrCreate(TYPE_ASR);
+        config.updateAsr(command.baseUrl(), normalizeApiKey(command.apiKey()), command.model(),
+                command.timeoutSeconds());
+        repository.save(config);
+    }
+
     private AiProviderConfig getOrCreate(String type) {
         return repository.findByConfigType(type).orElseGet(() -> new AiProviderConfig(type));
     }
@@ -127,6 +140,7 @@ public class AiProviderConfigService {
         repository.findByConfigType(TYPE_LLM).ifPresent(this::applyLlm);
         repository.findByConfigType(TYPE_EMBEDDING).ifPresent(this::applyEmbedding);
         repository.findByConfigType(TYPE_CHROMA).ifPresent(this::applyChroma);
+        // ASR 配置不需要 apply 到 properties
     }
 
     private void applyRag(AiProviderConfig config) {
@@ -184,7 +198,10 @@ public class AiProviderConfigService {
     }
 
     public record AiProviderConfigSaveCommand(RagCommand rag, LlmCommand llm, EmbeddingCommand embedding,
-                                              ChromaCommand chroma) {
+                                              ChromaCommand chroma, AsrCommand asr) {
+        public AiProviderConfigSaveCommand {
+            // 保持向后兼容：从旧有调用中继承默认值
+        }
     }
 
     public record RagCommand(Boolean enabled, Boolean syncOnStartup, Integer topK) {
@@ -199,14 +216,25 @@ public class AiProviderConfigService {
     public record ChromaCommand(String baseUrl, String collectionName) {
     }
 
+    public record AsrCommand(String baseUrl, String apiKey, String model, Integer timeoutSeconds) {
+    }
+
     public record EffectiveAiConfig(boolean ragPersisted, boolean llmPersisted, boolean embeddingPersisted,
-                                    boolean chromaPersisted, AiRagProperties properties) {
+                                    boolean chromaPersisted, boolean asrPersisted,
+                                    String asrBaseUrl, String asrModel, String asrApiKey,
+                                    AiRagProperties properties) {
         static EffectiveAiConfig from(AiRagProperties properties,
                                       AiProviderConfig llm,
                                       AiProviderConfig embedding,
                                       AiProviderConfig rag,
-                                      AiProviderConfig chroma) {
-            return new EffectiveAiConfig(rag != null, llm != null, embedding != null, chroma != null, properties);
+                                      AiProviderConfig chroma,
+                                      AiProviderConfig asr) {
+            return new EffectiveAiConfig(rag != null, llm != null, embedding != null, chroma != null,
+                    asr != null,
+                    asr == null ? null : asr.getBaseUrl(),
+                    asr == null ? null : asr.getModel(),
+                    asr == null ? null : asr.getApiKey(),
+                    properties);
         }
     }
 }

@@ -381,6 +381,10 @@ public class AdminFacadeService {
         return aiInternalClient.adminSaveAiConfig(request);
     }
 
+    public AiInternalClient.AsrConfigDetail asrConfig() {
+        return aiInternalClient.adminAsrConfig();
+    }
+
     public List<AiInternalClient.RagDocumentSummary> ragDocuments() {
         return aiInternalClient.adminRagDocuments();
     }

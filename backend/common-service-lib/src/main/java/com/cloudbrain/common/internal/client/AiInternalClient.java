@@ -103,6 +103,13 @@ public class AiInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<AiConfigSummary>>() {});
     }
 
+    public AsrConfigDetail adminAsrConfig() {
+        return get("/internal/admin/asr-config", new ParameterizedTypeReference<Result<AsrConfigDetail>>() {});
+    }
+
+    public record AsrConfigDetail(String baseUrl, String model, String apiKey) {
+    }
+
     public List<RagDocumentSummary> adminRagDocuments() {
         return get("/internal/admin/rag-documents",
                 new ParameterizedTypeReference<Result<List<RagDocumentSummary>>>() {});
@@ -264,10 +271,12 @@ public class AiInternalClient extends AbstractInternalClient {
     public record AiConfigSummary(Boolean llmEnabled, String llmBaseUrl, String llmModel, Boolean llmApiKeyConfigured,
                                   String embeddingBaseUrl, String embeddingModel, Boolean embeddingApiKeyConfigured,
                                   Boolean ragEnabled, String chromaBaseUrl, String chromaCollection,
-                                  Integer topK, Double minScore) {
+                                  Integer topK, Double minScore,
+                                  String asrBaseUrl, String asrModel, Boolean asrApiKeyConfigured) {
     }
 
-    public record AiConfigSaveRequest(LlmConfig llm, EmbeddingConfig embedding, RagConfig rag, ChromaConfig chroma) {
+    public record AiConfigSaveRequest(LlmConfig llm, EmbeddingConfig embedding, RagConfig rag, ChromaConfig chroma,
+                                      AsrConfig asr) {
         public record LlmConfig(Boolean enabled, String baseUrl, String apiKey, String model) {
         }
 
@@ -278,6 +287,9 @@ public class AiInternalClient extends AbstractInternalClient {
         }
 
         public record ChromaConfig(String baseUrl, String collection) {
+        }
+
+        public record AsrConfig(String baseUrl, String apiKey, String model) {
         }
     }
 

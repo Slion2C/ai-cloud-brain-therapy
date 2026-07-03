@@ -93,6 +93,17 @@ public class AiProviderConfig {
         touch();
     }
 
+    public void updateAsr(String baseUrl, String apiKey, String model, Integer timeoutSeconds) {
+        this.enabled = true;
+        this.baseUrl = normalize(baseUrl);
+        if (apiKey != null) {
+            this.apiKey = normalize(apiKey);
+        }
+        this.model = normalize(model);
+        this.timeoutSeconds = timeoutSeconds;
+        touch();
+    }
+
     private void touch() {
         this.updatedAt = LocalDateTime.now();
     }
