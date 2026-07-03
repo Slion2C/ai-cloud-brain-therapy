@@ -33,21 +33,22 @@ public class HealthTrendController {
         List<PatientHealthTrend> trends = healthTrendRepository
                 .findByPatientIdOrderByRecordDateDesc(patient.getId());
 
-        List<HealthTrendItem> items = trends.stream().map(t -> {
-            String metricName = "血压";
-            String metricValue = t.getBloodPressure() != null ? t.getBloodPressure() : "—";
-            if (t.getHeartRate() != null) { metricName = "心率"; metricValue = String.valueOf(t.getHeartRate()); }
-            if (t.getBloodGlucose() != null) { metricName = "血糖"; metricValue = t.getBloodGlucose().toString(); }
-            if (t.getWeight() != null) { metricName = "体重"; metricValue = t.getWeight().toString() + "kg"; }
-
-            return new HealthTrendItem(
-                    t.getRecordDate() != null ? t.getRecordDate().toString() : "",
-                    metricName,
-                    metricValue,
-                    "—",
-                    "NORMAL"
-            );
-        }).toList();
+        List<HealthTrendItem> items = new java.util.ArrayList<>();
+        for (PatientHealthTrend t : trends) {
+            String date = t.getRecordDate() != null ? t.getRecordDate().toString() : "";
+            if (t.getBloodPressure() != null) {
+                items.add(new HealthTrendItem(date, "血压", t.getBloodPressure(), "mmHg", "NORMAL"));
+            }
+            if (t.getHeartRate() != null) {
+                items.add(new HealthTrendItem(date, "心率", String.valueOf(t.getHeartRate()), "bpm", "NORMAL"));
+            }
+            if (t.getBloodGlucose() != null) {
+                items.add(new HealthTrendItem(date, "血糖", t.getBloodGlucose().toString(), "mmol/L", "NORMAL"));
+            }
+            if (t.getWeight() != null) {
+                items.add(new HealthTrendItem(date, "体重", t.getWeight().toString() + "kg", "kg", "NORMAL"));
+            }
+        }
 
         return Result.success(items);
     }

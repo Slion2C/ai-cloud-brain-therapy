@@ -127,22 +127,12 @@ const kpis = computed(() => {
   }))
 })
 
-// 降级数据（后端 /api/patient/health-trend 尚未实现时使用）
-const fallbackTrendData: HealthTrendItem[] = [
-  { date: '2026-06-23', metricName: '血压', metricValue: '120/80', unit: 'mmHg', status: 'NORMAL' },
-  { date: '2026-06-22', metricName: '心率', metricValue: '72', unit: 'bpm', status: 'NORMAL' },
-  { date: '2026-06-21', metricName: '体温', metricValue: '36.5', unit: '℃', status: 'NORMAL' },
-]
-
 async function loadData() {
   try {
     trendData.value = await getHealthTrend()
-    if (!trendData.value || trendData.value.length === 0) {
-      trendData.value = fallbackTrendData
-    }
   } catch {
-    // API 尚未实现时使用降级数据
-    trendData.value = fallbackTrendData
+    // API 不可用时静默降级为空数据
+    trendData.value = []
   } finally {
     loading.value = false
   }

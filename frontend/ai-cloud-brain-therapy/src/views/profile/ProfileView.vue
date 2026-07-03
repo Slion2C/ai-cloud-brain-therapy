@@ -155,7 +155,7 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRecords } from '@/composables/useRecords'
 import { useRegistration } from '@/composables/useRegistration'
@@ -187,11 +187,15 @@ const historyTags = [
   { name: '无手术史', neutral: true },
 ]
 
-// HARDCODED — 无后端 API。需决策：删除或新增 /api/patient/current-meds
-const currentMeds = [
-  { name: '硝苯地平缓释片', detail: '30mg · 每日一次 · 口服', type: '服用中' },
-  { name: '阿莫西林胶囊', detail: '0.5g · 每日三次 · 口服 · 剩余 2 天', type: '按需服用' },
-]
+// 当前用药从患者信息的 currentMedication 字段解析
+const currentMeds = computed(() => {
+  const raw = patientInfo.value?.currentMedication
+  if (!raw || !raw.trim()) return [{ name: '暂无', detail: '', type: '未开具' }]
+  return raw.split(/[,，;；]/).filter(Boolean).map((item) => {
+    const trimmed = item.trim()
+    return { name: trimmed, detail: '', type: '服用中' }
+  })
+})
 
 function formatMonthDay(value) {
   if (!value) return { month: '--', day: '--' }
