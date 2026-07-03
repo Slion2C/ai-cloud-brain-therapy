@@ -182,15 +182,13 @@ const basicInfo = ref([
   { label: '既往史', value: '—' },
 ])
 
-// 既往病史从患者信息的 pastHistory 字段解析
-const historyTags = computed(() => {
-  const raw = patientInfo.value?.pastHistory
-  if (!raw || !raw.trim()) return [{ name: '—', neutral: true }]
-  return raw.split(/[,，;；]/).filter(Boolean).map((item) => {
-    const trimmed = item.trim()
-    return { name: trimmed, neutral: trimmed.startsWith('无') || trimmed.startsWith('否认') }
-  })
-})
+// HARDCODED — 无后端 API。需决策：删除或新增 /api/patient/history-tags
+const historyTags = [
+  { name: '高血压（2023 年确诊）' },
+  { name: '无糖尿病史', neutral: true },
+  { name: '无心脏病史', neutral: true },
+  { name: '无手术史', neutral: true },
+]
 
 // 健康趋势统计
 const thisMonth = computed(() => new Date().getMonth() + 1)
@@ -428,6 +426,7 @@ onMounted(async () => {
   border-radius: var(--radius-lg);
   padding: var(--gap-lg);
   margin-bottom: var(--gap-lg);
+  overflow: hidden;
 }
 .block-head {
   display: flex;
@@ -463,12 +462,16 @@ onMounted(async () => {
   white-space: nowrap;
   font-feature-settings: "tnum";
   min-width: 36px;
+  flex-shrink: 0;
 }
 .feed-primary {
   font-size: 14px;
   font-weight: 500;
   color: var(--fg);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 .feed-secondary {
   flex: 1;
@@ -477,6 +480,7 @@ onMounted(async () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 
 /* ═══ Meds — 无边框 ═══ */
@@ -502,6 +506,9 @@ onMounted(async () => {
   font-weight: 600;
   color: var(--fg);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
 }
 .med-chip-detail {
   flex: 1;
@@ -640,159 +647,58 @@ onMounted(async () => {
 }
 
 /* ═══ Responsive ═══ */
+/* 窄屏布局（所有非宽屏场景） */
 @media (max-width: 960px) {
-  .profile-split { grid-template-columns: 1fr; }
-}
+  /* 所有容器 */
+  .profile-grid { gap: var(--gap-md); }
+  .block-surface { padding: 12px; overflow: hidden; }
+  .trend-block { padding: 12px; }
+  .meds-section { margin-bottom: var(--gap-md); }
+  .info-section { margin-bottom: var(--gap-md); }
 
-@media (max-width: 640px) {
-  .profile-grid {
-    gap: var(--gap-sm);
-    width: 100%;
-    min-width: 0;
-    overflow: hidden;
-    word-break: break-word;
-    overflow-wrap: break-word;
-  }
-  .profile-grid * { max-width: 100%; }
+  /* 用户头部 */
+  .user-banner { flex-direction: column; text-align: center; gap: 12px; padding: 12px 0; }
+  .user-avatar { width: 44px; height: 44px; font-size: 16px; }
+  .user-name { font-size: 17px; }
+  .user-meta { font-size: 12px; }
 
-  .user-banner {
-    flex-direction: column;
-    text-align: center;
-    padding: var(--gap-sm) 0;
-    gap: var(--gap-md);
-  }
-  .user-avatar { width: 48px; height: 48px; font-size: 18px; }
-  .user-name { font-size: 18px; }
-  .info-grid { grid-template-columns: 1fr 1fr; gap: 4px var(--gap-md); }
-  .info-section { margin-bottom: 0; }
+  /* 基本信息 */
+  .info-grid { grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+  .info-cell { padding: 2px 0; }
+  .info-label { font-size: 11px; }
+  .info-value { font-size: 13px; word-break: break-word; }
+  .tag { font-size: 11px; padding: 3px 10px; }
 
-  /* 就诊动态卡片 */
-  .block-surface {
-    padding: var(--gap-sm);
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
-  }
+  /* 健康趋势 */
+  .trend-head { flex-wrap: wrap; gap: 6px; }
+  .trend-summary { font-size: 13px; }
+  .trend-row { flex-direction: column; gap: 6px; }
+  .trend-item { padding: 8px; }
+  .trend-item strong { font-size: 16px; }
+
+  /* 就诊动态 */
   .feed-list { margin-bottom: var(--gap-sm); }
+  .feed-cat { font-size: 10px; margin-bottom: 2px; }
   .feed-row {
-    flex-wrap: nowrap;
-    gap: 3px;
-    padding: 5px 2px;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 5px 0;
   }
-  .feed-row > * { min-width: 0; max-width: 100%; }
-  .feed-row .badge {
-    flex-shrink: 0;
-    font-size: 9px;
-    padding: 1px 4px;
-    white-space: nowrap;
-    max-width: 40%;
-  }
-  .feed-date { font-size: 10px; min-width: 22px; flex-shrink: 0; }
-  .feed-primary {
-    font-size: 11px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    flex-shrink: 1;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .feed-secondary {
-    width: 100%;
-    max-width: 100%;
-    font-size: 11px;
-    order: 10;
-    margin-top: 2px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  .feed-row .feed-date { font-size: 10px; color: var(--muted); }
+  .feed-row .feed-primary { font-size: 13px; white-space: normal; word-break: break-word; }
+  .feed-row .feed-secondary { font-size: 12px; white-space: normal; word-break: break-word; }
+  .feed-row > .badge { align-self: center; font-size: 10px; }
 
-  /* 健康趋势卡片 */
-  .trend-block {
-    padding: var(--gap-sm);
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
-  }
-  .trend-head { gap: 4px; }
-  .trend-links { gap: 4px; flex-shrink: 0; }
-  .trend-links .link-more { font-size: 11px; white-space: nowrap; }
-  .trend-summary { font-size: 12px; margin-bottom: var(--gap-sm); overflow: hidden; text-overflow: ellipsis; }
-  .trend-row {
-    flex-direction: row;
-    gap: 3px;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .trend-item {
-    padding: 4px 2px;
-    min-width: 0;
-    width: 0;
-    flex: 1;
-    max-width: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
-  }
-  .trend-item strong { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .trend-item span { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  /* 当前用药 */
+  .meds-row { gap: 4px; }
+  .med-chip { flex-direction: column; text-align: center; gap: 1px; padding: 6px 10px; }
+  .med-chip-name { font-size: 12px; word-break: break-word; white-space: normal; }
+  .med-chip-detail { font-size: 11px; word-break: break-word; }
+  .med-chip > .badge { font-size: 10px; }
 
-  /* 当前用药卡片 */
-  .meds-section { margin-bottom: 0; }
-  .meds-row { gap: 3px; }
-  .med-chip {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    gap: 3px;
-    padding: 5px 6px;
-    align-items: center;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
-  }
-  .med-chip-name { font-size: 12px; flex-shrink: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
-  .med-chip-detail {
-    font-size: 10px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-    flex: 1;
-    max-width: 100%;
-  }
-  .med-chip .badge {
-    font-size: 9px;
-    padding: 1px 4px;
-    flex-shrink: 0;
-    max-width: 30%;
-  }
-
-  .tag-row { gap: 3px; }
-  .tag { font-size: 10px; padding: 2px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-}
-
-@media (max-width: 400px) {
-  .info-grid { grid-template-columns: 1fr; }
-  .feed-row { padding: 4px 1px; gap: 2px; }
-  .feed-row .badge { font-size: 8px; padding: 1px 3px; }
-  .feed-date { min-width: 18px; font-size: 9px; }
-  .feed-primary { font-size: 10px; }
-  .trend-item strong { font-size: 12px; }
-  .trend-item span { font-size: 9px; }
-  .med-chip { padding: 3px 4px; }
-  .med-chip-name { font-size: 11px; }
-  .med-chip-detail { font-size: 9px; }
+  /* 标题 */
+  .sec-label { font-size: 12px; margin-bottom: var(--gap-sm); }
+  .link-more { font-size: 12px; }
 }
 </style>
