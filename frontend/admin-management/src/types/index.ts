@@ -68,6 +68,42 @@ export interface PatientStatistics {
   unknownGenderCount: number
 }
 
+// 患者检查/检验工单（抽屉详情 Tab 3）
+export interface PatientExamOrder {
+  orderId: number
+  orderNo: string
+  itemName: string
+  category: string
+  doctorName: string
+  status: string
+  result: string
+  createdAt: string
+}
+
+export interface PatientLabOrder {
+  orderId: number
+  orderNo: string
+  itemName: string
+  sampleType: string
+  doctorName: string
+  status: string
+  result: string
+  createdAt: string
+}
+
+// 患者处方记录（抽屉详情 Tab 4）
+export interface PatientPrescription {
+  prescriptionId: number
+  prescriptionNo: string
+  drugName: string
+  specification: string
+  dosage: string
+  quantity: number
+  doctorName: string
+  status: string
+  createdAt: string
+}
+
 // 医生账号
 export interface Doctor {
   doctorAccountId: number

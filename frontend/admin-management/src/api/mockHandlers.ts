@@ -4,7 +4,7 @@
 // ================================================================
 
 import { mockUsers } from '@/mock/users'
-import { mockPatients, mockPatientRegistrations, mockPatientMedicalRecords } from '@/mock/patients'
+import { mockPatients, mockPatientRegistrations, mockPatientMedicalRecords, mockExamOrders, mockPrescriptions } from '@/mock/patients'
 import { mockDoctors } from '@/mock/doctors'
 import { mockDepartments } from '@/mock/departments'
 import { mockSchedules } from '@/mock/schedules'
@@ -170,6 +170,37 @@ const handlers: Record<string, Handler> = {
       if (params[field] !== undefined) (mockPatients as any)[idx][field] = params[field]
     }
     return { data: { ...mockPatients[idx] }, message: '更新成功' }
+  },
+  'GET /api/admin/patients/{patientId}/exam-orders': (params) => {
+    const orders = mockExamOrders
+      .filter((o: any) => o.patientId === Number(params.patientId))
+      .map((o: any) => ({
+        orderId: o.orderId,
+        orderNo: o.orderNo,
+        itemName: o.itemName,
+        category: o.category,
+        doctorName: o.doctorName,
+        status: o.status,
+        result: o.result,
+        createdAt: o.createdAt,
+      }))
+    return { items: orders }
+  },
+  'GET /api/admin/patients/{patientId}/prescriptions': (params) => {
+    const pres = mockPrescriptions
+      .filter((p: any) => p.patientId === Number(params.patientId))
+      .map((p: any) => ({
+        prescriptionId: p.prescriptionId,
+        prescriptionNo: p.prescriptionNo,
+        drugName: p.drugName,
+        specification: p.specification,
+        dosage: p.dosage,
+        quantity: p.quantity,
+        doctorName: p.doctorName,
+        status: p.status,
+        createdAt: p.createdAt,
+      }))
+    return { items: pres }
   },
 
   // ================================================================

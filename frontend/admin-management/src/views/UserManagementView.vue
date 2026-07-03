@@ -228,56 +228,73 @@
             </el-table>
           </el-tab-pane>
 
-          <!-- Tab 3: 就诊记录 -->
-          <el-tab-pane label="就诊记录" name="records">
-            <div v-if="recordsLoading" class="tab-loading">加载中…</div>
-            <el-table v-else :data="medicalRecords" stripe style="width:100%" size="small">
-              <el-table-column prop="visitTime" label="就诊时间" width="140" />
-              <el-table-column prop="departmentName" label="科室" width="80" />
-              <el-table-column prop="doctorName" label="医生" width="70" />
-              <el-table-column prop="chiefComplaint" label="主诉" min-width="140">
-                <template #default="{ row }">{{ truncate(row.chiefComplaint, 20) }}</template>
-              </el-table-column>
-              <el-table-column prop="diagnosis" label="诊断" min-width="120">
-                <template #default="{ row }">{{ truncate(row.diagnosis, 15) }}</template>
-              </el-table-column>
-              <el-table-column label="AI" width="50">
+          <!-- Tab 3: 检查/检验项目 -->
+          <el-tab-pane label="检查/检验项目" name="orders">
+            <div v-if="ordersLoading" class="tab-loading">加载中…</div>
+            <el-table v-else :data="examOrders" stripe style="width:100%" size="small">
+              <el-table-column prop="orderNo" label="工单编号" width="140" />
+              <el-table-column prop="itemName" label="项目名称" width="110" />
+              <el-table-column prop="category" label="类别" width="60" />
+              <el-table-column prop="doctorName" label="开单医生" width="80" />
+              <el-table-column prop="createdAt" label="开单时间" width="130" />
+              <el-table-column label="状态" width="80">
                 <template #default="{ row }">
-                  <el-tag v-if="row.aiGenerated" type="warning" size="small">AI</el-tag>
-                  <span v-else>-</span>
+                  <el-tag :type="row.status === 'COMPLETED' ? 'success' : 'info'" size="small">{{ row.status === 'COMPLETED' ? '已完成' : '待处理' }}</el-tag>
                 </template>
               </el-table-column>
               <el-table-column label="操作" width="70" fixed="right">
                 <template #default="{ row }">
-                  <el-button size="small" type="primary" plain @click="showRecordDetail(row)">详情</el-button>
+                  <el-button size="small" type="primary" plain @click="showOrderDetail(row)">结果</el-button>
                 </template>
               </el-table-column>
             </el-table>
           </el-tab-pane>
 
-          <!-- Tab 4: 历史诊疗（预留） -->
-          <el-tab-pane label="历史诊疗" name="history">
-            <div class="tab-placeholder">
-              <p>历史处方、检查检验结果概览功能即将上线。</p>
-            </div>
+          <!-- Tab 4: 处方记录 -->
+          <el-tab-pane label="处方记录" name="prescriptions">
+            <div v-if="presLoading" class="tab-loading">加载中…</div>
+            <el-table v-else :data="prescriptions" stripe style="width:100%" size="small">
+              <el-table-column prop="prescriptionNo" label="处方编号" width="140" />
+              <el-table-column prop="drugName" label="药品名称" width="120" />
+              <el-table-column prop="specification" label="规格" width="90" />
+              <el-table-column prop="dosage" label="用法用量" min-width="160" />
+              <el-table-column prop="quantity" label="数量" width="60" />
+              <el-table-column prop="doctorName" label="开方医生" width="90" />
+              <el-table-column prop="createdAt" label="开方时间" width="130" />
+              <el-table-column label="状态" width="80">
+                <template #default="{ row }">
+                  <el-tag :type="row.status === 'DISPENSED' ? 'success' : 'warning'" size="small">{{ row.status === 'DISPENSED' ? '已发药' : '待发药' }}</el-tag>
+                </template>
+              </el-table-column>
+            </el-table>
           </el-tab-pane>
         </el-tabs>
       </template>
     </el-drawer>
 
-    <!-- ═══ 就诊记录详情对话框 ═══ -->
-    <el-dialog v-model="recordDetailOpen" title="就诊记录详情" width="600px">
-      <div v-if="selectedRecord" class="record-detail">
-        <div class="profile-grid">
-          <div class="profile-field"><label>就诊时间</label><span>{{ selectedRecord.visitTime }}</span></div>
-          <div class="profile-field"><label>科室</label><span>{{ selectedRecord.departmentName }}</span></div>
-          <div class="profile-field"><label>医生</label><span>{{ selectedRecord.doctorName }}</span></div>
+    <!-- ═══ 检查/检验结果详情弹窗 ═══ -->
+    <el-dialog v-model="orderDetailOpen" title="检查/检验结果" width="550px">
+      <div v-if="selectedOrder" class="record-detail">
+        <div class="profile-grid" style="grid-template-columns:1fr 1fr">
+          <div class="profile-field"><label>工单编号</label><span>{{ selectedOrder.orderNo }}</span></div>
+          <div class="profile-field"><label>项目名称</label><span>{{ selectedOrder.itemName }}</span></div>
+          <div class="profile-field"><label>类别</label><span>{{ selectedOrder.category }}</span></div>
+          <div class="profile-field"><label>开单医生</label><span>{{ selectedOrder.doctorName }}</span></div>
+          <div class="profile-field"><label>开单时间</label><span>{{ selectedOrder.createdAt }}</span></div>
+          <div class="profile-field"><label>状态</label><span>
+            <el-tag :type="selectedOrder.status === 'COMPLETED' ? 'success' : 'info'" size="small">{{ selectedOrder.status === 'COMPLETED' ? '已完成' : '待处理' }}</el-tag>
+          </span></div>
         </div>
-        <div class="profile-section"><h4>主诉</h4><p>{{ selectedRecord.chiefComplaint }}</p></div>
-        <div class="profile-section"><h4>诊断</h4><p>{{ selectedRecord.diagnosis }}</p></div>
-        <div class="profile-section"><h4>处理意见</h4><p>{{ selectedRecord.treatmentAdvice || '无' }}</p></div>
+        <div class="profile-section" v-if="selectedOrder.result">
+          <h4>检查/检验结果</h4>
+          <p>{{ selectedOrder.result }}</p>
+        </div>
+        <div class="profile-section" v-else>
+          <h4>检查/检验结果</h4>
+          <p style="color:var(--muted,#8892a0)">暂未出结果</p>
+        </div>
       </div>
-      <template #footer><el-button @click="recordDetailOpen = false">关闭</el-button></template>
+      <template #footer><el-button @click="orderDetailOpen = false">关闭</el-button></template>
     </el-dialog>
   </div>
 </template>
@@ -286,10 +303,10 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { usePatientManagement, useUsers } from '@/composables/useUsers'
-import type { AdminUser, PatientDetail, PatientRegistration, PatientMedicalRecord } from '@/types'
+import type { AdminUser, PatientDetail, PatientRegistration, PatientExamOrder, PatientPrescription } from '@/types'
 
 // ─── Composables ───
-const { patients, loading, statistics, fetchPatients, fetchPatientStatistics, fetchPatientDetail, fetchPatientRegistrations, fetchPatientMedicalRecords, updatePatient, togglePatientStatus: toggleStatusApi } = usePatientManagement()
+const { patients, loading, statistics, fetchPatients, fetchPatientStatistics, fetchPatientDetail, fetchPatientRegistrations, fetchPatientExamOrders, fetchPatientPrescriptions, updatePatient, togglePatientStatus: toggleStatusApi } = usePatientManagement()
 const { saveUser: saveUserApi } = useUsers()
 
 // ─── 搜索过滤 ───
@@ -392,9 +409,11 @@ const drawerTitle = ref('')
 const activeTab = ref('profile')
 const detail = ref<PatientDetail | null>(null)
 const registrations = ref<PatientRegistration[]>([])
-const medicalRecords = ref<PatientMedicalRecord[]>([])
+const examOrders = ref<PatientExamOrder[]>([])
+const prescriptions = ref<PatientPrescription[]>([])
 const registrationsLoading = ref(false)
-const recordsLoading = ref(false)
+const ordersLoading = ref(false)
+const presLoading = ref(false)
 const editingProfile = ref(false)
 const savingProfile = ref(false)
 const profileForm = reactive({ name: '', phone: '', gender: '男', age: 30, allergyHistory: '', pastHistory: '', currentMedication: '' })
@@ -419,9 +438,10 @@ async function openDrawer(user: AdminUser) {
       currentMedication: detail.value.currentMedication || '',
     })
   }
-  // 异步加载挂号 + 病历
+  // 异步加载各 Tab 数据
   loadRegistrations(user.patientId)
-  loadMedicalRecords(user.patientId)
+  loadExamOrders(user.patientId)
+  loadPrescriptions(user.patientId)
 }
 
 async function loadRegistrations(patientId: number) {
@@ -433,12 +453,21 @@ async function loadRegistrations(patientId: number) {
   }
 }
 
-async function loadMedicalRecords(patientId: number) {
-  recordsLoading.value = true
+async function loadExamOrders(patientId: number) {
+  ordersLoading.value = true
   try {
-    medicalRecords.value = await fetchPatientMedicalRecords(patientId)
+    examOrders.value = await fetchPatientExamOrders(patientId)
   } finally {
-    recordsLoading.value = false
+    ordersLoading.value = false
+  }
+}
+
+async function loadPrescriptions(patientId: number) {
+  presLoading.value = true
+  try {
+    prescriptions.value = await fetchPatientPrescriptions(patientId)
+  } finally {
+    presLoading.value = false
   }
 }
 
@@ -446,7 +475,8 @@ function onDrawerClosed() {
   drawerPatient.value = null
   detail.value = null
   registrations.value = []
-  medicalRecords.value = []
+  examOrders.value = []
+  prescriptions.value = []
 }
 
 // ─── 编辑档案 ───
@@ -468,13 +498,13 @@ async function saveProfile() {
   }
 }
 
-// ─── 就诊记录详情对话框 ───
-const recordDetailOpen = ref(false)
-const selectedRecord = ref<PatientMedicalRecord | null>(null)
+// ─── 检查/检验结果详情弹窗 ───
+const orderDetailOpen = ref(false)
+const selectedOrder = ref<PatientExamOrder | null>(null)
 
-function showRecordDetail(record: PatientMedicalRecord) {
-  selectedRecord.value = record
-  recordDetailOpen.value = true
+function showOrderDetail(order: PatientExamOrder) {
+  selectedOrder.value = order
+  orderDetailOpen.value = true
 }
 
 // ─── 工具函数 ───

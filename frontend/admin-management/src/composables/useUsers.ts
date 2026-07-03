@@ -4,7 +4,7 @@
 
 import { ref } from 'vue'
 import { get, post, put } from '@/api/client'
-import type { AdminUser, PatientDetail, PatientRegistration, PatientMedicalRecord, PatientStatistics, AdminAccount, Doctor } from '@/types'
+import type { AdminUser, PatientDetail, PatientRegistration, PatientMedicalRecord, PatientExamOrder, PatientLabOrder, PatientPrescription, PatientStatistics, AdminAccount, Doctor } from '@/types'
 
 /** 患者管理（普通用户） */
 export function useUsers() {
@@ -77,12 +77,27 @@ export function usePatientManagement() {
 
   async function fetchPatientRegistrations(patientId: number) {
     const res = await get<PatientRegistration>(`/api/admin/patients/${patientId}/registrations`)
-    return (Array.isArray(res.data) ? res.data : []) ?? []
+    return (res.items as PatientRegistration[]) ?? (Array.isArray(res.data) ? res.data : [])
   }
 
   async function fetchPatientMedicalRecords(patientId: number) {
     const res = await get<PatientMedicalRecord>(`/api/admin/patients/${patientId}/medical-records`)
-    return (Array.isArray(res.data) ? res.data : []) ?? []
+    return (res.items as PatientMedicalRecord[]) ?? (Array.isArray(res.data) ? res.data : [])
+  }
+
+  async function fetchPatientExamOrders(patientId: number) {
+    const res = await get<PatientExamOrder>(`/api/admin/patients/${patientId}/exam-orders`)
+    return (res.items as PatientExamOrder[]) ?? (Array.isArray(res.data) ? res.data : [])
+  }
+
+  async function fetchPatientLabOrders(patientId: number) {
+    const res = await get<PatientLabOrder>(`/api/admin/patients/${patientId}/lab-orders`)
+    return (res.items as PatientLabOrder[]) ?? (Array.isArray(res.data) ? res.data : [])
+  }
+
+  async function fetchPatientPrescriptions(patientId: number) {
+    const res = await get<PatientPrescription>(`/api/admin/patients/${patientId}/prescriptions`)
+    return (res.items as PatientPrescription[]) ?? (Array.isArray(res.data) ? res.data : [])
   }
 
   async function updatePatient(patientId: number, data: Partial<PatientDetail>) {
@@ -97,6 +112,7 @@ export function usePatientManagement() {
     patients, loading, statistics,
     fetchPatients, fetchPatientStatistics, fetchPatientDetail,
     fetchPatientRegistrations, fetchPatientMedicalRecords,
+    fetchPatientExamOrders, fetchPatientLabOrders, fetchPatientPrescriptions,
     updatePatient, togglePatientStatus,
   }
 }

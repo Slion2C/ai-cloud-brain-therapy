@@ -93,6 +93,61 @@ export const mockPatientRegistrations: MockRegistration[] = [
   { registrationId: 1015, patientId: 12, registrationNo: 'REG202607030002', departmentName: '呼吸内科', doctorName: '张明远', visitDate: '2026-07-03', timeSlot: '10:00-10:30', status: 'IN_PROGRESS', feeAmount: 20, paymentMethod: '在线支付', queueNo: 'A009', createdAt: '2026-07-03 08:00:00' },
 ]
 
+export const mockExamOrders = [
+  // 患者 1 — 王小明
+  { orderId: 1, patientId: 1, orderNo: 'EXO20260620001', itemName: '胸部 X 光', category: '放射', doctorName: '张明远', status: 'COMPLETED', result: '双肺纹理增粗，未见实质性病变', createdAt: '2026-06-20 09:15:00' },
+  { orderId: 2, patientId: 1, orderNo: 'EXO20260620002', itemName: '血常规', category: '检验', doctorName: '张明远', status: 'COMPLETED', result: '白细胞 11.2×10⁹/L ↑，中性粒细胞 75% ↑', createdAt: '2026-06-20 09:20:00' },
+  // 患者 2 — 李秀英
+  { orderId: 3, patientId: 2, orderNo: 'EXO20260621001', itemName: '动态血压监测', category: '心电', doctorName: '王建国', status: 'COMPLETED', result: '24h 平均血压 142/92mmHg', createdAt: '2026-06-21 09:40:00' },
+  { orderId: 4, patientId: 2, orderNo: 'EXO20260621002', itemName: '糖化血红蛋白', category: '检验', doctorName: '王建国', status: 'COMPLETED', result: 'HbA1c 7.2% ↑', createdAt: '2026-06-21 09:45:00' },
+  { orderId: 5, patientId: 2, orderNo: 'EXO20260625001', itemName: '血脂四项', category: '检验', doctorName: '王建国', status: 'COMPLETED', result: 'LDL-C 3.1mmol/L，TG 1.8mmol/L', createdAt: '2026-06-25 09:40:00' },
+  // 患者 3 — 张国强
+  { orderId: 6, patientId: 3, orderNo: 'EXO20260622001', itemName: '胃镜', category: '内镜', doctorName: '陈晓红', status: 'COMPLETED', result: '食管下段黏膜充血，贲门开闭正常', createdAt: '2026-06-22 10:45:00' },
+  { orderId: 7, patientId: 3, orderNo: 'EXO20260628001', itemName: '血脂全套', category: '检验', doctorName: '赵丽华', status: 'COMPLETED', result: 'TC 6.2mmol/L ↑，LDL-C 4.0mmol/L ↑', createdAt: '2026-06-28 08:45:00' },
+  // 患者 4 — 陈晓茹
+  { orderId: 8, patientId: 4, orderNo: 'EXO20260623001', itemName: '头颅 CT', category: '放射', doctorName: '李慧文', status: 'COMPLETED', result: '颅脑 CT 平扫未见明显异常', createdAt: '2026-06-23 14:45:00' },
+  // 患者 5 — 刘明辉
+  { orderId: 9, patientId: 5, orderNo: 'EXO20260624001', itemName: '心脏超声', category: '超声', doctorName: '王建国', status: 'COMPLETED', result: 'LVEF 48%，左室壁节段性运动异常', createdAt: '2026-06-24 09:20:00' },
+  { orderId: 10, patientId: 5, orderNo: 'EXO20260624002', itemName: 'BNP', category: '检验', doctorName: '王建国', status: 'COMPLETED', result: 'BNP 586pg/mL ↑', createdAt: '2026-06-24 09:25:00' },
+  { orderId: 11, patientId: 5, orderNo: 'EXO20260701001', itemName: '胸部 CT', category: '放射', doctorName: '张明远', status: 'PENDING', result: '', createdAt: '2026-07-01 09:00:00' },
+  // 患者 7 — 周大辉
+  { orderId: 12, patientId: 7, orderNo: 'EXO20260626001', itemName: '大便潜血', category: '检验', doctorName: '陈晓红', status: 'COMPLETED', result: '阳性（+）', createdAt: '2026-06-26 11:15:00' },
+  { orderId: 13, patientId: 7, orderNo: 'EXO20260626002', itemName: '急诊胃镜', category: '内镜', doctorName: '陈晓红', status: 'COMPLETED', result: '胃窦部可见 0.8cm 溃疡，伴活动性出血', createdAt: '2026-06-26 13:00:00' },
+  // 患者 9 — 孙伟亮
+  { orderId: 14, patientId: 9, orderNo: 'EXO20260627001', itemName: '腰椎 MRI', category: '放射', doctorName: '李慧文', status: 'COMPLETED', result: 'L4/L5 椎间盘突出，压迫右侧神经根', createdAt: '2026-06-27 15:45:00' },
+  // 患者 10 — 林洁
+  { orderId: 15, patientId: 10, orderNo: 'EXO20260629001', itemName: '甲功五项', category: '检验', doctorName: '赵丽华', status: 'COMPLETED', result: 'TSH 8.5mIU/L ↑，FT4 10.2pmol/L ↓', createdAt: '2026-06-29 08:45:00' },
+  // 患者 11 — 黄永强
+  { orderId: 16, patientId: 11, orderNo: 'EXO20260630001', itemName: '头颅 MRI', category: '放射', doctorName: '王建国', status: 'COMPLETED', result: '左侧基底节区陈旧性梗死灶', createdAt: '2026-06-30 08:45:00' },
+  { orderId: 17, patientId: 11, orderNo: 'EXO20260630002', itemName: '颈动脉超声', category: '超声', doctorName: '王建国', status: 'COMPLETED', result: '双侧颈动脉内膜增厚，左侧斑块形成', createdAt: '2026-06-30 09:00:00' },
+]
+
+export const mockPrescriptions = [
+  // 患者 1 — 王小明
+  { prescriptionId: 1, patientId: 1, prescriptionNo: 'RX20260620001', drugName: '阿奇霉素胶囊', specification: '0.25g*6粒', dosage: '0.5g qd', quantity: 2, doctorName: '张明远', status: 'DISPENSED', createdAt: '2026-06-20 09:35:00' },
+  { prescriptionId: 2, patientId: 1, prescriptionNo: 'RX20260620002', drugName: '布洛芬片', specification: '0.2g*12片', dosage: '0.4g prn（发热>38.5℃时服用）', quantity: 1, doctorName: '张明远', status: 'DISPENSED', createdAt: '2026-06-20 09:35:00' },
+  // 患者 2 — 李秀英
+  { prescriptionId: 3, patientId: 2, prescriptionNo: 'RX20260621001', drugName: '硝苯地平缓释片', specification: '30mg*7片', dosage: '30mg qd', quantity: 4, doctorName: '王建国', status: 'DISPENSED', createdAt: '2026-06-21 09:50:00' },
+  { prescriptionId: 4, patientId: 2, prescriptionNo: 'RX20260621002', drugName: '二甲双胍片', specification: '0.5g*20片', dosage: '0.5g bid', quantity: 3, doctorName: '王建国', status: 'DISPENSED', createdAt: '2026-06-21 09:50:00' },
+  // 患者 3 — 张国强
+  { prescriptionId: 5, patientId: 3, prescriptionNo: 'RX20260622001', drugName: '奥美拉唑肠溶胶囊', specification: '20mg*7粒', dosage: '20mg qd', quantity: 2, doctorName: '陈晓红', status: 'DISPENSED', createdAt: '2026-06-22 10:50:00' },
+  { prescriptionId: 6, patientId: 3, prescriptionNo: 'RX20260622002', drugName: '多潘立酮片', specification: '10mg*20片', dosage: '10mg tid', quantity: 1, doctorName: '陈晓红', status: 'DISPENSED', createdAt: '2026-06-22 10:50:00' },
+  { prescriptionId: 7, patientId: 3, prescriptionNo: 'RX20260628001', drugName: '阿托伐他汀钙片', specification: '20mg*7片', dosage: '20mg qn', quantity: 4, doctorName: '赵丽华', status: 'DISPENSED', createdAt: '2026-06-28 08:50:00' },
+  // 患者 4 — 陈晓茹
+  { prescriptionId: 8, patientId: 4, prescriptionNo: 'RX20260623001', drugName: '普萘洛尔片', specification: '10mg*20片', dosage: '10mg bid', quantity: 2, doctorName: '李慧文', status: 'DISPENSED', createdAt: '2026-06-23 14:50:00' },
+  // 患者 5 — 刘明辉
+  { prescriptionId: 9, patientId: 5, prescriptionNo: 'RX20260624001', drugName: '呋塞米片', specification: '20mg*10片', dosage: '20mg qd', quantity: 3, doctorName: '王建国', status: 'DISPENSED', createdAt: '2026-06-24 09:50:00' },
+  // 患者 7 — 周大辉
+  { prescriptionId: 10, patientId: 7, prescriptionNo: 'RX20260626001', drugName: '奥美拉唑注射液', specification: '40mg/支', dosage: '40mg iv qd', quantity: 3, doctorName: '陈晓红', status: 'DISPENSED', createdAt: '2026-06-26 11:30:00' },
+  // 患者 9 — 孙伟亮
+  { prescriptionId: 11, patientId: 9, prescriptionNo: 'RX20260627001', drugName: '布洛芬缓释胶囊', specification: '0.3g*10粒', dosage: '0.3g prn', quantity: 2, doctorName: '李慧文', status: 'DISPENSED', createdAt: '2026-06-27 15:50:00' },
+  // 患者 10 — 林洁
+  { prescriptionId: 12, patientId: 10, prescriptionNo: 'RX20260629001', drugName: '左甲状腺素钠片', specification: '75μg*28片', dosage: '75μg qd', quantity: 2, doctorName: '赵丽华', status: 'DISPENSED', createdAt: '2026-06-29 08:50:00' },
+  // 患者 11 — 黄永强
+  { prescriptionId: 13, patientId: 11, prescriptionNo: 'RX20260630001', drugName: '氯吡格雷片', specification: '75mg*7片', dosage: '75mg qd', quantity: 4, doctorName: '王建国', status: 'DISPENSED', createdAt: '2026-06-30 08:55:00' },
+  { prescriptionId: 14, patientId: 11, prescriptionNo: 'RX20260630002', drugName: '阿托伐他汀钙片', specification: '20mg*7片', dosage: '20mg qn', quantity: 4, doctorName: '王建国', status: 'PENDING', createdAt: '2026-06-30 08:55:00' },
+]
+
 export const mockPatientMedicalRecords: MockMedicalRecord[] = [
   // 患者 1 — 王小明
   { recordId: 1, patientId: 1, registrationId: 1001, doctorName: '张明远', departmentName: '呼吸内科', chiefComplaint: '咳嗽、咳痰 3 天，发热 1 天', presentIllness: '患者 3 天前受凉后出现咳嗽、咳白色粘痰，伴咽痛，1 天前出现发热，体温最高 38.5℃', pastHistory: '既往体健，青霉素过敏', physicalExam: 'T 38.2℃，咽部充血，双肺呼吸音粗，未闻及干湿性啰音', diagnosis: '急性上呼吸道感染', treatmentAdvice: '1. 多饮水，注意休息 2. 口服阿奇霉素 3 天 3. 发热超过 38.5℃ 时口服布洛芬', aiGenerated: false, doctorConfirmed: true, visitTime: '2026-06-20 09:00:00', createdAt: '2026-06-20 09:30:00' },
