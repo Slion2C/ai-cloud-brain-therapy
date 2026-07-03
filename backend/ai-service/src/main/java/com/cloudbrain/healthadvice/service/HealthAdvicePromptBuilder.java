@@ -41,6 +41,12 @@ public class HealthAdvicePromptBuilder {
                 result -> appendClinicalResult(prompt, result),
                 () -> prompt.append("最近检查/检验结果：暂无\n")
         );
+
+        prompt.append("\n【JSON 输出格式】\n");
+        prompt.append("{\"dietAdvice\":[\"...\"],\"lifestyleAdvice\":[\"...\"],");
+        prompt.append("\"exerciseAdvice\":[\"...\"],\"medicationNotes\":[\"...\"],");
+        prompt.append("\"followUpReminder\":\"...\",\"basisSummary\":\"...\"}\n");
+        prompt.append("\n严格要求：仅输出上述 JSON，第一个字符必须是 {，不要 markdown 围栏、不要任何解释文字。\n");
         return prompt.toString();
     }
 
