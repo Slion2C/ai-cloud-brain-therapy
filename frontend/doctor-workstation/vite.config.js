@@ -17,32 +17,18 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: false,
       },
-      '/asr-proxy': {
-        target: 'wss://dashscope.aliyuncs.com',
-        ws: true,
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/asr-proxy/, ''),
-        configure: (proxy) => {
-          proxy.on('proxyReqWs', (proxyReq, req) => {
-            // 从查询参数中读取 token，设为 Authorization 请求头
-            const parsed = new URL(req.url || '', 'http://localhost')
-            const token = parsed.searchParams.get('token')
-            if (token) {
-              proxyReq.setHeader('Authorization', `Bearer ${token}`)
-            }
-          })
-        }
-      }
     },
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/element-plus')) return 'vendor-ep'
-          if (id.includes('node_modules/vue')) return 'vendor-vue'
-        }
-      }
+  test: {
+    environment: 'happy-dom',
+    globals: true,
+    setupFiles: ['src/__tests__/setup/vitest.ts'],
+    include: ['src/**/*.{test,spec}.{ts,js}'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'lcov'],
+      include: ['src/**/*.{ts,vue}'],
+      exclude: ['src/**/*.d.ts', 'src/**/*.test.ts', 'src/main.ts', 'src/main.js', 'src/env.d.ts']
     }
   }
 })
