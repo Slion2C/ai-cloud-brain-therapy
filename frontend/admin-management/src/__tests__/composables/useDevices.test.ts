@@ -193,7 +193,7 @@ describe('useDeviceUsage', () => {
     const { get } = await import('@/api/client')
     const { useDeviceUsage } = await import('@/composables/useDevices')
     const mockItems = [{ usageId: 1, deviceName: 'CT' }]
-    vi.mocked(get).mockResolvedValueOnce(mockItems)
+    vi.mocked(get).mockResolvedValueOnce({ data: mockItems })
 
     const u = useDeviceUsage()
     await u.fetch()

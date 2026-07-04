@@ -26,7 +26,13 @@ describe('useAiConfig', () => {
     const c = useAiConfig()
     await c.fetch()
     expect(get).toHaveBeenCalledWith('/api/admin/ai-config')
-    expect(c.config.value).toEqual(mockConfig)
+    expect(c.config.value).toEqual({
+      rag: { enabled: true, syncOnStartup: false, topK: 5 },
+      llm: { enabled: true, baseUrl: 'https://api.siliconflow.cn/v1', apiKeyMasked: 'sk-***', model: 'Qwen/Qwen2.5-72B-Instruct', timeoutSeconds: 60 },
+      embedding: { baseUrl: '', apiKeyMasked: '', model: '', timeoutSeconds: 60 },
+      chroma: { baseUrl: '', collectionName: '' },
+      asr: { baseUrl: '', apiKeyMasked: '', model: '' },
+    })
   })
 
   it('save() calls POST /api/admin/ai-config/save', async () => {

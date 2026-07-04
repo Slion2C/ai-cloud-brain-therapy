@@ -18,7 +18,7 @@ describe('useStatistics', () => {
     const { get } = await import('@/api/client')
     const { useStatistics } = await import('@/composables/useStatistics')
     const mockOverview = { visitCount: 120, completedVisitCount: 96 }
-    vi.mocked(get).mockResolvedValueOnce(mockOverview)
+    vi.mocked(get).mockResolvedValueOnce({ data: mockOverview })
 
     const s = useStatistics()
     await s.fetchOverview()
@@ -119,7 +119,7 @@ describe('usePharmacyStats', () => {
     const { get } = await import('@/api/client')
     const { usePharmacyStats } = await import('@/composables/useStatistics')
     const mockData = { dispenseCount: 70 }
-    vi.mocked(get).mockResolvedValueOnce(mockData)
+    vi.mocked(get).mockResolvedValueOnce({ data: mockData })
 
     const p = usePharmacyStats()
     await p.fetch()
@@ -141,7 +141,7 @@ describe('useInspectionStats', () => {
     const { get } = await import('@/api/client')
     const { useInspectionStats } = await import('@/composables/useStatistics')
     const mockData = { examOrderCount: 30 }
-    vi.mocked(get).mockResolvedValueOnce(mockData)
+    vi.mocked(get).mockResolvedValueOnce({ data: mockData })
 
     const i = useInspectionStats()
     await i.fetch()
@@ -163,7 +163,7 @@ describe('usePrescriptionStats', () => {
     const { get } = await import('@/api/client')
     const { usePrescriptionStats } = await import('@/composables/useStatistics')
     const mockData = { prescriptionCount: 80 }
-    vi.mocked(get).mockResolvedValueOnce(mockData)
+    vi.mocked(get).mockResolvedValueOnce({ data: mockData })
 
     const p = usePrescriptionStats()
     await p.fetch()
@@ -185,7 +185,7 @@ describe('useDeviceStats', () => {
     const { get } = await import('@/api/client')
     const { useDeviceStats } = await import('@/composables/useStatistics')
     const mockData = { totalDevices: 20 }
-    vi.mocked(get).mockResolvedValueOnce(mockData)
+    vi.mocked(get).mockResolvedValueOnce({ data: mockData })
 
     const d = useDeviceStats()
     await d.fetch()

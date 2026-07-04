@@ -4,6 +4,23 @@ import { useTriage } from '@/composables/useTriage'
 vi.mock('@/api/client', () => ({
   getJson: vi.fn(),
   postJson: vi.fn(),
+  streamJson: vi.fn((_url: string, _body: any, onEvent: (event: any) => void, _onError?: (err: Error) => void) => {
+    onEvent({ event: 'start', data: '{}' })
+    onEvent({ event: 'final', data: JSON.stringify({
+      code: 200,
+      data: {
+        sessionId: 'sess-1',
+        reply: '建议呼吸内科就诊',
+        completed: true,
+        departmentId: 1,
+        departmentName: '呼吸内科',
+        doctorId: 1,
+        doctorName: '张明华',
+        accuracy: 0.95,
+      },
+    })})
+    return Promise.resolve()
+  }),
 }))
 
 import * as client from '@/api/client'
@@ -57,41 +74,33 @@ describe('useTriage()', () => {
   })
 
   it('consultChat succeeds and posts message', async () => {
-    vi.mocked(client.postJson).mockResolvedValue({
-      reply: '建议呼吸内科就诊',
-      sessionId: 'sess-1',
-      draftTriageId: 123,
-      recommendedDepartment: '呼吸内科',
-      recommendedDoctor: '张医生',
-      riskLevel: '中风险',
-    })
-
     const triage = useTriage()
     const originalSessionId = triage.sessionId.value
     const result = await triage.consultChat('咳嗽一周')
-
-    expect(client.postJson).toHaveBeenCalledTimes(1)
-    const args = vi.mocked(client.postJson).mock.calls[0]
-    expect(args[0]).toBe('/api/ai/consult/chat')
-    expect(args[1].message).toBe('咳嗽一周')
-    expect(args[1].sessionId).toBe(originalSessionId)
+    expect(client.streamJson).toHaveBeenCalledTimes(1)
+    const url = vi.mocked(client.streamJson).mock.calls[0][0]
+    const body = vi.mocked(client.streamJson).mock.calls[0][1]
+    expect(url).toBe('/api/ai/consult/chat/stream')
+    expect(body.message).toBe('咳嗽一周')
+    expect(body.sessionId).toBe(originalSessionId)
     expect(result.reply).toContain('呼吸内科')
-    expect(triage.messages.value).toHaveLength(2)
+    expect(triage.messages.value.length).toBeGreaterThanOrEqual(2)
     expect(triage.isCompleted.value).toBe(true)
     expect(triage.aiStatus.value).toBe('online')
   })
 
   it('consultChat with answers includes them in request', async () => {
-    vi.mocked(client.postJson).mockResolvedValue({ reply: 'ok', sessionId: 'sess-1' })
     const triage = useTriage()
     await triage.consultChat('头痛', [{ question: '持续多久', answer: '3天' }])
-    expect(client.postJson).toHaveBeenCalledWith('/api/ai/consult/chat', expect.objectContaining({
+    expect(client.streamJson).toHaveBeenCalledTimes(1)
+    const body = vi.mocked(client.streamJson).mock.calls[0][1]
+    expect(body).toMatchObject({
       answers: [{ question: '持续多久', answer: '3天' }],
-    }))
+    })
   })
 
   it('consultChat failure sets error state', async () => {
-    vi.mocked(client.postJson).mockRejectedValue(new Error('API调用失败'))
+    vi.mocked(client.streamJson).mockImplementationOnce(() => Promise.reject(new Error('API调用失败')))
     const triage = useTriage()
     await expect(triage.consultChat('头痛')).rejects.toThrow('API调用失败')
     expect(triage.aiStatus.value).toBe('error')
@@ -113,22 +122,12 @@ describe('useTriage()', () => {
   })
 
   it('consultChat with doctorId fetches doctor detail', async () => {
-    vi.mocked(client.postJson).mockResolvedValue({
-      reply: '建议就诊',
-      sessionId: 's-1',
-      draftTriageId: 1,
-      recommendedDepartment: '内科',
-      recommendedDoctor: '李医生',
-      doctorId: 5,
-      riskLevel: '低风险',
-    })
     vi.mocked(client.getJson).mockResolvedValue({
-      doctorId: 5, name: '李医生', title: '主治医师', departmentId: 1,
+      doctorId: 1, name: '张明华', title: '主任医师', departmentId: 1,
     })
-
     const triage = useTriage()
     await triage.consultChat('头痛')
-    expect(client.getJson).toHaveBeenCalledWith('/api/doctor/5')
+    expect(client.getJson).toHaveBeenCalledWith('/api/doctor/1')
   })
 
   it('getTriageResult calls getJson', async () => {

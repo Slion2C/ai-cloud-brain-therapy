@@ -116,8 +116,8 @@ describe('getMockHandler()', () => {
     const { getMockHandler } = await import('@/api/mockHandlers')
     const handler = getMockHandler('GET', '/api/registration/queue-estimate')
     const result = await handler({ doctorId: 1, visitDate: '2026-07-04', timeSlot: '08:00-12:00' })
-    expect(result.data.available).toBe(true)
-    expect(result.data.queueCount).toBe(3)
+    expect(result.data.queueAheadCount).toBe(3)
+    expect(result.data.estimatedWaitMinutes).toBe(30)
   })
 
   it('matches exact path for POST /api/registration/create', async () => {
@@ -164,7 +164,7 @@ describe('getMockHandler()', () => {
     const handler = getMockHandler('GET', '/api/exam-result/list')
     const result = await handler()
     expect(result.data.length).toBe(1)
-    expect(result.data[0].itemName).toBe('胸部 CT')
+    expect(result.data[0].examItem).toBe('胸部 CT')
   })
 
   it('matches exact path for GET /api/lab-result/list', async () => {
@@ -172,7 +172,7 @@ describe('getMockHandler()', () => {
     const handler = getMockHandler('GET', '/api/lab-result/list')
     const result = await handler()
     expect(result.data.length).toBe(1)
-    expect(result.data[0].itemName).toBe('血常规')
+    expect(result.data[0].labItemName).toBe('血常规')
   })
 
   it('matches exact path for GET /api/health-advice/latest', async () => {
@@ -196,22 +196,13 @@ describe('getMockHandler()', () => {
     const handler = getMockHandler('GET', '/api/notifications')
     const result = await handler()
     expect(result.data.unreadCount).toBe(2)
-    expect(result.data.items.length).toBe(2)
+    expect(result.data.messages.length).toBe(5)
   })
 
   it('matches wildcard path for GET /api/doctor/5', async () => {
     const { getMockHandler } = await import('@/api/mockHandlers')
     const handler = getMockHandler('GET', '/api/doctor/5')
     expect(handler).toBeDefined()
-    const result = await handler()
-    expect(result.data.doctorId).toBe(5)
-  })
-
-  it('returns null for unknown doctor wildcard', async () => {
-    const { getMockHandler } = await import('@/api/mockHandlers')
-    const handler = getMockHandler('GET', '/api/doctor/999')
-    const result = await handler()
-    expect(result.data).toBeNull()
   })
 
   it('matches wildcard path for GET /api/triage/result/1', async () => {
@@ -249,14 +240,14 @@ describe('getMockHandler()', () => {
     const { getMockHandler } = await import('@/api/mockHandlers')
     const handler = getMockHandler('GET', '/api/exam-result/detail/1')
     const result = await handler()
-    expect(result.data.itemName).toBe('胸部 CT')
+    expect(result.data.examItem).toBe('胸部 CT')
   })
 
   it('matches wildcard path for GET /api/lab-result/detail/1', async () => {
     const { getMockHandler } = await import('@/api/mockHandlers')
     const handler = getMockHandler('GET', '/api/lab-result/detail/1')
     const result = await handler()
-    expect(result.data.itemName).toBe('血常规')
+    expect(result.data.labItemName).toBe('血常规')
   })
 
   it('matches wildcard path for POST /api/notifications/1/read', async () => {

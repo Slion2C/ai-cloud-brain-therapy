@@ -88,7 +88,7 @@ describe('api/client - real HTTP mode', () => {
       json: () => Promise.resolve({ code: 401, message: 'Token expired' }),
     }))
     const { apiRequest } = await import('@/api/client')
-    await expect(apiRequest('/api/patient/login')).rejects.toThrow('Token expired')
+    await expect(apiRequest('/api/patient/login')).rejects.toThrow('登录已过期')
     expect(localStorage.getItem('patientToken')).toBeNull()
     vi.unstubAllGlobals()
   })
