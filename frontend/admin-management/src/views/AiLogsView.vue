@@ -26,35 +26,43 @@
       </div>
 
       <div class="table-wrapper">
-        <el-table :data="filteredLogs" stripe style="width:100%">
-          <el-table-column prop="id" label="日志 ID" width="90" />
-          <el-table-column label="模型名称" width="120">
-            <template #default="{ row }"><el-tag size="small">{{ row.modelName || '-' }}</el-tag></template>
+        <el-table :data="paginatedLogs" stripe style="width:100%">
+          <el-table-column prop="id" label="ID" width="60" />
+          <el-table-column label="模型" width="180">
+            <template #default="{ row }"><el-tag size="small">{{ row.model || '-' }}</el-tag></template>
           </el-table-column>
-          <el-table-column prop="scene" label="场景" width="100" />
-          <el-table-column prop="requestContent" label="请求内容" min-width="200">
-            <template #default="{ row }"><span :title="row.requestContent || ''" class="truncate">{{ row.requestContent || '' }}</span></template>
+          <el-table-column prop="scene" label="场景" width="120" />
+          <el-table-column label="请求" min-width="180">
+            <template #default="{ row }"><span :title="row.requestSummary || ''" class="truncate">{{ row.requestSummary || '-' }}</span></template>
           </el-table-column>
-          <el-table-column label="响应状态" width="80">
+          <el-table-column label="响应" min-width="180">
+            <template #default="{ row }"><span :title="row.responseSummary || ''" class="truncate">{{ row.responseSummary || '-' }}</span></template>
+          </el-table-column>
+          <el-table-column label="状态" width="70">
             <template #default="{ row }">
-              <el-tag :type="row.success ? 'success' : 'danger'" size="small">{{ row.success ? '成功' : '失败' }}</el-tag>
+              <el-tag :type="row.errorMessage ? 'danger' : 'success'" size="small">{{ row.errorMessage ? '失败' : '成功' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="durationMs" label="耗时(ms)" width="80" />
-          <el-table-column label="Mock" width="70">
+          <el-table-column prop="durationMillis" label="耗时(ms)" width="80" />
+          <el-table-column label="错误信息" min-width="140">
             <template #default="{ row }">
-              <el-tag v-if="row.mockUsed" type="warning" size="small">Mock</el-tag>
-              <el-tag v-else type="info" size="small">真实</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="错误信息" min-width="160">
-            <template #default="{ row }">
-              <span v-if="row.errorMessage && row.errorMessage !== '-'" style="color:var(--el-color-danger);font-size:12px;">{{ row.errorMessage }}</span>
+              <span v-if="row.errorMessage" style="color:var(--el-color-danger);font-size:12px;">{{ row.errorMessage }}</span>
               <span v-else style="color:var(--el-text-color-secondary);font-size:12px;">-</span>
             </template>
           </el-table-column>
           <el-table-column prop="createdAt" label="调用时间" width="150" />
         </el-table>
+        <div class="pagination-wrap">
+          <el-pagination
+            v-model:current-page="page"
+            v-model:page-size="pageSize"
+            :total="filteredLogs.length"
+            :page-sizes="[15, 30, 50, 100]"
+            layout="total, sizes, prev, pager, next"
+            background
+            small
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -63,6 +71,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useAiLogs } from '@/composables/useAiLogs'
+import type { AiLog } from '@/types'
 
 const { items, fetch } = useAiLogs()
 onMounted(() => fetch())
@@ -71,24 +80,34 @@ const searchQuery = ref('')
 const modelFilter = ref('all')
 const statusFilter = ref('all')
 const mockFilter = ref('all')
+const page = ref(1)
+const pageSize = ref(15)
 
-const models = computed(() => [...new Set(items.value.map((l: any) => l.modelName))] as string[])
+const models = computed(() => [...new Set(items.value.map((l: AiLog) => l.model))] as string[])
 
 const filteredLogs = computed(() => {
-  return items.value.filter((log: any) => {
+  return items.value.filter((log: AiLog) => {
     if (searchQuery.value && !(log.scene || '').includes(searchQuery.value)) return false
-    if (modelFilter.value !== 'all' && (log.modelName || '') !== modelFilter.value) return false
+    if (modelFilter.value !== 'all' && (log.model || '') !== modelFilter.value) return false
     if (statusFilter.value !== 'all') {
       const wantSuccess = statusFilter.value === 'success'
-      if (log.success !== wantSuccess) return false
+      const isSuccess = !log.errorMessage
+      if (isSuccess !== wantSuccess) return false
     }
     if (mockFilter.value !== 'all' && String(log.mockUsed) !== mockFilter.value) return false
     return true
   })
+})
+
+// 筛选变化时重置到第一页
+const paginatedLogs = computed(() => {
+  const start = (page.value - 1) * pageSize.value
+  return filteredLogs.value.slice(start, start + pageSize.value)
 })
 </script>
 
 <style scoped>
 .filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+.pagination-wrap { display: flex; justify-content: flex-end; padding: 14px 20px; }
 </style>

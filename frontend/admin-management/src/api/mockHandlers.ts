@@ -405,12 +405,15 @@ const handlers: Record<string, Handler> = {
   // ================================================================
   'GET /api/admin/ai-logs': () => list(mapItems(mockAiLogs, (l: any) => ({
     id: l.id,
-    scene: (l.module || '').replace(/\s+/g, '_').toUpperCase(),
-    modelName: 'Qwen/Qwen2.5-72B-Instruct',
+    scene: (l.module || l.scene || '').replace(/\s+/g, '_').toUpperCase(),
+    model: 'Qwen/Qwen2.5-72B-Instruct',
     modelUsed: true,
     mockUsed: !!l.isMock,
-    success: l.status === 'success',
-    durationMs: parseInt(l.duration) * 1000 || 1200,
+    ragUsed: false,
+    requestSummary: l.requestContent || l.requestSummary || l.summary || '-',
+    responseSummary: l.responseContent || l.responseSummary || (l.status === 'success' ? '处理完成' : null) || null,
+    errorMessage: l.status === 'success' ? null : (l.error || '调用失败'),
+    durationMillis: Math.round((parseFloat(l.duration) || 1.2) * 1000),
     createdAt: l.time || l.createdAt,
   }))),
 

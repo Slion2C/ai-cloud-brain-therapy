@@ -179,11 +179,14 @@ export interface KnowledgeEntry {
 export interface AiLog {
   id: number
   scene: string
-  modelName: string
+  model: string
   modelUsed: boolean
   mockUsed: boolean
-  success: boolean
-  durationMs: number
+  ragUsed: boolean
+  requestSummary: string
+  responseSummary: string | null
+  errorMessage: string | null
+  durationMillis: number
   createdAt: string
 }
 
