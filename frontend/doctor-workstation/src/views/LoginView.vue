@@ -110,10 +110,12 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useDoctorAuth } from '@/composables/useDoctorAuth'
 import { setRole } from '@/composables/useRole'
+
+const REMEMBER_KEY = 'doctor_login_remember'
 
 const { doctorLogin, saveDoctorSession } = useDoctorAuth()
 
@@ -164,6 +166,11 @@ async function handleLogin() {
     const result = await doctorLogin(username.value, password.value)
     saveDoctorSession(result)
     setRole(result.doctor.roleId)
+    if (remember.value) {
+      localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username: username.value, password: password.value }))
+    } else {
+      localStorage.removeItem(REMEMBER_KEY)
+    }
     // 根据角色跳转到对应工作台
     const ROLE_HOME = { doctor: '/dashboard', exam: '/exam-orders', lab: '/lab-orders', pharmacy: '/pharmacy-dispense' }
     const defaultHome = ROLE_HOME[result.doctor.roleId] || '/dashboard'
@@ -175,6 +182,18 @@ async function handleLogin() {
     loggingIn.value = false
   }
 }
+
+onMounted(() => {
+  const saved = localStorage.getItem(REMEMBER_KEY)
+  if (saved) {
+    try {
+      const { username: u, password: p } = JSON.parse(saved)
+      username.value = u || ''
+      password.value = p || ''
+      remember.value = true
+    } catch { /* ignore */ }
+  }
+})
 </script>
 
 <style scoped>

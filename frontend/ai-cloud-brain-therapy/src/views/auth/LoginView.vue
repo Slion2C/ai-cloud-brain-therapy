@@ -138,9 +138,11 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+
+const REMEMBER_KEY = 'patient_login_remember'
 
 function getDeviceId(): string {
   const key = 'patientDeviceId'
@@ -157,11 +159,11 @@ const { sendCaptcha, login } = useAuth()
 const router = useRouter()
 const route = useRoute()
 const tab = ref('account')
-const phone = ref('13812345678')
-const code = ref('123456')
-const username = ref('patient001')
-const password = ref('123456')
-const remember = ref(true)
+const phone = ref('')
+const code = ref('')
+const username = ref('')
+const password = ref('')
+const remember = ref(false)
 const codeCountdown = ref(0)
 const errorMsg = ref('')
 const loading = ref(false)
@@ -238,8 +240,13 @@ async function handleLogin() {
       captchaCode: code.value.trim() || '123456',
       captchaToken: token,
       deviceId: getDeviceId(),
-      rememberPassword: false,
+      rememberPassword: remember.value,
     })
+    if (remember.value) {
+      localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username: loginUsername, password: loginPassword }))
+    } else {
+      localStorage.removeItem(REMEMBER_KEY)
+    }
     const redirect = (route.query.redirect as string) || '/'
     router.push(redirect)
   } catch (error) {
@@ -248,6 +255,18 @@ async function handleLogin() {
     loading.value = false
   }
 }
+
+onMounted(() => {
+  const saved = localStorage.getItem(REMEMBER_KEY)
+  if (saved) {
+    try {
+      const { username: u, password: p } = JSON.parse(saved)
+      username.value = u || ''
+      password.value = p || ''
+      remember.value = true
+    } catch { /* ignore */ }
+  }
+})
 </script>
 
 <style scoped>

@@ -86,6 +86,13 @@
                 </div>
               </div>
 
+              <div class="form-options">
+                <label class="remember-me">
+                  <input type="checkbox" v-model="remember" />
+                  <span>记住登录</span>
+                </label>
+              </div>
+
               <button type="button" class="login-btn" :disabled="loggingIn" @click="handleLogin">
                 <span v-if="loggingIn" class="spinner"></span>
                 <span v-else class="btn-shine"></span>
@@ -103,15 +110,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { post, saveAdminSession } from '@/api/client'
 import { ElMessage } from 'element-plus'
+
+const REMEMBER_KEY = 'admin_login_remember'
 
 const router = useRouter()
 const route = useRoute()
 const username = ref('')
 const password = ref('')
+const remember = ref(false)
 const showPwd = ref(false)
 const loggingIn = ref(false)
 const errorMsg = ref('')
@@ -155,6 +165,11 @@ async function handleLogin() {
       return
     }
     saveAdminSession(res)
+    if (remember.value) {
+      localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username: username.value, password: password.value }))
+    } else {
+      localStorage.removeItem(REMEMBER_KEY)
+    }
     ElMessage.success('登录成功')
     const redirect = (route.query.redirect as string) || '/'
     router.push(redirect)
@@ -165,6 +180,18 @@ async function handleLogin() {
     loggingIn.value = false
   }
 }
+
+onMounted(() => {
+  const saved = localStorage.getItem(REMEMBER_KEY)
+  if (saved) {
+    try {
+      const { username: u, password: p } = JSON.parse(saved)
+      username.value = u || ''
+      password.value = p || ''
+      remember.value = true
+    } catch { /* ignore */ }
+  }
+})
 </script>
 
 <style scoped>
