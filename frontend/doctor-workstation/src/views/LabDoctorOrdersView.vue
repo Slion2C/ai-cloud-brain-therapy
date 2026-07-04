@@ -5,18 +5,17 @@
     </div>
 
     <div class="filter-bar">
+      <div class="filter-bar__row">
+        <el-input v-model="keyword" placeholder="搜索患者姓名 / 项目名称" clearable style="width:240px" @input="onSearchInput" />
+        <span class="filter-bar__count">{{ filteredOrders.length }} 项</span>
+      </div>
       <div class="filter-bar__tabs">
-        <button
-          class="filter-tab"
-          :class="{ active: activeTab === 'all' }"
-          @click="activeTab = 'all'"
-        >全部</button>
         <button
           v-for="t in countTabs"
           :key="t.key"
           class="filter-tab"
           :class="{ active: activeTab === t.key }"
-          @click="activeTab = t.key"
+          @click="switchTab(t.key)"
         >
           {{ t.label }}
           <span class="filter-tab__badge">{{ t.count }}</span>
@@ -27,6 +26,16 @@
     <el-table :data="filteredOrders" stripe v-loading="loading" style="width:100%">
       <el-table-column prop="patientName" label="患者" min-width="120" />
       <el-table-column prop="itemName" label="项目" min-width="140" />
+      <el-table-column label="编号" width="150">
+        <template #default="{ row }">
+          <code class="order-no">{{ row.orderNo || '—' }}</code>
+        </template>
+      </el-table-column>
+      <el-table-column label="临床诊断" min-width="140">
+        <template #default="{ row }">
+          <span :title="row.clinicalDiagnosis" class="truncate">{{ row.clinicalDiagnosis || '—' }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="类型" width="80">
         <template #default>
           <el-tag size="small" effect="plain" type="primary">检验</el-tag>
@@ -46,51 +55,117 @@
       </el-table-column>
     </el-table>
 
-    <el-empty v-if="!loading && filteredOrders.length === 0" description="暂无待处理申请" />
+    <el-empty v-if="!loading && filteredOrders.length === 0" :description="emptyDesc" />
   </div>
 </template>
 
-<script setup>
-import { ref, computed, onMounted } from 'vue'
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import type { LabDoctorOrder } from '@/types'
 
 const { fetchLabDoctorOrders } = useDoctorOrder()
 
-const activeTab = ref('all')
-const orders = ref([])
 const loading = ref(false)
+const keyword = ref('')
+const activeTab = ref('PENDING')
+
+const tabData = reactive<Record<string, LabDoctorOrder[]>>({
+  PENDING: [],
+  PROCESSING: [],
+  COMPLETED: [],
+  ALL: [],
+})
 
 const countTabs = computed(() => [
-  { key: 'pending',   label: '待处理', count: orders.value.filter(o => o.status === 'PENDING').length },
-  { key: 'completed', label: '已完成', count: orders.value.filter(o => o.status === 'COMPLETED').length },
+  { key: 'PENDING',    label: '待处理',  count: tabData.PENDING.length },
+  { key: 'PROCESSING', label: '检验中',   count: tabData.PROCESSING.length },
+  { key: 'COMPLETED',  label: '已完成',   count: tabData.COMPLETED.length },
+  { key: 'ALL',        label: '全部',     count: tabData.ALL.length },
 ])
 
 const filteredOrders = computed(() => {
-  if (activeTab.value === 'all') return orders.value
-  const statusMap = { pending: 'PENDING', completed: 'COMPLETED' }
-  return orders.value.filter(o => o.status === statusMap[activeTab.value])
-})
-
-onMounted(async () => {
-  loading.value = true
-  try {
-    orders.value = await fetchLabDoctorOrders()
-  } catch (e) {
-    console.error('加载检验申请失败', e)
-  } finally {
-    loading.value = false
+  let list = tabData[activeTab.value]
+  if (keyword.value.trim()) {
+    const q = keyword.value.trim().toLowerCase()
+    list = list.filter(o =>
+      (o.patientName || '').toLowerCase().includes(q) ||
+      (o.itemName || '').toLowerCase().includes(q) ||
+      (o.orderNo || '').toLowerCase().includes(q)
+    )
   }
+  return list
 })
 
-function statusType(s) {
-  const map = { PENDING: 'info', PROCESSING: 'warning', COMPLETED: 'success' }
+const emptyDesc = computed(() => {
+  if (keyword.value.trim()) return '未找到匹配的申请'
+  const map: Record<string, string> = {
+    PENDING: '暂无待处理的检验申请',
+    PROCESSING: '暂无检验中的项目',
+    COMPLETED: '暂无已完成记录',
+    ALL: '暂无检验申请记录',
+  }
+  return map[activeTab.value] || '暂无数据'
+})
+
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+function onSearchInput() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => loadOrders(), 300)
+}
+
+function switchTab(key: string) {
+  activeTab.value = key
+  if (tabData[key].length === 0 && !keyword.value.trim()) {
+    loadTab(key)
+  }
+}
+
+function loadTab(status: string, kw?: string) {
+  const params: { status?: string; keyword?: string } = {}
+  if (status !== 'ALL') params.status = status
+  if (kw?.trim()) params.keyword = kw.trim()
+  loading.value = true
+  return fetchLabDoctorOrders(params)
+    .then(res => { tabData[status] = res })
+    .catch(e => { console.error('加载检验申请失败', e); tabData[status] = [] })
+    .finally(() => { loading.value = false })
+}
+
+function loadOrders() {
+  const kw = keyword.value.trim()
+  if (kw) {
+    loadTab(activeTab.value, kw)
+  } else {
+    loading.value = true
+    Promise.all([
+      fetchLabDoctorOrders({ status: 'PENDING' }),
+      fetchLabDoctorOrders({ status: 'PROCESSING' }),
+      fetchLabDoctorOrders({ status: 'COMPLETED' }),
+    ]).then(([pending, processing, completed]) => {
+      tabData.PENDING = pending || []
+      tabData.PROCESSING = processing || []
+      tabData.COMPLETED = completed || []
+      tabData.ALL = [...tabData.PENDING, ...tabData.PROCESSING, ...tabData.COMPLETED]
+    }).catch(e => {
+      console.error('加载检验申请失败', e)
+    }).finally(() => {
+      loading.value = false
+    })
+  }
+}
+
+onMounted(loadOrders)
+
+function statusType(s: string): string {
+  const map: Record<string, string> = { PENDING: 'info', PROCESSING: 'warning', COMPLETED: 'success' }
   return map[s] || 'info'
 }
-function statusLabel(s) {
-  const map = { PENDING: '待检验', PROCESSING: '检验中', COMPLETED: '已完成' }
+function statusLabel(s: string): string {
+  const map: Record<string, string> = { PENDING: '待检验', PROCESSING: '检验中', COMPLETED: '已完成' }
   return map[s] || s
 }
-function fmtTime(t) {
+function fmtTime(t: string): string {
   if (!t) return ''
   const d = new Date(t)
   return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -109,6 +184,18 @@ function fmtTime(t) {
 /* ── Filter bar ── */
 .filter-bar {
   margin-bottom: 16px;
+}
+.filter-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.filter-bar__count {
+  font: 400 12px/1 var(--font-body, system-ui, sans-serif);
+  color: var(--el-text-color-secondary, oklch(48% 0.01 160));
+  margin-left: auto;
+  white-space: nowrap;
 }
 .filter-bar__tabs {
   display: flex;
@@ -160,6 +247,20 @@ function fmtTime(t) {
 }
 
 /* ── Table cells ── */
+.order-no {
+  font: 400 11px/1.3 var(--font-mono, monospace);
+  color: var(--el-text-color-secondary, #909399);
+  background: var(--el-fill-color-light, #f5f7fa);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.truncate {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
 .time-cell {
   font: 400 12px/1.3 var(--font-mono, monospace);
   color: var(--el-text-color-secondary, oklch(48% 0.01 160));
