@@ -1149,7 +1149,7 @@ function auditPrescription() {
   showToast('AI 处方审核已提交，审核完成后将通知您', 'info')
   checkPrescription({
     registrationId: p.registrationId,
-    patientId: p.id,
+    patientId: p.patientId,
     diagnosis: p.complaint || p.chiefComplaint || '',
     items: drugs.value.map(d => ({
       drugName: d.name,
@@ -1259,7 +1259,7 @@ async function submitPrescription() {
   try {
     await createPrescription({
       registrationId: p.registrationId,
-      patientId: p.id,
+      patientId: p.patientId,
       diagnosis: p.complaint || '',
       riskLevel: auditResult.value?.riskLevel || '低风险',
       reviewResult: auditResult.value?.reviewResult || '审核通过',
