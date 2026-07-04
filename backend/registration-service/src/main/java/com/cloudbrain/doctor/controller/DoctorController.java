@@ -50,8 +50,8 @@ public class DoctorController {
     public Result<DoctorStatisticsResponse> todayStatistics(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(required = false) String roleId) {
-        currentDoctorService.requireDoctor(authorization);
-        return Result.success(doctorWorkbenchService.statistics(roleId));
+        DoctorAccount account = currentDoctorService.requireDoctor(authorization);
+        return Result.success(doctorWorkbenchService.statistics(account, roleId));
     }
 
     @GetMapping("/workbench")

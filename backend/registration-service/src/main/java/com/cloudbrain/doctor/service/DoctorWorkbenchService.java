@@ -32,13 +32,13 @@ public class DoctorWorkbenchService {
     }
 
     @Transactional(readOnly = true)
-    public DoctorStatisticsResponse statistics(String roleId) {
+    public DoctorStatisticsResponse statistics(DoctorAccount account, String roleId) {
         String role = normalizeRole(roleId);
         return switch (role) {
             case "exam" -> examStatistics(activeExamOrders(100));
             case "lab" -> labStatistics(activeLabOrders(100));
             case "pharmacy" -> pharmacyStatistics(pendingDispensePrescriptions(100), pharmacyInventoryStats());
-            default -> doctorStatistics(List.of());
+            default -> doctorStatistics(todayRegistrations(account));
         };
     }
 
