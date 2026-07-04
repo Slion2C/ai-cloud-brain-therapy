@@ -180,6 +180,7 @@
               :loading="generating"
               @send-message="onSendMessage"
               @edit-message="onEditMessage"
+              @delete-message="onDeleteMessage"
             />
           </div>
 
@@ -819,6 +820,10 @@ function onSendMessage(text) {
 function onEditMessage({ id, text }) {
   const msg = localMessages.value.find(m => m.id === id)
   if (msg) msg.text = text
+}
+
+function onDeleteMessage(id) {
+  localMessages.value = localMessages.value.filter(m => m.id !== id)
 }
 
 async function onGenerate() {

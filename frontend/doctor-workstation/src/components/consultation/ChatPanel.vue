@@ -33,6 +33,7 @@
             <div class="chat-time">
               <span>{{ formatTime(msg.ts) }}</span>
               <button v-if="editingId !== msg.id" class="chat-edit-btn" @click="startEdit(msg)" title="编辑">✎</button>
+              <button v-if="editingId !== msg.id" class="chat-del-btn" @click="emit('deleteMessage', msg.id)" title="删除">✕</button>
             </div>
           </div>
         </div>
@@ -92,7 +93,7 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['sendMessage', 'editMessage'])
+const emit = defineEmits(['sendMessage', 'editMessage', 'deleteMessage'])
 
 const draftText = ref('')
 const messagesRef = ref(null)
@@ -326,9 +327,10 @@ watch(() => props.messages.length, async () => {
 .chat-text { font: 400 13px/1.5 var(--font-body); color: var(--fg); word-break: break-word; white-space: pre-wrap; cursor: text; padding: 2px 0; }
 .chat-edit-input { width: 100%; padding: 4px 6px; border: 1px solid var(--accent); border-radius: 6px; font: 400 13px/1.4 var(--font-body); background: var(--bg); color: var(--fg); outline: none; resize: vertical; box-sizing: border-box; }
 .chat-time { font: 400 10px/1 var(--font-mono); color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
-.chat-edit-btn { background: none; border: none; padding: 0 2px; font-size: 12px; color: var(--muted); cursor: pointer; line-height: 1; opacity: 0; transition: opacity 0.15s; }
-.chat-bubble:hover .chat-edit-btn { opacity: 1; }
+.chat-edit-btn, .chat-del-btn { background: none; border: none; padding: 0 2px; font-size: 12px; color: var(--muted); cursor: pointer; line-height: 1; opacity: 0; transition: opacity 0.15s; }
+.chat-bubble:hover .chat-edit-btn, .chat-bubble:hover .chat-del-btn { opacity: 1; }
 .chat-edit-btn:hover { color: var(--accent); }
+.chat-del-btn:hover { color: var(--danger, #e53e3e); }
 .chat-input-bar { display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); margin-top: 8px; align-items: center; }
 .chat-input { flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
 .chat-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
