@@ -173,6 +173,32 @@ export interface GenerateMedicalRecordRequest {
   consultationId: number
   registrationId: number
   patientId: number
+  /** 医患对话逐句转写（含时间戳），供 LLM 判定说话人并结构化成病历。可选 */
+  transcriptSegments?: string
+}
+
+/** 说话人 —— 目前只区分医生/患者/未知 */
+export type SpeakerRole = 'doctor' | 'patient' | null
+
+export interface AttributeSegmentInput {
+  seq: number
+  text: string
+}
+
+export interface AttributeSegmentsRequest {
+  segments: AttributeSegmentInput[]
+}
+
+export interface SpeakerAttribution {
+  seq: number
+  speaker: 'doctor' | 'patient'
+  confidence?: number
+}
+
+export interface AttributeSegmentsResponse {
+  attributions: SpeakerAttribution[]
+  modelUsed: boolean
+  mockUsed: boolean
 }
 
 export interface GenerateMedicalRecordResponse {

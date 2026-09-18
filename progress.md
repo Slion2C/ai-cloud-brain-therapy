@@ -1,8 +1,17 @@
 # AI 智慧云脑诊疗平台 · 迁移进度
 
-**最后更新**: 2026-07-03
+**最后更新**: 2026-09-14
 **当前分支**: `master`
-**活跃功能**: 管理端患者管理处方记录修复 (已完成)
+**活跃功能**: 问诊转写实时角色划分（AOSC 思路）— 已完成
+
+## 最新变更 (2026-09-14)
+
+**feat-realtime-role-diarization**: 借鉴 NVIDIA Streaming Sortformer 的 AOSC（到达顺序说话人缓存）设计模式，在门诊工作台的问诊转写面板实现流式角色划分。
+
+- **背景约束**：阿里云百炼 `qwen3-asr-flash-realtime` 只返回文字、不返回声学说话人特征；paraformer-realtime-v2 也不支持原生 diarization。真正的 Sortformer 需要声学 embedding，暂无法直接接入。
+- **本次实现**：沿用 SOTA 的 AOSC 概念，把声学分类换成已有 `SpeakerAttributionService`（LLM 文本分类）。ASR 每次 commit 一段就立即触发一次分类，带最近 3 段上下文送 LLM 判断，仅写入新段。医生随时可点击 chip 覆盖。
+- **改动**：`views/OutpatientWorkbench.vue`（+40 行）+ `components/consultation/ChatPanel.vue`（+30 行 + CSS）。零后端改动、零新 API。
+- **验证**：`npm run build` 通过（OutpatientWorkbench chunk 49.40 kB / gzip 16.85 kB）。既有 `__tests__/` TS 错误与本次无关。
 
 ## 项目状态概览
 

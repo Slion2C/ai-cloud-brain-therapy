@@ -9,6 +9,7 @@ import type {
   PatientDetailResponse,
   SaveConsultationRequest, SaveConsultationResponse,
   GenerateMedicalRecordRequest, GenerateMedicalRecordResponse,
+  AttributeSegmentsRequest, AttributeSegmentsResponse,
   SaveMedicalRecordRequest, SaveMedicalRecordResponse,
   MedicalRecordItem, MedicalRecordDetail,
   PrescriptionCheckRequest, PrescriptionCheckResponse,
@@ -186,6 +187,13 @@ export function saveConsultation(payload: SaveConsultationRequest): Promise<Save
 
 export function generateMedicalRecord(payload: GenerateMedicalRecordRequest): Promise<GenerateMedicalRecordResponse> {
   return apiRequest<GenerateMedicalRecordResponse>('/api/medical-record/generate', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function attributeSegments(payload: AttributeSegmentsRequest): Promise<AttributeSegmentsResponse> {
+  return apiRequest<AttributeSegmentsResponse>('/api/medical-record/attribute', {
     method: 'POST',
     body: JSON.stringify(payload),
   })

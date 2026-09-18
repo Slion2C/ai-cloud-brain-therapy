@@ -28,7 +28,7 @@ public class MedicalRecordAiService {
     }
 
     @Transactional(readOnly = true)
-    public MedicalRecordDraftResponse generate(ConsultationRecord consultation) {
+    public MedicalRecordDraftResponse generate(ConsultationRecord consultation, String transcriptSegments) {
         AiInternalClient.MedicalRecordGenerateRequest request = new AiInternalClient.MedicalRecordGenerateRequest(
                 consultation.getId(),
                 consultation.getRegistration().getId(),
@@ -44,7 +44,8 @@ public class MedicalRecordAiService {
                 consultation.getNote(),
                 "",
                 historicalRecordSummary(consultation.getPatient().getId()),
-                clinicalResultSummary(consultation.getPatient().getId())
+                clinicalResultSummary(consultation.getPatient().getId()),
+                transcriptSegments
         );
         try {
             AiInternalClient.MedicalRecordDraft draft = aiInternalClient.generateMedicalRecord(request);

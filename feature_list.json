@@ -197,6 +197,15 @@
       "status": "completed",
       "evidence": "build 通过；统计卡片、多条件搜索、12 条丰富 mock 数据、抽屉 4 Tab；处方记录已修复数据结构对齐后端 API，药品详情弹窗可查看完整药品明细",
       "scope": "admin-management"
+    },
+    {
+      "id": "feat-realtime-role-diarization",
+      "name": "问诊转写实时角色划分",
+      "description": "借鉴 Streaming Sortformer 的 AOSC（到达顺序说话人缓存）思路，在段落 commit 时立即调用 SpeakerAttributionService 做流式说话人分类：新段带最近 3 段上下文送 LLM，结果只写入新段；ChatPanel 显示分类中 pulsing 状态 + 未指定态可点选 + 头部实时说话人计数（医生 X / 患者 Y / 待定 Z），保留手动 flip 覆盖。",
+      "dependencies": ["feat-workbench-redesign"],
+      "status": "completed",
+      "evidence": "OutpatientWorkbench.vue 新增 classifyingIds/speakerSummary/classifyNewSegment；ChatPanel.vue 新增 chip-pending/chip-unassigned 样式与角色计数展示；vue-tsc 无新增错误（既有 __tests__ 错误未涉及）；npm run build 通过（OutpatientWorkbench chunk 49.40 kB）",
+      "scope": "doctor-workstation"
     }
   ]
 }

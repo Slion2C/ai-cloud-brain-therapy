@@ -180,6 +180,20 @@ const handlers: Record<string, MockHandler> = {
     }
   },
 
+  'POST /api/medical-record/attribute': async (params: any) => {
+    await delay(400)
+    const segments = (params?.segments || []) as { seq: number; text: string }[]
+    // 启发式：问号 / 医学术语 → 医生；其它交替 → 患者
+    const attributions = segments.map((s, i) => {
+      const t = (s.text || '').trim()
+      let speaker: 'doctor' | 'patient' = 'patient'
+      if (/[？?]$/.test(t) || /查体|建议|诊断|开药/.test(t)) speaker = 'doctor'
+      else if (i > 0 && segments[i - 1] && /[？?]$/.test((segments[i - 1].text || '').trim())) speaker = 'patient'
+      return { seq: s.seq, speaker, confidence: 0.6 }
+    })
+    return { data: { attributions, modelUsed: false, mockUsed: true } }
+  },
+
   'POST /api/medical-record/save': async (params: any) => {
     await delay(300)
     return {

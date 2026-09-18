@@ -84,9 +84,9 @@ public class MedicalRecordService {
     }
 
     @Transactional(readOnly = true)
-    public MedicalRecordDraftResponse generate(CurrentDoctorContext account, Long consultationId) {
+    public MedicalRecordDraftResponse generate(CurrentDoctorContext account, Long consultationId, String transcriptSegments) {
         ConsultationRecord consultation = requireOwnedConsultation(account, consultationId);
-        return medicalRecordAiService.generate(consultation);
+        return medicalRecordAiService.generate(consultation, transcriptSegments);
     }
 
     @Transactional

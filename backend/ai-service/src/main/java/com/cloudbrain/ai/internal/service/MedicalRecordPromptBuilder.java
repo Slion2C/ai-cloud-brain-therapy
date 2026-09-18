@@ -16,7 +16,12 @@ public class MedicalRecordPromptBuilder {
             + "3. 严格基于医生给出的问诊上下文，不要凭空编造未经描述的症状、体征或既往病史。\n"
             + "4. 若某字段医生未明确提供，请根据主诉合理概括（如现病史）或如实写\"暂未记录\"，但不要写\"AI 无法确定\"这类字样。\n"
             + "5. treatmentAdvice 使用编号列表（例如 1. xxx  2. xxx），列出诊断相关的检查、用药方向、随访建议。\n"
-            + "6. 输出结果作为草稿，末尾提醒医生复核。\n";
+            + "6. 输出结果作为草稿，末尾提醒医生复核。\n"
+            + "7. 若提供了【问诊逐句转写】，请先判断每句话是医生说的还是患者说的（根据术语/句式/内容语气），\n"
+            + "   然后：\n"
+            + "   - 患者的话（症状描述、时间、病史陈述）→ chiefComplaint / presentIllness / pastHistory\n"
+            + "   - 医生的话（口述查体、诊断结论、用药建议）→ physicalExam / diagnosis / treatmentAdvice\n"
+            + "   转写为唯一权威事实源，不要与转写内容矛盾。\n";
 
     private final AiPromptTemplateService promptTemplateService;
 
@@ -41,6 +46,12 @@ public class MedicalRecordPromptBuilder {
         p.append("- 初步诊断：").append(orDash(request.initialDiagnosis())).append("\n");
         if (request.note() != null && !request.note().isBlank()) {
             p.append("- 医生备注：").append(request.note()).append("\n");
+        }
+
+        if (request.transcriptSegments() != null && !request.transcriptSegments().isBlank()) {
+            p.append("\n【问诊逐句转写】（时间戳无说话人标签，需你自行判断说话人）\n");
+            p.append(request.transcriptSegments()).append("\n");
+            p.append("以上转写内容为原始记录，请以此为准提炼结构化病历。\n");
         }
 
         if (request.triageSummary() != null && !request.triageSummary().isBlank()) {

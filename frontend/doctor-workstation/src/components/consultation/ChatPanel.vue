@@ -6,39 +6,68 @@
 
     <template v-else>
       <div class="chat-header">
-        <span class="chat-title">与 {{ patientName }} 的对话</span>
-        <span class="chat-count">共 {{ messages.length }} 条</span>
+        <span class="chat-title">问诊转写 · {{ patientName }}</span>
+        <span class="chat-count">
+          共 {{ messages.length }} 段<span
+            v-if="speakerSummary.doctor + speakerSummary.patient > 0"
+            class="speaker-summary"
+          > · 医生 {{ speakerSummary.doctor }} · 患者 {{ speakerSummary.patient }}<span
+            v-if="speakerSummary.unknown > 0"
+            class="unknown-count"
+          > · 待定 {{ speakerSummary.unknown }}</span></span>
+        </span>
       </div>
 
-      <div class="chat-messages" ref="messagesRef" role="log" aria-live="polite" aria-label="问诊对话记录">
+      <div class="chat-messages" ref="messagesRef" role="log" aria-live="polite" aria-label="问诊转写记录">
         <div
           v-for="msg in messages"
           :key="msg.id"
-          class="chat-msg"
+          class="chat-segment"
+          :class="`speaker-${msg.speaker || 'unknown'}`"
         >
-          <div class="chat-bubble">
-            <div v-if="editingId !== msg.id" class="chat-text" @dblclick="startEdit(msg)">
+          <div class="segment-time">{{ formatTime(msg.ts) }}</div>
+          <div class="segment-body">
+            <span
+              v-if="classifyingIds.has(msg.id)"
+              class="segment-role-chip chip-pending"
+              title="正在识别说话人角色…"
+            ><span class="pending-dot" aria-hidden="true"></span>识别中</span>
+            <button
+              v-else-if="msg.speaker"
+              type="button"
+              class="segment-role-chip"
+              :class="`chip-${msg.speaker}`"
+              :title="'点击切换为' + (msg.speaker === 'doctor' ? '患者' : '医生')"
+              @click="emit('flipSpeaker', msg.id)"
+            >{{ msg.speaker === 'doctor' ? '医生' : '患者' }}</button>
+            <button
+              v-else
+              type="button"
+              class="segment-role-chip chip-unassigned"
+              title="点击指定角色（先默认为医生，再点可切换）"
+              @click="emit('flipSpeaker', msg.id)"
+            >指定角色</button>
+            <div v-if="editingId !== msg.id" class="segment-text" @dblclick="startEdit(msg)">
               {{ msg.text }}
             </div>
             <textarea
               v-else
               ref="editInputRef"
               v-model="editText"
-              class="chat-edit-input"
+              class="segment-edit-input"
               rows="2"
               @blur="confirmEdit(msg)"
               @keydown.enter.prevent="confirmEdit(msg)"
               @keydown.escape="cancelEdit"
             ></textarea>
-            <div class="chat-time">
-              <span>{{ formatTime(msg.ts) }}</span>
-              <button v-if="editingId !== msg.id" class="chat-edit-btn" @click="startEdit(msg)" title="编辑">✎</button>
-              <button v-if="editingId !== msg.id" class="chat-del-btn" @click="emit('deleteMessage', msg.id)" title="删除">✕</button>
+            <div v-if="editingId !== msg.id" class="segment-actions">
+              <button class="seg-edit-btn" @click="startEdit(msg)" title="编辑">✎</button>
+              <button class="seg-del-btn" @click="emit('deleteMessage', msg.id)" title="删除">✕</button>
             </div>
           </div>
         </div>
         <div v-if="messages.length === 0" class="chat-empty">
-          <p>暂无对话记录，输入文字或使用语音录入</p>
+          <p>暂无转写记录，点麦克风开始录音，或用下方文字栏补录</p>
         </div>
       </div>
 
@@ -63,10 +92,10 @@
           v-model="draftText"
           type="text"
           class="chat-input"
-          placeholder="输入问诊内容…"
+          placeholder="补录文字…（AI 会一起纳入病历）"
           :disabled="loading"
           @keydown.enter.prevent="onSend"
-          aria-label="问诊内容输入"
+          aria-label="补录文字"
         />
         <button
           type="button"
@@ -90,10 +119,12 @@ const props = defineProps({
   patientId: { type: Number, default: null },
   patientName: { type: String, default: '患者' },
   messages: { type: Array, required: true },
+  classifyingIds: { type: Set, default: () => new Set() },
+  speakerSummary: { type: Object, default: () => ({ doctor: 0, patient: 0, unknown: 0 }) },
   loading: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['sendMessage', 'editMessage', 'deleteMessage'])
+const emit = defineEmits(['sendMessage', 'editMessage', 'deleteMessage', 'flipSpeaker'])
 
 const draftText = ref('')
 const messagesRef = ref(null)
@@ -119,6 +150,19 @@ let audioCtx = null
 let mediaStream = null
 let processor = null
 
+// ─── VAD 自然断句 ───
+// DashScope Realtime 用 VAD 自然断句：一次 800ms 停顿 = 一个 item_id = 一段话
+// .text 事件 same-item 内累积（text 越来越长）；换 item_id 时 text 重置
+let currentItemId = null
+let currentItemText = ''
+
+function commitCurrentItem() {
+  const text = (currentItemText || '').trim()
+  if (text) emit('sendMessage', text)
+  currentItemId = null
+  currentItemText = ''
+}
+
 function setSpeechTip(msg, isError = false) {
   speechTip.value = msg
   if (speechTipTimer) clearTimeout(speechTipTimer)
@@ -131,6 +175,8 @@ function sendWsEvent(type, extra = {}) {
 }
 
 function cleanup() {
+  // 兜底：断连前提交任何未落地的最后一句
+  commitCurrentItem()
   asrStatus.value = 'idle'
   if (processor) { processor.disconnect(); processor = null }
   if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null }
@@ -194,42 +240,70 @@ async function startVoice() {
           input_audio_format: 'pcm',
           sample_rate: 16000,
           input_audio_transcription: { language: 'zh' },
-          turn_detection: { type: 'server_vad', threshold: 0.0, silence_duration_ms: 400 }
+          // 800ms 静音断段 — 自然停顿断成一段，医生按停止才真正停
+          turn_detection: { type: 'server_vad', threshold: 0.0, silence_duration_ms: 800 }
         }
       })
     }
 
+    ws.onopen = ws.onopen /* no-op keep */
+    ws.addEventListener('open', () => console.log('[ASR] WS opened'))
+
     ws.onmessage = (event) => {
       let data
-      try { data = JSON.parse(event.data) } catch { return }
+      try { data = JSON.parse(event.data) } catch { console.log('[ASR] raw non-json:', event.data); return }
+      console.log('[ASR] event:', data.type, data)
 
-      switch (data.type) {
-        case 'session.updated':
-          startMicrophone()
-          asrStatus.value = 'recording'
-          setSpeechTip('录音中，说话会自动转为文字')
-          break
-        case 'conversation.item.input_audio_transcription.completed': {
-          const transcript = (data.transcript || data.text || '').trim()
-          if (transcript) emit('sendMessage', transcript)
-          break
+      const t = data.type || ''
+      if (t === 'session.updated') {
+        startMicrophone()
+        asrStatus.value = 'recording'
+        setSpeechTip('录音中，说话会自动转为文字')
+        return
+      }
+      if (t === 'session.finished') {
+        commitCurrentItem()
+        cleanup()
+        return
+      }
+      if (t === 'error') {
+        setSpeechTip('识别错误: ' + (data.error?.message || ''), true)
+        cleanup()
+        return
+      }
+      // DashScope Realtime 事件模式：
+      // - conversation.item.input_audio_transcription.text  累积式流式，text 随说话变长
+      // - conversation.item.input_audio_transcription.done/completed  一句结束（如果 API 会发）
+      if (t.startsWith('conversation.item.input_audio_transcription')) {
+        const isFinal = t.endsWith('.done') || t.endsWith('.completed') || t.endsWith('.commit')
+        const incomingItem = data.item_id || null
+        const incomingText = (data.transcript || data.text || '').trim()
+
+        // 新 item 开始：提交上一 item 为最终段
+        if (incomingItem && currentItemId && incomingItem !== currentItemId) {
+          commitCurrentItem()
         }
-        case 'session.finished':
-          cleanup()
-          break
-        case 'error':
-          setSpeechTip('识别错误: ' + (data.error?.message || ''), true)
-          cleanup()
-          break
+        if (incomingItem) currentItemId = incomingItem
+        if (incomingText) currentItemText = incomingText
+
+        // 显式的一句结束事件：commit
+        if (isFinal) commitCurrentItem()
+        return
+      }
+      // 兜底：如果模型直接发了 done/completed 顶层事件
+      if (t === 'response.done' || t === 'conversation.item.done') {
+        commitCurrentItem()
       }
     }
 
-    ws.onerror = () => {
+    ws.onerror = (e) => {
+      console.log('[ASR] WS error', e)
       setSpeechTip('连接失败，请检查网络', true)
       cleanup()
     }
 
-    ws.onclose = () => {
+    ws.onclose = (e) => {
+      console.log('[ASR] WS closed', e.code, e.reason)
       if (asrStatus.value !== 'idle') cleanup()
     }
   } catch (err) {
@@ -273,7 +347,7 @@ function formatTime(iso) {
   if (!iso) return ''
   const d = new Date(iso)
   const pad = n => String(n).padStart(2, '0')
-  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
 function onSend() {
@@ -321,16 +395,31 @@ watch(() => props.messages.length, async () => {
 .chat-header { display: flex; align-items: baseline; justify-content: space-between; padding: 0 0 8px; border-bottom: 1px solid var(--border); }
 .chat-title { font: 600 13px/1.3 var(--font-body); }
 .chat-count { font: 400 11px/1 var(--font-mono); color: var(--muted); }
-.chat-messages { flex: 1; overflow-y: auto; padding: 12px 0; display: flex; flex-direction: column; gap: 6px; }
-.chat-msg { display: flex; justify-content: flex-start; }
-.chat-bubble { max-width: 85%; padding: 8px 12px; border-radius: 10px; background: var(--fg-soft); border: 1px solid var(--border); position: relative; }
-.chat-text { font: 400 13px/1.5 var(--font-body); color: var(--fg); word-break: break-word; white-space: pre-wrap; cursor: text; padding: 2px 0; }
-.chat-edit-input { width: 100%; padding: 4px 6px; border: 1px solid var(--accent); border-radius: 6px; font: 400 13px/1.4 var(--font-body); background: var(--bg); color: var(--fg); outline: none; resize: vertical; box-sizing: border-box; }
-.chat-time { font: 400 10px/1 var(--font-mono); color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
-.chat-edit-btn, .chat-del-btn { background: none; border: none; padding: 0 2px; font-size: 12px; color: var(--muted); cursor: pointer; line-height: 1; opacity: 0; transition: opacity 0.15s; }
-.chat-bubble:hover .chat-edit-btn, .chat-bubble:hover .chat-del-btn { opacity: 1; }
-.chat-edit-btn:hover { color: var(--accent); }
-.chat-del-btn:hover { color: var(--danger, #e53e3e); }
+.chat-messages { flex: 1; overflow-y: auto; padding: 12px 0; display: flex; flex-direction: column; gap: 12px; }
+.chat-segment { display: grid; grid-template-columns: 62px 1fr; align-items: baseline; gap: 8px; padding: 4px 8px 4px 4px; border-bottom: 1px dashed var(--border); border-left: 3px solid transparent; transition: border-left-color 0.2s, background 0.2s; }
+.chat-segment:last-child { border-bottom: 0; }
+.chat-segment.speaker-doctor { border-left-color: var(--accent, #10b981); background: color-mix(in oklch, var(--accent, #10b981) 5%, transparent); }
+.chat-segment.speaker-patient { border-left-color: #94a3b8; background: color-mix(in oklch, #94a3b8 5%, transparent); }
+.segment-time { font: 400 11px/1.4 var(--font-mono); color: var(--muted); white-space: nowrap; }
+.segment-body { position: relative; padding-right: 40px; }
+.segment-role-chip { display: inline-block; padding: 1px 6px; margin: 0 6px 4px 0; border-radius: 999px; border: 1px solid transparent; font: 500 10px/1.4 var(--font-body); cursor: pointer; user-select: none; vertical-align: middle; }
+.segment-role-chip.chip-doctor { color: var(--accent, #10b981); background: color-mix(in oklch, var(--accent, #10b981) 12%, transparent); border-color: color-mix(in oklch, var(--accent, #10b981) 30%, transparent); }
+.segment-role-chip.chip-patient { color: #64748b; background: color-mix(in oklch, #94a3b8 15%, transparent); border-color: color-mix(in oklch, #94a3b8 30%, transparent); }
+.segment-role-chip.chip-pending { color: var(--muted); background: color-mix(in oklch, var(--muted, #6b7c7a) 8%, transparent); border-color: color-mix(in oklch, var(--muted, #6b7c7a) 22%, transparent); display: inline-flex; align-items: center; gap: 4px; cursor: default; }
+.segment-role-chip.chip-unassigned { color: var(--muted); background: transparent; border: 1px dashed color-mix(in oklch, var(--muted, #6b7c7a) 40%, transparent); }
+.segment-role-chip.chip-unassigned:hover { color: var(--accent); border-color: var(--accent); background: color-mix(in oklch, var(--accent, #10b981) 8%, transparent); }
+.pending-dot { width: 6px; height: 6px; background: currentColor; border-radius: 50%; opacity: 0.6; animation: role-pulse 1.1s ease-in-out infinite; }
+@keyframes role-pulse { 0%, 100% { opacity: 0.25; transform: scale(0.85); } 50% { opacity: 0.9; transform: scale(1); } }
+.speaker-summary { color: var(--muted); font-weight: 400; }
+.unknown-count { color: var(--warning, #c17c00); }
+.segment-role-chip:hover:not(.chip-pending) { filter: brightness(0.95); }
+.segment-text { font: 400 13px/1.55 var(--font-body); color: var(--fg); word-break: break-word; white-space: pre-wrap; cursor: text; padding: 2px 0; display: inline; }
+.segment-edit-input { width: 100%; padding: 4px 6px; border: 1px solid var(--accent); border-radius: 6px; font: 400 13px/1.4 var(--font-body); background: var(--bg); color: var(--fg); outline: none; resize: vertical; box-sizing: border-box; }
+.segment-actions { position: absolute; top: 0; right: 0; display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; }
+.chat-segment:hover .segment-actions { opacity: 1; }
+.seg-edit-btn, .seg-del-btn { background: none; border: none; padding: 0 2px; font-size: 12px; color: var(--muted); cursor: pointer; line-height: 1; }
+.seg-edit-btn:hover { color: var(--accent); }
+.seg-del-btn:hover { color: var(--danger, #e53e3e); }
 .chat-input-bar { display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); margin-top: 8px; align-items: center; }
 .chat-input { flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.4 var(--font-body); outline: none; background: var(--bg); }
 .chat-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

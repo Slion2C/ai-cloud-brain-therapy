@@ -9,9 +9,12 @@ import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionCheckRequest;
 import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionCheckResponse;
 import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionGenerateRequest;
 import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionGenerateResponse;
+import com.cloudbrain.ai.internal.dto.InternalAiSpeakerAttributeRequest;
+import com.cloudbrain.ai.internal.dto.InternalAiSpeakerAttributeResponse;
 import com.cloudbrain.ai.internal.service.InternalMedicalRecordDraftService;
 import com.cloudbrain.ai.internal.service.InternalPrescriptionGenerateService;
 import com.cloudbrain.ai.internal.service.InternalPrescriptionReviewService;
+import com.cloudbrain.ai.internal.service.SpeakerAttributionService;
 import com.cloudbrain.clinicalai.service.ClinicalResultAiInterpretationService;
 import com.cloudbrain.clinicalai.service.ClinicalResultContext;
 import com.cloudbrain.common.Result;
@@ -31,17 +34,20 @@ public class InternalAiController {
     private final InternalPrescriptionGenerateService prescriptionGenerateService;
     private final ClinicalResultAiInterpretationService clinicalResultAiInterpretationService;
     private final InternalHealthAdviceRuleService healthAdviceRuleService;
+    private final SpeakerAttributionService speakerAttributionService;
 
     public InternalAiController(InternalMedicalRecordDraftService medicalRecordDraftService,
                                 InternalPrescriptionReviewService prescriptionReviewService,
                                 InternalPrescriptionGenerateService prescriptionGenerateService,
                                 ClinicalResultAiInterpretationService clinicalResultAiInterpretationService,
-                                InternalHealthAdviceRuleService healthAdviceRuleService) {
+                                InternalHealthAdviceRuleService healthAdviceRuleService,
+                                SpeakerAttributionService speakerAttributionService) {
         this.medicalRecordDraftService = medicalRecordDraftService;
         this.prescriptionReviewService = prescriptionReviewService;
         this.prescriptionGenerateService = prescriptionGenerateService;
         this.clinicalResultAiInterpretationService = clinicalResultAiInterpretationService;
         this.healthAdviceRuleService = healthAdviceRuleService;
+        this.speakerAttributionService = speakerAttributionService;
     }
 
     @PostMapping("/medical-record/generate")
@@ -87,5 +93,10 @@ public class InternalAiController {
     @PostMapping("/health-advice/generate")
     public Result<HealthAdviceResponse> generateHealthAdvice(@RequestBody InternalAiHealthAdviceRequest request) {
         return Result.success(healthAdviceRuleService.generate(request));
+    }
+
+    @PostMapping("/consult/attribute")
+    public Result<InternalAiSpeakerAttributeResponse> attributeSpeakers(@RequestBody InternalAiSpeakerAttributeRequest request) {
+        return Result.success(speakerAttributionService.attribute(request));
     }
 }

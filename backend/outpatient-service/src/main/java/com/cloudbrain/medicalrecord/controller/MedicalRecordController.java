@@ -5,7 +5,10 @@ import com.cloudbrain.medicalrecord.dto.MedicalRecordDraftResponse;
 import com.cloudbrain.medicalrecord.dto.MedicalRecordGenerateRequest;
 import com.cloudbrain.medicalrecord.dto.MedicalRecordResponse;
 import com.cloudbrain.medicalrecord.dto.MedicalRecordSaveRequest;
+import com.cloudbrain.medicalrecord.dto.SpeakerAttributeRequest;
+import com.cloudbrain.medicalrecord.dto.SpeakerAttributeResponse;
 import com.cloudbrain.medicalrecord.service.MedicalRecordService;
+import com.cloudbrain.medicalrecord.service.SpeakerAttributeService;
 import com.cloudbrain.outpatient.auth.CurrentDoctorContext;
 import com.cloudbrain.outpatient.auth.CurrentPatientContext;
 import com.cloudbrain.outpatient.auth.OutpatientCurrentUserService;
@@ -30,13 +33,16 @@ public class MedicalRecordController {
     private final OutpatientCurrentUserService currentUserService;
     private final MedicalRecordService medicalRecordService;
     private final SseStreamService sseStreamService;
+    private final SpeakerAttributeService speakerAttributeService;
 
     public MedicalRecordController(OutpatientCurrentUserService currentUserService,
                                    MedicalRecordService medicalRecordService,
-                                   SseStreamService sseStreamService) {
+                                   SseStreamService sseStreamService,
+                                   SpeakerAttributeService speakerAttributeService) {
         this.currentUserService = currentUserService;
         this.medicalRecordService = medicalRecordService;
         this.sseStreamService = sseStreamService;
+        this.speakerAttributeService = speakerAttributeService;
     }
 
     @GetMapping("/list")
@@ -71,7 +77,7 @@ public class MedicalRecordController {
     public Result<MedicalRecordDraftResponse> generate(@RequestHeader(value = "Authorization", required = false) String authorization,
                                                        @RequestBody MedicalRecordGenerateRequest request) {
         CurrentDoctorContext account = currentUserService.requireDoctor(authorization);
-        return Result.success(medicalRecordService.generate(account, request.consultationId()));
+        return Result.success(medicalRecordService.generate(account, request.consultationId(), request.transcriptSegments()));
     }
 
     @PostMapping(path = "/generate/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -79,7 +85,7 @@ public class MedicalRecordController {
                                                 @RequestBody MedicalRecordGenerateRequest request) {
         CurrentDoctorContext account = currentUserService.requireDoctor(authorization);
         return sseStreamService.stream(
-                () -> medicalRecordService.generate(account, request.consultationId()),
+                () -> medicalRecordService.generate(account, request.consultationId(), request.transcriptSegments()),
                 result -> String.join("\n",
                         safe(result.chiefComplaint()),
                         safe(result.presentIllness()),
@@ -93,6 +99,13 @@ public class MedicalRecordController {
                                               @RequestBody MedicalRecordSaveRequest request) {
         CurrentDoctorContext account = currentUserService.requireDoctor(authorization);
         return Result.success(medicalRecordService.save(account, request));
+    }
+
+    @PostMapping("/attribute")
+    public Result<SpeakerAttributeResponse> attribute(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                                     @RequestBody SpeakerAttributeRequest request) {
+        currentUserService.requireDoctor(authorization);
+        return Result.success(speakerAttributeService.attribute(request));
     }
 
     private static String safe(String value) {

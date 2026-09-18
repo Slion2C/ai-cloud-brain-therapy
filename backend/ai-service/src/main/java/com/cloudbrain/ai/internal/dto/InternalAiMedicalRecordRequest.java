@@ -15,6 +15,7 @@ public record InternalAiMedicalRecordRequest(
         String note,
         String triageSummary,
         String historicalRecordSummary,
-        String clinicalResultSummary
+        String clinicalResultSummary,
+        String transcriptSegments
 ) {
 }

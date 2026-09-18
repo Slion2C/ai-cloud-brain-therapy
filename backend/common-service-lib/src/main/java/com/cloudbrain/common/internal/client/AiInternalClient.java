@@ -45,6 +45,11 @@ public class AiInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<HealthAdvice>>() {});
     }
 
+    public SpeakerAttributionResult attributeSpeakers(SpeakerAttributionRequest request) {
+        return post("/internal/ai/consult/attribute", request,
+                new ParameterizedTypeReference<Result<SpeakerAttributionResult>>() {});
+    }
+
     public List<AiCallLogSummary> adminAiLogs() {
         return get("/internal/admin/ai-logs", new ParameterizedTypeReference<Result<List<AiCallLogSummary>>>() {});
     }
@@ -162,7 +167,7 @@ public class AiInternalClient extends AbstractInternalClient {
                                                String chiefComplaint, String presentIllness, String pastHistory,
                                                String physicalExam, String initialDiagnosis, String note,
                                                String triageSummary, String historicalRecordSummary,
-                                               String clinicalResultSummary) {
+                                               String clinicalResultSummary, String transcriptSegments) {
     }
 
     public record MedicalRecordDraft(Long consultationId, Long registrationId, Long patientId, String patientName,
@@ -306,6 +311,16 @@ public class AiInternalClient extends AbstractInternalClient {
     }
 
     public record RagDocumentStatusRequest(Boolean enabled) {
+    }
+
+    public record SpeakerAttributionRequest(List<Segment> segments) {
+        public record Segment(Integer seq, String text) {
+        }
+    }
+
+    public record SpeakerAttributionResult(List<Attribution> attributions, boolean modelUsed, boolean mockUsed) {
+        public record Attribution(Integer seq, String speaker, Double confidence) {
+        }
     }
 
     private static final class MultipartFileResource extends ByteArrayResource {

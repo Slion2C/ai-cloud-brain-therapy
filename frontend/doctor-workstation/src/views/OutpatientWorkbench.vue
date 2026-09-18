@@ -177,10 +177,13 @@
               :patient-id="currentPatient?.patientId"
               :patient-name="currentPatient?.name"
               :messages="localMessages"
+              :classifying-ids="classifyingIds"
+              :speaker-summary="speakerSummary"
               :loading="generating"
               @send-message="onSendMessage"
               @edit-message="onEditMessage"
               @delete-message="onDeleteMessage"
+              @flip-speaker="onFlipSpeaker"
             />
           </div>
 
@@ -551,7 +554,7 @@ const route = useRoute()
 // ═══ Composables ═══
 const { fetchDoctorPatientQueue, completeDoctorVisit } = useDoctorPatient()
 const { fetchExamItems, fetchLabItems, createExamOrder, createLabOrder, fetchDoctorExamOrders, fetchDoctorLabOrders } = useDoctorOrder()
-const { saveConsultation, generateMedicalRecord } = useDoctorConsultation()
+const { saveConsultation, generateMedicalRecord, attributeSegments } = useDoctorConsultation()
 const { saveMedicalRecord } = useDoctorConsultation()
 const { checkPrescription, createPrescription, generatePrescription } = useDoctorPrescription()
 
@@ -792,6 +795,19 @@ const generating = ref(false)
 const { create: createRecord, getByPatient, syncFromApi } = useMedicalRecord()
 
 const localMessages = ref([])
+// 段落级流式说话人分类状态：AOSC 缓存 + 分类中 id 集合
+// 借用 Streaming Sortformer 的到达顺序缓存思路：每段 ASR 提交后立即触发一次分类，
+// 仅当段本身还未被医生手动打标时才写入；context 携带最近 3 段助 LLM 判断。
+const classifyingIds = ref(new Set())
+const speakerSummary = computed(() => {
+  let doctor = 0, patient = 0, unknown = 0
+  for (const m of localMessages.value) {
+    if (m.speaker === 'doctor') doctor++
+    else if (m.speaker === 'patient') patient++
+    else unknown++
+  }
+  return { doctor, patient, unknown }
+})
 const detailExpanded = ref(false) // 患者详情默认折叠
 const toastMsg = ref('')
 const toastVisible = ref(false)
@@ -810,11 +826,38 @@ function showToast(msg, type = 'info') {
 }
 
 function onSendMessage(text) {
+  const id = 'msg-local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)
   localMessages.value.push({
-    id: 'msg-local-' + Date.now(),
+    id,
     text,
     ts: new Date().toISOString(),
+    speaker: null,
   })
+  classifyNewSegment(id).catch(() => { /* 静默降级：分类失败时段落保持 speaker=null，医生可手动指定 */ })
+}
+
+async function classifyNewSegment(msgId) {
+  const targetIdx = localMessages.value.findIndex(m => m.id === msgId)
+  if (targetIdx < 0) return
+  if (localMessages.value[targetIdx].speaker) return
+  classifyingIds.value.add(msgId)
+  try {
+    // 带最近 3 段上下文送 LLM，帮它区分角色
+    const contextStart = Math.max(0, targetIdx - 3)
+    const segments = localMessages.value.slice(contextStart, targetIdx + 1).map((m, i) => ({
+      seq: contextStart + i + 1,
+      text: m.text,
+    }))
+    const result = await attributeSegments({ segments })
+    const targetSeq = targetIdx + 1
+    const attr = result?.attributions?.find(a => a.seq === targetSeq)
+    if (attr && attr.speaker) {
+      const cur = localMessages.value.find(m => m.id === msgId)
+      if (cur && !cur.speaker) cur.speaker = attr.speaker
+    }
+  } finally {
+    classifyingIds.value.delete(msgId)
+  }
 }
 
 function onEditMessage({ id, text }) {
@@ -826,11 +869,32 @@ function onDeleteMessage(id) {
   localMessages.value = localMessages.value.filter(m => m.id !== id)
 }
 
+function onFlipSpeaker(id) {
+  const msg = localMessages.value.find(m => m.id === id)
+  if (!msg) return
+  msg.speaker = msg.speaker === 'doctor' ? 'patient' : 'doctor'
+}
+
 async function onGenerate() {
   if (!currentPatient.value) return
   generating.value = true
   try {
-    // 1. 先保存问诊记录获取 consultationId
+    // 1. 先做说话人分类（如果有段落）
+    if (localMessages.value.length > 0) {
+      try {
+        const attr = await attributeSegments({
+          segments: localMessages.value.map((m, i) => ({ seq: i + 1, text: m.text })),
+        })
+        // 用 LLM 返回的 speaker 更新 localMessages（保留医生手工纠正过的段落）
+        for (const a of (attr?.attributions || [])) {
+          const target = localMessages.value[a.seq - 1]
+          if (target && !target.speaker) target.speaker = a.speaker
+        }
+      } catch {
+        /* 分类失败不阻塞病历生成，段落保持 speaker=null */
+      }
+    }
+    // 2. 保存问诊记录获取 consultationId
     const convText = localMessages.value.map(m => m.text).join('；')
     const consultationResp = await saveConsultation({
       registrationId: currentPatient.value.registrationId,
@@ -841,11 +905,21 @@ async function onGenerate() {
       physicalExam: recordForm.value.physicalExam || '',
       initialDiagnosis: recordForm.value.diagnosis || '',
     })
-    // 2. 调用 AI 生成病历草稿
+    // 3. 组装带时间戳 + speaker 标签的逐句转写
+    const transcriptSegments = localMessages.value
+      .map(m => {
+        const t = m.ts ? new Date(m.ts) : null
+        const stamp = t ? `[${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}]` : ''
+        const role = m.speaker === 'doctor' ? '医生：' : m.speaker === 'patient' ? '患者：' : ''
+        return `${stamp} ${role}${m.text}`.trim()
+      })
+      .join('\n')
+    // 4. 调用 AI 生成病历草稿（带说话人标签）
     const result = await generateMedicalRecord({
       consultationId: consultationResp.consultationId,
       registrationId: currentPatient.value.registrationId,
       patientId: currentPatient.value.patientId,
+      transcriptSegments: transcriptSegments || undefined,
     })
     if (result) {
       recordForm.value = {
