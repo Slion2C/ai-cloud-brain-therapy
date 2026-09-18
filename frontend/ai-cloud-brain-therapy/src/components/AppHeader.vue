@@ -48,16 +48,34 @@
           </button>
           <div v-if="notificationsOpen" class="notification-panel">
             <div class="notification-title">通知 <span v-if="unreadCount > 0" class="notification-title-count">{{ unreadCount }} 条未读</span></div>
-            <button
+            <div
               v-for="message in unreadNotifications"
               :key="message.id"
-              type="button"
               class="notification-item"
-              @click="readNotification(message)"
+              role="button"
+              tabindex="0"
+              @click="openNotification(message)"
+              @keydown.enter.prevent="openNotification(message)"
+              @keydown.space.prevent="openNotification(message)"
             >
-              <strong>{{ message.title }}</strong>
-              <span>{{ message.content }}</span>
-            </button>
+              <div class="notification-item-body">
+                <strong>{{ message.title }}</strong>
+                <span>{{ message.content }}</span>
+              </div>
+              <button
+                type="button"
+                class="notification-mark-read"
+                :aria-label="`标记「${message.title}」为已读`"
+                title="标记已读"
+                @click.stop="markAsReadOnly(message)"
+                @keydown.enter.stop
+                @keydown.space.stop
+              >
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true">
+                  <path d="M4 10l4 4 8-8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
             <div v-if="unreadNotifications.length === 0" class="notification-empty">暂无未读通知</div>
           </div>
         </div>
@@ -293,22 +311,32 @@ function connectNotifications() {
   notificationSocket?.connect()
 }
 
-async function readNotification(message: { id: number; messageType?: string }) {
+async function markAsReadCore(message: { id: number }) {
   if (!message?.id) return
-  // 标记已读
+  // 乐观 UI：立即从未读列表移除
+  notifications.value = notifications.value.map((n) =>
+    n.id === message.id ? { ...n, readAt: new Date().toISOString(), status: 'READ' } : n
+  )
+  if (unreadCount.value > 0) appStore.setUnreadCount(unreadCount.value - 1)
   notificationSocket?.markRead(String(message.id))
   try {
     await markNotificationRead(message.id)
-    await loadNotifications()
   } catch {
-    /* 已读失败不影响跳转 */
+    /* 服务端失败下次 loadNotifications 会同步回真实状态 */
   }
-  // 关闭面板并跳转
+}
+
+/** 点卡片：标已读 + 关面板 + 跳转 */
+async function openNotification(message: { id: number; messageType?: string }) {
+  await markAsReadCore(message)
   notificationsOpen.value = false
   const path = notificationRouteMap[message.messageType || ''] || ''
-  if (path) {
-    router.push(path)
-  }
+  if (path) router.push(path)
+}
+
+/** 点右侧对勾：仅标已读，不跳转，不关面板 */
+async function markAsReadOnly(message: { id: number }) {
+  await markAsReadCore(message)
 }
 
 function handleLogout() {
@@ -349,10 +377,15 @@ onBeforeUnmount(() => {
 .notification-panel { position: absolute; right: 0; top: 42px; z-index: 30; width: 300px; max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: 0 12px 30px rgba(0,0,0,.12); }
 .notification-title { padding: 12px 14px; font-weight: 700; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
 .notification-title-count { font-weight: 400; font-size: 12px; color: var(--muted); }
-.notification-item { width: 100%; border: 0; border-bottom: 1px solid var(--border); background: transparent; padding: 10px 14px; text-align: left; display: grid; gap: 4px; cursor: pointer; }
-.notification-item strong { font-size: 13px; color: var(--fg); }
-.notification-item span { font-size: 12px; color: var(--muted); line-height: 1.5; }
-.notification-item.unread { background: rgba(10, 132, 92, .08); }
+.notification-item { width: 100%; border-bottom: 1px solid var(--border); background: transparent; padding: 10px 14px; text-align: left; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.notification-item:hover { background: rgba(10, 132, 92, .04); }
+.notification-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.notification-item-body { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
+.notification-item-body strong { font-size: 13px; color: var(--fg); }
+.notification-item-body span { font-size: 12px; color: var(--muted); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.notification-mark-read { flex: 0 0 auto; display: inline-grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); cursor: pointer; padding: 0; }
+.notification-mark-read:hover { color: var(--accent); border-color: var(--accent); background: rgba(10, 132, 92, .08); }
+.notification-mark-read:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .notification-empty { padding: 18px; color: var(--muted); text-align: center; font-size: 13px; }
 .auth-actions { display: flex; align-items: center; }
 .login-link { color: var(--accent); font-size: 14px; font-weight: 600; }
