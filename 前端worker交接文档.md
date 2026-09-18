@@ -1,19 +1,20 @@
 ﻿# 前端 Worker 交接文档
 
-> 更新时间：2026-06-24  
-> 交接对象：负责患者端、医生端、管理端页面与接口联调的前端 worker。  
-> 后端统一入口：`http://localhost:8080`。  
+> 更新时间：2026-06-24
+> 交接对象：负责患者端、医生端、管理端页面与接口联调的前端 worker。
+> 后端统一入口：`http://localhost:8080`。
 > 本文按角色大类分为：患者端、医生端、管理端。医生端内部包含门诊医生、检查医生、检验医生、药房管理员四种登录角色。已融合五项扩展功能接口：药房批次库存与拆零、医疗设备、医生排班 Slot、诊疗统计/可视化、RBAC。
 
 ## 1. 联调总入口
 
-| 项目 | 地址 |
-|---|---|
-| API Gateway | `http://localhost:8080` |
-| Knife4j / Swagger | `http://localhost:8080/doc.html` |
-| 患者端 | `http://127.0.0.1:5173` |
-| 医生端 | `http://127.0.0.1:5174` |
-| 管理端 | `http://127.0.0.1:5175` 或 Vite 实际端口 |
+
+| 项目              | 地址                                     |
+| ----------------- | ---------------------------------------- |
+| API Gateway       | `http://localhost:8080`                  |
+| Knife4j / Swagger | `http://localhost:8080/doc.html`         |
+| 患者端            | `http://127.0.0.1:5173`                  |
+| 医生端            | `http://127.0.0.1:5174`                  |
+| 管理端            | `http://127.0.0.1:5175` 或 Vite 实际端口 |
 
 所有前端请求都走 Gateway，不直连后端微服务端口。
 
@@ -31,15 +32,16 @@
 
 前端只消费 `data`。建议处理规则：
 
-| HTTP / code | 前端处理 |
-|---|---|
-| `200` | 使用 `data` 渲染 |
-| `400` | 表单参数错误，展示 `message` |
-| `401` | token 失效或未登录，清理当前端登录态并跳转登录页 |
-| `403` | 角色不允许访问，展示无权限 |
-| `404` | 数据不存在，展示空态 |
-| `409` | 状态冲突，例如重复开方、已完成后再次操作 |
-| `500` | 后端异常，展示通用错误并保留重试按钮 |
+
+| HTTP / code | 前端处理                                         |
+| ----------- | ------------------------------------------------ |
+| `200`       | 使用`data` 渲染                                  |
+| `400`       | 表单参数错误，展示`message`                      |
+| `401`       | token 失效或未登录，清理当前端登录态并跳转登录页 |
+| `403`       | 角色不允许访问，展示无权限                       |
+| `404`       | 数据不存在，展示空态                             |
+| `409`       | 状态冲突，例如重复开方、已完成后再次操作         |
+| `500`       | 后端异常，展示通用错误并保留重试按钮             |
 
 需要登录的接口统一请求头：
 
@@ -49,25 +51,27 @@ Authorization: Bearer <token>
 
 ## 3. Token、账号与角色
 
-| 端 | 登录接口 | 本地存储建议 key |
-|---|---|---|
-| 患者端 | `POST /api/patient/login` | `patientToken` |
-| 医生端 | `POST /api/doctor/login` | `doctorToken` |
-| 管理端 | `POST /api/admin/login` | `adminToken` |
+
+| 端     | 登录接口                  | 本地存储建议 key |
+| ------ | ------------------------- | ---------------- |
+| 患者端 | `POST /api/patient/login` | `patientToken`   |
+| 医生端 | `POST /api/doctor/login`  | `doctorToken`    |
+| 管理端 | `POST /api/admin/login`   | `adminToken`     |
 
 演示账号：
 
-| 账号 | 密码 | 角色 |
-|---|---|---|
-| `patient001` | `123456` | 患者 |
-| `doctor001` | `123456` | 门诊医生，当前绑定张明远 |
-| `doctor002` | `123456` | 门诊医生，当前绑定呼吸内科张医生 |
-| `exam001` | `123456` | 检查医生 |
-| `lab001` | `123456` | 检验医生 |
-| `pharmacy001` | `123456` | 药房管理员 |
-| `admin` | `123456` | 系统管理员 |
-| `ops001` | `123456` | 运维管理员 |
-| `audit001` | `123456` | 审计管理员 |
+
+| 账号          | 密码     | 角色                             |
+| ------------- | -------- | -------------------------------- |
+| `patient001`  | `123456` | 患者                             |
+| `doctor001`   | `123456` | 门诊医生，当前绑定张明远         |
+| `doctor002`   | `123456` | 门诊医生，当前绑定呼吸内科张医生 |
+| `exam001`     | `123456` | 检查医生                         |
+| `lab001`      | `123456` | 检验医生                         |
+| `pharmacy001` | `123456` | 药房管理员                       |
+| `admin`       | `123456` | 系统管理员                       |
+| `ops001`      | `123456` | 运维管理员                       |
+| `audit001`    | `123456` | 审计管理员                       |
 
 ## 4. SSE 流式协议
 
@@ -81,13 +85,14 @@ Authorization: Bearer <token>
 
 事件类型：
 
-| event | 含义 | 前端处理 |
-|---|---|---|
-| `start` | 开始生成 | 开启 loading |
-| `delta` | 分段文本 | 追加显示 |
+
+| event   | 含义           | 前端处理                         |
+| ------- | -------------- | -------------------------------- |
+| `start` | 开始生成       | 开启 loading                     |
+| `delta` | 分段文本       | 追加显示                         |
 | `final` | 完整结构化结果 | 填充最终表单、审核结果或建议卡片 |
-| `error` | 错误信息 | 展示错误，可回退同步接口 |
-| `done` | 流结束 | 关闭 loading |
+| `error` | 错误信息       | 展示错误，可回退同步接口         |
+| `done`  | 流结束         | 关闭 loading                     |
 
 如果连接异常但已经收到 `final`，按成功处理；如果未收到 `final`，回退同步接口或提示重试。
 
@@ -427,7 +432,7 @@ Authorization: Bearer <token>
 }
 ```
 
-### 6.12 GET /api/triage/result/{triageId}
+### 6.12 GET /api/triage/result/ {triageId}
 
 - 用途：查询分诊结果详情。
 - Token：`patientToken`。
@@ -565,7 +570,7 @@ timeSlot: 就诊时间段，如 09:30
 }
 ```
 
-### 6.17 GET /api/registration/detail/{registrationId}
+### 6.17 GET /api/registration/detail/ {registrationId}
 
 - 用途：患者端挂号详情。
 - Token：`patientToken`。
@@ -666,7 +671,7 @@ registrationId: 挂号 ID
 ]
 ```
 
-### 6.21 GET /api/medical-record/detail/{recordId}
+### 6.21 GET /api/medical-record/detail/ {recordId}
 
 - 用途：患者端病历详情。
 - Token：`patientToken`。
@@ -722,7 +727,7 @@ recordId: 病历 ID
 ]
 ```
 
-### 6.23 GET /api/prescription/detail/{prescriptionId}
+### 6.23 GET /api/prescription/detail/ {prescriptionId}
 
 - 用途：患者端处方详情。
 - Token：`patientToken`。
@@ -780,7 +785,7 @@ prescriptionId: 处方 ID
 ]
 ```
 
-### 6.25 GET /api/exam-result/detail/{examId}
+### 6.25 GET /api/exam-result/detail/ {examId}
 
 - 用途：患者端检查结果详情。
 - Token：`patientToken`。
@@ -831,7 +836,7 @@ examId: 检查结果 ID
 ]
 ```
 
-### 6.27 GET /api/lab-result/detail/{labId}
+### 6.27 GET /api/lab-result/detail/ {labId}
 
 - 用途：患者端检验结果详情。
 - Token：`patientToken`。
@@ -934,7 +939,7 @@ labId: 检验结果 ID
 }
 ```
 
-### 6.32 POST /api/notifications/{id}/read
+### 6.32 POST /api/notifications/ {id}/read
 
 - 用途：患者端标记通知已读。
 - Token：`patientToken`。
@@ -956,10 +961,10 @@ id: 通知 ID
 }
 ```
 
-
 ### 6.33 患者预约排班 Slot 扩展 API
 
 > 来源：五项扩展功能接口交接文档。用于患者端按真实 `doctor_schedule / doctor_schedule_slot` 展示可预约号源。
+
 #### 6.33.1 GET /api/registration/schedules
 
 - 用途：患者端预约挂号选择科室和日期后，查询该科室当日可预约医生、大排班和小时间段号源。
@@ -973,15 +978,17 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| departmentId | number | 是 | 科室 ID |
-| visitDate | string | 是 | 就诊日期，格式 `yyyy-MM-dd` |
+
+| 参数         | 类型   | 必填 | 说明                       |
+| ------------ | ------ | ---- | -------------------------- |
+| departmentId | number | 是   | 科室 ID                    |
+| visitDate    | string | 是   | 就诊日期，格式`yyyy-MM-dd` |
 
 - 响应字段 `data`：
 
@@ -1038,16 +1045,18 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| doctorId | number | 是 | 医生 ID |
-| visitDate | string | 是 | 就诊日期，格式 `yyyy-MM-dd` |
-| timeSlot | string | 是 | 小时间段，例如 `08:00:00-08:30:00` |
+
+| 参数      | 类型   | 必填 | 说明                              |
+| --------- | ------ | ---- | --------------------------------- |
+| doctorId  | number | 是   | 医生 ID                           |
+| visitDate | string | 是   | 就诊日期，格式`yyyy-MM-dd`        |
+| timeSlot  | string | 是   | 小时间段，例如`08:00:00-08:30:00` |
 
 - 响应字段 `data`：
 
@@ -1090,13 +1099,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -1139,12 +1150,13 @@ id: 通知 ID
 
 医生端统一使用 `doctorToken`。同一个前端应用根据登录后返回的 `roleId` 展示不同菜单。
 
-| roleId | 角色 | 页面范围 |
-|---|---|---|
-| `doctor` | 门诊医生 | 工作台、患者队列、问诊、病历、处方、检查/检验开单、门诊确认 |
-| `exam` | 检查医生 | 检查申请处理、检查结果录入 |
-| `lab` | 检验医生 | 检验申请处理、检验结果录入 |
-| `pharmacy` | 药房管理员 | 发药、退药、库存、流水 |
+
+| roleId     | 角色       | 页面范围                                                    |
+| ---------- | ---------- | ----------------------------------------------------------- |
+| `doctor`   | 门诊医生   | 工作台、患者队列、问诊、病历、处方、检查/检验开单、门诊确认 |
+| `exam`     | 检查医生   | 检查申请处理、检查结果录入                                  |
+| `lab`      | 检验医生   | 检验申请处理、检验结果录入                                  |
+| `pharmacy` | 药房管理员 | 发药、退药、库存、流水                                      |
 
 ### 7.1 POST /api/doctor/login
 
@@ -1260,7 +1272,7 @@ roleId: 可选，doctor / exam / lab / pharmacy
 ]
 ```
 
-### 7.5 GET /api/registration/doctor/detail/{registrationId}
+### 7.5 GET /api/registration/doctor/detail/ {registrationId}
 
 - 用途：门诊医生患者详情聚合。
 - Token：`doctorToken`，要求 `roleId=doctor`。
@@ -1446,7 +1458,7 @@ patientId: 患者 ID
 ]
 ```
 
-### 7.11 GET /api/medical-record/doctor/detail/{recordId}
+### 7.11 GET /api/medical-record/doctor/detail/ {recordId}
 
 - 用途：门诊医生查看病历详情。
 - Token：`doctorToken`。
@@ -1561,7 +1573,7 @@ recordId: 病历 ID
 }
 ```
 
-### 7.15 GET /api/prescription/doctor/detail/{prescriptionId}
+### 7.15 GET /api/prescription/doctor/detail/ {prescriptionId}
 
 - 用途：医生端查看本次处方详情。
 - Token：`doctorToken`。
@@ -1876,7 +1888,7 @@ keyword: 可选，患者姓名、申请单号或项目名称
 ]
 ```
 
-### 7.26 GET /api/exam-order/exam-doctor/detail/{orderId}
+### 7.26 GET /api/exam-order/exam-doctor/detail/ {orderId}
 
 - 用途：检查医生查看检查申请详情。
 - Token：`doctorToken`，要求 `roleId=exam`。
@@ -2021,7 +2033,7 @@ keyword: 可选，患者姓名、申请单号或项目名称
 ]
 ```
 
-### 7.32 GET /api/lab-order/lab-doctor/detail/{orderId}
+### 7.32 GET /api/lab-order/lab-doctor/detail/ {orderId}
 
 - 用途：检验医生查看检验申请详情。
 - Token：`doctorToken`，要求 `roleId=lab`。
@@ -2371,7 +2383,7 @@ transactionType: 可选，DISPENSE / RETURN / ADJUST
 - Query 参数：无。
 - 响应字段 `data`：同患者端 `GET /api/notifications`。
 
-### 7.46 POST /api/notifications/{id}/read
+### 7.46 POST /api/notifications/ {id}/read
 
 - 用途：医生端标记通知已读。
 - Token：`doctorToken`。
@@ -2385,10 +2397,10 @@ id: 通知 ID
 - Query 参数：无。
 - 响应字段 `data`：同患者端 `POST /api/notifications/{id}/read`。
 
-
 ### 7.47 药房批次库存与拆零管理扩展 API
 
 > 来源：五项扩展功能接口交接文档。适用于医生端 `roleId=pharmacy` 的库存批次、发药、退药页面。
+
 #### 7.47.1 GET /api/pharmacy/inventory/batches
 
 - 用途：药房库存页面查询药品批次库存，支持按药品、批号、厂家、效期状态筛选。
@@ -2402,19 +2414,21 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| keyword | string | 否 | 药品名、拼音码、批号、厂家关键词 |
-| drugId | number | 否 | 药品 ID |
-| expireStatus | string | 否 | `NORMAL / NEAR_EXPIRE / EXPIRED` |
-| enabled | boolean | 否 | 是否启用 |
-| page | number | 否 | 页码，默认 1 |
-| pageSize | number | 否 | 每页数量，默认 20 |
+
+| 参数         | 类型    | 必填 | 说明                             |
+| ------------ | ------- | ---- | -------------------------------- |
+| keyword      | string  | 否   | 药品名、拼音码、批号、厂家关键词 |
+| drugId       | number  | 否   | 药品 ID                          |
+| expireStatus | string  | 否   | `NORMAL / NEAR_EXPIRE / EXPIRED` |
+| enabled      | boolean | 否   | 是否启用                         |
+| page         | number  | 否   | 页码，默认 1                     |
+| pageSize     | number  | 否   | 每页数量，默认 20                |
 
 - 响应字段 `data`：
 
@@ -2478,13 +2492,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -2528,13 +2544,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -2570,13 +2588,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -2627,13 +2647,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -2694,13 +2716,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -3370,7 +3394,7 @@ dateTo: 可选，结束日期
 ]
 ```
 
-### 8.27 GET /api/admin/rag-documents/{documentId}
+### 8.27 GET /api/admin/rag-documents/ {documentId}
 
 - 用途：RAG 文档详情。
 - Token：`adminToken`。
@@ -3401,7 +3425,7 @@ documentId: RAG 文档 ID
 }
 ```
 
-### 8.28 GET /api/admin/rag-documents/{documentId}/chunks
+### 8.28 GET /api/admin/rag-documents/ {documentId}/chunks
 
 - 用途：查看 RAG 文档切片。
 - Token：`adminToken`。
@@ -3460,7 +3484,7 @@ keywords: 可选
 }
 ```
 
-### 8.30 POST /api/admin/rag-documents/{documentId}/status
+### 8.30 POST /api/admin/rag-documents/ {documentId}/status
 
 - 用途：启用或停用 RAG 文档。
 - Token：`adminToken`。
@@ -3487,7 +3511,7 @@ documentId: RAG 文档 ID
 }
 ```
 
-### 8.31 POST /api/admin/rag-documents/{documentId}/resync
+### 8.31 POST /api/admin/rag-documents/ {documentId}/resync
 
 - 用途：重新向量化 RAG 文档。
 - Token：`adminToken`。
@@ -3773,7 +3797,7 @@ keyword: 可选，消息类型 / 场景名
 ]
 ```
 
-### 8.41 GET /api/admin/notification-templates/{id}
+### 8.41 GET /api/admin/notification-templates/ {id}
 
 - 用途：通知模板详情。
 - Token：`adminToken`。
@@ -3905,7 +3929,7 @@ keyword: 可选，标题 / 内容 / 接收方
 - Query 参数：无。
 - 响应字段 `data`：同患者端 `GET /api/notifications`。
 
-### 8.46 POST /api/notifications/{id}/read
+### 8.46 POST /api/notifications/ {id}/read
 
 - 用途：管理端标记通知已读，如页面接入。
 - Token：`adminToken`。
@@ -3919,10 +3943,10 @@ id: 通知 ID
 - Query 参数：无。
 - 响应字段 `data`：同患者端 `POST /api/notifications/{id}/read`。
 
-
 ### 8.47 医生排班与号源管理增强 API
 
 > 来源：五项扩展功能接口交接文档。用于管理端维护上午/下午大排班和 30 分钟 Slot 小号源。
+
 #### 8.47.1 GET /api/admin/schedules
 
 - 用途：管理端排班管理页面查询医生大排班和 30 分钟小号源段。
@@ -3936,16 +3960,18 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| doctorId | number | 否 | 医生 ID，不传则查询全部医生排班 |
-| dateFrom | string | 否 | 开始日期，格式 `yyyy-MM-dd` |
-| dateTo | string | 否 | 结束日期，格式 `yyyy-MM-dd` |
+
+| 参数     | 类型   | 必填 | 说明                            |
+| -------- | ------ | ---- | ------------------------------- |
+| doctorId | number | 否   | 医生 ID，不传则查询全部医生排班 |
+| dateFrom | string | 否   | 开始日期，格式`yyyy-MM-dd`      |
+| dateTo   | string | 否   | 结束日期，格式`yyyy-MM-dd`      |
 
 - 响应字段 `data`：
 
@@ -4033,13 +4059,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -4099,13 +4127,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -4166,13 +4196,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -4219,6 +4251,7 @@ id: 通知 ID
 ### 8.48 医疗设备管理 API
 
 > 来源：五项扩展功能接口交接文档。用于管理端维护设备分类、设备状态、维修记录、使用记录和异常统计。
+
 #### 8.48.1 GET /api/admin/devices/categories
 
 - 用途：设备管理页面加载设备分类下拉和分类列表。
@@ -4232,14 +4265,16 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| enabled | boolean | 否 | 是否只查询启用分类 |
+
+| 参数    | 类型    | 必填 | 说明               |
+| ------- | ------- | ---- | ------------------ |
+| enabled | boolean | 否   | 是否只查询启用分类 |
 
 - 响应字段 `data`：
 
@@ -4281,13 +4316,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -4322,13 +4359,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -4356,19 +4395,21 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| keyword | string | 否 | 设备编号、名称、型号关键词 |
-| categoryId | number | 否 | 分类 ID |
-| departmentId | number | 否 | 科室 ID |
-| status | string | 否 | `ENABLED / STOPPED / MAINTENANCE / ABNORMAL` |
-| page | number | 否 | 页码 |
-| pageSize | number | 否 | 每页数量 |
+
+| 参数         | 类型   | 必填 | 说明                                         |
+| ------------ | ------ | ---- | -------------------------------------------- |
+| keyword      | string | 否   | 设备编号、名称、型号关键词                   |
+| categoryId   | number | 否   | 分类 ID                                      |
+| departmentId | number | 否   | 科室 ID                                      |
+| status       | string | 否   | `ENABLED / STOPPED / MAINTENANCE / ABNORMAL` |
+| page         | number | 否   | 页码                                         |
+| pageSize     | number | 否   | 每页数量                                     |
 
 - 响应字段 `data`：
 
@@ -4402,7 +4443,7 @@ id: 通知 ID
   - 用于设备列表或编辑弹窗回显。
   - 404 时展示“设备不存在或已删除”。
 
-#### 8.48.5 GET /api/admin/devices/{deviceId}
+#### 8.48.5 GET /api/admin/devices/ {deviceId}
 
 - 用途：设备详情页或编辑弹窗按设备 ID 查询完整设备信息。
 - Token：adminToken。
@@ -4415,14 +4456,16 @@ id: 通知 ID
 
 - 路径参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| deviceId | number | 是 | 设备 ID |
+
+| 参数     | 类型   | 必填 | 说明    |
+| -------- | ------ | ---- | ------- |
+| deviceId | number | 是   | 设备 ID |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -4479,13 +4522,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -4522,13 +4567,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -4566,13 +4613,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -4604,19 +4653,21 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| deviceId | number | 否 | 设备 ID |
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| patientName | string | 否 | 患者姓名 |
-| page | number | 否 | 页码 |
-| pageSize | number | 否 | 每页数量 |
+
+| 参数        | 类型   | 必填 | 说明     |
+| ----------- | ------ | ---- | -------- |
+| deviceId    | number | 否   | 设备 ID  |
+| startDate   | string | 否   | 开始日期 |
+| endDate     | string | 否   | 结束日期 |
+| patientName | string | 否   | 患者姓名 |
+| page        | number | 否   | 页码     |
+| pageSize    | number | 否   | 每页数量 |
 
 - 响应字段 `data`：
 
@@ -4655,17 +4706,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| categoryId | number | 否 | 分类 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| categoryId   | number | 否   | 分类 ID  |
 
 - 响应字段 `data`：
 
@@ -4694,6 +4747,7 @@ id: 通知 ID
 ### 8.49 诊疗数据统计 API
 
 > 来源：五项扩展功能接口交接文档。用于管理端 dashboard 和统计报表读取诊疗运营指标。
+
 #### 8.49.1 GET /api/admin/statistics/overview
 
 - 用途：管理端首页概览统计。
@@ -4707,17 +4761,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| doctorId     | number | 否   | 医生 ID  |
 
 - 响应字段 `data`：
 
@@ -4751,18 +4807,20 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
-| granularity | string | 否 | `DAY / WEEK / MONTH` |
+
+| 参数         | 类型   | 必填 | 说明                 |
+| ------------ | ------ | ---- | -------------------- |
+| startDate    | string | 否   | 开始日期             |
+| endDate      | string | 否   | 结束日期             |
+| departmentId | number | 否   | 科室 ID              |
+| doctorId     | number | 否   | 医生 ID              |
+| granularity  | string | 否   | `DAY / WEEK / MONTH` |
 
 - 响应字段 `data`：
 
@@ -4800,17 +4858,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| doctorId     | number | 否   | 医生 ID  |
 
 - 响应字段 `data`：
 
@@ -4846,17 +4906,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| doctorId     | number | 否   | 医生 ID  |
 
 - 响应字段 `data`：
 
@@ -4893,17 +4955,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| doctorId     | number | 否   | 医生 ID  |
 
 - 响应字段 `data`：
 
@@ -4940,17 +5004,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| doctorId     | number | 否   | 医生 ID  |
 
 - 响应字段 `data`：
 
@@ -4981,17 +5047,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| doctorId     | number | 否   | 医生 ID  |
 
 - 响应字段 `data`：
 
@@ -5021,17 +5089,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| doctorId     | number | 否   | 医生 ID  |
 
 - 响应字段 `data`：
 
@@ -5051,6 +5121,7 @@ id: 通知 ID
 ### 8.50 数据可视化展示 API
 
 > 来源：五项扩展功能接口交接文档。用于管理端图表组件读取统一 chart data。
+
 #### 8.50.1 GET /api/admin/statistics/charts/visit-trend
 
 - 用途：门诊量趋势折线图。
@@ -5064,17 +5135,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| doctorId     | number | 否   | 医生 ID  |
 
 - 响应字段 `data`：
 
@@ -5109,17 +5182,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| doctorId     | number | 否   | 医生 ID  |
 
 - 响应字段 `data`：
 
@@ -5154,18 +5229,20 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
-| limit | number | 否 | 前 N 名，默认 10 |
+
+| 参数         | 类型   | 必填 | 说明             |
+| ------------ | ------ | ---- | ---------------- |
+| startDate    | string | 否   | 开始日期         |
+| endDate      | string | 否   | 结束日期         |
+| departmentId | number | 否   | 科室 ID          |
+| doctorId     | number | 否   | 医生 ID          |
+| limit        | number | 否   | 前 N 名，默认 10 |
 
 - 响应字段 `data`：
 
@@ -5200,17 +5277,19 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
+
+| 参数         | 类型   | 必填 | 说明     |
+| ------------ | ------ | ---- | -------- |
+| startDate    | string | 否   | 开始日期 |
+| endDate      | string | 否   | 结束日期 |
+| departmentId | number | 否   | 科室 ID  |
+| doctorId     | number | 否   | 医生 ID  |
 
 - 响应字段 `data`：
 
@@ -5245,18 +5324,20 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| startDate | string | 否 | 开始日期 |
-| endDate | string | 否 | 结束日期 |
-| departmentId | number | 否 | 科室 ID |
-| doctorId | number | 否 | 医生 ID |
-| categoryId | number | 否 | 设备分类 ID |
+
+| 参数         | 类型   | 必填 | 说明        |
+| ------------ | ------ | ---- | ----------- |
+| startDate    | string | 否   | 开始日期    |
+| endDate      | string | 否   | 结束日期    |
+| departmentId | number | 否   | 科室 ID     |
+| doctorId     | number | 否   | 医生 ID     |
+| categoryId   | number | 否   | 设备分类 ID |
 
 - 响应字段 `data`：
 
@@ -5281,6 +5362,7 @@ id: 通知 ID
 ### 8.51 RBAC 用户与权限管理 API
 
 > 来源：五项扩展功能接口交接文档。用于管理端维护角色、菜单、接口权限和账号授权。
+
 #### 8.51.1 GET /api/admin/rbac/roles
 
 - 用途：角色管理列表。
@@ -5294,15 +5376,17 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| keyword | string | 否 | 角色编码或名称 |
-| enabled | boolean | 否 | 是否启用 |
+
+| 参数    | 类型    | 必填 | 说明           |
+| ------- | ------- | ---- | -------------- |
+| keyword | string  | 否   | 角色编码或名称 |
+| enabled | boolean | 否   | 是否启用       |
 
 - 响应字段 `data`：
 
@@ -5344,13 +5428,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -5384,13 +5470,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -5418,15 +5506,17 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| enabled | boolean | 否 | 是否启用 |
-| appCode | string | 否 | `ADMIN / DOCTOR / PATIENT` |
+
+| 参数    | 类型    | 必填 | 说明                       |
+| ------- | ------- | ---- | -------------------------- |
+| enabled | boolean | 否   | 是否启用                   |
+| appCode | string  | 否   | `ADMIN / DOCTOR / PATIENT` |
 
 - 响应字段 `data`：
 
@@ -5476,13 +5566,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -5516,13 +5608,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -5550,15 +5644,17 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
-| 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| keyword | string | 否 | 权限编码、名称、API 匹配 |
-| enabled | boolean | 否 | 是否启用 |
+
+| 参数    | 类型    | 必填 | 说明                     |
+| ------- | ------- | ---- | ------------------------ |
+| keyword | string  | 否   | 权限编码、名称、API 匹配 |
+| enabled | boolean | 否   | 是否启用                 |
 
 - 响应字段 `data`：
 
@@ -5601,13 +5697,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -5641,13 +5739,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -5678,13 +5778,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -5715,13 +5817,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -5753,13 +5857,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -5792,13 +5898,15 @@ id: 通知 ID
 
 - 路径参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - Query 参数：
 
+
 | 参数 | 类型 | 必填 | 说明 |
-|---|---|---|---|
+| ---- | ---- | ---- | ---- |
 
 - 响应字段 `data`：
 
@@ -5880,67 +5988,71 @@ FAILED
 
 ### 10.1 患者端
 
-| 页面 | 主要接口 |
-|---|---|
-| 登录/注册 | `POST /api/auth/captcha/send`、`POST /api/patient/login`、`POST /api/patient/register` |
-| 首页 | `GET /api/patient/home/summary` |
-| AI 分诊 | `POST /api/ai/consult/chat/stream`、`POST /api/triage/consult`、`GET /api/triage/result/{triageId}` |
-| 挂号 | `GET /api/department/list`、`GET /api/doctor/list`、`GET /api/registration/queue-estimate`、`POST /api/registration/create` |
-| 挂号记录 | `GET /api/registration/list`、`GET /api/registration/detail/{registrationId}`、`POST /api/registration/cancel` |
-| 病历 | `GET /api/medical-record/list`、`GET /api/medical-record/detail/{recordId}` |
-| 处方 | `GET /api/prescription/list`、`GET /api/prescription/detail/{prescriptionId}` |
+
+| 页面          | 主要接口                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 登录/注册     | `POST /api/auth/captcha/send`、`POST /api/patient/login`、`POST /api/patient/register`                                                |
+| 首页          | `GET /api/patient/home/summary`                                                                                                       |
+| AI 分诊       | `POST /api/ai/consult/chat/stream`、`POST /api/triage/consult`、`GET /api/triage/result/{triageId}`                                   |
+| 挂号          | `GET /api/department/list`、`GET /api/doctor/list`、`GET /api/registration/queue-estimate`、`POST /api/registration/create`           |
+| 挂号记录      | `GET /api/registration/list`、`GET /api/registration/detail/{registrationId}`、`POST /api/registration/cancel`                        |
+| 病历          | `GET /api/medical-record/list`、`GET /api/medical-record/detail/{recordId}`                                                           |
+| 处方          | `GET /api/prescription/list`、`GET /api/prescription/detail/{prescriptionId}`                                                         |
 | 检查/检验结果 | `GET /api/exam-result/list`、`GET /api/exam-result/detail/{examId}`、`GET /api/lab-result/list`、`GET /api/lab-result/detail/{labId}` |
-| 健康建议 | `GET /api/health-advice/latest`、`POST /api/ai/health-advice/generate/stream` |
-| 通知 | `GET /api/notifications`、`POST /api/notifications/{id}/read`、`ws://localhost:8080/ws/notifications` |
+| 健康建议      | `GET /api/health-advice/latest`、`POST /api/ai/health-advice/generate/stream`                                                         |
+| 通知          | `GET /api/notifications`、`POST /api/notifications/{id}/read`、`ws://localhost:8080/ws/notifications`                                 |
 
 ### 10.2 医生端
 
-| 页面 | 主要接口 |
-|---|---|
-| 登录 | `POST /api/doctor/login` |
-| 工作台 | `GET /api/doctor/workbench`、`GET /api/doctor/today-statistics` |
-| 患者列表 | `GET /api/registration/doctor/list` |
-| 患者详情 | `GET /api/registration/doctor/detail/{registrationId}` |
-| 问诊记录 | `POST /api/consultation/save` |
-| AI 病历 | `POST /api/medical-record/generate/stream`、`POST /api/medical-record/save` |
-| 病历首页 | `GET /api/medical-record/doctor/list`、`GET /api/medical-record/doctor/detail/{recordId}` |
-| 开具处方 | `POST /api/prescription/check/stream`、`POST /api/prescription/create` |
-| 检查申请 | `GET /api/exam-item/list`、`POST /api/exam-order/create` |
-| 检验申请 | `GET /api/lab-item/list`、`POST /api/lab-order/create` |
-| 门诊确认 | `POST /api/registration/doctor/complete` |
-| 检查结果 | `GET /api/exam-order/doctor/result-list` |
-| 检验结果 | `GET /api/lab-order/doctor/result-list` |
-| 检查医生 | `GET /api/exam-order/exam-doctor/list`、`POST /api/exam-order/exam-doctor/start`、`POST /api/exam-order/exam-doctor/complete` |
-| 检验医生 | `GET /api/lab-order/lab-doctor/list`、`POST /api/lab-order/lab-doctor/start`、`POST /api/lab-order/lab-doctor/complete` |
-| 药房 | `GET /api/pharmacy/dispense/list`、`POST /api/pharmacy/dispense/confirm`、`GET /api/pharmacy/return/list`、`POST /api/pharmacy/return/confirm`、`GET /api/pharmacy/inventory/list`、`PUT /api/pharmacy/inventory/update`、`GET /api/pharmacy/transaction/list` |
-| 通知 | `GET /api/notifications`、`POST /api/notifications/{id}/read`、`ws://localhost:8080/ws/notifications` |
+
+| 页面     | 主要接口                                                                                                                                                                                                                                                       |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 登录     | `POST /api/doctor/login`                                                                                                                                                                                                                                       |
+| 工作台   | `GET /api/doctor/workbench`、`GET /api/doctor/today-statistics`                                                                                                                                                                                                |
+| 患者列表 | `GET /api/registration/doctor/list`                                                                                                                                                                                                                            |
+| 患者详情 | `GET /api/registration/doctor/detail/{registrationId}`                                                                                                                                                                                                         |
+| 问诊记录 | `POST /api/consultation/save`                                                                                                                                                                                                                                  |
+| AI 病历  | `POST /api/medical-record/generate/stream`、`POST /api/medical-record/save`                                                                                                                                                                                    |
+| 病历首页 | `GET /api/medical-record/doctor/list`、`GET /api/medical-record/doctor/detail/{recordId}`                                                                                                                                                                      |
+| 开具处方 | `POST /api/prescription/check/stream`、`POST /api/prescription/create`                                                                                                                                                                                         |
+| 检查申请 | `GET /api/exam-item/list`、`POST /api/exam-order/create`                                                                                                                                                                                                       |
+| 检验申请 | `GET /api/lab-item/list`、`POST /api/lab-order/create`                                                                                                                                                                                                         |
+| 门诊确认 | `POST /api/registration/doctor/complete`                                                                                                                                                                                                                       |
+| 检查结果 | `GET /api/exam-order/doctor/result-list`                                                                                                                                                                                                                       |
+| 检验结果 | `GET /api/lab-order/doctor/result-list`                                                                                                                                                                                                                        |
+| 检查医生 | `GET /api/exam-order/exam-doctor/list`、`POST /api/exam-order/exam-doctor/start`、`POST /api/exam-order/exam-doctor/complete`                                                                                                                                  |
+| 检验医生 | `GET /api/lab-order/lab-doctor/list`、`POST /api/lab-order/lab-doctor/start`、`POST /api/lab-order/lab-doctor/complete`                                                                                                                                        |
+| 药房     | `GET /api/pharmacy/dispense/list`、`POST /api/pharmacy/dispense/confirm`、`GET /api/pharmacy/return/list`、`POST /api/pharmacy/return/confirm`、`GET /api/pharmacy/inventory/list`、`PUT /api/pharmacy/inventory/update`、`GET /api/pharmacy/transaction/list` |
+| 通知     | `GET /api/notifications`、`POST /api/notifications/{id}/read`、`ws://localhost:8080/ws/notifications`                                                                                                                                                          |
 
 ### 10.3 管理端
 
-| 页面 | 主要接口 |
-|---|---|
-| 登录 | `POST /api/admin/login` |
-| 首页概览 | `GET /api/admin/users/patients`、`GET /api/admin/users/doctors`、`GET /api/admin/departments`、`GET /api/admin/drugs`、`GET /api/admin/ai-logs` |
-| 患者管理 | `GET /api/admin/users/patients`、`POST /api/admin/patient/save`、`POST /api/admin/patient/status` |
-| 医生账号管理 | `GET /api/admin/users/doctors`、`POST /api/admin/doctor-account/save`、`POST /api/admin/doctor-account/status` |
-| 科室管理 | `GET /api/admin/departments`、`POST /api/admin/department/save`、`POST /api/admin/department/status` |
-| 排班管理 | `GET /api/admin/doctors`、`GET /api/admin/schedules`、`POST /api/admin/schedule/save`、`POST /api/admin/schedule/status`、`POST /api/admin/schedule/ai-generate` |
-| 药品/库存管理 | `GET /api/admin/drugs`、`POST /api/admin/drug/save`、`POST /api/admin/drug/status` |
-| 检查/检验项目 | `GET /api/admin/exam-items`、`GET /api/admin/lab-items` |
-| 知识库 Prompt | `GET /api/admin/ai-prompts`、`POST /api/admin/ai-prompts/save`、`POST /api/admin/ai-prompts/status` |
-| RAG 文档 | `GET /api/admin/rag-documents`、`GET /api/admin/rag-documents/{documentId}`、`GET /api/admin/rag-documents/{documentId}/chunks`、`POST /api/admin/rag-documents/upload`、`POST /api/admin/rag-documents/{documentId}/status`、`POST /api/admin/rag-documents/{documentId}/resync` |
-| 规则库 | `GET /api/admin/disease-rules`、`POST /api/admin/disease-rule/save`、`POST /api/admin/disease-rule/status`、`GET /api/admin/indicator-rules`、`POST /api/admin/indicator-rule/save`、`POST /api/admin/indicator-rule/status` |
-| AI 配置 | `GET /api/admin/ai-config`、`POST /api/admin/ai-config/save` |
-| 通知模板 | `GET /api/admin/notification-templates`、`GET /api/admin/notification-templates/{id}`、`POST /api/admin/notification-templates/save`、`POST /api/admin/notification-templates/status` |
-| 通知审计 | `GET /api/admin/notification-audit` |
+
+| 页面          | 主要接口                                                                                                                                                                                                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 登录          | `POST /api/admin/login`                                                                                                                                                                                                                                                           |
+| 首页概览      | `GET /api/admin/users/patients`、`GET /api/admin/users/doctors`、`GET /api/admin/departments`、`GET /api/admin/drugs`、`GET /api/admin/ai-logs`                                                                                                                                   |
+| 患者管理      | `GET /api/admin/users/patients`、`POST /api/admin/patient/save`、`POST /api/admin/patient/status`                                                                                                                                                                                 |
+| 医生账号管理  | `GET /api/admin/users/doctors`、`POST /api/admin/doctor-account/save`、`POST /api/admin/doctor-account/status`                                                                                                                                                                    |
+| 科室管理      | `GET /api/admin/departments`、`POST /api/admin/department/save`、`POST /api/admin/department/status`                                                                                                                                                                              |
+| 排班管理      | `GET /api/admin/doctors`、`GET /api/admin/schedules`、`POST /api/admin/schedule/save`、`POST /api/admin/schedule/status`、`POST /api/admin/schedule/ai-generate`                                                                                                                  |
+| 药品/库存管理 | `GET /api/admin/drugs`、`POST /api/admin/drug/save`、`POST /api/admin/drug/status`                                                                                                                                                                                                |
+| 检查/检验项目 | `GET /api/admin/exam-items`、`GET /api/admin/lab-items`                                                                                                                                                                                                                           |
+| 知识库 Prompt | `GET /api/admin/ai-prompts`、`POST /api/admin/ai-prompts/save`、`POST /api/admin/ai-prompts/status`                                                                                                                                                                               |
+| RAG 文档      | `GET /api/admin/rag-documents`、`GET /api/admin/rag-documents/{documentId}`、`GET /api/admin/rag-documents/{documentId}/chunks`、`POST /api/admin/rag-documents/upload`、`POST /api/admin/rag-documents/{documentId}/status`、`POST /api/admin/rag-documents/{documentId}/resync` |
+| 规则库        | `GET /api/admin/disease-rules`、`POST /api/admin/disease-rule/save`、`POST /api/admin/disease-rule/status`、`GET /api/admin/indicator-rules`、`POST /api/admin/indicator-rule/save`、`POST /api/admin/indicator-rule/status`                                                      |
+| AI 配置       | `GET /api/admin/ai-config`、`POST /api/admin/ai-config/save`                                                                                                                                                                                                                      |
+| 通知模板      | `GET /api/admin/notification-templates`、`GET /api/admin/notification-templates/{id}`、`POST /api/admin/notification-templates/save`、`POST /api/admin/notification-templates/status`                                                                                             |
+| 通知审计      | `GET /api/admin/notification-audit`                                                                                                                                                                                                                                               |
 
 ## 11. 数据库交接口径
 
 前端 worker 不需要直接操作数据库，但需要理解数据归属和状态来源。
 
-| 环境 | 数据库 |
-|---|---|
-| 运行库 | `cloudbrain` |
+
+| 环境   | 数据库            |
+| ------ | ----------------- |
+| 运行库 | `cloudbrain`      |
 | 测试库 | `cloudbrain_test` |
 
 Flyway 迁移脚本位置：
@@ -5951,13 +6063,14 @@ backend/admin-service/src/main/resources/db/migration
 
 主要表与服务归属：
 
-| 服务 | 表 |
-|---|---|
-| `auth-service` | `patient`、`doctor_account`、`admin_account` |
-| `registration-service` | `department`、`doctor`、`doctor_schedule`、`registration` |
-| `outpatient-service` | `consultation_record`、`medical_record` |
-| `prescription-service` | `prescription`、`prescription_item`、`pharmacy_inventory`、`pharmacy_transaction` |
-| `inspection-service` | `exam_item`、`lab_item`、`exam_order`、`lab_order`、`exam_result`、`lab_result` |
-| `ai-service` | `triage_session`、`triage_message`、`triage_result`、`ai_call_log`、`ai_prompt_template`、`rag_knowledge`、`rag_document`、`rag_chunk`、`ai_provider_config`、`disease_rule`、`clinical_indicator_rule` |
-| `notification-service` | `notification_message`、`notification_template` |
-| `admin-service` | 管理端 facade，不直接拥有跨业务表；Flyway 迁移脚本统一放在 admin-service |
+
+| 服务                   | 表                                                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth-service`         | `patient`、`doctor_account`、`admin_account`                                                                                                                                                            |
+| `registration-service` | `department`、`doctor`、`doctor_schedule`、`registration`                                                                                                                                               |
+| `outpatient-service`   | `consultation_record`、`medical_record`                                                                                                                                                                 |
+| `prescription-service` | `prescription`、`prescription_item`、`pharmacy_inventory`、`pharmacy_transaction`                                                                                                                       |
+| `inspection-service`   | `exam_item`、`lab_item`、`exam_order`、`lab_order`、`exam_result`、`lab_result`                                                                                                                         |
+| `ai-service`           | `triage_session`、`triage_message`、`triage_result`、`ai_call_log`、`ai_prompt_template`、`rag_knowledge`、`rag_document`、`rag_chunk`、`ai_provider_config`、`disease_rule`、`clinical_indicator_rule` |
+| `notification-service` | `notification_message`、`notification_template`                                                                                                                                                         |
+| `admin-service`        | 管理端 facade，不直接拥有跨业务表；Flyway 迁移脚本统一放在 admin-service                                                                                                                                |
