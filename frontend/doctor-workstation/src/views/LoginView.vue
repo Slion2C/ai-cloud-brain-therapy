@@ -172,7 +172,7 @@ async function handleLogin() {
       localStorage.removeItem(REMEMBER_KEY)
     }
     // 根据角色跳转到对应工作台
-    const ROLE_HOME = { doctor: '/dashboard', exam: '/exam-orders', lab: '/lab-orders', pharmacy: '/pharmacy-dispense' }
+    const ROLE_HOME = { doctor: '/dashboard', exam: '/exam-workbench', lab: '/lab-orders', pharmacy: '/pharmacy-dispense' }
     const defaultHome = ROLE_HOME[result.doctor.roleId] || '/dashboard'
     const redirect = route.query.redirect || defaultHome
     router.push(redirect)

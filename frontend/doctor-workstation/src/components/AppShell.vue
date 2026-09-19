@@ -100,6 +100,7 @@ const ICONS = {
   return: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M13 7l-2 2-4-4M13 13l-2-2-4 4"/>',
   inventory: '<rect x="3" y="3" width="14" height="14" rx="2"/><rect x="6" y="7" width="2" height="6" rx="0.5"/><rect x="9" y="5" width="2" height="8" rx="0.5"/><rect x="12" y="9" width="2" height="4" rx="0.5"/>',
   transactions: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 7h14M7 3v14"/>',
+  archive: '<rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/><path d="M8 12h4"/>',
 }
 
 // 按角色定义侧边栏导航
@@ -117,9 +118,8 @@ const ROLE_NAV = {
   exam: {
     label: '检查工作',
     items: [
-      { id: 'exam-orders', label: '检查申请', to: '/exam-orders', badge: 0, icon: ICONS.orders },
-      { id: 'exam-manage', label: '检查管理', to: '/lab-manage', badge: 0, icon: ICONS.manage },
-      { id: 'result-entry', label: '结果录入', to: '/result-entry', badge: 0, icon: ICONS.entry },
+      { id: 'exam-workbench', label: '检查工作台', to: '/exam-workbench', badge: 0, icon: ICONS.orders },
+      { id: 'patient-archive', label: '患者档案', to: '/patient-archive', badge: 0, icon: ICONS.archive },
     ],
   },
   lab: {

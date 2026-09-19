@@ -8,7 +8,7 @@
     <div v-if="!order" class="state-box">
       <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16v.5"/></svg>
       <h3>未找到检查记录</h3>
-      <router-link to="/lab-manage" class="btn btn-primary mt-md">返回检查管理</router-link>
+      <router-link to="/exam-workbench" class="btn btn-primary mt-md">返回检查工作台</router-link>
     </div>
 
     <template v-else>
@@ -20,7 +20,7 @@
             <h3>{{ order.patientName }}</h3>
             <p class="detail-meta">{{ order.applyDoctorName || '—' }} · 检查单号: {{ order.orderNo }}</p>
           </div>
-          <router-link to="/lab-manage" class="btn btn-secondary btn-sm">返回列表</router-link>
+          <router-link to="/exam-workbench" class="btn btn-secondary btn-sm">返回列表</router-link>
         </div>
       </div>
 
