@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS exam_attachment (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  order_id BIGINT NOT NULL,
+  patient_id BIGINT NOT NULL,
+  uploaded_by BIGINT NOT NULL,
+  file_type VARCHAR(32) NOT NULL,
+  bucket_name VARCHAR(128) NOT NULL,
+  object_key VARCHAR(512) NOT NULL,
+  original_name VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(128) NOT NULL,
+  size_bytes BIGINT NOT NULL DEFAULT 0,
+  status VARCHAR(20) NOT NULL DEFAULT 'CREATED',
+  description VARCHAR(500),
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  confirmed_at DATETIME(6),
+  deleted_at DATETIME(6),
+  PRIMARY KEY (id),
+  KEY idx_exam_attachment_order (order_id, status),
+  KEY idx_exam_attachment_patient (patient_id, status),
+  KEY idx_exam_attachment_uploader (uploaded_by),
+  KEY idx_exam_attachment_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

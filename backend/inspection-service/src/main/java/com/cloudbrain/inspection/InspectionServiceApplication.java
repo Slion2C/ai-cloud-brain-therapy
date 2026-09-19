@@ -17,6 +17,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.cloudbrain.laborder",
         "com.cloudbrain.examresult",
         "com.cloudbrain.labresult",
+        "com.cloudbrain.attachment",
         "com.cloudbrain.doctor.service",
         "com.cloudbrain.patient.service",
         "com.cloudbrain.auth.service",
@@ -29,6 +30,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.cloudbrain.laborder.domain",
         "com.cloudbrain.examresult.domain",
         "com.cloudbrain.labresult.domain",
+        "com.cloudbrain.attachment.domain",
         "com.cloudbrain.patient.domain",
         "com.cloudbrain.doctor.domain",
         "com.cloudbrain.department.domain",
@@ -39,7 +41,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.cloudbrain.device.repository",
         "com.cloudbrain.laborder.repository",
         "com.cloudbrain.examresult.repository",
-        "com.cloudbrain.labresult.repository"
+        "com.cloudbrain.labresult.repository",
+        "com.cloudbrain.attachment.repository"
 })
 public class InspectionServiceApplication {
 

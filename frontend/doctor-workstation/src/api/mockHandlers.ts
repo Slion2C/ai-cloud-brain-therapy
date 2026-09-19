@@ -489,8 +489,21 @@ const handlers: Record<string, MockHandler> = {
   },
 
   'POST /api/exam-order/exam-doctor/ai-interpret': async (params: any) => {
-    await delay(500)
-    return { data: { aiInterpretation: 'AI 辅助解释内容：CT 影像未见明显异常密度灶，脑实质对称，各脑室形态正常。', modelUsed: false, mockUsed: true } }
+    await delay(600)
+    const attachmentCount = Array.isArray(params?.attachmentIds) ? params.attachmentIds.length : 0
+    const examType = (params?.examType || '').toString().toUpperCase()
+    const attachHint = attachmentCount > 0
+      ? `已收到医生上传的 ${attachmentCount} 张${examType || ''}影像。`
+      : ''
+    const bodyByType: Record<string, string> = {
+      CT: '所见：脑实质对称，各脑室形态正常，中线结构居中，未见明显异常密度灶。印象：脑内未见明显异常。建议：结合临床症状随访，如有新发神经系统症状及时复查。',
+      ECG: '心律：窦性心律，心率约 78 次/分。ST-T 段：未见明显偏移。传导：PR 间期正常，QRS 时限正常。结论：大致正常心电图，建议结合症状动态观察。',
+      US: '脏器位置形态正常，内部回声均匀，未见明显占位性病变；血流信号未见异常。结论：所示脏器未见明显异常，建议定期随访。',
+      MRI: '序列：T1WI/T2WI/DWI 均已获取。所见：颅内结构对称，脑实质未见异常信号灶。印象：颅内未见明确异常。建议：结合症状定期复查。',
+      XRAY: '所见：两肺纹理清晰，肺野透亮度良好，心影不大，膈面光整。印象：两肺及心影未见明显异常。建议：结合临床症状随访。',
+    }
+    const body = bodyByType[examType] || 'AI 辅助解释：本次检查结果需结合临床症状、既往病史与医生综合判断解读。若出现新发不适或指标持续异常，建议按医嘱进一步随访或专科评估。'
+    return { data: { aiInterpretation: attachHint + body, modelUsed: false, mockUsed: true } }
   },
 
   'POST /api/exam-order/exam-doctor/complete': async (params: any) => {
@@ -670,6 +683,50 @@ const handlers: Record<string, MockHandler> = {
 
   'GET /api/admin/asr-config': async () => {
     return { data: { baseUrl: 'dashscope.aliyuncs.com', model: 'qwen3-asr-flash-realtime', apiKey: '' } }
+  },
+
+  // ===== 检查附件（Mock）=====
+  'POST /api/exam-order/attachments/presign': async (params: any) => {
+    await delay(200)
+    const attachmentId = Date.now()
+    return {
+      data: {
+        attachmentId,
+        uploadUrl: `mock://upload/${attachmentId}`,
+        objectKey: `orders/${params?.orderId || 0}/mock/${attachmentId}`,
+        bucketName: 'exam-attachments',
+        expiryMinutes: 15,
+        requiredContentType: params?.mimeType || 'application/octet-stream',
+      },
+    }
+  },
+  'POST /api/exam-order/attachments/confirm': async (params: any) => {
+    await delay(200)
+    return {
+      data: {
+        id: params?.attachmentId || Date.now(),
+        orderId: 1,
+        patientId: 1,
+        uploadedBy: 1,
+        fileType: 'IMAGE',
+        originalName: 'mock.png',
+        mimeType: 'image/png',
+        sizeBytes: 102400,
+        status: 'READY',
+        description: null,
+        createdAt: new Date().toISOString(),
+        confirmedAt: new Date().toISOString(),
+        downloadUrl: 'mock://download/preview.png',
+      },
+    }
+  },
+  'GET /api/exam-order/attachments/list': async () => {
+    await delay(150)
+    return { data: [] }
+  },
+  'DELETE /api/exam-order/attachments/*': async () => {
+    await delay(100)
+    return { data: null }
   },
 }
 

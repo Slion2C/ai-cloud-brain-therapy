@@ -36,6 +36,7 @@ import type {
   PharmacyTransaction,
   FunctionCallRequest, FunctionCallResponse,
   NotificationListResponse, MarkNotificationReadResponse, AsrConfigResponse,
+  ExamAttachmentItem, ExamAttachmentPresignRequest, ExamAttachmentPresignResponse,
 } from '@/types'
 
 const API_BASE_URL = config.apiBaseUrl
@@ -471,4 +472,49 @@ export function markNotificationRead(notificationId: number | string): Promise<M
   return apiRequest<MarkNotificationReadResponse>(`/api/notifications/${encodeURIComponent(notificationId)}/read`, {
     method: 'POST',
   })
+}
+
+// ===== 检查附件（MinIO 预签名） =====
+
+export function presignExamAttachment(payload: ExamAttachmentPresignRequest): Promise<ExamAttachmentPresignResponse> {
+  return apiRequest<ExamAttachmentPresignResponse>('/api/exam-order/attachments/presign', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function confirmExamAttachment(attachmentId: number): Promise<ExamAttachmentItem> {
+  return apiRequest<ExamAttachmentItem>('/api/exam-order/attachments/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ attachmentId }),
+  })
+}
+
+export function fetchExamAttachments(params: { orderId?: number | string; patientId?: number | string }): Promise<ExamAttachmentItem[]> {
+  const query = new URLSearchParams()
+  if (params?.orderId != null) query.set('orderId', String(params.orderId))
+  if (params?.patientId != null) query.set('patientId', String(params.patientId))
+  const suffix = query.toString() ? `?${query}` : ''
+  return apiRequest<ExamAttachmentItem[]>(`/api/exam-order/attachments/list${suffix}`)
+}
+
+export function deleteExamAttachment(attachmentId: number | string): Promise<void> {
+  return apiRequest<void>(`/api/exam-order/attachments/${encodeURIComponent(attachmentId)}`, {
+    method: 'DELETE',
+  })
+}
+
+export async function uploadFileToPresignedUrl(uploadUrl: string, file: File, contentType: string): Promise<void> {
+  if (config.useMock) {
+    await new Promise(r => setTimeout(r, 400))
+    return
+  }
+  const response = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': contentType },
+    body: file,
+  })
+  if (!response.ok) {
+    throw new Error(`附件上传失败: HTTP ${response.status}`)
+  }
 }

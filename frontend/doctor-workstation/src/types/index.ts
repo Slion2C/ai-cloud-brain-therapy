@@ -460,6 +460,8 @@ export interface CompleteVisitResponse {
 
 // ===== 检查医生 =====
 
+export type ExamOrderStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED'
+
 export interface ExamDoctorOrder {
   orderId: number
   orderNo: string
@@ -498,6 +500,8 @@ export interface ExamAiInterpretRequest {
   summary: string
   abnormalFlags: string
   doctorInterpretation: string
+  attachmentIds?: number[]
+  examType?: string
 }
 
 export interface ExamAiInterpretResponse {
@@ -850,4 +854,44 @@ export interface Transaction {
   outpatientNo: string
   operator: string
   time: string
+}
+
+// ===== 检查附件 =====
+export type ExamAttachmentFileType =
+  | 'ECG' | 'CT' | 'MRI' | 'ULTRASOUND' | 'XRAY' | 'PDF' | 'IMAGE' | 'OTHER'
+
+export type ExamAttachmentStatus = 'CREATED' | 'READY' | 'DELETED'
+
+export interface ExamAttachmentPresignRequest {
+  orderId: number
+  fileType?: ExamAttachmentFileType
+  originalName: string
+  mimeType: string
+  sizeBytes: number
+  description?: string
+}
+
+export interface ExamAttachmentPresignResponse {
+  attachmentId: number
+  uploadUrl: string
+  objectKey: string
+  bucketName: string
+  expiryMinutes: number
+  requiredContentType: string
+}
+
+export interface ExamAttachmentItem {
+  id: number
+  orderId: number
+  patientId: number
+  uploadedBy: number
+  fileType: ExamAttachmentFileType
+  originalName: string
+  mimeType: string
+  sizeBytes: number
+  status: ExamAttachmentStatus
+  description?: string | null
+  createdAt: string
+  confirmedAt?: string | null
+  downloadUrl: string
 }

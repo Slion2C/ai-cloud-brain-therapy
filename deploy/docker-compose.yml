@@ -84,6 +84,28 @@ services:
       - cloudbrain-net
     restart: unless-stopped
 
+  minio:
+    image: minio/minio:latest
+    container_name: cloudbrain-minio
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - cloudbrain-net
+    restart: unless-stopped
+
   # ─── 核心基础设施 ──────────────────────────
 
   registry-service:
@@ -313,9 +335,17 @@ services:
         condition: service_started
       mysql:
         condition: service_healthy
+      minio:
+        condition: service_healthy
     environment:
       SERVICE_NAME: inspection-service
       INSPECTION_SERVICE_PORT: 8088
+      MINIO_ENABLED: ${MINIO_ENABLED:-true}
+      MINIO_ENDPOINT: ${MINIO_INTERNAL_ENDPOINT:-http://minio:9000}
+      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-http://localhost:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_EXAM_BUCKET: ${MINIO_EXAM_BUCKET:-exam-attachments}
       <<: *internal-endpoints
 
   admin-service:
@@ -350,6 +380,8 @@ volumes:
     name: cloudbrain-redis-data
   chroma-data:
     name: cloudbrain-chroma-data
+  minio-data:
+    name: cloudbrain-minio-data
 
 # ─── 网络 ────────────────────────────────────
 networks:
