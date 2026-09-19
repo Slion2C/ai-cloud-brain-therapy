@@ -81,7 +81,10 @@ public class InternalAiController {
                 request.purpose(),
                 request.resultSummary(),
                 request.abnormalFlags(),
-                request.doctorInterpretation()
+                request.doctorInterpretation(),
+                request.attachmentUrls(),
+                request.attachmentDescriptions(),
+                request.examType()
         ));
         return Result.success(new InternalAiClinicalInterpretResponse(
                 response.aiInterpretation(),

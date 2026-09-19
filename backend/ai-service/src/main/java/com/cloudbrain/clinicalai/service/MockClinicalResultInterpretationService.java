@@ -19,38 +19,51 @@ public class MockClinicalResultInterpretationService {
     public String generate(ClinicalResultContext context) {
         String text = join(context.itemName(), context.itemCategory(), context.resultSummary(),
                 context.abnormalFlags(), context.doctorInterpretation());
+        String prefix = attachmentPrefix(context);
         List<ClinicalIndicatorRule> matchedRules = ruleMatchService.matchIndicatorRules(
                 normalizeResultType(context.resultType()), context.itemName(), text);
         if (!matchedRules.isEmpty()) {
             ClinicalIndicatorRule rule = matchedRules.get(0);
-            return join(rule.getExplanation(), rule.getSuggestion(), "本解释仅供辅助理解，请以医生最终解读为准。");
+            return prefix + join(rule.getExplanation(), rule.getSuggestion(), "本解释仅供辅助理解，请以医生最终解读为准。");
         }
 
         String lower = text.toLowerCase(Locale.ROOT);
         boolean normal = containsAny(text, "未见明显异常", "无明显异常", "正常", "阴性");
 
         if (normal) {
-            return "本次" + resultType(context) + "未提示明显异常，建议结合患者当前症状和医生体格检查综合判断。如症状持续、加重或出现新的不适，应按医嘱复诊或进一步完善相关检查。";
+            return prefix + "本次" + resultType(context) + "未提示明显异常，建议结合患者当前症状和医生体格检查综合判断。如症状持续、加重或出现新的不适，应按医嘱复诊或进一步完善相关检查。";
         }
         if (containsAny(text, "胸部", "CT", "肺", "呼吸") || lower.contains("ct")) {
-            return "本次检查提示胸部或呼吸系统相关信息需要结合临床症状判断。若存在胸闷、气短、咳嗽、发热等表现，建议按医生意见随访或进一步专科评估。";
+            return prefix + "本次检查提示胸部或呼吸系统相关信息需要结合临床症状判断。若存在胸闷、气短、咳嗽、发热等表现，建议按医生意见随访或进一步专科评估。";
         }
         if (containsAny(text, "心电", "心率", "心律", "ST") || lower.contains("st")) {
-            return "本次检查涉及心电或心血管相关指标，建议结合胸闷、心悸、胸痛等症状以及既往病史综合判断。若症状明显或反复出现，应及时心内科复诊。";
+            return prefix + "本次检查涉及心电或心血管相关指标，建议结合胸闷、心悸、胸痛等症状以及既往病史综合判断。若症状明显或反复出现，应及时心内科复诊。";
         }
         if (containsAny(text, "白细胞") || lower.contains("wbc") || lower.contains("infection")) {
-            return "检验结果提示白细胞或感染相关指标异常，可能与感染、炎症或应激状态有关。建议结合体温、症状变化和医生查体判断，必要时复查或调整治疗方案。";
+            return prefix + "检验结果提示白细胞或感染相关指标异常，可能与感染、炎症或应激状态有关。建议结合体温、症状变化和医生查体判断，必要时复查或调整治疗方案。";
         }
         if (containsAny(text, "肝功能", "谷丙", "谷草", "胆红素") || lower.contains("alt") || lower.contains("ast")) {
-            return "检验结果涉及肝功能指标，建议关注近期用药、饮酒、感染及基础肝病等因素。请结合医生解读决定是否复查肝功能或进一步评估。";
+            return prefix + "检验结果涉及肝功能指标，建议关注近期用药、饮酒、感染及基础肝病等因素。请结合医生解读决定是否复查肝功能或进一步评估。";
         }
         if (containsAny(text, "肾功能", "肌酐", "尿素", "尿酸") || lower.contains("cr") || lower.contains("bun")) {
-            return "检验结果涉及肾功能相关指标，建议结合饮水、用药、基础疾病和既往结果趋势判断。若指标持续异常，应按医嘱复查或进一步肾内科评估。";
+            return prefix + "检验结果涉及肾功能相关指标，建议结合饮水、用药、基础疾病和既往结果趋势判断。若指标持续异常，应按医嘱复查或进一步肾内科评估。";
         }
         if (containsAny(text, "血糖", "葡萄糖") || lower.contains("glucose")) {
-            return "检验结果涉及血糖水平，需要结合空腹或餐后状态、近期饮食和既往糖代谢情况综合判断。若反复异常，建议进一步完善糖化血红蛋白等评估。";
+            return prefix + "检验结果涉及血糖水平，需要结合空腹或餐后状态、近期饮食和既往糖代谢情况综合判断。若反复异常，建议进一步完善糖化血红蛋白等评估。";
         }
-        return "本次" + resultType(context) + "结果需要结合患者症状、既往病史和医生判断综合分析。AI 解读仅用于辅助理解结果含义，具体诊疗方案请以医生意见为准。";
+        return prefix + "本次" + resultType(context) + "结果需要结合患者症状、既往病史和医生判断综合分析。AI 解读仅用于辅助理解结果含义，具体诊疗方案请以医生意见为准。";
+    }
+
+    private String attachmentPrefix(ClinicalResultContext context) {
+        int count = context.attachmentCount();
+        if (count == 0) {
+            return "";
+        }
+        String typeHint = "";
+        if (context.examType() != null && !context.examType().isBlank()) {
+            typeHint = "（" + context.examType().trim().toUpperCase(Locale.ROOT) + " 影像）";
+        }
+        return "已收到医生上传的 " + count + " 张检查影像" + typeHint + "。";
     }
 
     private String normalizeResultType(String resultType) {

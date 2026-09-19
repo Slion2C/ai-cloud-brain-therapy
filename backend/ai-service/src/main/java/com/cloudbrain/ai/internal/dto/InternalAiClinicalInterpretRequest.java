@@ -1,5 +1,7 @@
 package com.cloudbrain.ai.internal.dto;
 
+import java.util.List;
+
 public record InternalAiClinicalInterpretRequest(
         String resultType,
         String patientName,
@@ -14,6 +16,9 @@ public record InternalAiClinicalInterpretRequest(
         String purpose,
         String resultSummary,
         String abnormalFlags,
-        String doctorInterpretation
+        String doctorInterpretation,
+        List<String> attachmentUrls,
+        List<String> attachmentDescriptions,
+        String examType
 ) {
 }

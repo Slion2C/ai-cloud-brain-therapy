@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="record-page">
     <!-- 返回导航 -->
     <div class="back-nav">
       <button class="btn btn-ghost btn-sm" @click="goBack">
@@ -8,8 +8,9 @@
       </button>
     </div>
 
+    <div class="record-layout" :class="{ 'three-col': isThreeCol }">
     <!-- 订单信息卡片 -->
-    <div class="section-card">
+    <div class="section-card order-card">
       <div class="order-header">
         <div class="order-header-left">
           <div class="order-type-badge" :class="orderType === 'lab' ? 'type-lab' : 'type-exam'">
@@ -52,7 +53,7 @@
     </div>
 
     <!-- 未开始：展示开始按钮 -->
-    <div v-if="detail?.status === 'PENDING'" class="section-card">
+    <div v-if="detail?.status === 'PENDING'" class="section-card pending-card">
       <div class="section-body" style="text-align:center;padding:40px 20px;">
         <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="var(--muted)" stroke-width="1.2" style="margin:0 auto 16px;">
           <circle cx="12" cy="12" r="9"/>
@@ -69,8 +70,24 @@
       </div>
     </div>
 
+    <!-- 附件上传（仅检查医生 · 进行中） -->
+    <div v-if="isThreeCol" class="section-card attachment-card">
+      <div class="section-title">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/></svg>
+        影像附件
+        <el-tag v-if="examType" size="small" type="info" effect="plain" class="type-tag">{{ examType }}</el-tag>
+      </div>
+      <div class="section-body">
+        <ExamAttachmentUploader
+          v-if="detail?.orderId"
+          :order-id="detail.orderId"
+          @change="onAttachmentChange"
+        />
+      </div>
+    </div>
+
     <!-- 进行中：结果录入表单 -->
-    <div v-if="detail?.status === 'PROCESSING'" class="section-card">
+    <div v-if="detail?.status === 'PROCESSING'" class="section-card processing-card">
       <div class="section-title">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><path d="M4 10h12M10 4v12"/></svg>
         录入结果
@@ -115,9 +132,12 @@
         </div>
 
         <!-- AI 辅助解读 -->
-        <div class="form-group">
+        <div class="form-group ai-block">
           <div class="ai-field-header">
-            <label>AI 辅助解读</label>
+            <label>
+              <el-tag size="small" type="primary" effect="light" class="ai-tag">AI 辅助</el-tag>
+              辅助解读
+            </label>
             <button
               type="button"
               class="btn btn-sm btn-outline"
@@ -126,19 +146,36 @@
             >
               <span v-if="aiLoading" class="spinner spinner-sm" aria-hidden="true"></span>
               <svg v-else viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><path d="M10 2l1.5 4.5L16 8l-4.5 1.5L10 14l-1.5-4.5L4 8l4.5-1.5L10 2z"/><path d="M4 16l3-1.5M16 16l-3-1.5"/></svg>
-              {{ aiLoading ? '解读中…' : 'AI 解读' }}
+              {{ aiLoading ? '解读中…' : (form.aiInterpretation ? '重新解读' : 'AI 解读') }}
             </button>
           </div>
-          <textarea
-            v-model="form.aiInterpretation"
-            rows="3"
-            placeholder="点击「AI 解读」自动生成，或手动输入…"
-            class="form-control"
-            :class="{ 'ai-populated': form.aiInterpretation && !aiLoading }"
-          ></textarea>
-          <p v-if="aiModelInfo" class="ai-model-hint">
-            {{ aiModelInfo }}
-          </p>
+
+          <div v-if="form.aiInterpretation" class="ai-result-box" :class="{ 'confirmed': aiConfirmed }">
+            <div class="ai-result-text">{{ form.aiInterpretation }}</div>
+            <div class="ai-actions">
+              <el-button
+                size="small"
+                type="primary"
+                :disabled="aiConfirmed"
+                @click="applyAiToDoctor"
+              >
+                {{ aiConfirmed ? '已应用到医生解读' : '应用到医生解读' }}
+              </el-button>
+              <el-button size="small" plain @click="discardAi">忽略</el-button>
+              <el-tag
+                v-if="!aiConfirmed"
+                type="warning"
+                size="small"
+                effect="plain"
+                class="unconfirmed-badge"
+              >AI 建议未确认使用</el-tag>
+            </div>
+          </div>
+          <div v-else class="ai-empty">
+            <p>点击「AI 解读」由 AI 结合结果摘要与已上传影像生成候选解读，供医生审查后使用</p>
+          </div>
+
+          <p v-if="aiModelInfo" class="ai-model-hint">{{ aiModelInfo }}</p>
         </div>
       </div>
 
@@ -164,7 +201,7 @@
     </div>
 
     <!-- 已完成：展示结果详情 -->
-    <div v-if="detail?.status === 'COMPLETED'" class="section-card">
+    <div v-if="detail?.status === 'COMPLETED'" class="section-card completed-card">
       <div class="section-title">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><circle cx="10" cy="10" r="7"/><path d="M7 10l2 2 4-4"/></svg>
         检查结果
@@ -196,6 +233,7 @@
         结果已于 {{ formatTime(resultData?.completedAt) }} 提交完成
       </div>
     </div>
+    </div>
   </div>
 </template>
 
@@ -205,10 +243,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
 import { getDoctorInfo } from '@/api/client'
+import ExamAttachmentUploader from '@/components/exam/ExamAttachmentUploader.vue'
+import { inferExamType } from '@/utils/examType'
 import type {
   ExamDoctorOrderDetail, LabDoctorOrderDetail,
   ExamDoctorCompleteRequest, LabDoctorCompleteRequest,
   ExamAiInterpretRequest, LabAiInterpretRequest,
+  ExamAttachmentItem,
 } from '@/types'
 
 const route = useRoute()
@@ -233,6 +274,8 @@ const starting = ref(false)
 const submitting = ref(false)
 const aiLoading = ref(false)
 const aiModelInfo = ref('')
+const aiConfirmed = ref(false)
+const attachments = ref<ExamAttachmentItem[]>([])
 
 const form = reactive({
   summary: '',
@@ -240,6 +283,39 @@ const form = reactive({
   doctorInterpretation: '',
   aiInterpretation: '',
 })
+
+// ── 三栏 layout 开关：检查医生 + 进行中 ──
+const isThreeCol = computed(() =>
+  orderType.value === 'exam' && detail.value?.status === 'PROCESSING'
+)
+
+// ── 检查类型（用于 AI 请求与附件 tag）──
+const examType = computed(() => {
+  if (orderType.value !== 'exam' || !detail.value) return ''
+  return inferExamType(
+    (detail.value as ExamDoctorOrderDetail).itemName,
+    (detail.value as ExamDoctorOrderDetail).departmentName,
+  )
+})
+
+function onAttachmentChange(items: ExamAttachmentItem[]) {
+  attachments.value = items
+}
+
+function applyAiToDoctor() {
+  if (!form.aiInterpretation.trim()) return
+  const existing = form.doctorInterpretation.trim()
+  const separator = existing ? '\n\n' : ''
+  form.doctorInterpretation = existing + separator + form.aiInterpretation.trim()
+  aiConfirmed.value = true
+  ElMessage.success('AI 建议已应用到医生解读')
+}
+
+function discardAi() {
+  form.aiInterpretation = ''
+  aiConfirmed.value = false
+  aiModelInfo.value = ''
+}
 
 // ── 异常标记风险色 ──
 const abnormalRiskClass = computed(() => {
@@ -274,7 +350,7 @@ function goBack() {
   if (window.history.length > 1) {
     router.back()
   } else {
-    router.push('/result-entry')
+    router.push('/exam-workbench')
   }
 }
 
@@ -323,6 +399,7 @@ async function requestAiInterpret() {
   if (!form.summary.trim() || !detail.value) return
   aiLoading.value = true
   aiModelInfo.value = ''
+  aiConfirmed.value = false
   try {
     let res: any
     if (orderType.value === 'lab') {
@@ -339,6 +416,8 @@ async function requestAiInterpret() {
         summary: form.summary,
         abnormalFlags: form.abnormalFlags,
         doctorInterpretation: form.doctorInterpretation,
+        attachmentIds: attachments.value.map(a => a.id),
+        examType: examType.value || undefined,
       }
       res = await interpretExamResult(payload)
     }
@@ -617,5 +696,78 @@ async function submitResult() {
   gap: 6px;
   font: 400 12px/1 var(--font-body);
   color: var(--success);
+}
+
+/* ── 三栏 layout ── */
+.record-layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+}
+.record-layout > .section-card {
+  margin-bottom: 0;
+}
+@media (min-width: 1200px) {
+  .record-layout.three-col {
+    grid-template-columns: 320px 1fr 460px;
+    grid-template-areas: "order attachment processing";
+    align-items: start;
+  }
+  .record-layout.three-col > .order-card { grid-area: order; }
+  .record-layout.three-col > .attachment-card { grid-area: attachment; }
+  .record-layout.three-col > .processing-card { grid-area: processing; }
+}
+
+/* ── 附件卡内标签 ── */
+.attachment-card .type-tag {
+  margin-left: auto;
+}
+.attachment-card .section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── AI 交互块 ── */
+.ai-block .ai-tag {
+  margin-right: 6px;
+}
+.ai-result-box {
+  border: 1px solid var(--el-color-primary-light-5, oklch(80% 0.09 160));
+  background: var(--el-color-primary-light-9, color-mix(in oklch, oklch(54% 0.12 160) 4%, transparent));
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ai-result-box.confirmed {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+.ai-result-text {
+  font: 400 13px/1.6 var(--font-body);
+  color: var(--fg);
+  white-space: pre-wrap;
+}
+.ai-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.unconfirmed-badge {
+  margin-left: auto;
+}
+.ai-empty {
+  padding: 12px 14px;
+  border: 1px dashed var(--el-border-color);
+  border-radius: 10px;
+  background: var(--el-fill-color-lighter);
+}
+.ai-empty p {
+  font: 400 12px/1.6 var(--font-body);
+  color: var(--el-text-color-secondary);
+  margin: 0;
 }
 </style>

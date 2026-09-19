@@ -1,5 +1,8 @@
 package com.cloudbrain.examorder.service;
 
+import com.cloudbrain.attachment.domain.ExamAttachment;
+import com.cloudbrain.attachment.repository.ExamAttachmentRepository;
+import com.cloudbrain.attachment.service.AttachmentStorageService;
 import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.common.internal.client.AiInternalClient;
 import com.cloudbrain.common.internal.client.AuthInternalClient;
@@ -25,6 +28,7 @@ import com.cloudbrain.inspection.dto.ClinicalResultAiInterpretationResponse;
 import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.registration.domain.Registration;
 import jakarta.persistence.EntityManager;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +51,8 @@ public class ExamOrderService {
     private final AiInternalClient aiInternalClient;
     private final NotificationInternalClient notificationInternalClient;
     private final EntityManager entityManager;
+    private final ExamAttachmentRepository examAttachmentRepository;
+    private final ObjectProvider<AttachmentStorageService> attachmentStorageProvider;
 
     public ExamOrderService(ExamOrderRepository examOrderRepository,
                             ExamItemRepository examItemRepository,
@@ -55,7 +61,9 @@ public class ExamOrderService {
                             AuthInternalClient authInternalClient,
                             AiInternalClient aiInternalClient,
                             NotificationInternalClient notificationInternalClient,
-                            EntityManager entityManager) {
+                            EntityManager entityManager,
+                            ExamAttachmentRepository examAttachmentRepository,
+                            ObjectProvider<AttachmentStorageService> attachmentStorageProvider) {
         this.examOrderRepository = examOrderRepository;
         this.examItemRepository = examItemRepository;
         this.examResultRepository = examResultRepository;
@@ -64,6 +72,8 @@ public class ExamOrderService {
         this.aiInternalClient = aiInternalClient;
         this.notificationInternalClient = notificationInternalClient;
         this.entityManager = entityManager;
+        this.examAttachmentRepository = examAttachmentRepository;
+        this.attachmentStorageProvider = attachmentStorageProvider;
     }
 
     @Transactional
@@ -188,7 +198,8 @@ public class ExamOrderService {
         String aiText = request.aiInterpretation();
         if (isBlank(aiText) || aiText.contains("暂不接入 AI")) {
             aiText = interpretExamResult(new ClinicalResultAiInterpretationRequest(
-                    order.getId(), request.summary(), null, request.abnormalFlags(), request.doctorInterpretation(), null, request.remark()
+                    order.getId(), request.summary(), null, request.abnormalFlags(), request.doctorInterpretation(), null, request.remark(),
+                    null, null
             )).aiInterpretation();
         }
         ExamResult result = new ExamResult(
@@ -225,6 +236,10 @@ public class ExamOrderService {
         }
         ExamOrder order = requireOrder(request.orderId());
         AuthInternalClient.PatientSummary patient = authInternalClient.patient(order.getPatient().getId());
+        AttachmentContext attachments = resolveAttachments(order.getId(), request.attachmentIds());
+        String examType = request.examType() == null || request.examType().isBlank()
+                ? inferExamType(order.getExamItem())
+                : request.examType().trim().toUpperCase(Locale.ROOT);
         AiInternalClient.ClinicalInterpretation response = aiInternalClient.interpretClinicalResult(
                 new AiInternalClient.ClinicalInterpretRequest(
                         "EXAM",
@@ -240,10 +255,56 @@ public class ExamOrderService {
                         order.getPurpose(),
                         request.normalizedSummary(),
                         request.abnormalFlags(),
-                        request.doctorInterpretation()
+                        request.doctorInterpretation(),
+                        attachments.urls(),
+                        attachments.descriptions(),
+                        examType
                 )
         );
         return new ClinicalResultAiInterpretationResponse(response.aiInterpretation(), response.modelUsed(), response.mockUsed());
+    }
+
+    private AttachmentContext resolveAttachments(Long orderId, List<Long> requestedIds) {
+        if (requestedIds == null || requestedIds.isEmpty()) {
+            return AttachmentContext.EMPTY;
+        }
+        AttachmentStorageService storage = attachmentStorageProvider.getIfAvailable();
+        if (storage == null) {
+            return AttachmentContext.EMPTY;
+        }
+        List<ExamAttachment> found = examAttachmentRepository.findAllById(requestedIds);
+        List<String> urls = new ArrayList<>();
+        List<String> descriptions = new ArrayList<>();
+        for (ExamAttachment att : found) {
+            if (!orderId.equals(att.getOrderId()) || !ExamAttachment.STATUS_READY.equals(att.getStatus())) {
+                continue;
+            }
+            try {
+                urls.add(storage.presignedDownloadUrl(att.getBucketName(), att.getObjectKey()));
+                descriptions.add(att.getFileType() + " · " + att.getOriginalName());
+            } catch (RuntimeException ignored) {
+                // 单张附件生成失败不阻塞整次解读
+            }
+        }
+        return new AttachmentContext(urls, descriptions);
+    }
+
+    private String inferExamType(ExamItem item) {
+        if (item == null) {
+            return "OTHER";
+        }
+        String source = ((item.getName() == null ? "" : item.getName()) + " "
+                + (item.getCategory() == null ? "" : item.getCategory())).toUpperCase(Locale.ROOT);
+        if (source.contains("CT")) return "CT";
+        if (source.contains("ECG") || source.contains("心电")) return "ECG";
+        if (source.contains("MRI") || source.contains("磁共振")) return "MRI";
+        if (source.contains("超声") || source.contains("US ") || source.contains("B超")) return "US";
+        if (source.contains("X光") || source.contains("XRAY") || source.contains("X 光") || source.contains("摄片") || source.contains("X-RAY")) return "XRAY";
+        return "OTHER";
+    }
+
+    private record AttachmentContext(List<String> urls, List<String> descriptions) {
+        static final AttachmentContext EMPTY = new AttachmentContext(List.of(), List.of());
     }
 
     @Transactional(readOnly = true)

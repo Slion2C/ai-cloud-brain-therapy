@@ -1,5 +1,7 @@
 package com.cloudbrain.clinicalai.service;
 
+import java.util.List;
+
 public record ClinicalResultContext(
         String resultType,
         String patientName,
@@ -14,6 +16,12 @@ public record ClinicalResultContext(
         String purpose,
         String resultSummary,
         String abnormalFlags,
-        String doctorInterpretation
+        String doctorInterpretation,
+        List<String> attachmentUrls,
+        List<String> attachmentDescriptions,
+        String examType
 ) {
+    public int attachmentCount() {
+        return attachmentUrls == null ? 0 : attachmentUrls.size();
+    }
 }

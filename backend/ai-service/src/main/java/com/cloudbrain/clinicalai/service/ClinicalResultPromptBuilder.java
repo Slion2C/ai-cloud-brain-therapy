@@ -35,6 +35,8 @@ public class ClinicalResultPromptBuilder {
                 结果摘要：%s
                 异常指标：%s
                 医生解读：%s
+                %s
+                %s
                 """.formatted(
                 promptTemplateService.getTemplateOrDefault("CLINICAL_RESULT_INTERPRETATION", DEFAULT_TEMPLATE),
                 value(context.resultType()),
@@ -50,11 +52,44 @@ public class ClinicalResultPromptBuilder {
                 value(context.purpose()),
                 value(context.resultSummary()),
                 value(context.abnormalFlags()),
-                value(context.doctorInterpretation())
+                value(context.doctorInterpretation()),
+                examTypeSection(context.examType()),
+                attachmentSection(context.attachmentUrls(), context.attachmentDescriptions())
         );
     }
 
     private String value(String value) {
         return value == null || value.isBlank() ? "未记录" : value.trim();
+    }
+
+    private String examTypeSection(String examType) {
+        if (examType == null || examType.isBlank()) {
+            return "";
+        }
+        String upper = examType.trim().toUpperCase(java.util.Locale.ROOT);
+        String template = switch (upper) {
+            case "CT" -> "报告结构：所见 / 印象 / 建议（如涉及肺部结节需注明大小、位置、边缘性质）";
+            case "ECG" -> "报告结构：心律 / ST-T 段 / 传导 / 结论";
+            case "US", "ULTRASOUND" -> "报告结构：脏器位置形态 / 内部回声 / 血流信号 / 结论";
+            case "MRI" -> "报告结构：序列 / 所见 / 印象 / 鉴别建议";
+            case "XRAY" -> "报告结构：所见 / 印象 / 建议";
+            default -> "";
+        };
+        return template.isEmpty() ? "" : "\n检查类型模板 (" + upper + ")：\n" + template;
+    }
+
+    private String attachmentSection(java.util.List<String> urls, java.util.List<String> descriptions) {
+        if (urls == null || urls.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder("\n已上传影像 (共 ").append(urls.size()).append(" 张)：");
+        for (int i = 0; i < urls.size(); i++) {
+            sb.append("\n  ").append(i + 1).append(". ");
+            if (descriptions != null && i < descriptions.size() && descriptions.get(i) != null && !descriptions.get(i).isBlank()) {
+                sb.append(descriptions.get(i)).append(" — ");
+            }
+            sb.append(urls.get(i));
+        }
+        return sb.toString();
     }
 }

@@ -191,7 +191,8 @@ public class LabOrderService {
         String aiText = request.aiInterpretation();
         if (isBlank(aiText) || aiText.contains("暂不接入 AI")) {
             aiText = interpretLabResult(new ClinicalResultAiInterpretationRequest(
-                    order.getId(), null, request.resultSummary(), request.abnormalFlags(), request.doctorInterpretation(), null, request.remark()
+                    order.getId(), null, request.resultSummary(), request.abnormalFlags(), request.doctorInterpretation(), null, request.remark(),
+                    null, null
             )).aiInterpretation();
         }
         LabResult result = new LabResult(
@@ -244,7 +245,8 @@ public class LabOrderService {
                         order.getPurpose(),
                         request.normalizedSummary(),
                         request.abnormalFlags(),
-                        request.doctorInterpretation()
+                        request.doctorInterpretation(),
+                        null, null, null
                 )
         );
         return new ClinicalResultAiInterpretationResponse(response.aiInterpretation(), response.modelUsed(), response.mockUsed());

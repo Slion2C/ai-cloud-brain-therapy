@@ -206,6 +206,51 @@
       "status": "completed",
       "evidence": "OutpatientWorkbench.vue 新增 classifyingIds/speakerSummary/classifyNewSegment；ChatPanel.vue 新增 chip-pending/chip-unassigned 样式与角色计数展示；vue-tsc 无新增错误（既有 __tests__ 错误未涉及）；npm run build 通过（OutpatientWorkbench chunk 49.40 kB）",
       "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-exam-attachment-minio",
+      "name": "检查模块重构 · PR-1 MinIO 附件基础设施",
+      "description": "为后续「订单工作台 + 患者档案」两页架构与 AI 影像解读打基础：引入 MinIO 对象存储、exam_attachment 领域模型（实体/仓储/DTO/服务/控制器）、预签名直传/下载 REST 接口、前端 useExamAttachment 组合与 ExamAttachmentUploader 组件（el-upload 拖拽 + 缩略图墙 + 灯箱 + 软删）。",
+      "dependencies": ["feat-doctor-api-alignment"],
+      "status": "completed",
+      "evidence": "后端 mvn -pl inspection-service compile BUILD SUCCESS（92 sources 50.3s）；前端 vue-tsc 零新增错误 + npm run build 10.84s；docker-compose 新增 minio 服务；V22__add_exam_attachment.sql 建表 + 3 索引；docs/api/doctor/exam.md 补 4 端点。",
+      "scope": "backend/inspection-service + admin-service/db + deploy + frontend/doctor-workstation"
+    },
+    {
+      "id": "feat-exam-workbench-merge",
+      "name": "检查模块重构 · PR-2 页面合并（订单工作台 + 患者档案入口）",
+      "description": "合并 ExamDoctorOrdersView / LabManagementView / ResultEntryView 三页为 ExamWorkbenchView：状态驱动操作列（PENDING→开始检查 / PROCESSING→录入结果 / COMPLETED→查看报告），共享 useExamOrderList composable；新增 PatientArchiveView 空壳侧边栏入口；清理 /lab-manage 命名。",
+      "dependencies": ["feat-exam-attachment-minio"],
+      "status": "completed",
+      "evidence": "新增 useExamOrderList.ts / ExamWorkbenchView.vue / PatientArchiveView.vue；types 补 ExamOrderStatus；router 新增 2 路由 + 3 redirect；AppShell 菜单 3 项→2 项 + 新增 archive 图标；ExamDetailView/LoginView/OrderResultView 3 处硬编码路径清理；删除 3 个旧视图。vue-tsc 零新增错误；npm run build 8.47s，ExamWorkbenchView 产物 5.47 kB / gzip 2.63 kB。",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-exam-record-with-ai",
+      "name": "检查模块重构 · PR-3 录入页三栏 + 影像上下文 + AI 强制确认",
+      "description": "OrderResultView 改造为 CSS grid 三栏（订单 320 / 影像 flex / 录入 460，≥1200px 触发）；集成 PR-1 的 ExamAttachmentUploader；扩展 /ai-interpret 携带 attachmentIds + examType（前端自动推断 CT/ECG/US/MRI/XRAY，后端 inspection-service 兜底推断 + 附件预签名 URL 装配）；ai-service prompt 与 mock 按检查类型输出结构化模板；AI 结果需医生显式「应用到医生解读」才纳入，未确认时显示徽章。视觉 LLM 真接入未在本 PR 范围。",
+      "dependencies": ["feat-exam-workbench-merge"],
+      "status": "completed",
+      "evidence": "后端 mvn -pl inspection-service,ai-service compile BUILD SUCCESS（common-service-lib 3.9s + ai-service 5.8s + inspection-service 3.8s / 14.5s）；前端 vue-tsc 零新增错误 + npm run build 9.03s；OrderResultView 产物 17.05 kB / gzip 6.69 kB（+6.26 kB vs PR-2）。改动：ai-service 5 文件（Context/DTO/Controller/PromptBuilder/MockService）+ common-service-lib 1 文件（AiInternalClient.ClinicalInterpretRequest）+ inspection-service 3 文件（DTO/ExamOrderService/LabOrderService 编译对齐）+ 前端 4 文件（types/utils/mockHandlers/OrderResultView）+ docs/api/doctor/exam.md 段落更新。",
+      "scope": "doctor-workstation + inspection-service + ai-service + common-service-lib"
+    },
+    {
+      "id": "feat-exam-report-pdf",
+      "name": "检查模块重构 · PR-4 医院标准报告 PDF 生成与下载",
+      "description": "按检查类型（CT / ECG / 超声 / MRI）预置模板，OpenPDF 生成三甲标准检查报告单（含 logo 占位、患者/所见/印象/建议/签名占位），落 MinIO exam-reports bucket，前端 presign-download 下载。",
+      "dependencies": ["feat-exam-record-with-ai"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "inspection-service + doctor-workstation"
+    },
+    {
+      "id": "feat-patient-exam-archive",
+      "name": "检查模块重构 · PR-5 患者档案时间轴与对比",
+      "description": "PatientArchiveView 完整实现：远程搜索患者 → 时间倒序卡片轴（日期/项目/摘要/附件缩略图/查看报告）；勾选 ≥2 条进对比模式（并排 + 数值趋势小图 + AI 趋势解读按钮）。",
+      "dependencies": ["feat-exam-report-pdf"],
+      "status": "not-started",
+      "evidence": "",
+      "scope": "doctor-workstation + inspection-service"
     }
   ]
 }

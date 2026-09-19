@@ -213,7 +213,9 @@ public class AiInternalClient extends AbstractInternalClient {
                                            String allergyHistory, String pastHistory, String currentMedication,
                                            String itemName, String itemCategory, String clinicalDiagnosis,
                                            String purpose, String resultSummary, String abnormalFlags,
-                                           String doctorInterpretation) {
+                                           String doctorInterpretation,
+                                           List<String> attachmentUrls, List<String> attachmentDescriptions,
+                                           String examType) {
     }
 
     public record ClinicalInterpretation(String aiInterpretation, boolean modelUsed, boolean mockUsed) {
