@@ -191,9 +191,18 @@ async function toggleVoice() {
   // 录音中 → 停止
   if (asrStatus.value === 'recording') {
     asrStatus.value = 'stopping'
+    setSpeechTip('正在收尾，等最后几秒转写…')
     if (ws && ws.readyState === WebSocket.OPEN) {
-      sendWsEvent('session.finish')
-      setTimeout(() => { if (asrStatus.value !== 'idle') cleanup() }, 3000)
+      // 关键：延迟 700ms 再发 session.finish
+      // 让 mic ScriptProcessor 4096 采样缓冲（≈256ms）+ WebSocket 在途音频
+      // 有时间抵达 DashScope，避免最后一句被截断
+      // 期间 onaudioprocess 允许在 'stopping' 状态继续发音频（见下方处理器逻辑）
+      setTimeout(() => {
+        if (!ws || ws.readyState !== WebSocket.OPEN) { cleanup(); return }
+        sendWsEvent('session.finish')
+        // 再等 3s 收 session.finished / 最终 delta，否则强制 cleanup
+        setTimeout(() => { if (asrStatus.value !== 'idle') cleanup() }, 3000)
+      }, 700)
     } else {
       cleanup()
     }
@@ -321,7 +330,10 @@ async function startMicrophone() {
     processor = audioCtx.createScriptProcessor(4096, 1, 1)
 
     processor.onaudioprocess = (e) => {
-      if (asrStatus.value !== 'recording' || !ws || ws.readyState !== WebSocket.OPEN) return
+      // 允许 'stopping' 期间继续送音频：给 mic 缓冲和网络在途包 700ms 窗口抵达服务器
+      // session.finish 发出后由 cleanup() 断开 processor 才真正止音
+      const s = asrStatus.value
+      if ((s !== 'recording' && s !== 'stopping') || !ws || ws.readyState !== WebSocket.OPEN) return
       const input = e.inputBuffer.getChannelData(0)
       const pcm = new Int16Array(input.length)
       for (let i = 0; i < input.length; i++) {
