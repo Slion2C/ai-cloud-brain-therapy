@@ -330,9 +330,21 @@
                 <div v-for="(g, gKey) in filteredOrderGroups" :key="gKey" class="order-group">
                   <h5>{{ g.label }} <span class="muted">{{ g.items.length }} 项</span></h5>
                   <div class="order-grid">
-                    <label v-for="item in g.items" :key="item.id" class="order-checkbox">
-                      <input type="checkbox" :value="item.id" v-model="selectedOrders" />
+                    <label
+                      v-for="item in g.items"
+                      :key="item.id"
+                      class="order-checkbox"
+                      :class="{ 'is-ordered': isItemAlreadyOrdered(item) }"
+                      :title="isItemAlreadyOrdered(item) ? '本次已开单，不可重复开' : ''"
+                    >
+                      <input
+                        type="checkbox"
+                        :value="item.id"
+                        v-model="selectedOrders"
+                        :disabled="isItemAlreadyOrdered(item)"
+                      />
                       <span>{{ item.name }}</span>
+                      <span v-if="isItemAlreadyOrdered(item)" class="already-ordered-tag">已开</span>
                     </label>
                   </div>
                 </div>
@@ -1111,6 +1123,29 @@ const labItems = ref([])
 
 const totalExamItems = computed(() => examItems.value.length)
 const totalLabItems = computed(() => labItems.value.length)
+
+// 已开单项目按类型（exam/lab）归集为名字集合 —— 用于禁用重复开单
+// 后端订单接口只返回 itemName（不返回 itemId），所以按归一化名字比对
+function normalizeItemName(s) {
+  return String(s || '').replace(/\s+/g, '').toLowerCase()
+}
+const orderedItemNamesByType = computed(() => {
+  const exam = new Set()
+  const lab = new Set()
+  for (const o of patientOrders.value) {
+    const key = normalizeItemName(o.itemName)
+    if (!key) continue
+    if (o.type === 'exam') exam.add(key)
+    else if (o.type === 'lab') lab.add(key)
+  }
+  return { exam, lab }
+})
+function isItemAlreadyOrdered(item) {
+  const set = orderType.value === 'exam'
+    ? orderedItemNamesByType.value.exam
+    : orderedItemNamesByType.value.lab
+  return set.has(normalizeItemName(item?.name))
+}
 
 // 根据 API 数据动态分组（按 category / sampleType）
 const examGroups = computed(() => {
@@ -1895,6 +1930,11 @@ onMounted(async () => {
 .order-checkbox { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font: 400 12px/1.3 var(--font-body); cursor: pointer; }
 .order-checkbox:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
 .order-checkbox input { margin: 0; }
+.order-checkbox.is-ordered { cursor: not-allowed; opacity: 0.55; background: var(--fg-soft); border-style: dashed; }
+.order-checkbox.is-ordered:has(input:checked) { background: var(--fg-soft); border-color: var(--border); }
+.order-checkbox.is-ordered input { cursor: not-allowed; }
+.order-checkbox.is-ordered span:first-of-type { text-decoration: line-through; color: var(--muted); }
+.already-ordered-tag { margin-left: auto; padding: 1px 6px; border-radius: 999px; font: 500 10px/1.3 var(--font-mono); background: var(--muted-soft, color-mix(in oklch, var(--muted, #6b7c7a) 15%, transparent)); color: var(--muted); flex-shrink: 0; }
 .selected-list { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .selected-label { font: 400 11px/1.3 var(--font-mono); color: var(--muted); white-space: nowrap; }
 .selected-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; font: 500 11px/1.3 var(--font-body); cursor: pointer; }
