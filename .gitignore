@@ -16,3 +16,7 @@ backend/*/target/
 # 环境变量（包含敏感 API 密钥，使用 .env.example 作为模板）
 deploy/.env
 scripts/backend/.env
+
+# Python tooling cache
+__pycache__/
+*.py[cod]
