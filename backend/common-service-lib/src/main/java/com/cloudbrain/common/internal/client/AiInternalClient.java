@@ -15,9 +15,19 @@ import java.util.List;
 
 public class AiInternalClient extends AbstractInternalClient {
 
+    public com.cloudbrain.common.examai.ExamAiContracts.AnalysisResult analyzeExam(com.cloudbrain.common.examai.ExamAiContracts.AnalysisRequest request) {
+        return post("/internal/ai/exam/analyze", request,
+                new ParameterizedTypeReference<Result<com.cloudbrain.common.examai.ExamAiContracts.AnalysisResult>>() {});
+    }
+
+    public com.cloudbrain.common.examai.ExamAiContracts.ReportResult generateExamReport(com.cloudbrain.common.examai.ExamAiContracts.ReportRequest request) {
+        return post("/internal/ai/exam/report", request,
+                new ParameterizedTypeReference<Result<com.cloudbrain.common.examai.ExamAiContracts.ReportResult>>() {});
+    }
+
     public AiInternalClient(InternalRestClientFactory restClientFactory,
                             InternalServiceEndpointsProperties endpoints) {
-        super(restClientFactory, endpoints.baseUrl("ai-service"));
+        super(restClientFactory, endpoints.baseUrl("ai-service"),180);
     }
 
     public MedicalRecordDraft generateMedicalRecord(MedicalRecordGenerateRequest request) {

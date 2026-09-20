@@ -17,12 +17,21 @@ public class InternalRestClientFactory {
     }
 
     public RestClient create(String baseUrl) {
+        return create(baseUrl,0);
+    }
+
+    public RestClient create(String baseUrl,int readTimeoutSeconds) {
         RestClient.Builder restClientBuilder = builder.clone()
                 .baseUrl(baseUrl)
                 .requestInterceptor(interceptor);
-        var requestFactory = mtlsRequestFactoryProvider.createIfEnabled();
+        var requestFactory = readTimeoutSeconds>0 ? mtlsRequestFactoryProvider.createIfEnabled(readTimeoutSeconds) : mtlsRequestFactoryProvider.createIfEnabled();
         if (requestFactory != null) {
             restClientBuilder.requestFactory(requestFactory);
+        } else if (readTimeoutSeconds>0) {
+            var aiFactory=new org.springframework.http.client.SimpleClientHttpRequestFactory();
+            aiFactory.setConnectTimeout(10000);
+            aiFactory.setReadTimeout(readTimeoutSeconds*1000);
+            restClientBuilder.requestFactory(aiFactory);
         }
         return restClientBuilder.build();
     }

@@ -22,6 +22,10 @@ public class InternalMtlsRequestFactoryProvider {
     }
 
     public ClientHttpRequestFactory createIfEnabled() {
+        return createIfEnabled(0);
+    }
+
+    public ClientHttpRequestFactory createIfEnabled(int readTimeoutSeconds) {
         if (!properties.isEnabled()) {
             return null;
         }
@@ -45,9 +49,11 @@ public class InternalMtlsRequestFactoryProvider {
             PoolingHttpClientConnectionManager connectionManager = PoolingHttpClientConnectionManagerBuilder.create()
                     .setSSLSocketFactory(socketFactory)
                     .build();
-            HttpClient httpClient = HttpClients.custom()
-                    .setConnectionManager(connectionManager)
-                    .build();
+            var builder=HttpClients.custom().setConnectionManager(connectionManager);
+            if(readTimeoutSeconds>0) builder.setDefaultRequestConfig(org.apache.hc.client5.http.config.RequestConfig.custom()
+                    .setConnectionRequestTimeout(org.apache.hc.core5.util.Timeout.ofSeconds(10))
+                    .setResponseTimeout(org.apache.hc.core5.util.Timeout.ofSeconds(readTimeoutSeconds)).build());
+            HttpClient httpClient = builder.build();
             return new HttpComponentsClientHttpRequestFactory(httpClient);
         } catch (Exception exception) {
             throw new IllegalStateException("Unable to create mTLS internal RestClient request factory", exception);

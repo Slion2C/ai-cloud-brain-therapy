@@ -27,6 +27,10 @@ public abstract class AbstractInternalClient {
         this.restClient = restClientFactory.create(baseUrl);
     }
 
+    protected AbstractInternalClient(InternalRestClientFactory restClientFactory,String baseUrl,int readTimeoutSeconds) {
+        this.restClient=restClientFactory.create(baseUrl,readTimeoutSeconds);
+    }
+
     protected <T> T get(String uri, ParameterizedTypeReference<Result<T>> type) {
         return execute("GET " + uri, () -> restClient.get().uri(uri).retrieve().body(type));
     }
