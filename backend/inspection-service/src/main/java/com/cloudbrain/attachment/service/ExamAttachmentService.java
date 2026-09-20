@@ -61,7 +61,7 @@ public class ExamAttachmentService {
         if (request.sizeBytes() > cfg.getMaxFileSizeBytes()) {
             throw new BusinessException("文件超过大小限制 " + (cfg.getMaxFileSizeBytes() / 1024 / 1024) + " MB");
         }
-        ExamOrder order = examOrderRepository.findById(request.orderId())
+        ExamOrder order = examOrderRepository.lock(request.orderId())
                 .orElseThrow(() -> new BusinessException(404, "检查申请不存在"));
 
         String fileType = isBlank(request.fileType()) ? resolveFileTypeFromMime(request.mimeType()) : request.fileType();
@@ -97,6 +97,7 @@ public class ExamAttachmentService {
         }
         ExamAttachment attachment = repository.findById(request.attachmentId())
                 .orElseThrow(() -> new BusinessException(404, "附件不存在"));
+        requireMutableOrder(attachment.getOrderId());
         if (attachment.isDeleted()) {
             throw new BusinessException("附件已删除");
         }
@@ -105,7 +106,12 @@ public class ExamAttachmentService {
         }
         long actualSize = storageService.statObjectSize(attachment.getBucketName(), attachment.getObjectKey())
                 .orElseThrow(() -> new BusinessException("文件尚未上传或已丢失"));
-        attachment.markReady(actualSize);
+        if(actualSize<=0 || actualSize>50L*1024*1024) throw new BusinessException("附件必须为1字节至50MB");
+        String sealed=storageService.sealObject(attachment.getBucketName(),attachment.getObjectKey());
+        long sealedSize=storageService.statObjectSize(attachment.getBucketName(),sealed).orElseThrow();
+        if(sealedSize<=0 || sealedSize>50L*1024*1024) throw new BusinessException("附件超过50MB");
+        attachment.seal(sealed);
+        attachment.markReady(sealedSize);
         return AttachmentResponse.of(attachment, storageService.presignedDownloadUrl(attachment.getBucketName(), attachment.getObjectKey()));
     }
 
@@ -133,11 +139,18 @@ public class ExamAttachmentService {
     public void delete(DoctorAccount doctor, Long attachmentId) {
         ExamAttachment attachment = repository.findById(attachmentId)
                 .orElseThrow(() -> new BusinessException(404, "附件不存在"));
+        requireMutableOrder(attachment.getOrderId());
         if (attachment.isDeleted()) {
             return;
         }
         attachment.markDeleted();
         storageService.deleteObject(attachment.getBucketName(), attachment.getObjectKey());
+    }
+
+    private void requireMutableOrder(Long id) {
+        ExamOrder o=examOrderRepository.lock(id).orElseThrow(() -> new BusinessException("订单不存在"));
+        if(ExamOrder.STATUS_COMPLETED.equals(o.getStatus()) || ExamOrder.STATUS_CANCELLED.equals(o.getStatus()))
+            throw new BusinessException("已完成或取消的检查不能修改附件");
     }
 
     private String generateObjectKey(Long orderId, String originalName) {

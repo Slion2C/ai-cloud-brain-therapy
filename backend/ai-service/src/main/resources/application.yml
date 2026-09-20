@@ -29,6 +29,11 @@ eureka:
     prefer-ip-address: true
 
 cloudbrain:
+  vision:
+    base-url: ${VISION_BASE_URL:https://api.siliconflow.cn/v1}
+    model: ${VISION_MODEL:Qwen/Qwen3-VL-32B-Instruct}
+    api-key: ${VISION_API_KEY:}
+    timeout-seconds: ${VISION_TIMEOUT_SECONDS:120}
   auth:
     jwt-secret: ${JWT_SECRET:cloudbrain-demo-jwt-secret-key-please-change-in-production-2026}
     current-key-id: ${JWT_KEY_ID_CURRENT:current}

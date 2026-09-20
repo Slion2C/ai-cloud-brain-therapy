@@ -65,6 +65,15 @@ public class RagDocumentManagementService {
         String normalizedDocType = valueOrDefault(docType, extractedText.inferredDocType()).toUpperCase();
         String normalizedScene = valueOrDefault(scene, "GENERAL").toUpperCase();
         String normalizedVersion = valueOrDefault(version, "v1");
+        if (normalizedScene.startsWith("EXAM_")) {
+            try { com.cloudbrain.common.examai.ExamProfile.valueOf(normalizedScene.substring(5)); }
+            catch(IllegalArgumentException e) { throw new BusinessException("检查知识仅支持四种EXAM配置"); }
+            if(source==null || source.isBlank() || version==null || version.isBlank()) throw new BusinessException("检查知识必须填写真实来源、版本及正文适用范围");
+            if(!java.util.Set.of("GUIDELINE","TERMINOLOGY","SUFFICIENCY","REPORT_TEMPLATE","WORKFLOW_POLICY").contains(normalizedDocType))
+                throw new BusinessException("检查知识类型须为规范、术语、充分性要求、报告模板或工作流约束");
+            if("EXAM_ABDOMINAL_US".equals(normalizedScene) && (keywords==null || !keywords.contains("organ:")))
+                throw new BusinessException("腹部超声知识须标记organ:器官，通用规则使用organ:GENERAL");
+        }
         List<RagChunkSplitter.ChunkText> chunkTexts = chunkSplitter.split(extractedText.content());
         if (chunkTexts.isEmpty()) {
             throw new BusinessException("文档内容为空，无法切片");

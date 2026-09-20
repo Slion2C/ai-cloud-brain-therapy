@@ -103,6 +103,8 @@ public class ExamAttachment {
         this.confirmedAt = LocalDateTime.now();
     }
 
+    public void seal(String key) { this.objectKey=key; }
+
     public void markDeleted() {
         this.status = STATUS_DELETED;
         this.deletedAt = LocalDateTime.now();

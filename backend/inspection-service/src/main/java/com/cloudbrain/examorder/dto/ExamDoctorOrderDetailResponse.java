@@ -27,7 +27,8 @@ public record ExamDoctorOrderDetailResponse(
         String departmentName,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        LocalDateTime completedAt
+        LocalDateTime completedAt,
+        String examProfileCode
 ) {
     public static ExamDoctorOrderDetailResponse of(ExamOrder order) {
         return new ExamDoctorOrderDetailResponse(
@@ -53,7 +54,8 @@ public record ExamDoctorOrderDetailResponse(
                 order.getDepartment().getName(),
                 order.getCreatedAt(),
                 order.getUpdatedAt(),
-                order.getCompletedAt()
+                order.getCompletedAt(),
+                order.getExamItem().getExamProfileCode()
         );
     }
 }

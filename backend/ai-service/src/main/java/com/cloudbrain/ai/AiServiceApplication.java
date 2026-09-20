@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @ConfigurationPropertiesScan(basePackages = "com.cloudbrain.config")
 @SpringBootApplication(scanBasePackages = {
         "com.cloudbrain.ai",
+        "com.cloudbrain.examai",
         "com.cloudbrain.clinicalai",
         "com.cloudbrain.healthadvice",
         "com.cloudbrain.triage",

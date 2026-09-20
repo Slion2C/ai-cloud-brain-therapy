@@ -47,6 +47,9 @@ public class ExamResult {
     private String abnormalFlags;
     private String doctorInterpretation;
     private String aiInterpretation;
+    private Long acceptedAiDraftId;
+    public void acceptDraft(Long id) { acceptedAiDraftId=id; }
+    public Long getAcceptedAiDraftId() { return acceptedAiDraftId; }
     private String source;
     private LocalDateTime createdAt;
 

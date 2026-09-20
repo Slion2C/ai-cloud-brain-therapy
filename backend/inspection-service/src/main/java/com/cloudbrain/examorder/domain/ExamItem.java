@@ -30,6 +30,11 @@ public class ExamItem {
     @Column(length = 100)
     private String bodyPart;
 
+    @Column(length = 32)
+    private String examProfileCode;
+
+    public String getExamProfileCode() { return examProfileCode; }
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 

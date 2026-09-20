@@ -11,6 +11,48 @@ import java.util.Map;
 @Service
 public class ChromaClient {
 
+    public static final String EXAM_COLLECTION = "cloudbrain_exam";
+
+    private String examCollectionsUrl() {
+        return properties.getChroma().getBaseUrl() + "/api/v2/tenants/default_tenant/databases/default_database/collections";
+    }
+
+    private String examCollectionId() {
+        Map<?, ?> collection = restClient.post()
+                .uri(examCollectionsUrl())
+                .body(Map.of("name", EXAM_COLLECTION, "get_or_create", true, "metadata", Map.of("hnsw:space", "cosine")))
+                .retrieve().body(Map.class);
+        if (collection == null || collection.get("id") == null) throw new IllegalStateException("检查知识集合不可用");
+        return collection.get("id").toString();
+    }
+
+    public void upsertExam(String id, List<Double> embedding, String document, Map<String, Object> metadata) {
+        restClient.post().uri(examCollectionsUrl() + "/" + examCollectionId() + "/upsert")
+                .body(Map.of("ids", List.of(id), "embeddings", List.of(embedding), "documents", List.of(document), "metadatas", List.of(metadata)))
+                .retrieve().toBodilessEntity();
+    }
+
+    public List<ExamChunkMatch> queryExam(List<Double> embedding, String scene, int topK) {
+        Map<?, ?> response = restClient.post()
+                .uri(examCollectionsUrl() + "/" + examCollectionId() + "/query")
+                .body(Map.of("query_embeddings", List.of(embedding), "n_results", topK,
+                        "where", Map.of("scene", scene), "include", List.of("metadatas", "distances")))
+                .retrieve().body(Map.class);
+        List<ExamChunkMatch> result = new ArrayList<>();
+        if (response != null && response.get("metadatas") instanceof List<?> outer && !outer.isEmpty()
+                && outer.get(0) instanceof List<?> metadata && response.get("distances") instanceof List<?> distances
+                && !distances.isEmpty() && distances.get(0) instanceof List<?> values) {
+            for (int i = 0; i < metadata.size(); i++) {
+                if (metadata.get(i) instanceof Map<?, ?> item && item.get("chunkId") instanceof Number id
+                        && i < values.size() && values.get(i) instanceof Number distance)
+                    result.add(new ExamChunkMatch(id.longValue(), distance.doubleValue()));
+            }
+        }
+        return result;
+    }
+
+    public record ExamChunkMatch(Long chunkId, double distance) {}
+
     private final AiRagProperties properties;
     private final RestClient restClient;
 
@@ -27,7 +69,10 @@ public class ChromaClient {
                     .toBodilessEntity();
             return true;
         } catch (Exception exception) {
-            return false;
+            try {
+                restClient.get().uri(properties.getChroma().getBaseUrl()+"/api/v2/heartbeat").retrieve().toBodilessEntity();
+                return true;
+            } catch(Exception unavailable) { return false; }
         }
     }
 

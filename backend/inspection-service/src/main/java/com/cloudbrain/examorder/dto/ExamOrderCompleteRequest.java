@@ -6,6 +6,10 @@ public record ExamOrderCompleteRequest(
         String abnormalFlags,
         String doctorInterpretation,
         String aiInterpretation,
-        String remark
+        String remark,
+        Long acceptedDraftId
 ) {
+    public ExamOrderCompleteRequest(Long orderId,String summary,String abnormalFlags,String doctorInterpretation,String aiInterpretation,String remark) {
+        this(orderId,summary,abnormalFlags,doctorInterpretation,aiInterpretation,remark,null);
+    }
 }

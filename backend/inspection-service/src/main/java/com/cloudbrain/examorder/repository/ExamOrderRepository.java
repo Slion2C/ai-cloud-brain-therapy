@@ -9,6 +9,10 @@ import java.util.Optional;
 
 public interface ExamOrderRepository extends JpaRepository<ExamOrder, Long> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select o from ExamOrder o where o.id = :id")
+    Optional<ExamOrder> lock(@org.springframework.data.repository.query.Param("id") Long id);
+
     Optional<ExamOrder> findByOrderNo(String orderNo);
 
     @EntityGraph(attributePaths = {"patient", "doctor", "department", "registration", "examItem"})

@@ -34,7 +34,11 @@ public class CurrentDoctorService {
         if (!summary.enabled()) {
             throw new BusinessException(403, "医生账号不可用");
         }
-        return entityManager.getReference(DoctorAccount.class, summary.doctorAccountId());
+        // The controller calls this outside the workflow transaction (open-in-view is disabled).
+        // Return initialized account fields so role/enabled checks do not access a detached proxy.
+        DoctorAccount account = entityManager.find(DoctorAccount.class, summary.doctorAccountId());
+        if (account == null) throw new BusinessException(401, "医生账号不存在");
+        return account;
     }
 
     private String extractToken(String authorization) {

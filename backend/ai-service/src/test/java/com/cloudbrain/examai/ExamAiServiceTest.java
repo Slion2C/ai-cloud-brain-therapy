@@ -1,0 +1,110 @@
+package com.cloudbrain.examai;
+
+import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.common.examai.ExamAiContracts.*;
+import com.cloudbrain.common.examai.ExamProfile;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import java.util.*;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class ExamAiServiceTest {
+    final ExamModelClient model=mock(ExamModelClient.class);
+    final ExamRagService rag=mock(ExamRagService.class);
+    final ObjectMapper json=new ObjectMapper();
+    final ExamAiService service=new ExamAiService(model,rag,json);
+    Finding finding(String origin){return new Finding("lung","NOT_EVALUABLE","limited", "",origin,List.of("8:3"),"missing images");}
+    AnalysisRequest input(ExamProfile p,String purpose){return new AnalysisRequest(p.name(),"context","selected pages",List.of(new ImageInput(new Source("8:3",8L,3,purpose,"unknown",""),"data:image/png;base64,aGVsbG8=","PDF page 3")));}
+    @ParameterizedTest @EnumSource(ExamProfile.class)
+    void passesActualImageContentForEveryProfile(ExamProfile p) {
+        when(model.vision(anyString(),anyList())).thenReturn(json.valueToTree(new AnalysisResult(List.of(finding("MODEL_OBSERVATION")),List.of(),List.of())));
+        assertThat(service.analyze(input(p,"ORIGINAL_IMAGE")).findings()).hasSize(1);
+        verify(model).vision(contains(p.recognitionPrompt()),argThat(content -> content.stream().anyMatch(part ->
+                "image_url".equals(part.get("type")) && ((Map<?,?>)part.get("image_url")).get("url").toString().startsWith("data:image/png;base64,"))));
+        verifyNoInteractions(rag);
+    }
+    @Test void reportsCannotMasqueradeAsIndependentImageObservation() {
+        when(model.vision(anyString(),anyList())).thenReturn(json.valueToTree(new AnalysisResult(List.of(finding("MODEL_OBSERVATION")),List.of(),List.of())));
+        assertThatThrownBy(() -> service.analyze(input(ExamProfile.HEAD_CT,"EXISTING_REPORT"))).isInstanceOf(BusinessException.class);
+    }
+    @Test void rejectsUnknownSourceReferences() {
+        Finding bad=new Finding("brain","ABNORMAL","finding","","MODEL_OBSERVATION",List.of("999:1"),"");
+        when(model.vision(anyString(),anyList())).thenReturn(json.valueToTree(new AnalysisResult(List.of(bad),List.of(),List.of())));
+        assertThatThrownBy(() -> service.analyze(input(ExamProfile.HEAD_CT,"ORIGINAL_IMAGE"))).isInstanceOf(BusinessException.class);
+    }
+    ReportRequest reportInput(){return new ReportRequest("CHEST_CT","context","one slice",List.of(finding("DOCTOR")),List.of("limited"));}
+    @Test void noMatchOrganizesFactsWithoutInventingKnowledgeOrAdvice() {
+        when(rag.retrieve(any(),anyString(),anyList())).thenReturn(new ExamRagService.Context(List.of(),"outline","NO_MATCH"));
+        ReportResult r=service.report(reportInput());
+        assertThat(r.citations()).isEmpty(); assertThat(r.recommendations()).isEmpty(); assertThat(r.findings()).contains("limited");
+        verifyNoInteractions(model);
+    }
+    @Test void unavailableRagKeepsManualFacts() {
+        when(rag.retrieve(any(),anyString(),anyList())).thenThrow(new IllegalStateException());
+        assertThat(service.report(reportInput()).ragStatus()).isEqualTo("UNAVAILABLE");
+    }
+    @Test void rejectsFabricatedCitations() throws Exception {
+        when(rag.retrieve(any(),anyString(),anyList())).thenReturn(new ExamRagService.Context(List.of(new Citation(3L,"norm","https://source","v1","quote")),"outline","KEYWORD_ONLY"));
+        when(model.text(anyString(),anyString())).thenReturn(json.readTree("{\"impression\":\"limited\",\"recommendations\":\"\",\"citationIds\":[999]}"));
+        assertThatThrownBy(() -> service.report(reportInput())).isInstanceOf(BusinessException.class).hasMessageContaining("引用");
+        verify(model,times(2)).text(anyString(),anyString());
+        verify(rag).retrieve(any(),anyString(),anyList());
+    }
+    void knowledge() {
+        when(rag.retrieve(any(),anyString(),anyList())).thenReturn(new ExamRagService.Context(
+                List.of(new Citation(3L,"retrieved guideline","https://source","v1","actual retrieved excerpt")),"outline","HYBRID"));
+    }
+    @ParameterizedTest
+    @ValueSource(strings = {"[3]", "[\"3\"]", "[\" 3 \",3,\"003\"]"})
+    void normalizesOnlyMatchingNumericIdsAndKeepsActualSource(String ids) throws Exception {
+        knowledge();
+        when(model.text(anyString(),anyString())).thenReturn(json.readTree(
+                "{\"impression\":\"limited\",\"recommendations\":\"\",\"citationIds\":"+ids+"}"));
+        ReportResult result=service.report(reportInput());
+        assertThat(result.citations()).containsExactly(new Citation(3L,"retrieved guideline","https://source","v1","actual retrieved excerpt"));
+        verify(model).text(contains("本次允许使用的 citationIds 数字：[3]"),anyString());
+    }
+    @Test void regeneratesOnceWithSameKnowledgeAndUsesOnlyCorrectedReport() throws Exception {
+        knowledge();
+        when(model.text(anyString(),anyString())).thenReturn(
+                json.readTree("{\"impression\":\"incorrect draft\",\"recommendations\":\"\",\"citationIds\":[1]}"),
+                json.readTree("{\"impression\":\"corrected draft\",\"recommendations\":\"\",\"citationIds\":[3]}"));
+        ReportResult result=service.report(reportInput());
+        assertThat(result.impression()).isEqualTo("corrected draft");
+        assertThat(result.citations()).extracting(Citation::chunkId).containsExactly(3L);
+        verify(model).text(contains("上一轮引用编号校验失败"),contains("actual retrieved excerpt"));
+        verify(model,times(2)).text(anyString(),anyString());
+        verify(rag).retrieve(any(),anyString(),anyList());
+    }
+    @ParameterizedTest
+    @ValueSource(strings = {"[3,999]", "[\"999\"]", "[3.0]", "[true]", "[null]", "[{}]", "[\"chunk-3\"]", "[\"3.0\"]", "[\"3e0\"]", "[18446744073709551619]", "[\"9223372036854775808\"]"})
+    void neverSilentlyDropsOrCoercesInvalidCitations(String ids) throws Exception {
+        knowledge();
+        when(model.text(anyString(),anyString())).thenReturn(json.readTree(
+                "{\"impression\":\"limited\",\"recommendations\":\"\",\"citationIds\":"+ids+"}"));
+        assertThatThrownBy(() -> service.report(reportInput())).isInstanceOf(BusinessException.class)
+                .hasMessageContaining("草稿未保存").hasMessageContaining("已确认所见保留");
+        verify(model,times(2)).text(anyString(),anyString());
+    }
+    @Test void emptyCitationsCannotSupportRecommendations() throws Exception {
+        knowledge();
+        when(model.text(anyString(),anyString())).thenReturn(json.readTree(
+                "{\"impression\":\"limited\",\"recommendations\":\"unsupported advice\",\"citationIds\":[]}"));
+        ReportResult result=service.report(reportInput());
+        assertThat(result.citations()).isEmpty();
+        assertThat(result.recommendations()).isEmpty();
+        verify(model).text(anyString(),anyString());
+    }
+    @Test void malformedCorrectionStillCannotProduceReport() throws Exception {
+        knowledge();
+        when(model.text(anyString(),anyString())).thenReturn(
+                json.readTree("{\"impression\":\"invalid citation\",\"recommendations\":\"\",\"citationIds\":[999]}"),
+                json.readTree("{\"impression\":\"missing required fields\"}"));
+        assertThatThrownBy(() -> service.report(reportInput())).isInstanceOf(BusinessException.class).hasMessageContaining("结构无效");
+        verify(model,times(2)).text(anyString(),anyString());
+    }
+}

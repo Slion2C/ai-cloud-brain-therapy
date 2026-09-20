@@ -223,6 +223,10 @@ services:
     environment:
       SERVICE_NAME: ai-service
       AI_SERVICE_PORT: 8083
+      VISION_BASE_URL: ${VISION_BASE_URL:-https://api.siliconflow.cn/v1}
+      VISION_MODEL: ${VISION_MODEL:-Qwen/Qwen3-VL-32B-Instruct}
+      VISION_API_KEY: ${VISION_API_KEY:-}
+      VISION_TIMEOUT_SECONDS: ${VISION_TIMEOUT_SECONDS:-120}
       CHROMA_BASE_URL: ${CHROMA_BASE_URL:-http://chroma:8000}
       <<: *internal-endpoints
 

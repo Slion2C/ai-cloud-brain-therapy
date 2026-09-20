@@ -1,10 +1,6 @@
 package com.cloudbrain.examorder.service;
 
-import com.cloudbrain.attachment.domain.ExamAttachment;
-import com.cloudbrain.attachment.repository.ExamAttachmentRepository;
-import com.cloudbrain.attachment.service.AttachmentStorageService;
 import com.cloudbrain.common.BusinessException;
-import com.cloudbrain.common.internal.client.AiInternalClient;
 import com.cloudbrain.common.internal.client.AuthInternalClient;
 import com.cloudbrain.common.internal.client.NotificationInternalClient;
 import com.cloudbrain.common.internal.client.RegistrationInternalClient;
@@ -28,7 +24,6 @@ import com.cloudbrain.inspection.dto.ClinicalResultAiInterpretationResponse;
 import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.registration.domain.Registration;
 import jakarta.persistence.EntityManager;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,37 +38,31 @@ import java.util.Set;
 @Service
 public class ExamOrderService {
 
+    private final com.cloudbrain.examai.ExamWorkflowService examWorkflow;
     private final ExamOrderRepository examOrderRepository;
     private final ExamItemRepository examItemRepository;
     private final ExamResultRepository examResultRepository;
     private final RegistrationInternalClient registrationInternalClient;
     private final AuthInternalClient authInternalClient;
-    private final AiInternalClient aiInternalClient;
     private final NotificationInternalClient notificationInternalClient;
     private final EntityManager entityManager;
-    private final ExamAttachmentRepository examAttachmentRepository;
-    private final ObjectProvider<AttachmentStorageService> attachmentStorageProvider;
 
     public ExamOrderService(ExamOrderRepository examOrderRepository,
                             ExamItemRepository examItemRepository,
                             ExamResultRepository examResultRepository,
                             RegistrationInternalClient registrationInternalClient,
                             AuthInternalClient authInternalClient,
-                            AiInternalClient aiInternalClient,
                             NotificationInternalClient notificationInternalClient,
                             EntityManager entityManager,
-                            ExamAttachmentRepository examAttachmentRepository,
-                            ObjectProvider<AttachmentStorageService> attachmentStorageProvider) {
+                            com.cloudbrain.examai.ExamWorkflowService examWorkflow) {
+        this.examWorkflow = examWorkflow;
         this.examOrderRepository = examOrderRepository;
         this.examItemRepository = examItemRepository;
         this.examResultRepository = examResultRepository;
         this.registrationInternalClient = registrationInternalClient;
         this.authInternalClient = authInternalClient;
-        this.aiInternalClient = aiInternalClient;
         this.notificationInternalClient = notificationInternalClient;
         this.entityManager = entityManager;
-        this.examAttachmentRepository = examAttachmentRepository;
-        this.attachmentStorageProvider = attachmentStorageProvider;
     }
 
     @Transactional
@@ -191,17 +180,11 @@ public class ExamOrderService {
         if (isBlank(request.summary()) || isBlank(request.doctorInterpretation())) {
             throw new BusinessException("结果摘要和医生解读不能为空");
         }
-        ExamOrder order = requireOrder(request.orderId());
+        ExamOrder order = examOrderRepository.lock(request.orderId()).orElseThrow(() -> new BusinessException("检查不存在"));
         if (ExamOrder.STATUS_COMPLETED.equals(order.getStatus()) || ExamOrder.STATUS_CANCELLED.equals(order.getStatus())) {
             throw new BusinessException("该检查申请不可重复完成");
         }
-        String aiText = request.aiInterpretation();
-        if (isBlank(aiText) || aiText.contains("暂不接入 AI")) {
-            aiText = interpretExamResult(new ClinicalResultAiInterpretationRequest(
-                    order.getId(), request.summary(), null, request.abnormalFlags(), request.doctorInterpretation(), null, request.remark(),
-                    null, null
-            )).aiInterpretation();
-        }
+        String aiText = examWorkflow.acceptedText(order.getId(), request.acceptedDraftId(), request.aiInterpretation());
         ExamResult result = new ExamResult(
                 order.getPatient(),
                 order.getDoctor(),
@@ -217,6 +200,7 @@ public class ExamOrderService {
                 aiText,
                 "EXAM_DOCTOR_ENTRY"
         );
+        result.acceptDraft(request.acceptedDraftId());
         order.complete();
         ExamResult saved = examResultRepository.save(result);
         notifyPatient(order);
@@ -231,80 +215,7 @@ public class ExamOrderService {
 
     @Transactional(readOnly = true)
     public ClinicalResultAiInterpretationResponse interpretExamResult(ClinicalResultAiInterpretationRequest request) {
-        if (request == null || request.orderId() == null) {
-            throw new BusinessException("检查申请不能为空");
-        }
-        ExamOrder order = requireOrder(request.orderId());
-        AuthInternalClient.PatientSummary patient = authInternalClient.patient(order.getPatient().getId());
-        AttachmentContext attachments = resolveAttachments(order.getId(), request.attachmentIds());
-        String examType = request.examType() == null || request.examType().isBlank()
-                ? inferExamType(order.getExamItem())
-                : request.examType().trim().toUpperCase(Locale.ROOT);
-        AiInternalClient.ClinicalInterpretation response = aiInternalClient.interpretClinicalResult(
-                new AiInternalClient.ClinicalInterpretRequest(
-                        "EXAM",
-                        patient.name(),
-                        patient.age(),
-                        patient.gender(),
-                        patient.allergyHistory(),
-                        patient.pastHistory(),
-                        patient.currentMedication(),
-                        order.getExamItem().getName(),
-                        order.getExamItem().getCategory(),
-                        order.getClinicalDiagnosis(),
-                        order.getPurpose(),
-                        request.normalizedSummary(),
-                        request.abnormalFlags(),
-                        request.doctorInterpretation(),
-                        attachments.urls(),
-                        attachments.descriptions(),
-                        examType
-                )
-        );
-        return new ClinicalResultAiInterpretationResponse(response.aiInterpretation(), response.modelUsed(), response.mockUsed());
-    }
-
-    private AttachmentContext resolveAttachments(Long orderId, List<Long> requestedIds) {
-        if (requestedIds == null || requestedIds.isEmpty()) {
-            return AttachmentContext.EMPTY;
-        }
-        AttachmentStorageService storage = attachmentStorageProvider.getIfAvailable();
-        if (storage == null) {
-            return AttachmentContext.EMPTY;
-        }
-        List<ExamAttachment> found = examAttachmentRepository.findAllById(requestedIds);
-        List<String> urls = new ArrayList<>();
-        List<String> descriptions = new ArrayList<>();
-        for (ExamAttachment att : found) {
-            if (!orderId.equals(att.getOrderId()) || !ExamAttachment.STATUS_READY.equals(att.getStatus())) {
-                continue;
-            }
-            try {
-                urls.add(storage.presignedDownloadUrl(att.getBucketName(), att.getObjectKey()));
-                descriptions.add(att.getFileType() + " · " + att.getOriginalName());
-            } catch (RuntimeException ignored) {
-                // 单张附件生成失败不阻塞整次解读
-            }
-        }
-        return new AttachmentContext(urls, descriptions);
-    }
-
-    private String inferExamType(ExamItem item) {
-        if (item == null) {
-            return "OTHER";
-        }
-        String source = ((item.getName() == null ? "" : item.getName()) + " "
-                + (item.getCategory() == null ? "" : item.getCategory())).toUpperCase(Locale.ROOT);
-        if (source.contains("CT")) return "CT";
-        if (source.contains("ECG") || source.contains("心电")) return "ECG";
-        if (source.contains("MRI") || source.contains("磁共振")) return "MRI";
-        if (source.contains("超声") || source.contains("US ") || source.contains("B超")) return "US";
-        if (source.contains("X光") || source.contains("XRAY") || source.contains("X 光") || source.contains("摄片") || source.contains("X-RAY")) return "XRAY";
-        return "OTHER";
-    }
-
-    private record AttachmentContext(List<String> urls, List<String> descriptions) {
-        static final AttachmentContext EMPTY = new AttachmentContext(List.of(), List.of());
+        throw new BusinessException("旧版检查AI解读已停用，请使用识别资料、医生确认和报告草稿流程");
     }
 
     @Transactional(readOnly = true)

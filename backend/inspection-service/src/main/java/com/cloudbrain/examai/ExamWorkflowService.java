@@ -1,0 +1,267 @@
+package com.cloudbrain.examai;
+
+import com.cloudbrain.attachment.domain.ExamAttachment;
+import com.cloudbrain.attachment.repository.ExamAttachmentRepository;
+import com.cloudbrain.attachment.service.AttachmentStorageService;
+import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.common.examai.ExamAiContracts.*;
+import com.cloudbrain.common.examai.ExamProfile;
+import com.cloudbrain.common.internal.client.AiInternalClient;
+import com.cloudbrain.doctor.domain.DoctorAccount;
+import com.cloudbrain.examorder.domain.ExamOrder;
+import com.cloudbrain.examorder.repository.ExamOrderRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.concurrent.*;
+
+/** Order locking serializes attachment changes, review revisions and final adoption. No model call holds a DB lock. */
+@Service
+public class ExamWorkflowService {
+    public record Start(List<Selection> selections, String scope, String clinicalContext) {}
+    public record Review(int version, List<Finding> findings) {}
+    public record AnalysisData(List<Source> sources, AnalysisResult analysis) {}
+    public record TaskView(Long id, Long orderId, String kind, String profile, String status, Long parentId,
+            int confirmedVersion, List<Selection> selections, String scope, String clinicalContext,
+            Object result, List<Finding> confirmedFindings, String error) {}
+    private final ExamAiTaskRepository tasks;
+    private final ExamOrderRepository orders;
+    private final ExamAttachmentRepository attachments;
+    private final ExamMediaService media;
+    private final AttachmentStorageService storage;
+    private final AiInternalClient ai;
+    private final ObjectMapper json;
+    private final TransactionTemplate tx;
+    private final ThreadPoolExecutor workers = new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(8), r -> { Thread t=new Thread(r,"exam-ai"); t.setDaemon(true); return t; }, new ThreadPoolExecutor.AbortPolicy());
+    public ExamWorkflowService(ExamAiTaskRepository tasks, ExamOrderRepository orders, ExamAttachmentRepository attachments,
+            ExamMediaService media, AttachmentStorageService storage, AiInternalClient ai, ObjectMapper json, PlatformTransactionManager tm) {
+        this.tasks=tasks; this.orders=orders; this.attachments=attachments; this.media=media; this.storage=storage;
+        this.ai=ai; this.json=json; this.tx=new TransactionTemplate(tm);
+    }
+    @PreDestroy void stop(){ workers.shutdownNow(); }
+    @EventListener(ApplicationReadyEvent.class) public void recover() {
+        tx.executeWithoutResult(s -> tasks.findByStatusIn(List.of("PENDING","RUNNING")).forEach(t -> t.fail("服务重启中断了任务，请重新发起；可继续手工录入")));
+    }
+    public TaskView analyze(DoctorAccount doctor, Long orderId, Start input) {
+        authorize(doctor);
+        Long id=tx.execute(s -> {
+            ExamOrder order=editable(orderId);
+            String profile=profile(order);
+            validateSelections(input);
+            String prefix=Objects.toString(order.getClinicalDiagnosis(),"")+"；"+Objects.toString(order.getPurpose(),"")+"；";
+            String supplied=Objects.toString(input.clinicalContext(),"");
+            String context=supplied.startsWith(prefix)?supplied:prefix+supplied;
+            String hash=hash(orderId,input.selections());
+            stale(orderId);
+            return tasks.saveAndFlush(new ExamAiTask(orderId,doctor.getId(),"ANALYSIS",profile,null,0,hash,
+                    encode(input.selections()),resolvedScope(profile,input),context)).getId();
+        });
+        dispatch(id);
+        return get(doctor,orderId,id);
+    }
+    public TaskView confirm(DoctorAccount doctor,Long orderId,Long id,Review review) {
+        authorize(doctor);
+        return tx.execute(s -> {
+            editable(orderId); ExamAiTask task=task(orderId,id); requireKind(task,"ANALYSIS"); validSources(task);
+            if(!"SUCCEEDED".equals(task.getStatus()) || review==null || review.version()!=task.getConfirmedVersion())
+                throw new BusinessException("所见版本已变更或分析未成功，请刷新后核对");
+            AnalysisData data=decode(task.getResultJson(),AnalysisData.class);
+            validateReview(review.findings(),data.sources());
+            tasks.findByParentId(id).forEach(t -> t.state("STALE"));
+            task.confirm(encode(review.findings()),doctor.getId());
+            List<Object> history=new ArrayList<>(Arrays.asList(decode(task.getReviewHistoryJson(),Object[].class)));
+            history.add(Map.of("version",task.getConfirmedVersion(),"doctorId",doctor.getId(),"confirmedAt",java.time.LocalDateTime.now().toString(),"findings",review.findings()));
+            task.reviewHistory(encode(history));
+            return view(task);
+        });
+    }
+    public TaskView report(DoctorAccount doctor,Long orderId,Long analysisId,int version) {
+        authorize(doctor);
+        Long id=tx.execute(s -> {
+            editable(orderId); ExamAiTask parent=task(orderId,analysisId); requireKind(parent,"ANALYSIS"); validSources(parent);
+            if(!"SUCCEEDED".equals(parent.getStatus()) || parent.getConfirmedJson()==null || version<1 || parent.getConfirmedVersion()!=version)
+                throw new BusinessException("请先确认当前版本的所见");
+            tasks.findByParentId(analysisId).forEach(t -> t.state("STALE"));
+            return tasks.saveAndFlush(new ExamAiTask(orderId,doctor.getId(),"REPORT",parent.getProfile(),analysisId,version,
+                    parent.getSourceHash(),parent.getSelectionsJson(),parent.getScopeText(),parent.getClinicalContext())).getId();
+        });
+        dispatch(id); return get(doctor,orderId,id);
+    }
+    public TaskView editReview(DoctorAccount doctor,Long orderId,Long id) {
+        authorize(doctor);
+        return tx.execute(s -> { editable(orderId); ExamAiTask t=task(orderId,id); requireKind(t,"ANALYSIS");
+            t.unconfirm(); tasks.findByParentId(id).forEach(child -> child.state("STALE")); return view(t); });
+    }
+    public TaskView adopt(DoctorAccount doctor,Long orderId,Long id) {
+        authorize(doctor);
+        return tx.execute(s -> { editable(orderId); ExamAiTask t=task(orderId,id); validReport(t);
+            t.adopt(doctor.getId()); return view(t); });
+    }
+    public void invalidate(DoctorAccount doctor,Long orderId) {
+        authorize(doctor); tx.executeWithoutResult(s -> { editable(orderId); stale(orderId); });
+    }
+    public List<TaskView> list(DoctorAccount doctor,Long orderId) {
+        authorize(doctor);
+        return tx.execute(s -> { requireOrder(orderId); refresh(orderId); return tasks.findByOrderIdOrderByIdDesc(orderId).stream().map(this::view).toList(); });
+    }
+    public TaskView get(DoctorAccount doctor,Long orderId,Long id) {
+        authorize(doctor); return tx.execute(s -> { requireOrder(orderId); refresh(orderId); return view(task(orderId,id)); });
+    }
+    public ExamMediaService.Preview preview(DoctorAccount doctor,Long orderId,Long attachmentId,int page) {
+        authorize(doctor); return tx.execute(s -> { requireOrder(orderId); return media.preview(attachment(orderId,attachmentId),page); });
+    }
+    /** Called in the completion transaction, which holds the same order lock. The client never supplies AI text. */
+    public String acceptedText(Long orderId, Long draftId, String legacyText) {
+        if(legacyText!=null && !legacyText.isBlank()) throw new BusinessException("旧版AI文本不可提交，请在新工作区确认并采用报告草稿");
+        if(draftId==null) return null;
+        ExamAiTask draft=task(orderId,draftId);
+        validReport(draft);
+        if(!"ADOPTED".equals(draft.getStatus())) throw new BusinessException("报告草稿尚未由医生采用");
+        ReportResult r=decode(draft.getResultJson(),ReportResult.class);
+        return "所见\n"+r.findings()+"\n提示\n"+r.impression()+"\n建议\n"+r.recommendations()+"\n局限性\n"+r.limitations();
+    }
+    private void dispatch(Long id) {
+        try { workers.execute(() -> run(id)); }
+        catch(RejectedExecutionException e) { tx.executeWithoutResult(s -> tasks.findById(id).orElseThrow().fail("分析队列已满，请稍后重试")); }
+    }
+    private void run(Long id) {
+        try {
+            ExamAiTask snapshot=tx.execute(s -> {
+                editable(tasks.orderId(id)); ExamAiTask seed=tasks.findById(id).orElseThrow();
+                if(!"PENDING".equals(seed.getStatus())) return null;
+                validSources(seed); seed.state("RUNNING"); return seed;
+            });
+            if(snapshot==null) return;
+            Object result;
+            if("ANALYSIS".equals(snapshot.getKind())) {
+                List<ImageInput> images=new ArrayList<>();
+                for(Selection selection:selections(snapshot)) {
+                    ExamAttachment a=tx.execute(s -> attachment(snapshot.getOrderId(),selection.attachmentId()));
+                    images.addAll(media.prepare(a,selection,24-images.size()));
+                    if(images.stream().mapToLong(i -> i.dataUrl().length()).sum()>96L*1024*1024)
+                        throw new BusinessException("所选图像编码后超过96MB，请缩小分析范围或无损优化图片");
+                }
+                List<Finding> findings=new ArrayList<>(); List<String> quality=new ArrayList<>(); List<String> missing=new ArrayList<>();
+                for(int i=0;i<images.size();i+=6) {
+                    AnalysisResult batch=ai.analyzeExam(new AnalysisRequest(snapshot.getProfile(),snapshot.getClinicalContext(),snapshot.getScopeText(),
+                            images.subList(i,Math.min(i+6,images.size()))));
+                    findings.addAll(batch.findings()); quality.addAll(batch.qualityIssues()); missing.addAll(batch.missingInformation());
+                }
+                quality.add("仅分析所选图片／页面；附件数量不能证明检查完整。已有报告仅作为引用文字。");
+                result=new AnalysisData(images.stream().map(ImageInput::source).toList(),new AnalysisResult(findings,quality.stream().distinct().toList(),missing.stream().distinct().toList()));
+            } else {
+                ReportRequest request=tx.execute(s -> {
+                    editable(snapshot.getOrderId()); ExamAiTask p=task(snapshot.getOrderId(),snapshot.getParentId());
+                    validParent(snapshot,p);
+                    AnalysisData data=decode(p.getResultJson(),AnalysisData.class);
+                    List<String> limits=new ArrayList<>(data.analysis().qualityIssues()); limits.addAll(data.analysis().missingInformation()); limits.add("资料范围："+p.getScopeText());
+                    return new ReportRequest(p.getProfile(),p.getClinicalContext(),p.getScopeText(),findings(p),limits);
+                });
+                result=ai.generateExamReport(request);
+            }
+            tx.executeWithoutResult(s -> {
+                editable(snapshot.getOrderId()); ExamAiTask live=task(snapshot.getOrderId(),id);
+                if(!"RUNNING".equals(live.getStatus())) return;
+                validSources(live);
+                if("REPORT".equals(live.getKind())) validParent(live,task(live.getOrderId(),live.getParentId()));
+                live.succeed(encode(result));
+            });
+        } catch(Exception e) {
+            tx.executeWithoutResult(s -> { requireOrder(tasks.orderId(id)); ExamAiTask t=tasks.findById(id).orElseThrow();
+                if(Set.of("PENDING","RUNNING").contains(t.getStatus())) t.fail(e instanceof BusinessException ? e.getMessage() : "AI或存储服务调用失败，请检查服务配置并重试；可继续手工录入"); });
+        }
+    }
+    private void validReport(ExamAiTask t) {
+        requireKind(t,"REPORT");
+        if(!Set.of("SUCCEEDED","ADOPTED").contains(t.getStatus())) throw new BusinessException("草稿未成功或已过期，请重新生成");
+        validSources(t); validParent(t,task(t.getOrderId(),t.getParentId()));
+    }
+    private void validParent(ExamAiTask t,ExamAiTask p) {
+        if(!"SUCCEEDED".equals(p.getStatus()) || p.getConfirmedJson()==null || t.getConfirmedVersion()!=p.getConfirmedVersion())
+            throw new BusinessException("确认所见已变更，草稿失效");
+    }
+    private void refresh(Long orderId) {
+        for(ExamAiTask t:tasks.findByOrderIdOrderByIdDesc(orderId)) {
+            if(Set.of("FAILED","STALE").contains(t.getStatus())) continue;
+            try { validSources(t); } catch(BusinessException e) { t.state("STALE"); }
+        }
+    }
+    private void validSources(ExamAiTask t) {
+        if(!t.getSourceHash().equals(hash(t.getOrderId(),selections(t)))) throw new BusinessException("附件已变更，需重新识别并确认");
+    }
+    private String hash(Long orderId,List<Selection> selections) {
+        StringBuilder value=new StringBuilder(encode(selections));
+        for(Selection sel:selections) {
+            ExamAttachment a=attachment(orderId,sel.attachmentId());
+            value.append('|').append(a.getObjectKey()).append('|').append(a.getConfirmedAt()).append('|')
+                    .append(storage.objectFingerprint(a.getBucketName(),a.getObjectKey()));
+        }
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.toString().getBytes(StandardCharsets.UTF_8))); }
+        catch(java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+    }
+    private ExamAttachment attachment(Long orderId,Long id) {
+        ExamAttachment a=attachments.findById(id).orElseThrow(() -> new BusinessException("附件不存在"));
+        if(!orderId.equals(a.getOrderId()) || !a.isReady()) throw new BusinessException("附件不属于本次检查或不可用");
+        return a;
+    }
+    private ExamOrder requireOrder(Long id) { return orders.lock(id).orElseThrow(() -> new BusinessException("检查订单不存在")); }
+    private ExamOrder editable(Long id) { ExamOrder o=requireOrder(id); if(!"PROCESSING".equals(o.getStatus())) throw new BusinessException("请在检查进行中处理资料"); return o; }
+    private String profile(ExamOrder o) {
+        try { return ExamProfile.valueOf(o.getExamItem().getExamProfileCode()).name(); }
+        catch(Exception e) { throw new BusinessException("此检查尚未配置四项检查类型，请手工填写"); }
+    }
+    private ExamAiTask task(Long orderId,Long id) {
+        ExamAiTask t=tasks.findById(id).orElseThrow(() -> new BusinessException("任务不存在"));
+        if(!orderId.equals(t.getOrderId())) throw new BusinessException(403,"任务不属于当前订单"); return t;
+    }
+    private void stale(Long orderId) { tasks.findByOrderIdOrderByIdDesc(orderId).forEach(t -> { if(!"FAILED".equals(t.getStatus())) t.state("STALE"); }); }
+    private void requireKind(ExamAiTask t,String kind) { if(!kind.equals(t.getKind())) throw new BusinessException("任务类型不匹配"); }
+    private void authorize(DoctorAccount d) { if(d==null || !Boolean.TRUE.equals(d.getEnabled()) || !"exam".equals(d.getRoleId())) throw new BusinessException(403,"需要检查医生权限"); }
+    static String resolvedScope(String profile, Start input) {
+        // Preserve factual scope from legacy clients; new UI derives scope from selected attachments.
+        return input.scope()==null || input.scope().isBlank()
+                ? ExamProfile.valueOf(profile).selectedScope(input.selections().size()) : input.scope().strip();
+    }
+    static void validateSelections(Start input) {
+        if(input==null || input.selections()==null || input.selections().isEmpty() || input.selections().size()>24
+                || Objects.toString(input.scope(),"").length()>2000 || Objects.toString(input.clinicalContext(),"").length()>4000)
+            throw new BusinessException("请选择1–24个附件；资料范围最多2000字，补充临床信息最多4000字");
+        Set<Long> ids=new HashSet<>();
+        for(Selection s:input.selections()) {
+            if(s==null || s.attachmentId()==null || !ids.add(s.attachmentId()) || !Set.of("ORIGINAL_IMAGE","EXISTING_REPORT").contains(Objects.toString(s.purpose(),""))
+                    || Objects.toString(s.view(),"").length()>100 || Objects.toString(s.organ(),"").length()>100)
+                throw new BusinessException("附件重复或用途、窗位、器官标记无效");
+            if(s.pages()!=null && (s.pages().size()>24 || new HashSet<>(s.pages()).size()!=s.pages().size() || s.pages().stream().anyMatch(p -> p==null || p<1)))
+                throw new BusinessException("页码必须为不重复的正整数，单次最多24页");
+        }
+    }
+    static void validateReview(List<Finding> findings,List<Source> sources) {
+        if(findings==null || findings.isEmpty() || findings.size()>240) throw new BusinessException("请填写1–240条确认所见");
+        Map<String,Source> refs=new HashMap<>(); sources.forEach(s -> refs.put(s.ref(),s));
+        for(Finding f:findings) {
+            if(f==null || f.structure()==null || f.structure().isBlank() || f.description()==null || f.description().isBlank()
+                    || f.description().length()>4000 || Objects.toString(f.measurement(),"").length()>500 || Objects.toString(f.limitation(),"").length()>2000
+                    || !Set.of("ABNORMAL","NORMAL_VISIBLE","NOT_EVALUABLE").contains(Objects.toString(f.status(),""))
+                    || !Set.of("MODEL_OBSERVATION","EXISTING_REPORT","DEVICE_TEXT","DOCTOR").contains(Objects.toString(f.origin(),""))
+                    || f.sourceRefs()==null || !refs.keySet().containsAll(f.sourceRefs()) || (!"DOCTOR".equals(f.origin()) && f.sourceRefs().isEmpty()))
+                throw new BusinessException("所见字段或附件来源不合法");
+            if(!"DOCTOR".equals(f.origin()) && f.sourceRefs().stream().anyMatch(r -> "EXISTING_REPORT".equals(refs.get(r).purpose())) && !"EXISTING_REPORT".equals(f.origin()))
+                throw new BusinessException("已有报告必须标记为报告文字引用");
+        }
+    }
+    private TaskView view(ExamAiTask t) { return new TaskView(t.getId(),t.getOrderId(),t.getKind(),t.getProfile(),t.getStatus(),t.getParentId(),t.getConfirmedVersion(),selections(t),t.getScopeText(),t.getClinicalContext(),
+            t.getResultJson()==null?null:decode(t.getResultJson(),Object.class), t.getConfirmedJson()==null?List.of():findings(t),t.getErrorMessage()); }
+    private List<Selection> selections(ExamAiTask t){ try { return json.readValue(t.getSelectionsJson(),new TypeReference<List<Selection>>(){}); } catch(Exception e){throw new IllegalStateException(e);} }
+    private List<Finding> findings(ExamAiTask t){ try { return json.readValue(t.getConfirmedJson(),new TypeReference<List<Finding>>(){}); } catch(Exception e){throw new IllegalStateException(e);} }
+    private String encode(Object o){try{return json.writeValueAsString(o);}catch(Exception e){throw new IllegalStateException(e);}}
+    private <T>T decode(String text,Class<T> type){try{return json.readValue(text,type);}catch(Exception e){throw new IllegalStateException(e);}}
+}

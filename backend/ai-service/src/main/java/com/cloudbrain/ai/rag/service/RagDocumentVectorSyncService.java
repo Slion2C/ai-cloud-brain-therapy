@@ -44,20 +44,25 @@ public class RagDocumentVectorSyncService {
             return markFailed(document, chunks, "Chroma 服务不可用");
         }
         try {
-            chromaClient.ensureCollection();
+            if (!document.getScene().startsWith("EXAM_")) chromaClient.ensureCollection();
             for (RagChunk chunk : chunks) {
                 if (!Boolean.TRUE.equals(chunk.getEnabled())) {
                     continue;
                 }
                 String vectorId = "rag_chunk:" + chunk.getId();
                 List<Double> embedding = embeddingClient.embed(toEmbeddingText(document, chunk));
-                chromaClient.upsert(vectorId, embedding, chunk.getContent(), Map.of(
+                Map<String, Object> metadata = Map.of(
                         "documentId", document.getId(),
                         "chunkId", chunk.getId(),
                         "scene", document.getScene(),
                         "title", document.getTitle(),
                         "docType", document.getDocType()
-                ));
+                );
+                if (document.getScene().startsWith("EXAM_")) {
+                    chromaClient.upsertExam(vectorId, embedding, chunk.getContent(), metadata);
+                } else {
+                    chromaClient.upsert(vectorId, embedding, chunk.getContent(), metadata);
+                }
                 chunk.markVectorSynced(vectorId);
             }
             document.markVectorSynced();

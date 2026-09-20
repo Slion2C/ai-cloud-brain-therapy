@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @ConfigurationPropertiesScan(basePackages = "com.cloudbrain.config")
 @SpringBootApplication(scanBasePackages = {
         "com.cloudbrain.inspection",
+        "com.cloudbrain.examai",
         "com.cloudbrain.statistics",
         "com.cloudbrain.device",
         "com.cloudbrain.examorder",
@@ -25,6 +26,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.cloudbrain.config"
 })
 @EntityScan(basePackages = {
+        "com.cloudbrain.examai",
         "com.cloudbrain.examorder.domain",
         "com.cloudbrain.device.domain",
         "com.cloudbrain.laborder.domain",
@@ -37,6 +39,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.cloudbrain.registration.domain"
 })
 @EnableJpaRepositories(basePackages = {
+        "com.cloudbrain.examai",
         "com.cloudbrain.examorder.repository",
         "com.cloudbrain.device.repository",
         "com.cloudbrain.laborder.repository",
