@@ -235,6 +235,24 @@
       "scope": "doctor-workstation + inspection-service + ai-service + common-service-lib"
     },
     {
+      "id": "feat-exam-result-workspace-layout",
+      "name": "检查结果页通栏摘要与双栏工作区重设计",
+      "description": "临床诊断宽行、影像与报告按剩余视口扩展；附件工作台模式提供大图预览与缩略图切换；补充 Stitch 提示词。",
+      "dependencies": ["feat-exam-record-with-ai"],
+      "status": "in-progress",
+      "evidence": "实现完成，医生端 npm run build 通过（9.35s）；type-check 与修改前同样的 12 条既有测试类型错误，无新增；git diff --check 通过。当前无可连接浏览器，待截图与交互视觉验收。提示词：docs/design/exam-result-stitch-prompt.md。",
+      "scope": "doctor-workstation + docs/design"
+    },
+    {
+      "id": "feat-exam-rag-review-workflow",
+      "name": "四项检查真实多模态、人工确认与独立RAG草稿",
+      "description": "头颅CT、胸部CT、十二导联心电图、腹部超声；真实图片/PDF逐页输入，确认所见后检索独立检查集合、生成引用草稿、明确采用后提交；旧版AI自动生成及模拟兜底停用。",
+      "dependencies": ["feat-exam-record-with-ai"],
+      "status": "in-progress",
+      "evidence": "工程实现及回归完成：后端272测试通过（新增检查专项23），前端4专项测试通过，医生端和管理端构建通过，V23/V24临时数据库迁移验证4个profile与8份文档/片段。旧候选403原因为30003 Model disabled，同一Key调用Qwen/Qwen3-VL-32B-Instruct双图与六图测试通过，已更新视觉默认配置；外部临床规范全文核对及真实标注样例医学评价未完成。见docs/exam-ai-workflow.md。",
+      "scope": "inspection-service + ai-service + common-service-lib + admin-service migrations + doctor-workstation + admin-management"
+    },
+    {
       "id": "feat-exam-report-pdf",
       "name": "检查模块重构 · PR-4 医院标准报告 PDF 生成与下载",
       "description": "按检查类型（CT / ECG / 超声 / MRI）预置模板，OpenPDF 生成三甲标准检查报告单（含 logo 占位、患者/所见/印象/建议/签名占位），落 MinIO exam-reports bucket，前端 presign-download 下载。",
