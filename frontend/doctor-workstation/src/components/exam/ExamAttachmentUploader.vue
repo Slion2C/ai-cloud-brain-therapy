@@ -11,10 +11,12 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   accept?: string
   maxSizeMb?: number
+  workspace?: boolean
 }>(), {
   disabled: false,
   accept: 'image/jpeg,image/png,image/webp,application/pdf',
   maxSizeMb: 50,
+  workspace: false,
 })
 
 const emit = defineEmits<{
@@ -28,6 +30,10 @@ const uploading = ref(false)
 const viewerVisible = ref(false)
 const viewerUrls = ref<string[]>([])
 const viewerIndex = ref(0)
+const selectedId = ref<number | null>(null)
+const selectedAttachment = computed(() =>
+  attachments.value.find(item => item.id === selectedId.value) || attachments.value[0]
+)
 
 const acceptList = computed(() => props.accept.split(',').map(s => s.trim()).filter(Boolean))
 
@@ -106,8 +112,9 @@ defineExpose({ refresh })
 </script>
 
 <template>
-  <div class="attachment-uploader">
+  <div class="attachment-uploader" :class="{ 'is-workspace': workspace, 'has-files': attachments.length }">
     <el-upload
+      class="upload-zone"
       :http-request="handleRequest"
       :show-file-list="false"
       :accept="accept"
@@ -117,16 +124,34 @@ defineExpose({ refresh })
     >
       <el-icon class="upload-icon"><UploadFilled /></el-icon>
       <div class="upload-text">
-        拖拽或点击上传检查影像
+        {{ uploading ? '正在上传影像…' : (attachments.length ? '继续上传检查影像' : '拖拽或点击上传检查影像') }}
       </div>
       <div class="upload-hint">
         支持 JPG / PNG / WebP / PDF，单文件不超过 {{ maxSizeMb }}MB
       </div>
     </el-upload>
 
+    <div v-if="workspace && selectedAttachment" class="image-workspace">
+      <div class="preview-toolbar">
+        <span class="preview-name" :title="selectedAttachment.originalName">{{ selectedAttachment.originalName }}</span>
+        <el-button v-if="isImage(selectedAttachment)" size="small" @click="openViewer(selectedAttachment)">放大查看</el-button>
+        <el-button v-else size="small" tag="a" :href="selectedAttachment.downloadUrl" target="_blank" rel="noopener noreferrer">打开 PDF</el-button>
+      </div>
+      <button v-if="isImage(selectedAttachment)" type="button" class="image-preview" aria-label="放大查看当前影像" @click="openViewer(selectedAttachment)">
+        <el-image :src="selectedAttachment.downloadUrl" fit="contain">
+          <template #error><span class="preview-error">影像加载失败，请重新加载附件</span></template>
+        </el-image>
+      </button>
+      <div v-else class="document-preview">
+        <el-icon class="file-icon"><Document /></el-icon>
+        <p>PDF 检查报告</p>
+        <span>点击「打开 PDF」查看完整文件</span>
+      </div>
+    </div>
+
     <div v-if="attachments.length" class="attachment-grid">
-      <div v-for="item in attachments" :key="item.id" class="attachment-card">
-        <div class="attachment-thumb" @click="isImage(item) && openViewer(item)">
+      <div v-for="item in attachments" :key="item.id" class="attachment-card" :class="{ 'is-selected': workspace && selectedAttachment?.id === item.id }">
+        <button type="button" class="attachment-thumb" :aria-label="`查看 ${item.originalName}`" :aria-pressed="workspace ? selectedAttachment?.id === item.id : undefined" @click="workspace ? selectedId = item.id : isImage(item) && openViewer(item)">
           <el-image
             v-if="isImage(item)"
             :src="item.downloadUrl"
@@ -134,7 +159,7 @@ defineExpose({ refresh })
             loading="lazy"
           />
           <el-icon v-else class="file-icon"><Document /></el-icon>
-        </div>
+        </button>
         <div class="attachment-info">
           <div class="attachment-name" :title="item.originalName">{{ item.originalName }}</div>
           <div class="attachment-meta">
@@ -216,6 +241,8 @@ defineExpose({ refresh })
 }
 
 .attachment-thumb {
+  border: 0;
+  padding: 0;
   width: 100%;
   aspect-ratio: 4 / 3;
   background: var(--el-fill-color-lighter);
@@ -261,5 +288,87 @@ defineExpose({ refresh })
   gap: 4px;
   padding: 4px 10px 8px;
   justify-content: flex-end;
+}
+
+/* 工作台模式：空态填充画布，上传后保留大图预览和紧凑附件列表。 */
+.is-workspace:not(.has-files) > .upload-zone,
+.is-workspace:not(.has-files) :deep(.el-upload) {
+  flex: 1;
+  display: flex;
+}
+.is-workspace:not(.has-files) :deep(.el-upload-dragger) {
+  flex: 1;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: var(--bg);
+}
+.is-workspace.has-files :deep(.el-upload-dragger) { padding: 14px; }
+.is-workspace.has-files .upload-icon { font-size: 24px; }
+.is-workspace.has-files .upload-text { margin-top: 4px; }
+.image-workspace {
+  flex: none;
+  height: clamp(320px, 52vh, 620px);
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.preview-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.image-preview {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  width: 100%;
+  border: 0;
+  padding: 16px;
+  background: transparent;
+  cursor: zoom-in;
+}
+.image-preview .el-image { position: absolute; inset: 16px; }
+.preview-error { color: var(--muted); font-size: 13px; }
+.document-preview {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.document-preview p { margin: 0; color: var(--fg); }
+.is-workspace .attachment-grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  max-height: 240px;
+  overflow-y: auto;
+}
+.is-workspace .attachment-thumb { aspect-ratio: 16 / 9; }
+.attachment-card.is-selected { border-color: var(--accent); }
+.attachment-thumb:focus-visible,
+.image-preview:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+@media (max-width: 640px) {
+  .is-workspace:not(.has-files) :deep(.el-upload-dragger) { min-height: 240px; }
 }
 </style>

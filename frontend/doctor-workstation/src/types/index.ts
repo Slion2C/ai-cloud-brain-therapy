@@ -477,6 +477,7 @@ export interface ExamDoctorOrder {
 }
 
 export interface ExamDoctorOrderDetail {
+  examProfileCode?: string
   orderId: number
   orderNo: string
   patientName: string
@@ -511,6 +512,7 @@ export interface ExamAiInterpretResponse {
 }
 
 export interface ExamDoctorCompleteRequest {
+  acceptedDraftId?: number
   orderId: number
   summary: string
   abnormalFlags: string

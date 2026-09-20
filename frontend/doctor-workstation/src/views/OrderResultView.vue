@@ -8,7 +8,7 @@
       </button>
     </div>
 
-    <div class="record-layout" :class="{ 'three-col': isThreeCol }">
+    <div class="record-layout" :class="{ 'has-attachments': showAttachments }">
     <!-- 订单信息卡片 -->
     <div class="section-card order-card">
       <div class="order-header">
@@ -24,6 +24,8 @@
               <span>{{ detail?.patientName || '未知患者' }}</span>
               <span class="sep">·</span>
               <span>{{ detail?.departmentName || '—' }}</span>
+              <span class="sep">·</span>
+              <span>开单医生 {{ detail?.applyDoctorName || '—' }}</span>
             </div>
           </div>
         </div>
@@ -33,11 +35,7 @@
       </div>
 
       <div class="order-detail-grid">
-        <div class="detail-item">
-          <span class="detail-label">开单医生</span>
-          <span class="detail-value">{{ detail?.applyDoctorName || '—' }}</span>
-        </div>
-        <div class="detail-item">
+        <div class="detail-item diagnosis-item">
           <span class="detail-label">临床诊断</span>
           <span class="detail-value">{{ detail?.clinicalDiagnosis || '—' }}</span>
         </div>
@@ -71,16 +69,18 @@
     </div>
 
     <!-- 附件上传（仅检查医生 · 进行中） -->
-    <div v-if="isThreeCol" class="section-card attachment-card">
+    <div v-if="showAttachments" class="section-card attachment-card">
       <div class="section-title">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/></svg>
-        影像附件
+        影像工作区
+        <span class="section-caption">{{ attachments.length ? `已上传 ${attachments.length} 个附件` : '待上传影像' }}</span>
         <el-tag v-if="examType" size="small" type="info" effect="plain" class="type-tag">{{ examType }}</el-tag>
       </div>
       <div class="section-body">
         <ExamAttachmentUploader
           v-if="detail?.orderId"
           :order-id="detail.orderId"
+          workspace
           @change="onAttachmentChange"
         />
       </div>
@@ -90,13 +90,18 @@
     <div v-if="detail?.status === 'PROCESSING'" class="section-card processing-card">
       <div class="section-title">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><path d="M4 10h12M10 4v12"/></svg>
-        录入结果
+        {{ isLabMode ? '检验报告' : '检查报告' }}
+        <span class="section-caption">{{ isLabMode ? '检验结果录入' : '检查结果录入' }}</span>
       </div>
       <div class="section-body">
+        <ExamAiWorkspace v-if="orderType === 'exam' && detail" :order-id="detail.orderId"
+          :profile="(detail as ExamDoctorOrderDetail).examProfileCode" :attachments="attachments"
+          @adopted="onDraftAdopted" @invalidated="onDraftInvalidated" />
         <!-- 检查/检验结果 -->
-        <div class="form-group">
-          <label class="required">{{ isLabMode ? '检验结果' : '检查结果' }}</label>
+        <div class="form-group summary-group">
+          <label for="result-summary" class="required">{{ isLabMode ? '检验结果' : '检查结果' }}</label>
           <textarea
+            id="result-summary"
             v-model="form.summary"
             rows="4"
             :placeholder="'请输入' + (isLabMode ? '检验结果' : '检查报告内容') + '…'"
@@ -106,13 +111,14 @@
 
         <!-- 异常标记（与结果在同一视觉层级的独立字段） -->
         <div class="form-group">
-          <label>异常标记</label>
+          <label for="result-abnormal">异常标记</label>
           <div class="abnormal-input-row">
             <input
+              id="result-abnormal"
               v-model="form.abnormalFlags"
               type="text"
               class="form-control"
-              placeholder="描述异常指标，如「白细胞偏高」"
+              :placeholder="isLabMode ? '描述异常指标，如「白细胞偏高」' : '描述异常所见，无异常可留空'"
             />
             <span v-if="form.abnormalFlags" class="abnormal-badge" :class="abnormalRiskClass">
               {{ form.abnormalFlags ? '有异常' : '未见异常' }}
@@ -121,9 +127,10 @@
         </div>
 
         <!-- 医生解读 -->
-        <div class="form-group">
-          <label>医生解读</label>
+        <div class="form-group interpretation-group">
+          <label for="result-interpretation">医生解读</label>
           <textarea
+            id="result-interpretation"
             v-model="form.doctorInterpretation"
             rows="3"
             placeholder="输入医生对结果的解读和建议…"
@@ -132,7 +139,7 @@
         </div>
 
         <!-- AI 辅助解读 -->
-        <div class="form-group ai-block">
+        <div v-if="orderType === 'lab'" class="form-group ai-block">
           <div class="ai-field-header">
             <label>
               <el-tag size="small" type="primary" effect="light" class="ai-tag">AI 辅助</el-tag>
@@ -190,7 +197,7 @@
           <button
             type="button"
             class="btn btn-primary"
-            :disabled="submitting || !form.summary.trim()"
+            :disabled="submitting || !form.summary.trim() || !form.doctorInterpretation.trim()"
             @click="submitResult"
           >
             <span v-if="submitting" class="spinner spinner-sm" aria-hidden="true"></span>
@@ -244,11 +251,13 @@ import { ElMessage } from 'element-plus'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
 import { getDoctorInfo } from '@/api/client'
 import ExamAttachmentUploader from '@/components/exam/ExamAttachmentUploader.vue'
+import ExamAiWorkspace from '@/components/exam/ExamAiWorkspace.vue'
+import type { ReportData } from '@/types/examAi'
 import { inferExamType } from '@/utils/examType'
 import type {
   ExamDoctorOrderDetail, LabDoctorOrderDetail,
   ExamDoctorCompleteRequest, LabDoctorCompleteRequest,
-  ExamAiInterpretRequest, LabAiInterpretRequest,
+  LabAiInterpretRequest,
   ExamAttachmentItem,
 } from '@/types'
 
@@ -258,7 +267,7 @@ const {
   fetchExamDoctorOrderDetail, fetchLabDoctorOrderDetail,
   startExamOrder, startLabOrder,
   completeExamOrder, completeLabOrder,
-  interpretExamResult, interpretLabResult,
+  interpretLabResult,
 } = useDoctorOrder()
 
 // ── 角色判断 ──
@@ -276,6 +285,26 @@ const aiLoading = ref(false)
 const aiModelInfo = ref('')
 const aiConfirmed = ref(false)
 const attachments = ref<ExamAttachmentItem[]>([])
+const acceptedDraftId = ref<number>()
+let beforeAdoption: { summary: string; doctorInterpretation: string } | undefined
+function onDraftAdopted(id: number, report: ReportData) {
+  if (!beforeAdoption) beforeAdoption = { summary: form.summary, doctorInterpretation: form.doctorInterpretation }
+  acceptedDraftId.value = id
+  form.summary = report.findings
+  form.doctorInterpretation = [report.impression, report.recommendations, report.limitations].filter(Boolean).join('\n\n')
+  form.aiInterpretation = [report.findings, report.impression, report.recommendations, report.limitations].filter(Boolean).join('\n\n')
+  ElMessage.success('已采用草稿，请核对编辑后提交')
+}
+function onDraftInvalidated() {
+  acceptedDraftId.value = undefined
+  form.aiInterpretation = ''
+  if (beforeAdoption) {
+    form.summary = beforeAdoption.summary
+    form.doctorInterpretation = beforeAdoption.doctorInterpretation
+    beforeAdoption = undefined
+    ElMessage.info('草稿已撤销，报告恢复到采用前内容，请重新核对')
+  }
+}
 
 const form = reactive({
   summary: '',
@@ -284,8 +313,8 @@ const form = reactive({
   aiInterpretation: '',
 })
 
-// ── 三栏 layout 开关：检查医生 + 进行中 ──
-const isThreeCol = computed(() =>
+// 检查进行中展示影像与报告双栏工作区。
+const showAttachments = computed(() =>
   orderType.value === 'exam' && detail.value?.status === 'PROCESSING'
 )
 
@@ -410,16 +439,6 @@ async function requestAiInterpret() {
         doctorInterpretation: form.doctorInterpretation,
       }
       res = await interpretLabResult(payload)
-    } else {
-      const payload: ExamAiInterpretRequest = {
-        orderId: detail.value.orderId,
-        summary: form.summary,
-        abnormalFlags: form.abnormalFlags,
-        doctorInterpretation: form.doctorInterpretation,
-        attachmentIds: attachments.value.map(a => a.id),
-        examType: examType.value || undefined,
-      }
-      res = await interpretExamResult(payload)
     }
     if (res?.aiInterpretation) {
       form.aiInterpretation = res.aiInterpretation
@@ -468,7 +487,8 @@ async function submitResult() {
         summary: form.summary,
         abnormalFlags: form.abnormalFlags,
         doctorInterpretation: form.doctorInterpretation,
-        aiInterpretation: form.aiInterpretation,
+        aiInterpretation: '',
+        acceptedDraftId: acceptedDraftId.value,
       }
       const res = await completeExamOrder(payload)
       resultData.value = { ...form, completedAt: new Date().toISOString(), summary: form.summary }
@@ -484,6 +504,11 @@ async function submitResult() {
 </script>
 
 <style scoped>
+.record-page {
+  min-height: calc(100dvh - 98px);
+  display: flex;
+  flex-direction: column;
+}
 .back-nav {
   margin-bottom: 12px;
 }
@@ -568,20 +593,21 @@ async function submitResult() {
 /* ── 订单详情网格 ── */
 .order-detail-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 20px;
-  padding: 14px 22px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 24px;
+  padding: 16px 22px;
 }
 .detail-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
   align-items: baseline;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  min-width: 0;
 }
-.detail-item:last-child,
-.detail-item:nth-last-child(2) {
-  border-bottom: none;
+.diagnosis-item {
+  grid-column: 1 / -1;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--border);
 }
 .detail-label {
   font: 500 12px/1.3 var(--font-body);
@@ -590,9 +616,11 @@ async function submitResult() {
   width: 70px;
 }
 .detail-value {
-  font: 400 13px/1.4 var(--font-body);
+  font: 400 14px/1.7 var(--font-body);
   color: var(--fg);
-  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-width: 75em;
 }
 
 /* ── 异常标记行 ── */
@@ -698,24 +726,83 @@ async function submitResult() {
   color: var(--success);
 }
 
-/* ── 三栏 layout ── */
+/* 摘要横跨页面，左右工作区各自确定高度，避免长报告拉伸影像。 */
 .record-layout {
   display: grid;
   gap: 16px;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 }
 .record-layout > .section-card {
   margin-bottom: 0;
+  min-width: 0;
+}
+.attachment-card { align-self: start; }
+.section-caption {
+  color: var(--muted);
+  font: 400 12px/1.4 var(--font-body);
+}
+.processing-card,
+.attachment-card {
+  display: flex;
+  flex-direction: column;
+}
+.processing-card { overflow: visible; }
+.processing-card > .section-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.processing-card .summary-group,
+.processing-card .interpretation-group {
+  display: flex;
+  flex-direction: column;
+}
+.processing-card .summary-group { flex: 1.4; }
+.processing-card .interpretation-group { flex: 1; }
+.summary-group textarea { min-height: 160px; flex: 1; }
+.interpretation-group textarea { min-height: 104px; flex: 1; }
+.processing-card textarea {
+  font-size: 14px;
+  line-height: 1.7;
+  resize: vertical;
+}
+.processing-card .ai-block { margin-bottom: 0; }
+.attachment-card > .section-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.attachment-card :deep(.attachment-uploader) { flex: 1; }
+.form-footer {
+  position: sticky;
+  bottom: -24px;
+  background: var(--surface);
+  z-index: 2;
+  margin-top: auto;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 @media (min-width: 1200px) {
-  .record-layout.three-col {
-    grid-template-columns: 320px 1fr 460px;
-    grid-template-areas: "order attachment processing";
+  .record-layout.has-attachments {
+    flex: 1;
+    grid-template-columns: minmax(0, 1.1fr) minmax(380px, 0.9fr);
+    grid-template-rows: auto auto;
     align-items: start;
+    align-content: start;
   }
-  .record-layout.three-col > .order-card { grid-area: order; }
-  .record-layout.three-col > .attachment-card { grid-area: attachment; }
-  .record-layout.three-col > .processing-card { grid-area: processing; }
+  .record-layout.has-attachments > .order-card { grid-column: 1 / -1; }
+}
+@media (max-width: 1199px) {
+  .record-page { min-height: 0; }
+}
+@media (max-width: 640px) {
+  .order-header { padding: 16px; flex-wrap: wrap; }
+  .order-header-left > div:last-child { min-width: 0; }
+  .order-meta { overflow-wrap: anywhere; }
+  .order-detail-grid { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .detail-item { grid-template-columns: 1fr; gap: 4px; }
+  .ai-field-header { gap: 8px; flex-wrap: wrap; }
+  .form-footer { bottom: -20px; padding: 14px 16px; }
 }
 
 /* ── 附件卡内标签 ── */

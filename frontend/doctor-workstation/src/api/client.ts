@@ -42,6 +42,13 @@ import type {
 const API_BASE_URL = config.apiBaseUrl
 const CURRENT_PATIENT_KEY = 'doctorCurrentPatient'
 
+// Uses the authenticated API wrapper. Mock mode deliberately cannot fabricate examination findings.
+export async function examAiRequest<T>(orderId: number, route: string, body?: unknown): Promise<T> {
+  if (config.useMock) throw new Error('模拟模式不提供检查AI识别，请连接后端或手工填写报告')
+  return apiRequest<T>(`/api/exam-order/exam-doctor/ai/${orderId}/${route}`, body === undefined
+    ? {} : { method: 'POST', body: JSON.stringify(body) })
+}
+
 export function getDoctorToken(): string {
   return localStorage.getItem('doctorToken') || ''
 }
