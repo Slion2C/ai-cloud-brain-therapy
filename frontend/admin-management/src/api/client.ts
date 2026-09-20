@@ -53,12 +53,13 @@ let requestId = 0
 export async function apiRequest<T = any>(
   method: string,
   path: string,
-  body?: Record<string, any>,
+  body?: Record<string, any> | FormData,
 ): Promise<ApiResponse<T>> {
   const id = ++requestId
   const ts = new Date().toLocaleTimeString()
 
   if (useMock) {
+    if (body instanceof FormData) throw new Error('知识文档上传需要连接真实后端')
     const handler = getMockHandler(method, path)
 
     if (!handler) {
@@ -92,7 +93,7 @@ export async function apiRequest<T = any>(
   // 真实 HTTP 模式
   try {
     const token = localStorage.getItem('adminToken')
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    const headers: Record<string, string> = body instanceof FormData ? {} : { 'Content-Type': 'application/json' }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
     const controller = new AbortController()
@@ -101,7 +102,7 @@ export async function apiRequest<T = any>(
     const res = await fetch(`${apiBaseUrl}${path}`, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     })
     clearTimeout(timeout)
