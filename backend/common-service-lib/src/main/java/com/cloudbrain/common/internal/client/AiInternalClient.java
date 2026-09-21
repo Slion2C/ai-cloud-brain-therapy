@@ -14,6 +14,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public class AiInternalClient extends AbstractInternalClient {
+    public com.cloudbrain.common.examai.ExamComparisonContracts.Response compareExams(com.cloudbrain.common.examai.ExamComparisonContracts.Request request) {
+        return post("/internal/ai/exam/comparison", request, new ParameterizedTypeReference<Result<com.cloudbrain.common.examai.ExamComparisonContracts.Response>>() {});
+    }
 
     public com.cloudbrain.common.examai.ExamAiContracts.AnalysisResult analyzeExam(com.cloudbrain.common.examai.ExamAiContracts.AnalysisRequest request) {
         return post("/internal/ai/exam/analyze", request,
