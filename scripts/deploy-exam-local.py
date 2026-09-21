@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +40,12 @@ def main():
             print(sql("SELECT scene,vector_status,COUNT(*) FROM rag_document WHERE scene LIKE 'EXAM_%' GROUP BY scene,vector_status;"))
         return
     compose = ['docker', 'compose', '-p', project, '--env-file', str(ROOT/'deploy/.env'), '-f', str(ROOT/'deploy/docker-compose.yml')]
+    # Validate every artifact before restarting any service. Plain Maven jars are not executable.
+    for service in args.services:
+        jar = ROOT / f'backend/{service}-service/target/{service}-service-0.0.1-SNAPSHOT.jar'
+        with zipfile.ZipFile(jar) as archive:
+            if not any(name.startswith('BOOT-INF/classes/') for name in archive.namelist()):
+                raise RuntimeError('Executable jar required. Run Maven package spring-boot:repackage first: '+service)
     for service in args.services:
         jar = ROOT / f'backend/{service}-service/target/{service}-service-0.0.1-SNAPSHOT.jar'
         if not jar.is_file():
@@ -53,8 +60,8 @@ def main():
         run(compose+['up','-d','--no-deps','--no-build','--force-recreate',service+'-service'])
         if service=='admin':
             for _ in range(24):
-                if sql("SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('23','24') AND success=1;").strip()=='2':
-                    print('V23/V24 applied successfully',flush=True)
+                if sql("SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('23','24','25') AND success=1;").strip()=='3':
+                    print('V23/V24/V25 applied successfully',flush=True)
                     break
                 time.sleep(2)
             else:
