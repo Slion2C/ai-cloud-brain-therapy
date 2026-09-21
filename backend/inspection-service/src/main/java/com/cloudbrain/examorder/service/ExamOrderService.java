@@ -39,6 +39,7 @@ import java.util.Set;
 public class ExamOrderService {
 
     private final com.cloudbrain.examai.ExamWorkflowService examWorkflow;
+    private final com.cloudbrain.examarchive.ExamComparisonService comparisons;
     private final ExamOrderRepository examOrderRepository;
     private final ExamItemRepository examItemRepository;
     private final ExamResultRepository examResultRepository;
@@ -54,7 +55,9 @@ public class ExamOrderService {
                             AuthInternalClient authInternalClient,
                             NotificationInternalClient notificationInternalClient,
                             EntityManager entityManager,
-                            com.cloudbrain.examai.ExamWorkflowService examWorkflow) {
+                            com.cloudbrain.examai.ExamWorkflowService examWorkflow,
+                            com.cloudbrain.examarchive.ExamComparisonService comparisons) {
+        this.comparisons=comparisons;
         this.examWorkflow = examWorkflow;
         this.examOrderRepository = examOrderRepository;
         this.examItemRepository = examItemRepository;
@@ -180,11 +183,13 @@ public class ExamOrderService {
         if (isBlank(request.summary()) || isBlank(request.doctorInterpretation())) {
             throw new BusinessException("结果摘要和医生解读不能为空");
         }
+        String comparisonText=comparisons.acceptForCompletion(request.orderId(),request.acceptedComparisonId(),request.comparisonVersion());
         ExamOrder order = examOrderRepository.lock(request.orderId()).orElseThrow(() -> new BusinessException("检查不存在"));
         if (ExamOrder.STATUS_COMPLETED.equals(order.getStatus()) || ExamOrder.STATUS_CANCELLED.equals(order.getStatus())) {
             throw new BusinessException("该检查申请不可重复完成");
         }
         String aiText = examWorkflow.acceptedText(order.getId(), request.acceptedDraftId(), request.aiInterpretation());
+        if(comparisonText!=null)aiText=(aiText==null?"":aiText+"\n\n")+comparisonText;
         ExamResult result = new ExamResult(
                 order.getPatient(),
                 order.getDoctor(),
@@ -201,6 +206,7 @@ public class ExamOrderService {
                 "EXAM_DOCTOR_ENTRY"
         );
         result.acceptDraft(request.acceptedDraftId());
+        result.acceptComparison(request.acceptedComparisonId());
         order.complete();
         ExamResult saved = examResultRepository.save(result);
         notifyPatient(order);
@@ -210,6 +216,7 @@ public class ExamOrderService {
     @Transactional
     public ExamResultResponse completeExam(DoctorAccount account, ExamOrderCompleteRequest request) {
         requireExamDoctor(account);
+        if(request!=null)comparisons.authorizeCompletion(account,request.acceptedComparisonId());
         return completeExam(request);
     }
 

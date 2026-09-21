@@ -48,6 +48,9 @@ public class ExamResult {
     private String doctorInterpretation;
     private String aiInterpretation;
     private Long acceptedAiDraftId;
+    private Long acceptedComparisonId;
+    public Long getAcceptedComparisonId(){return acceptedComparisonId;}
+    public void acceptComparison(Long id){acceptedComparisonId=id;}
     public void acceptDraft(Long id) { acceptedAiDraftId=id; }
     public Long getAcceptedAiDraftId() { return acceptedAiDraftId; }
     private String source;
