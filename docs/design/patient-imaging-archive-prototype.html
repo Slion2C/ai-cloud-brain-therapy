@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>患者影像档案 · 云脑诊疗设计原型</title>
+  <link rel="stylesheet" href="patient-imaging-archive-prototype.css">
+</head>
+<body>
+  <div class="demo-bar"><span><b>交互设计原型</b> · 全部患者、报告与影像均为虚构示例 · 未连接业务接口</span><label>演示场景 <select id="scenario" aria-label="演示场景"></select></label></div>
+  <div class="app-shell">
+    <aside class="nav"><a class="brand" href="#archive"><span class="brand-icon">✚</span><span>云脑诊疗<small>检查医生工作站</small></span></a><div class="nav-label">临床工作空间</div><button data-action="record" id="nav-record"><span>▦</span>检查录入</button><button data-action="archive" id="nav-archive" class="active"><span>▤</span>患者档案</button><div class="nav-bottom"><span class="avatar">医</span><div>检查医生<small>教学演示环境</small></div><span class="online"></span></div></aside>
+    <div class="main-shell"><header class="topbar"><div>检查工作站 <span>/</span> <b id="breadcrumb">患者档案</b></div><span class="muted">院内资料 · 按患者归档</span></header><main id="app"></main></div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="detail-dialog" aria-labelledby="detail-title"><div id="detail-content"></div><form method="dialog"><button class="primary">关闭详情</button></form></dialog>
+  <script src="patient-imaging-archive-prototype.js"></script>
+</body>
+</html>
