@@ -42,6 +42,11 @@ import type {
 const API_BASE_URL = config.apiBaseUrl
 const CURRENT_PATIENT_KEY = 'doctorCurrentPatient'
 
+export async function examArchiveRequest<T>(route: string, body?: unknown): Promise<T> {
+  if (config.useMock) throw new Error('患者影像档案需要连接真实后端，不提供模拟患者或AI结果')
+  return apiRequest<T>(`/api/exam-order/exam-doctor/archive/${route}`, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })
+}
+
 // Uses the authenticated API wrapper. Mock mode deliberately cannot fabricate examination findings.
 export async function examAiRequest<T>(orderId: number, route: string, body?: unknown): Promise<T> {
   if (config.useMock) throw new Error('模拟模式不提供检查AI识别，请连接后端或手工填写报告')
@@ -70,6 +75,9 @@ export function saveDoctorSession(payload: { token: string; doctor: Record<strin
 }
 
 export function clearDoctorSession(): void {
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith('exam-record-draft:')) sessionStorage.removeItem(key)
+  }
   localStorage.removeItem('doctorToken')
   localStorage.removeItem('doctorInfo')
   localStorage.removeItem('doctorRoleId')

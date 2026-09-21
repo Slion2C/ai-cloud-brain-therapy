@@ -1,47 +1,44 @@
 <template>
-  <div>
-    <div class="page-header">
-      <h2>患者档案</h2>
-      <p class="page-subtitle">同一患者的历次检查记录、影像与 AI 趋势解读</p>
+  <div class="archive-page">
+    <header class="archive-heading"><div><small>PATIENT IMAGING ARCHIVE</small><h1>患者影像档案</h1><p>查阅历次检查，选择前后资料，让变化有据可查。</p></div><span class="archive-badge">院内历史资料</span></header>
+    <div v-if="error" class="archive-alert" role="alert">{{ error }} <button @click="loadPatients">重试</button></div>
+    <div class="archive-layout">
+      <aside class="archive-card patient-list"><h3>患者列表</h3><form @submit.prevent="patientPage=0;loadPatients()"><input v-model="keyword" placeholder="姓名 / 手机号 / 患者 ID" aria-label="搜索患者" /><button>查询</button></form><p v-if="loadingPatients" role="status">正在查询患者…</p>
+        <button v-for="p in patients" :key="p.id" class="patient-row" :class="{selected:selected?.id===p.id}" @click="selectPatient(p)"><span class="archive-avatar">{{ p.name.slice(0,1) }}</span><span><strong>{{ p.name }}</strong><small>{{ p.gender }} · {{ p.age ?? '—' }}岁 · ID {{ p.id }}</small><small>{{ displayDate(p.latestDate) }} · {{ p.examCount }}次检查</small></span></button>
+        <p v-if="!loadingPatients&&!patients.length" class="archive-muted">没有匹配的已检查患者</p><div class="archive-pagination"><button :disabled="patientPage===0" @click="patientPage--;loadPatients()">←</button><small>{{ patientPage+1 }} / {{ Math.max(1,Math.ceil(patientTotal/20)) }}</small><button :disabled="(patientPage+1)*20>=patientTotal" @click="patientPage++;loadPatients()">→</button></div>
+      </aside>
+      <section v-if="selected">
+        <div class="archive-card patient-summary"><div class="archive-avatar">{{ selected.name.slice(0,1) }}</div><div><h2>{{ selected.name }}</h2><p>{{ selected.gender }} · {{ selected.age ?? '—' }}岁　患者 ID {{ selected.id }}　{{ selected.phone }}</p></div><div class="archive-count"><b>{{ selected.examCount }}</b><small>历史检查</small></div></div>
+        <div class="archive-filters"><select v-model="profile" aria-label="检查类型" @change="page=0;loadTimeline()"><option value="">全部检查类型</option><option v-for="(name,code) in profileNames" :key="code" :value="code">{{ name }}</option></select><select v-model.number="days" aria-label="时间范围" @change="page=0;loadTimeline();loadRelated()"><option v-for="d in [30,90,180,365,0]" :key="d" :value="d">{{ d?`近${d}天`:'全部时间' }}</option></select><label><input v-model="relatedOnly" type="checkbox" @change="page=0;loadTimeline()" /> 仅看范围内有同类记录</label><small>时间范围用于找资料，不是随访建议</small></div>
+        <div v-if="related.length" class="archive-notice"><strong>找到 {{ related.length }} 次同类历史检查</strong><p>按患者 ID、检查类型与时间推荐，部位和成像条件相符者优先。</p><details><summary>查看关联依据与缺口</summary><p v-for="c in related" :key="c.exam.id">{{ displayDate(c.exam.metadata.acquiredAt||c.exam.recordDate) }}：{{ c.reasons.join('；') }} · {{ compatibilityNames[c.compatibility.status] }} {{ c.compatibility.missing.join('、') }}</p></details></div>
+        <p v-if="loadingExams" role="status">正在加载历史检查…</p><div v-else-if="!exams.length" class="archive-card archive-empty">此范围内暂无检查记录，可扩大时间范围。</div>
+        <div class="archive-timeline"><article v-for="e in exams" :key="e.id" class="archive-card exam-history" :class="{chosen:current?.id===e.id||previous?.id===e.id}"><div class="archive-row"><small>{{ displayDate(e.metadata.acquiredAt||e.recordDate) }} · {{ e.metadata.acquiredAt?'采集时间（已核对）':'报告完成时间 · 采集时间待核对' }}</small><span class="archive-badge">{{ current?.id===e.id?'本次':previous?.id===e.id?'前次基线':'已归档' }}</span></div><h3>{{ e.itemName }} <span class="archive-muted">{{ e.metadata.region }} {{ e.metadata.view }}</span></h3><button v-if="e.thumbnailUrl" class="archive-thumbnail" @click="showDetail(e.id)"><img :src="e.thumbnailUrl" :alt="e.itemName" loading="lazy" @error="e.thumbnailUrl=undefined" /></button><p>{{ e.summary||'暂无报告摘要' }}</p><small>{{ e.orderNo }} · {{ e.attachmentCount }} 个原始附件</small><footer><button @click="showDetail(e.id)">查看影像 / 报告</button><button :disabled="current?.id===e.id" @click="previous=e">{{ previous?.id===e.id?'✓ 前次基线':'设为前次' }}</button><button @click="setCurrent(e)">{{ current?.id===e.id?'✓ 本次':'设为本次' }}</button></footer></article></div>
+        <div class="archive-pagination"><button :disabled="page===0" @click="page--;loadTimeline()">上一页</button><small>{{ page+1 }} / {{ Math.max(1,Math.ceil(total/10)) }} · {{ total }} 次检查</small><button :disabled="(page+1)*10>=total" @click="page++;loadTimeline()">下一页</button></div>
+        <div class="archive-pair-tray"><div><small>前次基线</small><strong>{{ previous?`${displayDate(previous.metadata.acquiredAt||previous.recordDate)} ${previous.itemName}`:'请选择前次检查' }}</strong></div><span>→</span><div><small>本次检查</small><strong>{{ current?`${displayDate(current.metadata.acquiredAt||current.recordDate)} ${current.itemName}`:'请选择本次检查' }}</strong></div><button @click="previous=undefined;current=undefined;related=[]">清空</button><button class="primary" :disabled="!validPair" @click="compare">进入对比 →</button><small v-if="previous&&current&&!validPair">须选择同患者、同类型的两次检查</small></div>
+      </section><section v-else class="archive-card archive-empty"><h2>选择一位患者</h2><p>查看原始影像与最终报告，建立本次对比。</p></section>
     </div>
-
-    <div class="filter-bar">
-      <el-input
-        v-model="keyword"
-        placeholder="按患者姓名 / 身份证号 / 住院号搜索"
-        clearable
-        disabled
-        style="width:320px"
-      >
-        <template #prefix>
-          <el-icon><Search /></el-icon>
-        </template>
-      </el-input>
-    </div>
-
-    <el-empty description="患者档案模块开发中，即将上线">
-      <template #description>
-        <p class="empty-title">患者档案模块开发中</p>
-        <p class="empty-hint">规划功能：时间轴视图 · 多次影像并排对比 · AI 趋势解读</p>
-      </template>
-    </el-empty>
+    <el-dialog v-model="detailOpen" title="历史检查 · 最终报告只读" width="min(1000px,94vw)" destroy-on-close><p v-if="detailLoading">正在加载影像…</p><template v-else-if="detail"><ArchiveImageViewer :detail="detail" label="原始检查资料" /><div class="archive-report"><h3>最终报告</h3><p>{{ detail.exam.summary }}</p><p>{{ detail.exam.report }}</p><details v-if="detail.exam.adoptedAiText"><summary>最终采用的 AI 内容</summary><p>{{ detail.exam.adoptedAiText }}</p></details></div></template></el-dialog>
   </div>
 </template>
-
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Search } from '@element-plus/icons-vue'
-
-const keyword = ref('')
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
+import { archiveApi } from '@/api/examArchive'
+import type { ArchivePatient, ArchiveExam, ArchiveDetail, ArchiveCandidate } from '@/types/examArchive'
+import { profileNames, displayDate, compatibilityNames } from '@/types/examArchive'
+import ArchiveImageViewer from '@/components/exam/ArchiveImageViewer.vue'
+import '@/assets/styles/exam-archive.css'
+const router=useRouter(),keyword=ref(''),patients=ref<ArchivePatient[]>([]),patientPage=ref(0),patientTotal=ref(0),selected=ref<ArchivePatient>()
+const exams=ref<ArchiveExam[]>([]),page=ref(0),total=ref(0),days=ref(90),relatedOnly=ref(false),profile=ref(''),current=ref<ArchiveExam>(),previous=ref<ArchiveExam>(),related=ref<ArchiveCandidate[]>([])
+const loadingPatients=ref(false),loadingExams=ref(false),error=ref(''),detailOpen=ref(false),detailLoading=ref(false),detail=ref<ArchiveDetail>()
+let patientSerial=0,examSerial=0,relatedSerial=0,detailSerial=0
+const validPair=computed(()=>previous.value&&current.value&&previous.value.id!==current.value.id&&previous.value.patientId===current.value.patientId&&!!current.value.profile&&previous.value.profile===current.value.profile)
+async function loadPatients(){const serial=++patientSerial;loadingPatients.value=true;error.value='';try{const data=await archiveApi.patients(keyword.value,patientPage.value);if(serial!==patientSerial)return;patients.value=data.items;patientTotal.value=data.total}catch(e){error.value=(e as Error).message}finally{if(serial===patientSerial)loadingPatients.value=false}}
+function selectPatient(p:ArchivePatient){selected.value=p;page.value=0;current.value=undefined;previous.value=undefined;related.value=[];relatedSerial++;void loadTimeline()}
+async function loadTimeline(){if(!selected.value)return;const serial=++examSerial;loadingExams.value=true;error.value='';try{const data=await archiveApi.exams(selected.value.id,profile.value,days.value,page.value,relatedOnly.value);if(serial!==examSerial)return;exams.value=data.items;total.value=data.total;if(!current.value&&data.items[0])setCurrent(data.items[0])}catch(e){if(serial===examSerial)error.value=(e as Error).message}finally{if(serial===examSerial)loadingExams.value=false}}
+function setCurrent(e:ArchiveExam){current.value=e;if(previous.value?.id===e.id)previous.value=undefined;void loadRelated()}
+async function loadRelated(){const serial=++relatedSerial;related.value=[];if(!current.value?.profile)return;try{const data=await archiveApi.related(current.value.id,days.value);if(serial!==relatedSerial)return;related.value=data;if(!previous.value&&data[0])previous.value=data[0].exam}catch(e){if(serial===relatedSerial)error.value=(e as Error).message}}
+async function showDetail(id:number){const serial=++detailSerial;detailOpen.value=true;detailLoading.value=true;detail.value=undefined;try{const data=await archiveApi.detail(id);if(serial===detailSerial)detail.value=data}catch(e){error.value=(e as Error).message;detailOpen.value=false}finally{if(serial===detailSerial)detailLoading.value=false}}
+function compare(){if(validPair.value)void router.push({path:'/exam-comparison',query:{previous:previous.value!.id,current:current.value!.id}})}
+onMounted(loadPatients);onBeforeUnmount(()=>{patientSerial++;examSerial++;relatedSerial++;detailSerial++})
 </script>
-
-<style scoped>
-.page-header { margin-bottom: 20px; }
-.page-header h2 { font: 600 20px/1.3 var(--font-body, system-ui, sans-serif); margin: 0; }
-.page-subtitle { font: 400 12px/1.4 var(--font-body); color: var(--el-text-color-secondary, oklch(48% 0.01 160)); margin: 4px 0 0; }
-
-.filter-bar { margin-bottom: 32px; }
-
-.empty-title { font: 500 14px/1.4 var(--font-body); color: var(--fg); margin: 0 0 6px; }
-.empty-hint { font: 400 12px/1.5 var(--font-body); color: var(--el-text-color-secondary, oklch(48% 0.01 160)); margin: 0; }
-</style>

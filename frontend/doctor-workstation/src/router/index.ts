@@ -24,6 +24,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/exam-detail/:id', name: 'ExamDetail', component: () => import('@/views/ExamDetailView.vue'), meta: { navId: 'exam-workbench', title: '检查详情' } },
   { path: '/exam-workbench', name: 'ExamWorkbench', component: () => import('@/views/ExamWorkbenchView.vue'), meta: { navId: 'exam-workbench', title: '检查工作台' } },
   { path: '/patient-archive', name: 'PatientArchive', component: () => import('@/views/PatientArchiveView.vue'), meta: { navId: 'patient-archive', title: '患者档案' } },
+  { path: '/exam-comparison', name: 'ExamComparison', component: () => import('@/views/ExamComparisonView.vue'), meta: { navId: 'patient-archive', title: '前后影像对比' } },
   { path: '/exam-orders', redirect: '/exam-workbench' },
   { path: '/result-entry', redirect: '/exam-workbench' },
   { path: '/lab-manage', redirect: '/exam-workbench' },

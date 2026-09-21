@@ -513,6 +513,8 @@ export interface ExamAiInterpretResponse {
 
 export interface ExamDoctorCompleteRequest {
   acceptedDraftId?: number
+  acceptedComparisonId?: number
+  comparisonVersion?: number
   orderId: number
   summary: string
   abnormalFlags: string

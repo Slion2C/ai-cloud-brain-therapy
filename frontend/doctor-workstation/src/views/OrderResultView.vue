@@ -8,6 +8,11 @@
       </button>
     </div>
 
+    <ArchiveComparisonEntry v-if="showAttachments" :order-id="Number(orderId)" @open="openComparison" />
+    <div v-if="acceptedComparisonId" class="comparison-adoption" role="status">
+      已应用前后对比摘要，提交时将再次校验资料版本。<button type="button" @click="removeComparison">撤销对比摘要采用</button>
+    </div>
+    <p v-if="comparisonError" class="comparison-error" role="alert">{{ comparisonError }}</p>
     <div class="record-layout" :class="{ 'has-attachments': showAttachments }">
     <!-- 订单信息卡片 -->
     <div class="section-card order-card">
@@ -245,13 +250,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
 import { getDoctorInfo } from '@/api/client'
 import ExamAttachmentUploader from '@/components/exam/ExamAttachmentUploader.vue'
 import ExamAiWorkspace from '@/components/exam/ExamAiWorkspace.vue'
+import ArchiveComparisonEntry from '@/components/exam/ArchiveComparisonEntry.vue'
+import { archiveApi } from '@/api/examArchive'
 import type { ReportData } from '@/types/examAi'
 import { inferExamType } from '@/utils/examType'
 import type {
@@ -286,12 +293,41 @@ const aiModelInfo = ref('')
 const aiConfirmed = ref(false)
 const attachments = ref<ExamAttachmentItem[]>([])
 const acceptedDraftId = ref<number>()
+const acceptedComparisonId=ref<number>(),comparisonVersion=ref<number>(),comparisonText=ref(''),comparisonError=ref('')
+const draftKey=`exam-record-draft:${doctorInfo?.id || doctorInfo?.username || 'current'}:${orderId}`
+let restoring=true
+function saveRecordDraft(){
+  if(restoring||orderType.value!=='exam'||detail.value?.status!=='PROCESSING')return
+  try{sessionStorage.setItem(draftKey,JSON.stringify({form:{...form},acceptedDraftId:acceptedDraftId.value,beforeAdoption,acceptedComparisonId:acceptedComparisonId.value,comparisonVersion:comparisonVersion.value,comparisonText:comparisonText.value}))}catch{comparisonError.value='浏览器无法保留草稿，请先复制手工报告再离开页面'}
+}
+function openComparison(previousId:number){saveRecordDraft();if(comparisonError.value)return;void router.push({path:'/exam-comparison',query:{previous:previousId,current:orderId,from:'record'}})}
+function removeComparison(){
+  if(comparisonText.value&&form.doctorInterpretation.includes(comparisonText.value))form.doctorInterpretation=form.doctorInterpretation.replace(comparisonText.value,'').trim()
+  else if(comparisonText.value){comparisonError.value='对比段落已被编辑，请手工删除该段后再撤销采用';return}
+  if(beforeAdoption&&comparisonText.value)beforeAdoption.doctorInterpretation=beforeAdoption.doctorInterpretation.replace(comparisonText.value,'').trim()
+  acceptedComparisonId.value=undefined;comparisonVersion.value=undefined;comparisonText.value='';comparisonError.value='';saveRecordDraft()
+}
+async function restoreRecordDraft(){
+  if(orderType.value!=='exam'||detail.value?.status!=='PROCESSING'){restoring=false;return}
+  try{const raw=sessionStorage.getItem(draftKey);if(raw){const saved=JSON.parse(raw);Object.assign(form,saved.form);acceptedDraftId.value=saved.acceptedDraftId;beforeAdoption=saved.beforeAdoption;acceptedComparisonId.value=saved.acceptedComparisonId;comparisonVersion.value=saved.comparisonVersion;comparisonText.value=saved.comparisonText||''}
+    const incoming=Number(route.query.comparisonTask)
+    if(Number.isSafeInteger(incoming)&&incoming>0){const task=await archiveApi.task(incoming);if(task.currentOrderId!==Number(orderId)||!['CONFIRMED','APPLIED'].includes(task.status))throw new Error('对比结果已过期或不属于本次检查，请重新核对')
+      const applied=await archiveApi.apply(task.id,task.version)
+      if(acceptedComparisonId.value!==applied.taskId||comparisonVersion.value!==applied.version){
+        if(comparisonText.value){if(!form.doctorInterpretation.includes(comparisonText.value))throw new Error('此前对比段落已被编辑，请先手工整理并撤销旧采用，再应用新结果');form.doctorInterpretation=form.doctorInterpretation.replace(comparisonText.value,'').trim()}
+        form.doctorInterpretation=[form.doctorInterpretation,applied.text].filter(Boolean).join('\n\n');comparisonText.value=applied.text;acceptedComparisonId.value=applied.taskId;comparisonVersion.value=applied.version
+      }
+      await router.replace({path:route.path,query:{}})
+    }
+  }catch(e){comparisonError.value=(e as Error).message}finally{restoring=false;saveRecordDraft()}
+}
 let beforeAdoption: { summary: string; doctorInterpretation: string } | undefined
 function onDraftAdopted(id: number, report: ReportData) {
-  if (!beforeAdoption) beforeAdoption = { summary: form.summary, doctorInterpretation: form.doctorInterpretation }
+  if (!beforeAdoption) beforeAdoption = { summary: form.summary, doctorInterpretation: comparisonText.value ? form.doctorInterpretation.replace(comparisonText.value,'').trim() : form.doctorInterpretation }
   acceptedDraftId.value = id
   form.summary = report.findings
   form.doctorInterpretation = [report.impression, report.recommendations, report.limitations].filter(Boolean).join('\n\n')
+  if(acceptedComparisonId.value&&comparisonText.value)form.doctorInterpretation+='\n\n'+comparisonText.value
   form.aiInterpretation = [report.findings, report.impression, report.recommendations, report.limitations].filter(Boolean).join('\n\n')
   ElMessage.success('已采用草稿，请核对编辑后提交')
 }
@@ -301,6 +337,7 @@ function onDraftInvalidated() {
   if (beforeAdoption) {
     form.summary = beforeAdoption.summary
     form.doctorInterpretation = beforeAdoption.doctorInterpretation
+    if(acceptedComparisonId.value&&comparisonText.value&&!form.doctorInterpretation.includes(comparisonText.value))form.doctorInterpretation+='\n\n'+comparisonText.value
     beforeAdoption = undefined
     ElMessage.info('草稿已撤销，报告恢复到采用前内容，请重新核对')
   }
@@ -312,6 +349,8 @@ const form = reactive({
   doctorInterpretation: '',
   aiInterpretation: '',
 })
+watch(form,saveRecordDraft,{deep:true,flush:'sync'})
+onBeforeUnmount(saveRecordDraft)
 
 // 检查进行中展示影像与报告双栏工作区。
 const showAttachments = computed(() =>
@@ -402,7 +441,7 @@ async function loadDetail() {
   } catch { /* ignore */ }
 }
 
-onMounted(loadDetail)
+onMounted(async()=>{await loadDetail();await restoreRecordDraft()})
 
 // ── 开始检查/检验 ──
 async function handleStart() {
@@ -489,11 +528,14 @@ async function submitResult() {
         doctorInterpretation: form.doctorInterpretation,
         aiInterpretation: '',
         acceptedDraftId: acceptedDraftId.value,
+        acceptedComparisonId: acceptedComparisonId.value,
+        comparisonVersion: comparisonVersion.value,
       }
       const res = await completeExamOrder(payload)
       resultData.value = { ...form, completedAt: new Date().toISOString(), summary: form.summary }
       detail.value.status = 'COMPLETED'
       ElMessage.success('检查结果已提交完成')
+      sessionStorage.removeItem(draftKey)
     }
   } catch (e: any) {
     ElMessage.error(e.message || '提交失败')
@@ -504,6 +546,7 @@ async function submitResult() {
 </script>
 
 <style scoped>
+.comparison-adoption{padding:12px 16px;background:#eaf5ef;border:1px solid #c5e0ce;border-radius:8px;margin-bottom:12px;font-size:12px;display:flex;justify-content:space-between;gap:12px}.comparison-error{padding:12px 16px;color:#9c5e2b;background:#fff5e5;border-radius:8px;margin-bottom:12px;font-size:12px}
 .record-page {
   min-height: calc(100dvh - 98px);
   display: flex;
