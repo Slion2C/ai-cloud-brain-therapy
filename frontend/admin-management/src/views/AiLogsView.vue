@@ -60,7 +60,7 @@
             :page-sizes="[15, 30, 50, 100]"
             layout="total, sizes, prev, pager, next"
             background
-            small
+            size="small"
           />
         </div>
       </div>

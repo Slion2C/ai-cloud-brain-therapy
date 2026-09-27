@@ -55,12 +55,14 @@
               <el-button size="small" @click="openEditModal(row)">编辑</el-button>
               <el-dropdown @command="(cmd: string) => changeDeviceStatus(row, cmd as DeviceStatus)">
                 <el-button size="small">状态变更</el-button>
-              <el-dropdown-menu>
-                <el-dropdown-item command="ENABLED">启用</el-dropdown-item>
-                  <el-dropdown-item command="STOPPED">停用</el-dropdown-item>
-                  <el-dropdown-item command="MAINTENANCE">维修</el-dropdown-item>
-                  <el-dropdown-item command="ABNORMAL">异常</el-dropdown-item>
-                </el-dropdown-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="ENABLED">启用</el-dropdown-item>
+                    <el-dropdown-item command="STOPPED">停用</el-dropdown-item>
+                    <el-dropdown-item command="MAINTENANCE">维修</el-dropdown-item>
+                    <el-dropdown-item command="ABNORMAL">异常</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
               </el-dropdown>
               <el-button size="small" type="primary" link @click="viewMaintenance(row)">维保</el-button>
             </template>

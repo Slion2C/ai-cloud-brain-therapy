@@ -38,6 +38,13 @@ export function getAdminInfo(): Record<string, any> {
 import { useMock, apiBaseUrl, requestTimeout } from '@/config'
 import { getMockHandler } from './mockHandlers'
 
+// 应用部署在子路径下（如 /doctor/），跳转登录页需带上 base
+const LOGIN_PATH = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/login`
+function redirectToLogin(): void {
+  if (window.location.pathname !== LOGIN_PATH) window.location.href = LOGIN_PATH
+}
+
+
 interface ApiResponse<T> {
   code?: number
   message?: string
@@ -91,7 +98,7 @@ export async function apiRequest<T = any>(
       const merged = { code: 200, message: 'ok', ...result }
       if (merged.code === 401) {
         clearAdminSession()
-        if (window.location.pathname !== '/login') window.location.href = '/login'
+        redirectToLogin()
         return merged
       }
       // Mock 模拟业务错误
@@ -126,7 +133,7 @@ export async function apiRequest<T = any>(
     // 401 → 登录过期跳转
     if (res.status === 401) {
       clearAdminSession()
-      if (window.location.pathname !== '/login') window.location.href = '/login'
+      redirectToLogin()
       return { code: 401, message: '登录已过期，请重新登录' }
     }
 
@@ -146,7 +153,7 @@ export async function apiRequest<T = any>(
     // body 内 401 → 登录过期跳转
     if (json.code === 401) {
       clearAdminSession()
-      if (window.location.pathname !== '/login') window.location.href = '/login'
+      redirectToLogin()
       return { code: 401, message: json.message || '登录已过期，请重新登录' }
     }
 

@@ -53,6 +53,12 @@ import type {
   TranscriptSegment,
 } from '@/types/consultationCopilot'
 
+// 应用部署在子路径下（如 /doctor/），跳转登录页需带上 base
+const LOGIN_PATH = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/login`
+function redirectToLogin(): void {
+  if (window.location.pathname !== LOGIN_PATH) window.location.href = LOGIN_PATH
+}
+
 const API_BASE_URL = config.apiBaseUrl
 const CURRENT_PATIENT_KEY = 'doctorCurrentPatient'
 export async function labRequest<T>(route:string,body?:unknown,method?:string):Promise<T>{
@@ -178,7 +184,7 @@ async function apiRequest<T = any>(path: string, options: RequestInit = {}): Pro
   // 后端可能返回 HTTP 401 或 HTTP 200 + body.code === 401（如 token 过期）
   if (response.status === 401 || body?.code === 401) {
     clearDoctorSession()
-    if (window.location.pathname !== '/login') window.location.href = '/login'
+    redirectToLogin()
     throw new Error(body?.message || '登录已过期，请重新登录')
   }
 

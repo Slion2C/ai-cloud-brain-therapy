@@ -2648,3 +2648,9 @@ MANUAL_FIX	frontend/ai-cloud-brain-therapy/src/views/profile/CompanionView.vue	c
 MANUAL_FIX	frontend/ai-cloud-brain-therapy/src/router/index.ts	took mirror navId/title for /profile, health-trends, lifestyle (REAL_OVERLAP kept local navId=profile so 健康管理 highlighted 个人资料); kept local /profile/companion
 MANUAL_FIX frontend/admin-management/src/auth/access.ts: permissionForPath 改为有序前缀表，补 /pharmacy -> admin:pharmacy:manage，/ai-logs -> admin:ai:logs，/ai/config -> admin:ai:config（原 /ai 分支先命中）；firstAccessiblePath 增加 /inspection /pharmacy /system-config
 MANUAL_FIX frontend/admin-management/src/views/ForbiddenView.vue: 返回按钮改为 firstAccessiblePath()，避免无首页权限角色 403 循环
+MANUAL_FIX frontend/landing-page/package.json: 补齐测试依赖 vitest 4.1.9 / happy-dom 20.10.6 / @vue/test-utils 2.4.11（与其它前端同版本，此前 npm test 无法启动）
+MANUAL_FIX frontend/doctor-workstation/src/router/index.ts: 16 个检查/检验/药房/结果页补 meta.roles，错误角色访问时跳回本角色首页，不再触发网关 403
+MANUAL_FIX frontend/doctor-workstation/src/views/LabComparisonView.vue: 缺少 previous/current 参数时提示而不请求 compare?previous=NaN
+MANUAL_FIX frontend/admin-management/src/views/DevicesView.vue: el-dropdown 菜单移入 #dropdown 插槽（修复 ElOnlyChild 警告，菜单此前不显示）
+MANUAL_FIX frontend/admin-management/src/views/AiLogsView.vue: el-pagination small -> size="small"
+MANUAL_FIX frontend/doctor-workstation/src/api/client.ts + frontend/admin-management/src/api/client.ts: 401 跳转登录改为带 BASE_URL 的 redirectToLogin()，修复医生端 token 过期后跳到 /login 出现 'public base URL of /doctor/' 提示
