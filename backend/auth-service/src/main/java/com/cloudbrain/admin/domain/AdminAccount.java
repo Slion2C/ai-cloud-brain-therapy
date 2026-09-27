@@ -61,20 +61,30 @@ public class AdminAccount {
         this.phone = phone;
     }
 
-    public AdminAccount(String username,
-                        String passwordHash,
-                        String name,
-                        String roleName,
-                        String phone) {
-        this(username, passwordHash, name, null, roleName, phone);
-    }
-
     public void updateProfile(String name, String roleId, String roleName, String phone) {
         this.name = name;
         this.roleId = roleId;
         this.roleName = roleName;
         this.phone = phone;
         this.updatedAt = LocalDateTime.now();
+    }
+
+    public void updatePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void setEnabled(Boolean enabled) {
+        this.enabled = enabled;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public AdminAccount(String username,
+                        String passwordHash,
+                        String name,
+                        String roleName,
+                        String phone) {
+        this(username, passwordHash, name, null, roleName, phone);
     }
 
     public Long getId() {

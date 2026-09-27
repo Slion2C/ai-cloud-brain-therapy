@@ -75,6 +75,8 @@ public class PharmacyTransaction {
     private Integer conversionRate;
     private Integer minUnitQuantity;
 
+    private Long reviewSnapshotId;
+
     @Column(length = 500)
     private String remark;
 
@@ -109,6 +111,23 @@ public class PharmacyTransaction {
                                String remark,
                                PharmacyInventoryBatch batch,
                                Integer minUnitQuantity) {
+        this(prescription, patient, operator, transactionType, drugName, specification, quantity,
+                beforeStock, afterStock, remark, batch, minUnitQuantity, null);
+    }
+
+    public PharmacyTransaction(Prescription prescription,
+                               Patient patient,
+                               DoctorAccount operator,
+                               String transactionType,
+                               String drugName,
+                               String specification,
+                               Integer quantity,
+                               Integer beforeStock,
+                               Integer afterStock,
+                               String remark,
+                               PharmacyInventoryBatch batch,
+                               Integer minUnitQuantity,
+                               Long reviewSnapshotId) {
         this.prescription = prescription;
         this.patient = patient;
         this.operator = operator;
@@ -129,6 +148,7 @@ public class PharmacyTransaction {
             this.conversionRate = batch.getConversionRate();
         }
         this.minUnitQuantity = minUnitQuantity;
+        this.reviewSnapshotId = reviewSnapshotId;
     }
 
     public Long getId() { return id; }
@@ -149,6 +169,7 @@ public class PharmacyTransaction {
     public String getMinUnit() { return minUnit; }
     public Integer getConversionRate() { return conversionRate; }
     public Integer getMinUnitQuantity() { return minUnitQuantity; }
+    public Long getReviewSnapshotId() { return reviewSnapshotId; }
     public String getRemark() { return remark; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

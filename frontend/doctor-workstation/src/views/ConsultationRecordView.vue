@@ -17,8 +17,8 @@
 	          </router-link>
 	          <router-link :to="'/prescription?patientId=' + (currentPatient?.patientId || '')" class="btn btn-sm btn-primary">开具处方</router-link>
 	          <div class="patient-switcher">
-	            <select class="switcher-select" v-model="selectedPatientId" @change="switchPatient">
-	              <option v-for="p in switchablePatients" :key="p.patientId" :value="p.patientId">
+	            <select class="switcher-select" v-model="selectedRegistrationId" @change="switchPatient">
+	              <option v-for="p in switchablePatients" :key="p.registrationId" :value="p.registrationId">
 	                {{ p.queueNo }} {{ p.patientName }} ({{ p.gender }}/{{ p.age }})
 	              </option>
 	            </select>
@@ -28,7 +28,8 @@
 	      </div>
 	    </div>
 
-	    <!-- Status bar -->
+	    <BodyMarkerWorkspace v-if="currentPatient?.registrationId" :key="currentPatient.registrationId" :registration-id="currentPatient.registrationId" mode="doctor" :patient-name="currentPatient.patientName" />
+    <!-- Status bar -->
 	    <div class="status-bar" :class="statusClass" role="status" aria-live="polite">
 	      <span>{{ statusText }}</span>
 	    </div>
@@ -84,7 +85,8 @@
 	</template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import BodyMarkerWorkspace from '@/components/BodyMarkerWorkspace.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
@@ -101,7 +103,7 @@ const validationErrors = ref([])
 const queuePatients = ref([])
 
 // Patient switching state
-const selectedPatientId = ref(Number(route.query.patientId) || 1)
+const selectedRegistrationId = ref(Number(route.query.registrationId) || 0)
 const draftCache = ref({})
 const consultationId = ref(null)
 
@@ -110,11 +112,11 @@ const switchablePatients = computed(() =>
 )
 
 const currentPatient = computed(() =>
-  queuePatients.value.find(p => p.patientId === selectedPatientId.value) || queuePatients.value[0] || null
+  queuePatients.value.find(p => p.registrationId === selectedRegistrationId.value) || null
 )
 
 // Form data for current patient
-const formData = ref(getDefaultForm(selectedPatientId.value))
+const formData = ref(getDefaultForm(selectedRegistrationId.value))
 
 function getDefaultForm(patientId) {
   return {
@@ -136,24 +138,34 @@ function initFormForPatient(patientId) {
 }
 
 function cacheCurrentForm() {
-  draftCache.value[selectedPatientId.value] = { ...formData.value }
+  draftCache.value[selectedRegistrationId.value] = { ...formData.value }
 }
 
 function switchPatient() {
-  cacheCurrentForm()
-  initFormForPatient(selectedPatientId.value)
+  consultationId.value = null
+  initFormForPatient(selectedRegistrationId.value)
   status.value = 'editing'
   validationErrors.value = []
 }
+
+watch(selectedRegistrationId, (_next, previous) => {
+  if (previous) draftCache.value[previous] = { ...formData.value }
+  initFormForPatient(selectedRegistrationId.value)
+  consultationId.value = null
+}, { flush: 'sync' })
+watch(() => route.query.registrationId, value => {
+  if (value) selectedRegistrationId.value = Number(value)
+})
 
 // Init from route
 onMounted(async () => {
   try {
     queuePatients.value = await fetchDoctorPatientQueue()
+    if (!selectedRegistrationId.value) selectedRegistrationId.value = queuePatients.value.find(p => p.patientId === Number(route.query.patientId))?.registrationId || switchablePatients.value[0]?.registrationId || 0
   } catch (e) {
     console.error('Failed to fetch patient queue', e)
   }
-  initFormForPatient(selectedPatientId.value)
+  initFormForPatient(selectedRegistrationId.value)
 })
 
 const statusClass = computed(() => {

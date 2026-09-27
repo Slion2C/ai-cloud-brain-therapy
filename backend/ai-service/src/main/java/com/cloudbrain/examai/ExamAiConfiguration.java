@@ -26,7 +26,7 @@ public class ExamAiConfiguration {
     @EventListener(ApplicationReadyEvent.class) public void indexExamKnowledge() {
         if(!config.getRag().isEnabled() || !config.getRag().isSyncOnStartup()) return;
         indexer.execute(() -> documents.findAllByOrderByCreatedAtDescIdDesc().stream()
-                .filter(d -> d.getScene().startsWith("EXAM_") && Boolean.TRUE.equals(d.getEnabled()) && !"SYNCED".equals(d.getVectorStatus()))
+                .filter(d -> (d.getScene().startsWith("EXAM_")||d.getScene().startsWith("LAB_")) && Boolean.TRUE.equals(d.getEnabled()) && !"SYNCED".equals(d.getVectorStatus()))
                 .forEach(d -> {try{sync.syncDocument(d.getId());}catch(Exception ignored){/* Sync stores failures; explicit resync remains available. */}}));
     }
     @PreDestroy void stop(){indexer.shutdownNow();}

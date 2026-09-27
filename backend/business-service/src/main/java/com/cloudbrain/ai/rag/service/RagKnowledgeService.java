@@ -21,19 +21,22 @@ public class RagKnowledgeService {
     private final RagMatchScorer ragMatchScorer;
     private final SiliconFlowEmbeddingClient embeddingClient;
     private final ChromaClient chromaClient;
+    private final RagDocumentSearchService documentSearch;
 
     public RagKnowledgeService(AiRagProperties properties,
                                RagKnowledgeRepository ragKnowledgeRepository,
                                SymptomNormalizer symptomNormalizer,
                                RagMatchScorer ragMatchScorer,
                                SiliconFlowEmbeddingClient embeddingClient,
-                               ChromaClient chromaClient) {
+                               ChromaClient chromaClient,
+                               RagDocumentSearchService documentSearch) {
         this.properties = properties;
         this.ragKnowledgeRepository = ragKnowledgeRepository;
         this.symptomNormalizer = symptomNormalizer;
         this.ragMatchScorer = ragMatchScorer;
         this.embeddingClient = embeddingClient;
         this.chromaClient = chromaClient;
+        this.documentSearch = documentSearch;
     }
 
     public List<RagKnowledgeHit> search(TriageRagSearchRequest request) {
@@ -41,6 +44,13 @@ public class RagKnowledgeService {
         List<RagKnowledgeHit> hits = searchByVector(normalizedText, request);
         if (hits.isEmpty()) {
             hits = searchByKeyword(normalizedText, request);
+        }
+        List<RagKnowledgeHit> documentHits = documentSearch.search("GENERAL", normalizedText, properties.getRag().getTopK())
+                .stream().map(RagKnowledgeHit::of).toList();
+        if (!documentHits.isEmpty()) {
+            hits = java.util.stream.Stream.concat(hits.stream(), documentHits.stream())
+                    .sorted(Comparator.comparingDouble(RagKnowledgeHit::score).reversed())
+                    .limit(properties.getRag().getTopK()).toList();
         }
         if (hits.isEmpty()) {
             hits = defaultGeneralKnowledge();

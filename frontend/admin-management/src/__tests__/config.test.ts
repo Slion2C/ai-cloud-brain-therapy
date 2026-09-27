@@ -15,7 +15,7 @@ describe('config', () => {
     expect(config.requestTimeout).toBe(15000)
   })
 
-  it('apiBaseUrl falls back to /api/admin when env var is undefined', async () => {
+  it('apiBaseUrl defaults to same-origin when env var is undefined', async () => {
     // The original env is already set before the module loads; we rely on the
     // default behaviour.  In the source file the fallback is:
     //   import.meta.env.VITE_API_BASE_URL !== undefined

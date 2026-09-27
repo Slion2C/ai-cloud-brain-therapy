@@ -184,17 +184,13 @@ public class LabOrderService {
         if (isBlank(request.resultSummary()) || isBlank(request.doctorInterpretation())) {
             throw new BusinessException("结果摘要和医生解读不能为空");
         }
-        LabOrder order = requireOrder(request.orderId());
+        LabOrder order = labOrderRepository.lock(request.orderId()).orElseThrow(() -> new BusinessException("检验不存在"));
         if (LabOrder.STATUS_COMPLETED.equals(order.getStatus()) || LabOrder.STATUS_CANCELLED.equals(order.getStatus())) {
             throw new BusinessException("该检验申请不可重复完成");
         }
-        String aiText = request.aiInterpretation();
-        if (isBlank(aiText) || aiText.contains("暂不接入 AI")) {
-            aiText = interpretLabResult(new ClinicalResultAiInterpretationRequest(
-                    order.getId(), null, request.resultSummary(), request.abnormalFlags(), request.doctorInterpretation(), null, request.remark(),
-                    null, null
-            )).aiInterpretation();
-        }
+        if (!LabOrder.STATUS_PROCESSING.equals(order.getStatus())) throw new BusinessException("请先开始检验");
+        if (!isBlank(request.aiInterpretation())) throw new BusinessException("旧版AI文本不能提交，请在新检验工作区确认采用");
+        String aiText = null;
         LabResult result = new LabResult(
                 order.getPatient(),
                 order.getDoctor(),
@@ -225,31 +221,7 @@ public class LabOrderService {
 
     @Transactional(readOnly = true)
     public ClinicalResultAiInterpretationResponse interpretLabResult(ClinicalResultAiInterpretationRequest request) {
-        if (request == null || request.orderId() == null) {
-            throw new BusinessException("检验申请不能为空");
-        }
-        LabOrder order = requireOrder(request.orderId());
-        AuthInternalClient.PatientSummary patient = authInternalClient.patient(order.getPatient().getId());
-        AiInternalClient.ClinicalInterpretation response = aiInternalClient.interpretClinicalResult(
-                new AiInternalClient.ClinicalInterpretRequest(
-                        "LAB",
-                        patient.name(),
-                        patient.age(),
-                        patient.gender(),
-                        patient.allergyHistory(),
-                        patient.pastHistory(),
-                        patient.currentMedication(),
-                        order.getLabItem().getName(),
-                        order.getLabItem().getCategory(),
-                        order.getClinicalDiagnosis(),
-                        order.getPurpose(),
-                        request.normalizedSummary(),
-                        request.abnormalFlags(),
-                        request.doctorInterpretation(),
-                        null, null, null
-                )
-        );
-        return new ClinicalResultAiInterpretationResponse(response.aiInterpretation(), response.modelUsed(), response.mockUsed());
+        throw new BusinessException("旧检验解读接口已停用，请在检验工作区核对指标后生成报告草稿");
     }
 
     @Transactional(readOnly = true)

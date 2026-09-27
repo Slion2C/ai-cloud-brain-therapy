@@ -8,6 +8,12 @@ public final class RbacDtos {
     private RbacDtos() {
     }
 
+    public record AccessCheckRequest(Long accountId, String method, String path) {
+    }
+
+    public record AccessCheckResponse(boolean allowed) {
+    }
+
     public record RoleListResponse(List<RoleResponse> items) {
     }
 

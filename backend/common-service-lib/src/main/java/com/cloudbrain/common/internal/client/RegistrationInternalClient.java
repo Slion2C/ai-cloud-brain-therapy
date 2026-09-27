@@ -84,6 +84,25 @@ public class RegistrationInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<List<DoctorSummary>>>() {});
     }
 
+    public List<InternalRegistrationSummary> adminRegistrations(LocalDate dateFrom, LocalDate dateTo,
+                                                                Long departmentId, Long doctorId,
+                                                                String status, String keyword) {
+        StringBuilder uri = new StringBuilder("/internal/admin/registrations?");
+        if (dateFrom != null) uri.append("dateFrom=").append(dateFrom).append('&');
+        if (dateTo != null) uri.append("dateTo=").append(dateTo).append('&');
+        if (departmentId != null) uri.append("departmentId=").append(departmentId).append('&');
+        if (doctorId != null) uri.append("doctorId=").append(doctorId).append('&');
+        if (status != null) uri.append("status=").append(encode(status)).append('&');
+        if (keyword != null) uri.append("keyword=").append(encode(keyword)).append('&');
+        return get(uri.toString(), new ParameterizedTypeReference<Result<List<InternalRegistrationSummary>>>() {});
+    }
+
+    public InternalRegistrationSummary adminRegistrationAction(Long registrationId, String action, String reason) {
+        return post("/internal/admin/registrations/" + registrationId + "/action",
+                new AdminRegistrationAction(action, reason),
+                new ParameterizedTypeReference<Result<InternalRegistrationSummary>>() {});
+    }
+
     public List<ScheduleSummary> adminSchedules(Long doctorId, LocalDate dateFrom, LocalDate dateTo) {
         StringBuilder uri = new StringBuilder("/internal/admin/schedules?");
         if (doctorId != null) {
@@ -234,6 +253,18 @@ public class RegistrationInternalClient extends AbstractInternalClient {
     }
 
     public record RegistrationOverviewStatistics(long visitCount, long completedVisitCount) {
+    }
+
+    public record AdminRegistrationAction(String action, String reason) {
+    }
+
+    public record InternalRegistrationSummary(Long registrationId, String registrationNo, Long patientId,
+                                              String patientName, Long doctorId, String doctorName,
+                                              Long departmentId, String departmentName, LocalDate visitDate,
+                                              String timeSlot, String status, String symptomDescription,
+                                              String queueNo, java.math.BigDecimal feeAmount,
+                                              String paymentMethod, LocalDateTime createdAt,
+                                              LocalDateTime calledAt, LocalDateTime completedAt) {
     }
 
     public record VisitTrendStatistics(String unit, List<String> labels, List<TrendSeries> series) {

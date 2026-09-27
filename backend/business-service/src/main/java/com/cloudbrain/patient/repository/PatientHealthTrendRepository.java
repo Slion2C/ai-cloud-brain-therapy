@@ -10,4 +10,6 @@ public interface PatientHealthTrendRepository extends JpaRepository<PatientHealt
     List<PatientHealthTrend> findTop7ByPatientIdOrderByRecordDateDesc(Long patientId);
 
     boolean existsByPatientId(Long patientId);
+
+    boolean existsByPatientIdAndRecordDate(Long patientId, java.time.LocalDate recordDate);
 }

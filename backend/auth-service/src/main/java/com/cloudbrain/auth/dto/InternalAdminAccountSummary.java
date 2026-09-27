@@ -8,6 +8,7 @@ public record InternalAdminAccountSummary(
         String name,
         String roleId,
         String roleName,
+        String phone,
         Boolean enabled
 ) {
     public static InternalAdminAccountSummary from(AdminAccount account) {
@@ -17,6 +18,7 @@ public record InternalAdminAccountSummary(
                 account.getName(),
                 account.getRoleId(),
                 account.getRoleName(),
+                account.getPhone(),
                 account.getEnabled()
         );
     }

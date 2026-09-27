@@ -89,6 +89,7 @@ Base URL: `/api`（开发环境可通过 `config.useMock` 开启 Mock 模式）�
 |------|------|------|-------|
 | GET | `/api/exam-result/list` | 检查结果列表 | 是 |
 | GET | `/api/exam-result/detail/{examId}` | 检查结果详情 | 是 |
+| GET | `/api/exam-result/detail/{examId}/lesion-view` | 胸部 CT 病灶三维视图 | 是 |
 | GET | `/api/lab-result/list` | 检验结果列表 | 是 |
 | GET | `/api/lab-result/detail/{labId}` | 检验结果详情 | 是 |
 

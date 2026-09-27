@@ -19,6 +19,7 @@ import com.cloudbrain.examorder.repository.ExamOrderRepository;
 import com.cloudbrain.examresult.domain.ExamResult;
 import com.cloudbrain.examresult.dto.ExamResultResponse;
 import com.cloudbrain.examresult.repository.ExamResultRepository;
+import com.cloudbrain.examlesion.service.ExamLesionService;
 import com.cloudbrain.inspection.dto.ClinicalResultAiInterpretationRequest;
 import com.cloudbrain.inspection.dto.ClinicalResultAiInterpretationResponse;
 import com.cloudbrain.patient.domain.Patient;
@@ -47,6 +48,8 @@ public class ExamOrderService {
     private final AuthInternalClient authInternalClient;
     private final NotificationInternalClient notificationInternalClient;
     private final EntityManager entityManager;
+    private final com.cloudbrain.device.service.ExamDeviceUsageService deviceUsage;
+    private final ExamLesionService examLesionService;
 
     public ExamOrderService(ExamOrderRepository examOrderRepository,
                             ExamItemRepository examItemRepository,
@@ -56,7 +59,9 @@ public class ExamOrderService {
                             NotificationInternalClient notificationInternalClient,
                             EntityManager entityManager,
                             com.cloudbrain.examai.ExamWorkflowService examWorkflow,
-                            com.cloudbrain.examarchive.ExamComparisonService comparisons) {
+                            com.cloudbrain.examarchive.ExamComparisonService comparisons,
+                            com.cloudbrain.device.service.ExamDeviceUsageService deviceUsage,
+                            ExamLesionService examLesionService) {
         this.comparisons=comparisons;
         this.examWorkflow = examWorkflow;
         this.examOrderRepository = examOrderRepository;
@@ -66,6 +71,8 @@ public class ExamOrderService {
         this.authInternalClient = authInternalClient;
         this.notificationInternalClient = notificationInternalClient;
         this.entityManager = entityManager;
+        this.deviceUsage = deviceUsage;
+        this.examLesionService = examLesionService;
     }
 
     @Transactional
@@ -160,19 +167,27 @@ public class ExamOrderService {
     }
 
     @Transactional
-    public ExamOrderResponse startExam(Long orderId) {
-        ExamOrder order = requireOrder(orderId);
-        if (!ExamOrder.STATUS_PENDING.equals(order.getStatus())) {
-            throw new BusinessException("只有待检查申请可以开始处理");
-        }
-        order.startProcessing();
-        return ExamOrderResponse.of(order);
+    public ExamOrderResponse startExam(DoctorAccount account, Long orderId) {
+        return startExam(account, orderId, null);
     }
 
     @Transactional
-    public ExamOrderResponse startExam(DoctorAccount account, Long orderId) {
+    public ExamOrderResponse startExam(DoctorAccount account, Long orderId, Long deviceId) {
         requireExamDoctor(account);
-        return startExam(orderId);
+        if (orderId == null) {
+            throw new BusinessException("检查申请不能为空");
+        }
+        ExamOrder order = examOrderRepository.lock(orderId)
+                .orElseThrow(() -> new BusinessException(404, "检查申请不存在"));
+        if (!ExamOrder.STATUS_PENDING.equals(order.getStatus())
+                && !ExamOrder.STATUS_PROCESSING.equals(order.getStatus())) {
+            throw new BusinessException("该检查申请不可开始处理");
+        }
+        deviceUsage.start(account, order, deviceId);
+        if (ExamOrder.STATUS_PENDING.equals(order.getStatus())) {
+            order.startProcessing();
+        }
+        return ExamOrderResponse.of(order);
     }
 
     @Transactional
@@ -185,9 +200,10 @@ public class ExamOrderService {
         }
         String comparisonText=comparisons.acceptForCompletion(request.orderId(),request.acceptedComparisonId(),request.comparisonVersion());
         ExamOrder order = examOrderRepository.lock(request.orderId()).orElseThrow(() -> new BusinessException("检查不存在"));
-        if (ExamOrder.STATUS_COMPLETED.equals(order.getStatus()) || ExamOrder.STATUS_CANCELLED.equals(order.getStatus())) {
-            throw new BusinessException("该检查申请不可重复完成");
+        if (!ExamOrder.STATUS_PROCESSING.equals(order.getStatus())) {
+            throw new BusinessException("请先确认设备并开始检查，已完成或取消的申请不可重复提交");
         }
+        deviceUsage.requireRegistered(order);
         String aiText = examWorkflow.acceptedText(order.getId(), request.acceptedDraftId(), request.aiInterpretation());
         if(comparisonText!=null)aiText=(aiText==null?"":aiText+"\n\n")+comparisonText;
         ExamResult result = new ExamResult(
@@ -209,6 +225,7 @@ public class ExamOrderService {
         result.acceptComparison(request.acceptedComparisonId());
         order.complete();
         ExamResult saved = examResultRepository.save(result);
+        examLesionService.publish(order, saved, request.acceptedDraftId());
         notifyPatient(order);
         return ExamResultResponse.of(saved);
     }
@@ -217,7 +234,9 @@ public class ExamOrderService {
     public ExamResultResponse completeExam(DoctorAccount account, ExamOrderCompleteRequest request) {
         requireExamDoctor(account);
         if(request!=null)comparisons.authorizeCompletion(account,request.acceptedComparisonId());
-        return completeExam(request);
+        ExamResultResponse response = completeExam(request);
+        deviceUsage.complete(account, requireOrder(request.orderId()));
+        return response;
     }
 
     @Transactional(readOnly = true)

@@ -24,6 +24,8 @@
           </el-table-column>
           <el-table-column prop="specification" label="规格" width="140" />
           <el-table-column prop="stockQuantity" label="库存" width="70" />
+          <el-table-column prop="warningThreshold" label="预警阈值" width="100" />
+          <el-table-column label="库存提醒" width="120"><template #default="{ row }"><el-tag v-if="row.enabled && row.warningThreshold != null && row.stockQuantity <= row.warningThreshold" type="warning">需核查补货</el-tag><span v-else>—</span></template></el-table-column>
           <el-table-column label="状态" width="80">
             <template #default="{ row }">
               <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '在售' : '停用' }}</el-tag>
@@ -39,6 +41,8 @@
         </el-table>
       </div>
     </div>
+
+    <AnalysisPanel :scope="analysisScope" />
 
     <el-dialog v-model="modalOpen" :title="editingDrug ? '编辑药品' : '新增药品'" width="600px">
       <el-form label-position="top">
@@ -66,8 +70,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import AnalysisPanel from '@/components/AnalysisPanel.vue'
+import { defaultScope } from '@/api/intelligence'
 import { useDrugs } from '@/composables/useDrugs'
 
+const analysisScope = defaultScope('DRUGS')
 const { items, fetch, save, toggleStatus } = useDrugs()
 onMounted(() => fetch())
 
@@ -110,14 +117,12 @@ async function saveDrug() {
     if (editingDrug.value) {
       data.drugId = editingDrug.value.drugId
     }
-    await save(data)
-    if (editingDrug.value) {
-      Object.assign(editingDrug.value, form.value)
-    } else {
-      items.value.unshift({ drugId: 'drug-' + Date.now(), ...form.value, stockQuantity: 0, enabled: true } as any)
-    }
+    const editing = !!editingDrug.value
+    const result = await save(data)
+    if (result.code !== 200) throw new Error(result.message || '保存失败')
+    await fetch()
     closeModal()
-    ElMessage.success(editingDrug.value ? '药品已更新' : '药品已创建')
+    ElMessage.success(editing ? '药品已更新' : '药品已创建')
   } catch {
     ElMessage.error('保存失败')
   }

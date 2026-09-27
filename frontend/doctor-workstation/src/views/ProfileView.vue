@@ -1,165 +1,67 @@
 <template>
-  <div class="profile-card" v-if="doctorInfo">
-    <div class="card-hero">
-      <span class="avatar" aria-hidden="true">{{ avatarChar }}</span>
-      <div>
-        <h1>{{ doctorInfo.name }}</h1>
-        <p class="sub">{{ doctorInfo.title }} · {{ doctorInfo.departmentName }}</p>
-      </div>
-    </div>
+  <div class="profile-page">
+    <header class="profile-header">
+      <div><span class="eyebrow">ACCOUNT & PRACTICE</span><h1>个人中心</h1><p>查看当前账号、任职资料与今日工作状态</p></div>
+      <button class="refresh-button" type="button" :disabled="loading" title="刷新个人资料" @click="loadProfile">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16.5 8A6.5 6.5 0 1 0 17 12"/><path d="M14 4h3v3"/></svg>{{ loading ? '更新中' : '刷新资料' }}
+      </button>
+    </header>
 
-    <dl class="card-body">
-      <div class="row">
-        <dt>工号</dt>
-        <dd>{{ doctorInfo.username }}</dd>
-      </div>
-      <div class="row">
-        <dt>电话</dt>
-        <dd>{{ doctorInfo.phone || emptyVal }}</dd>
-      </div>
-      <div class="row">
-        <dt>邮箱</dt>
-        <dd>{{ doctorInfo.email || emptyVal }}</dd>
-      </div>
-    </dl>
+    <div v-if="error" class="profile-alert" role="alert"><span>!</span><span>{{ error }}</span><button type="button" @click="loadProfile">重试</button></div>
 
-    <div class="card-footer">
-      <router-link to="/dashboard" class="back-link">返回工作台</router-link>
-      <button class="logout-link" @click="handleLogout">退出</button>
-    </div>
-  </div>
+    <template v-if="doctorInfo">
+      <section class="identity-panel">
+        <div class="identity-main"><div class="identity-avatar">{{ avatarChar }}</div><div class="identity-copy"><div class="identity-name-row"><h2>{{ value(doctorInfo.name) }}</h2><span class="status-pill" :class="doctorInfo.enabled === false ? 'offline' : 'online'"><i/>{{ doctorInfo.enabled === false ? '账号已停用' : '账号正常' }}</span></div><p class="identity-role">{{ value(doctorInfo.title) }} · {{ value(doctorInfo.departmentName) }}</p><p class="identity-caption">{{ value(doctorInfo.roleName) }} · 当前工作台身份</p></div></div>
+        <div class="identity-actions"><router-link class="primary-action" :to="homePath">进入工作台</router-link><button class="secondary-action" type="button" @click="handleLogout">退出账号</button></div>
+      </section>
 
-  <div class="profile-card" v-else>
-    <el-skeleton :rows="5" animated />
+      <section class="metric-strip" aria-label="今日工作状态"><div v-for="metric in metrics" :key="metric.label" class="metric-cell"><span>{{ metric.label }}</span><strong>{{ metric.value }}</strong><small>{{ metric.note }}</small></div></section>
+
+      <div class="profile-grid">
+        <section class="profile-section details-section"><div class="section-heading"><div><span class="eyebrow">IDENTITY</span><h2>任职资料</h2></div><span>来自当前登录账号</span></div><dl class="detail-grid"><div><dt>姓名</dt><dd>{{ value(doctorInfo.name) }}</dd></div><div><dt>账号 / 工号</dt><dd class="mono">{{ value(doctorInfo.username || doctorInfo.doctorAccountId) }}</dd></div><div><dt>角色</dt><dd>{{ value(doctorInfo.roleName) }}</dd></div><div><dt>职称</dt><dd>{{ value(doctorInfo.title) }}</dd></div><div><dt>所属科室</dt><dd>{{ value(doctorInfo.departmentName) }}</dd></div><div><dt>账号编号</dt><dd class="mono">{{ value(doctorInfo.doctorAccountId || doctorInfo.id) }}</dd></div><div><dt>联系电话</dt><dd>{{ value(doctorInfo.phone, '未配置') }}</dd></div><div><dt>工作邮箱</dt><dd>{{ value(doctorInfo.email, '未配置') }}</dd></div></dl><p class="data-note">联系方式和诊室信息当前由管理员账号资料维护；未配置的字段不会影响工作台使用。</p></section>
+
+        <section class="profile-section practice-section"><div class="section-heading"><div><span class="eyebrow">PRACTICE</span><h2>专业信息</h2></div><span>关联医生档案</span></div><template v-if="professional"><div class="practice-summary"><div class="practice-icon">✦</div><div><strong>{{ value(professional.specialty, '专业方向未记录') }}</strong><p>{{ value(professional.title) }} · {{ value(professional.departmentName) }}</p></div></div><div class="practice-status"><i :class="professional.available ? 'active' : 'inactive'"/>{{ professional.available ? '当前可接诊' : '当前不可接诊' }}<span v-if="professional.estimatedWaitMinutes"> · 预计等候 {{ professional.estimatedWaitMinutes }} 分钟</span></div></template><div v-else class="empty-block"><strong>{{ isOutpatient ? '专业档案暂不可用' : '当前角色暂无关联门诊档案' }}</strong><p>{{ isOutpatient ? '请刷新重试，或联系管理员检查账号关联医生信息。' : '检查、检验和药房账号的业务资料以角色工作台为准。' }}</p></div></section>
+
+        <section v-if="isOutpatient" class="profile-section schedule-section"><div class="section-heading"><div><span class="eyebrow">TODAY</span><h2>今日排班</h2></div><span>{{ todayLabel }}</span></div><div v-if="schedule.length" class="schedule-list"><div v-for="item in schedule" :key="item.scheduleId" class="schedule-row"><div class="schedule-time"><strong>{{ item.timeSlot }}</strong><span>{{ shiftLabel(item.shiftType) }}</span></div><div class="schedule-capacity"><span>号源</span><strong>{{ item.leftQuota }}<small> / {{ item.totalQuota }}</small></strong><div class="capacity-track"><i :style="{ width: capacity(item) + '%' }"/></div></div><em :class="scheduleClass(item.status)">{{ scheduleLabel(item.status) }}</em></div></div><div v-else class="empty-block"><strong>今日暂无排班</strong><p>当前没有读取到今日排班记录。</p></div></section>
+
+        <section class="profile-section shortcuts-section"><div class="section-heading"><div><span class="eyebrow">WORKSPACE</span><h2>常用入口</h2></div><span>{{ value(doctorInfo.roleName) }}</span></div><div class="shortcut-list"><router-link v-for="item in shortcuts" :key="item.to" :to="item.to" class="shortcut-row"><span class="shortcut-icon" v-html="item.icon"/><span><strong>{{ item.label }}</strong><small>{{ item.note }}</small></span><b>→</b></router-link></div></section>
+      </div>
+
+      <section class="security-bar"><div><span class="security-icon">✓</span><div><strong>账号安全</strong><p>当前会话已通过医生工作站身份验证，退出后需要重新登录。</p></div></div><button class="logout-button" type="button" @click="handleLogout">退出当前账号</button></section>
+    </template>
+    <div v-else class="profile-loading"><el-skeleton :rows="8" animated/></div>
   </div>
 </template>
 
-<script setup>
-import { computed } from 'vue'
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
-import { getDoctorInfo, clearDoctorSession } from '@/api/client'
+import { clearDoctorSession, fetchDoctorProfessionalProfile, fetchDoctorRoleStatistics, fetchDoctorTodaySchedule, getDoctorInfo } from '@/api/client'
+import { useRole } from '@/composables/useRole'
+import type { DoctorInfo, DoctorProfessionalProfile, DoctorScheduleItem, TodayStatistics } from '@/types'
 
-const router = useRouter()
-const doctorInfo = getDoctorInfo()
-const avatarChar = computed(() => doctorInfo?.name?.[0] || '医')
-const emptyVal = '—'
-
-async function handleLogout() {
-  try {
-    await ElMessageBox.confirm('确认退出当前账号？', '退出', {
-      confirmButtonText: '退出',
-      cancelButtonText: '取消',
-      type: 'warning',
-      distinguishCancelAndClose: true,
-    })
-    clearDoctorSession()
-    router.push('/login')
-  } catch { /* 用户取消 */ }
-}
+const router = useRouter(); const { currentRole } = useRole()
+const doctorInfo = ref<DoctorInfo | null>(getDoctorInfo() as DoctorInfo | null)
+const professional = ref<DoctorProfessionalProfile | null>(null); const schedule = ref<DoctorScheduleItem[]>([])
+const stats = ref<TodayStatistics>({ pendingCount: 0, inProgressCount: 0, completedCount: 0, highRiskCount: 0 })
+const loading = ref(false); const error = ref('')
+const role = computed(() => doctorInfo.value?.roleId || currentRole.value || 'doctor')
+const isOutpatient = computed(() => role.value === 'doctor'); const avatarChar = computed(() => doctorInfo.value?.name?.slice(0, 1) || '医')
+const todayLabel = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' }).format(new Date())
+const homePath = computed(() => ({ doctor: '/workbench', exam: '/exam-workbench', lab: '/lab-workbench', pharmacy: '/pharmacy-workbench' } as Record<string, string>)[role.value] || '/dashboard')
+const metrics = computed(() => { const pending = role.value === 'pharmacy' ? '待发药' : role.value === 'doctor' ? '待处理患者' : '待处理任务'; return [{ label: pending, value: stats.value.pendingCount, note: role.value === 'pharmacy' ? '处方待处理' : '需要关注' }, { label: '处理中', value: stats.value.inProgressCount, note: role.value === 'doctor' ? '当前接诊' : '进行中' }, { label: '今日已完成', value: stats.value.completedCount, note: '今日累计' }, { label: role.value === 'doctor' ? '高风险提醒' : '异常提醒', value: stats.value.highRiskCount, note: '需要优先核对' }] })
+const shortcuts = computed(() => { const common = [{ label: '今日工作台', note: '查看当前待办与业务队列', to: homePath.value, icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>' }]; if (role.value === 'doctor') return [...common, { label: '患者列表', note: '进入今日候诊队列', to: '/patient-list', icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 8h14M8 8v9"/></svg>' }, { label: '病历记录', note: '查看历史病历与 AI 草稿', to: '/medical-records', icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h8l3 3v11H5z"/><path d="M13 3v4h3M8 11h5M8 14h3"/></svg>' }]; if (role.value === 'exam') return [...common, { label: '患者档案', note: '查看影像历史与前后对比', to: '/patient-archive', icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14M8 12h4"/></svg>' }]; if (role.value === 'lab') return [...common, { label: '患者检验档案', note: '查看检验趋势与人工对比', to: '/lab-patient-archive', icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3v5l-3 6a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-3-6V3M5 3h10M5 13h10"/></svg>' }]; return [...common, { label: '库存与批次', note: '查看库存预警与效期', to: '/pharmacy-inventory', icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h14v11H3zM5 6V4h10v2M7 10h6M7 13h4"/></svg>' }] })
+function value(input: unknown, fallback = '未记录') { return input === null || input === undefined || String(input).trim() === '' ? fallback : String(input) }
+function capacity(item: DoctorScheduleItem) { return item.totalQuota ? Math.min(100, Math.max(0, item.leftQuota / item.totalQuota * 100)) : 0 }
+function shiftLabel(v: string) { return ({ AM: '上午', PM: '下午', NIGHT: '夜间' } as Record<string, string>)[v] || v || '时段未记录' }
+function scheduleLabel(v: string) { return v === 'OPEN' ? '开放' : v === 'FULL' ? '已满' : v === 'STOPPED' ? '已停诊' : v || '未记录' }
+function scheduleClass(v: string) { return v === 'OPEN' ? 'open' : v === 'FULL' ? 'full' : 'closed' }
+async function loadProfile() { loading.value = true; error.value = ''; schedule.value = []; doctorInfo.value = getDoctorInfo() as DoctorInfo | null; const account = doctorInfo.value; if (!account) { loading.value = false; return }; const results = await Promise.allSettled([fetchDoctorRoleStatistics(role.value), isOutpatient.value ? fetchDoctorTodaySchedule() : Promise.resolve([]), account.linkedDoctorId ? fetchDoctorProfessionalProfile(account.linkedDoctorId) : Promise.resolve(null)]); const failures: string[] = []; if (results[0].status === 'fulfilled') stats.value = results[0].value; else failures.push('工作统计'); if (isOutpatient.value) { if (results[1].status === 'fulfilled') schedule.value = results[1].value; else failures.push('今日排班') } if (results[2].status === 'fulfilled') professional.value = results[2].value; else { professional.value = null; failures.push('专业档案') }; if (failures.length) error.value = `${failures.join('、')}加载失败，请稍后重试。`; loading.value = false }
+async function handleLogout() { try { await ElMessageBox.confirm('确认退出当前账号？', '退出', { confirmButtonText: '退出', cancelButtonText: '取消', type: 'warning', distinguishCancelAndClose: true }); clearDoctorSession(); router.push('/login') } catch { /* 用户取消 */ } }
+onMounted(loadProfile)
 </script>
 
 <style scoped>
-.profile-card {
-  max-width: 460px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.card-hero {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 24px 24px 0;
-}
-
-.avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  font: 700 20px/1 var(--font-display);
-  flex-shrink: 0;
-}
-
-.card-hero h1 {
-  font: 600 18px/1.3 var(--font-display);
-  margin: 0;
-}
-
-.sub {
-  font: 400 13px/1.5 var(--font-body);
-  color: var(--muted);
-  margin: 1px 0 0;
-}
-
-/* ===== Body ===== */
-.card-body {
-  display: grid;
-  margin: 0;
-  padding: 16px 24px 0;
-}
-
-.row {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.row:last-child {
-  border-bottom: 0;
-}
-
-.row dt {
-  font: 500 13px/1.5 var(--font-body);
-  color: var(--muted);
-}
-
-.row dd {
-  font: 400 14px/1.5 var(--font-body);
-  color: var(--fg);
-  margin: 0;
-}
-
-/* ===== Footer ===== */
-.card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 24px;
-  border-top: 1px solid var(--border);
-  margin-top: 16px;
-}
-
-.back-link {
-  font: 400 12px/1 var(--font-body);
-  color: var(--muted);
-  text-decoration: none;
-  transition: color 0.15s;
-}
-
-.back-link:hover {
-  color: var(--accent);
-}
-
-.logout-link {
-  border: 0;
-  background: none;
-  font: 400 12px/1 var(--font-body);
-  color: var(--muted);
-  cursor: pointer;
-  padding: 2px 0;
-  transition: color 0.15s;
-}
-
-.logout-link:hover {
-  color: oklch(50% 0.14 30);
-}
+.profile-page{max-width:1180px;margin:0 auto;padding-bottom:24px}.profile-header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}.eyebrow{color:var(--muted);font:600 10px/1.2 var(--font-mono);letter-spacing:.08em}.profile-header h1{margin-top:7px;font:700 24px/1.2 var(--font-display)}.profile-header p{margin-top:6px;color:var(--muted);font-size:12px}.refresh-button,.secondary-action,.logout-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border);border-radius:7px;background:var(--surface);padding:8px 12px;color:var(--fg);font-size:12px;cursor:pointer}.refresh-button svg{width:15px;height:15px}.refresh-button:disabled{cursor:wait;opacity:.6}.profile-alert{display:flex;align-items:center;gap:8px;margin-bottom:16px;padding:10px 12px;border:1px solid color-mix(in oklch,var(--danger) 25%,var(--border));background:var(--danger-soft);color:var(--danger);font-size:12px}.profile-alert span:nth-child(2){flex:1}.profile-alert button{color:inherit;text-decoration:underline}.identity-panel,.profile-section,.security-bar{border:1px solid var(--border);background:var(--surface);border-radius:10px}.identity-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 24px;margin-bottom:12px}.identity-main{display:flex;align-items:center;gap:16px;min-width:0}.identity-avatar{width:64px;height:64px;display:grid;place-items:center;flex:0 0 64px;border-radius:16px;background:var(--accent);color:#fff;font:700 25px/1 var(--font-display)}.identity-copy{min-width:0}.identity-name-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.identity-name-row h2{font:700 21px/1.2 var(--font-display)}.status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;font-size:10px}.status-pill.online{background:var(--success-soft);color:var(--success)}.status-pill.offline{background:var(--danger-soft);color:var(--danger)}.status-pill i,.practice-status i{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor}.identity-role{margin-top:6px;font-size:14px}.identity-caption{margin-top:3px;color:var(--muted);font-size:11px}.identity-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}.primary-action{display:inline-flex;align-items:center;justify-content:center;border-radius:7px;background:var(--accent);color:#fff;padding:9px 13px;font-size:12px;text-decoration:none}.primary-action:hover{background:var(--accent-hover);color:#fff;text-decoration:none}.metric-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-bottom:20px;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--border)}.metric-cell{display:grid;gap:5px;padding:14px 17px;background:var(--surface)}.metric-cell span,.metric-cell small,.section-heading>span{color:var(--muted);font-size:11px}.metric-cell strong{font:700 25px/1 var(--font-mono)}.profile-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.profile-section{overflow:hidden}.section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px 12px;border-bottom:1px solid var(--border)}.section-heading h2{margin-top:6px;font:700 15px/1.2 var(--font-display)}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:4px 18px 10px}.detail-grid div{padding:11px 0;border-bottom:1px solid var(--border)}.detail-grid dt{color:var(--muted);font-size:11px}.detail-grid dd{margin-top:3px;font-size:13px}.mono{font-family:var(--font-mono)}.data-note{margin:0 18px 15px;padding:9px 10px;background:var(--accent-light);color:var(--muted);font-size:11px;line-height:1.5}.practice-section{min-height:240px}.practice-summary{display:flex;align-items:center;gap:11px;padding:19px 18px 12px}.practice-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:var(--accent-soft);color:var(--accent)}.practice-summary strong{font-size:13px}.practice-summary p{margin-top:3px;color:var(--muted);font-size:11px}.practice-status{margin:0 18px;padding:9px 10px;background:var(--success-soft);color:var(--success);font-size:11px}.practice-status i{margin-right:6px}.empty-block{display:grid;align-content:center;min-height:150px;padding:20px 18px}.empty-block strong{font-size:13px}.empty-block p{margin-top:5px;color:var(--muted);font-size:11px;line-height:1.5}.schedule-list{padding:4px 18px 10px}.schedule-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}.schedule-row:last-child{border-bottom:0}.schedule-time{display:grid;gap:3px;min-width:90px}.schedule-time strong{font:600 13px/1.2 var(--font-mono)}.schedule-time span{color:var(--muted);font-size:10px}.schedule-capacity{min-width:0;flex:1}.schedule-capacity>span{color:var(--muted);font-size:10px}.schedule-capacity>strong{display:block;margin-top:2px;font:600 13px/1 var(--font-mono)}.schedule-capacity small{color:var(--muted);font:400 10px/1 var(--font-mono)}.capacity-track{height:4px;margin-top:7px;border-radius:3px;background:var(--fg-soft);overflow:hidden}.capacity-track i{display:block;height:100%;border-radius:3px;background:var(--accent)}.schedule-row em{padding:4px 7px;border-radius:999px;font-size:10px;font-style:normal;white-space:nowrap}.schedule-row em.open{background:var(--success-soft);color:var(--success)}.schedule-row em.full{background:var(--warning-soft);color:var(--warning)}.schedule-row em.closed{background:var(--fg-soft);color:var(--muted)}.shortcuts-section{grid-column:span 2}.shortcut-list{display:grid;grid-template-columns:repeat(3,1fr);padding:4px 18px 10px;gap:0 18px}.shortcut-row{display:flex;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid var(--border);color:var(--fg);text-decoration:none}.shortcut-row:hover{color:var(--accent);text-decoration:none}.shortcut-icon{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:7px;background:var(--accent-soft);color:var(--accent)}.shortcut-icon svg{width:16px;height:16px}.shortcut-row>span:nth-child(2){display:grid;min-width:0;flex:1}.shortcut-row strong{font-size:12px}.shortcut-row small{margin-top:2px;color:var(--muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shortcut-row b{color:var(--muted);font-size:16px}.security-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:13px 18px}.security-bar>div{display:flex;align-items:center;gap:10px}.security-icon{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--success-soft);color:var(--success);font-size:12px}.security-bar strong{font-size:12px}.security-bar p{margin-top:2px;color:var(--muted);font-size:10px}.logout-button{color:var(--danger)}.profile-loading{max-width:700px;padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:10px}@media (max-width:800px){.profile-header,.identity-panel,.security-bar{align-items:flex-start;flex-direction:column}.identity-actions{width:100%}.primary-action,.secondary-action{flex:1}.metric-strip{grid-template-columns:repeat(2,1fr)}.profile-grid{grid-template-columns:1fr}.shortcuts-section{grid-column:span 1}.shortcut-list{grid-template-columns:1fr}}@media (max-width:480px){.detail-grid{grid-template-columns:1fr}.profile-header h1{font-size:21px}.identity-panel{padding:18px}.metric-cell{padding:12px}.metric-cell strong{font-size:21px}}
 </style>

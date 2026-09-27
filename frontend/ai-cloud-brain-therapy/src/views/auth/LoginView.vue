@@ -112,7 +112,6 @@
                       <input type="checkbox" v-model="remember" />
                       <span>记住登录</span>
                     </label>
-                    <router-link to="/" class="forgot-link">忘记密码？</router-link>
                   </div>
                   <button type="button" class="login-btn" :disabled="loading" @click="handleLogin">
                     <span v-if="loading" class="spinner"></span>

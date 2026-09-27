@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>云脑诊疗 - 预约挂号</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f0f4f2",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#d7dbd9",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed-variant": "#00513a",
+            "surface-container-highest": "#dfe3e1",
+            "error": "#ba1a1a",
+            "secondary-container": "#d6e3dc",
+            "inverse-primary": "#72daad",
+            "secondary": "#55615c",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#8cf7cb",
+            "tertiary": "#006b4e",
+            "secondary-fixed": "#d9e5df",
+            "on-tertiary-fixed": "#002115",
+            "surface-tint": "#006c4c",
+            "tertiary-container": "#008763",
+            "surface-variant": "#dfe3e1",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#131e1a",
+            "inverse-on-surface": "#eef2f0",
+            "on-error-container": "#93000a",
+            "on-primary-fixed-variant": "#005138",
+            "secondary-fixed-dim": "#bdc9c3",
+            "inverse-surface": "#2d3130",
+            "on-surface-variant": "#3e4943",
+            "on-tertiary": "#ffffff",
+            "primary-fixed": "#8ff7c8",
+            "on-primary-container": "#ffffff",
+            "outline": "#6e7a72",
+            "primary-container": "#078760",
+            "on-tertiary-container": "#ffffff",
+            "surface-container-high": "#e5e9e7",
+            "on-primary": "#ffffff",
+            "tertiary-fixed-dim": "#6fdab0",
+            "primary-fixed-dim": "#72daad",
+            "primary": "#006b4b",
+            "on-secondary-fixed-variant": "#3d4944",
+            "on-secondary-container": "#596560",
+            "on-background": "#181d1c",
+            "on-primary-fixed": "#002114",
+            "surface": "#f6faf8",
+            "background": "#f6faf8",
+            "surface-container": "#ebefed",
+            "on-surface": "#181d1c",
+            "outline-variant": "#bdcac1",
+            "surface-bright": "#f6faf8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "margin-mobile": "1rem",
+            "gutter-sm": "1rem",
+            "gutter": "1.5rem",
+            "space-2xs": "0.25rem",
+            "space-2xl": "3rem",
+            "margin": "2rem",
+            "space-xs": "0.5rem",
+            "space-sm": "0.75rem"
+          },
+          "fontFamily": {
+            "label-xs": ["Noto Sans"],
+            "headline-h2": ["Noto Sans"],
+            "headline-h1": ["Noto Sans"],
+            "display-hero": ["Noto Sans"],
+            "caption-sm-medium": ["Noto Sans"],
+            "body-md-medium": ["Noto Sans"],
+            "headline-h3": ["Noto Sans"],
+            "body-lg": ["Noto Sans"],
+            "body-md": ["Noto Sans"],
+            "body-lg-medium": ["Noto Sans"],
+            "caption-sm": ["Noto Sans"]
+          },
+          "fontSize": {
+            "label-xs": ["11px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "headline-h2": ["22px", { "lineHeight": "32px", "letterSpacing": "-0.005em", "fontWeight": "600" }],
+            "headline-h1": ["28px", { "lineHeight": "38px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-hero": ["36px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "caption-sm-medium": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-md-medium": ["14px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "headline-h3": ["18px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-lg-medium": ["16px", { "lineHeight": "26px", "fontWeight": "500" }],
+            "caption-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-fill {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col font-body-md selection:bg-secondary-container">
+<!-- SideNavBar: Fixed 224px (left-0) -->
+<aside class="fixed top-0 left-0 bottom-0 w-56 flex flex-col justify-between p-4 z-50 bg-surface-container-lowest border-r border-outline-variant">
+<div>
+<!-- Brand Anchor -->
+<div class="flex items-center gap-3 px-3 py-3 mb-6">
+<div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-on-primary shadow-sm"><svg class="w-5 h-5 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M19 10.5h-5.5V5c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v5.5H5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5h5.5V19c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-5.5H19c.83 0 1.5-.67 1.5-1.5s-.67-1.5-1.5-1.5z"></path></svg></div>
+<div class="flex flex-col">
+<span class="text-headline-h3 font-headline-h3 font-semibold text-primary">云脑诊疗</span>
+<span class="text-label-xs font-label-xs text-secondary tracking-wider">患者服务</span>
+</div>
+</div>
+<!-- Main Navigation Tabs -->
+<nav class="space-y-1"><!-- 1. 就诊首页 -->
+<a class="flex items-center gap-3 text-secondary font-body-md text-body-md hover:bg-surface-container-low rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">home</span>
+<span>就诊首页</span>
+</a>
+<!-- 2. 智能分诊 -->
+<a class="flex items-center gap-3 text-secondary font-body-md text-body-md hover:bg-surface-container-low rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">stethoscope</span>
+<span>智能分诊</span>
+</a>
+<!-- 3. 预约挂号 (ACTIVE) -->
+<a class="flex items-center gap-3 bg-secondary-container text-primary font-body-md-medium text-body-md-medium rounded-xl px-3 py-2.5 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[20px] text-primary material-symbols-fill">calendar_month</span>
+<span>预约挂号</span>
+</a>
+<!-- 4. 诊疗记录 -->
+<a class="flex items-center gap-3 text-secondary font-body-md text-body-md hover:bg-surface-container-low rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">history_edu</span>
+<span>诊疗记录</span>
+</a>
+<!-- 5. 健康管理 -->
+<a class="flex items-center gap-3 text-secondary font-body-md text-body-md hover:bg-surface-container-low rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">health_and_safety</span>
+<span>健康管理</span>
+</a>
+<!-- 6. 个人资料 -->
+<a class="flex items-center gap-3 text-secondary font-body-md text-body-md hover:bg-surface-container-low rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span>个人资料</span>
+</a></nav>
+</div>
+<!-- Side Footer Navigation -->
+</aside>
+<!-- TopNavBar: Fixed top-0 left-56 h-16 -->
+<header class="fixed top-0 right-0 left-56 h-16 flex justify-between items-center px-8 z-40 bg-surface-container-lowest border-b border-outline-variant"><div class="flex items-center"><h2 class="text-headline-3 font-headline-h3 text-on-surface font-semibold text-[18px]">预约挂号</h2></div>
+<div class="flex items-center gap-4">
+<!-- Trailing Action: notifications -->
+<button class="relative w-9 h-9 flex items-center justify-center rounded-xl text-secondary hover:bg-surface-container-low transition-colors duration-150 active:scale-98" title="通知">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-error ring-2 ring-surface-container-lowest"></span>
+</button>
+<!-- Trailing Action: help_outline -->
+<!-- Patient Profile Pill -->
+<div class="flex items-center gap-2.5 pl-1 py-1 pr-3 rounded-full bg-surface-container-low border border-outline-variant">
+<div class="w-7 h-7 rounded-full bg-secondary-container flex items-center justify-center text-primary font-body-md-medium text-[13px]">
+          林
+        </div>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">林示例</span>
+</div>
+</div>
+</header>
+<!-- Main Canvas Container -->
+<div class="ml-56 pt-16 flex-1 flex flex-col justify-between">
+<main class="p-8 max-w-[1216px] w-full mx-auto space-y-6"><!-- Page Header & Steps -->
+<section class="pt-2 pb-1">
+<h1 class="text-headline-h1 font-headline-h1 text-on-surface tracking-tight">预约挂号</h1>
+<p class="text-body-lg font-body-lg text-secondary mt-1">选择就诊医生与时间段，轻松完成预约。</p>
+</section>
+<!-- 3-Step Progress Bar -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 shadow-sm">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<!-- Step 1 (Completed) -->
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg bg-surface-container-low">
+<div class="w-7 h-7 rounded-full bg-primary-container text-white flex items-center justify-center text-caption-sm-medium font-semibold flex-shrink-0">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div>
+<p class="font-body-md-medium text-body-md-medium text-on-surface">1 选科室</p>
+<p class="text-label-xs font-label-xs text-primary font-medium">已选：全科医学科</p>
+</div>
+</div>
+<!-- Step 2 (In Progress / Active) -->
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg bg-secondary-container border border-outline-variant">
+<div class="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-caption-sm-medium font-semibold flex-shrink-0">2</div>
+<div>
+<p class="font-body-md-medium text-body-md-medium text-primary font-semibold">2 选医生和时段</p>
+<p class="text-label-xs font-label-xs text-secondary">当前步骤</p>
+</div>
+</div>
+<!-- Step 3 (Pending) -->
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg bg-surface">
+<div class="w-7 h-7 rounded-full bg-surface-container text-secondary flex items-center justify-center text-caption-sm-medium font-semibold flex-shrink-0">3</div>
+<div>
+<p class="font-body-md-medium text-body-md-medium text-secondary">3 确认信息</p>
+<p class="text-label-xs font-label-xs text-secondary">就诊核对与完成</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Current Department Notice Banner -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary text-[20px]">corporate_fare</span>
+<div class="text-body-md font-body-md text-on-surface">
+<span class="text-secondary">当前所选科室：</span>
+<strong class="font-body-md-medium text-on-surface font-semibold">全科医学科</strong>
+<span class="text-secondary mx-1.5">·</span>
+<span class="text-secondary">门诊楼 2层 · 全科门诊区</span>
+</div>
+</div>
+<button class="self-start sm:self-center text-caption-sm-medium font-caption-sm-medium text-primary hover:text-tertiary-container flex items-center gap-1 transition-colors">
+<span>更换科室</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+<!-- Main Dual Column Layout (Left: Doctor Selection, Right: Summary Sidebar) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- Left Column: Calendar & Doctors -->
+<div class="lg:col-span-8 space-y-6">
+<!-- Horizontal Date Schedule Strip -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 shadow-sm">
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">calendar_month</span>
+<span class="text-body-md-medium font-body-md-medium text-on-surface">门诊排班日期</span>
+</div>
+<span class="text-label-xs font-label-xs text-secondary">请先选择就诊日期</span>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+<!-- Day 1 (Selected) -->
+<button class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-primary text-white shadow-sm transition-all text-center">
+<span class="text-label-xs font-semibold">今天</span>
+<span class="text-body-md-medium font-bold my-0.5">09-22</span>
+<span class="text-label-xs">周二 · 有号</span>
+</button>
+<!-- Day 2 -->
+<button class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface hover:border-primary transition-all text-center">
+<span class="text-label-xs text-secondary">明天</span>
+<span class="text-body-md-medium font-medium my-0.5">09-23</span>
+<span class="text-label-xs text-primary font-medium">周三 · 有号</span>
+</button>
+<!-- Day 3 -->
+<button class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface hover:border-primary transition-all text-center">
+<span class="text-label-xs text-secondary">后天</span>
+<span class="text-body-md-medium font-medium my-0.5">09-24</span>
+<span class="text-label-xs text-primary font-medium">周四 · 有号</span>
+</button>
+<!-- Day 4 -->
+<button class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface hover:border-primary transition-all text-center">
+<span class="text-label-xs text-secondary">周五</span>
+<span class="text-body-md-medium font-medium my-0.5">09-25</span>
+<span class="text-label-xs text-primary font-medium">有号</span>
+</button>
+<!-- Day 5 -->
+<button class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface hover:border-primary transition-all text-center">
+<span class="text-label-xs text-secondary">周六</span>
+<span class="text-body-md-medium font-medium my-0.5">09-26</span>
+<span class="text-label-xs text-primary font-medium">有号</span>
+</button>
+<!-- Day 6 -->
+<button class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface hover:border-primary transition-all text-center">
+<span class="text-label-xs text-secondary">周日</span>
+<span class="text-body-md-medium font-medium my-0.5">09-27</span>
+<span class="text-label-xs text-secondary">无号</span>
+</button>
+<!-- Day 7 -->
+<button class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface hover:border-primary transition-all text-center">
+<span class="text-label-xs text-secondary">下周一</span>
+<span class="text-body-md-medium font-medium my-0.5">09-28</span>
+<span class="text-label-xs text-primary font-medium">有号</span>
+</button>
+</div>
+</div>
+<!-- Doctor 1 (Available with slot selection) -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm relative overflow-hidden">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-surface-variant">
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-secondary-container flex items-center justify-center text-primary font-semibold text-[18px] flex-shrink-0">
+            陈
+          </div>
+<div>
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="text-headline-h3 font-headline-h3 text-on-surface font-semibold">陈示例</h3>
+<span class="text-body-md-medium font-body-md-medium text-secondary">主治医师</span>
+<span class="text-caption-sm font-caption-sm text-secondary">全科医学科</span>
+</div>
+<p class="text-caption-sm font-caption-sm text-secondary mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">location_on</span>
+<span>门诊地点：门诊楼 2层 201诊室</span>
+</p>
+</div>
+</div>
+<span class="self-start inline-flex items-center gap-1 bg-secondary-container text-primary px-3 py-1 rounded-full text-caption-sm-medium font-caption-sm-medium">
+<span class="material-symbols-outlined text-[14px]">recommend</span>
+<span>分诊推荐</span>
+</span>
+</div>
+<!-- Slot Selection -->
+<div class="pt-5">
+<p class="text-caption-sm-medium font-caption-sm-medium text-secondary mb-3 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">schedule</span>
+<span>选择就诊时段（2026-09-22 今天上午）</span>
+</p>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<!-- Slot 1 (Selected) -->
+<button class="flex items-center justify-between p-3.5 rounded-xl border-2 border-primary bg-secondary-container text-left transition-all">
+<div>
+<p class="font-body-md-medium text-body-md-medium text-primary font-semibold">09:00–09:30</p>
+<p class="text-label-xs font-label-xs text-primary">当前选中时段</p>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px] material-symbols-fill">check_circle</span>
+</button>
+<!-- Slot 2 -->
+<button class="flex items-center justify-between p-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-left hover:border-primary hover:bg-surface-container-low transition-all">
+<div>
+<p class="font-body-md-medium text-body-md-medium text-on-surface">09:30–10:00</p>
+<p class="text-label-xs font-label-xs text-secondary">可预约</p>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">radio_button_unchecked</span>
+</button>
+<!-- Slot 3 -->
+<button class="flex items-center justify-between p-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-left hover:border-primary hover:bg-surface-container-low transition-all">
+<div>
+<p class="font-body-md-medium text-body-md-medium text-on-surface">10:00–10:30</p>
+<p class="text-label-xs font-label-xs text-secondary">可预约</p>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">radio_button_unchecked</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Doctor 2 (Unavailable) -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm opacity-80">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-surface-variant">
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary font-semibold text-[18px] flex-shrink-0">
+            李
+          </div>
+<div>
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="text-headline-h3 font-headline-h3 text-on-surface font-semibold">李示例</h3>
+<span class="text-body-md-medium font-body-md-medium text-secondary">副主任医师</span>
+<span class="text-caption-sm font-caption-sm text-secondary">全科医学科</span>
+</div>
+<p class="text-caption-sm font-caption-sm text-secondary mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">location_on</span>
+<span>门诊地点：门诊楼 2层 202诊室</span>
+</p>
+</div>
+</div>
+<span class="self-start inline-flex items-center bg-surface-container px-3 py-1 rounded-full text-caption-sm text-secondary">
+          暂无排班
+        </span>
+</div>
+<div class="pt-4">
+<div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-center text-caption-sm font-caption-sm text-secondary">
+          当日暂无可预约时段
+        </div>
+</div>
+</article>
+</div>
+<!-- Right Column: Reservation Summary Card -->
+<aside class="lg:col-span-4 space-y-6">
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm sticky top-20">
+<div class="flex items-center gap-2 pb-3 border-b border-surface-variant mb-4">
+<span class="material-symbols-outlined text-primary text-[22px]">receipt_long</span>
+<h2 class="text-headline-h3 font-headline-h3 text-on-surface font-semibold">预约摘要</h2>
+</div>
+<div class="space-y-3 pb-5 border-b border-surface-variant text-body-md font-body-md">
+<div class="flex justify-between items-center">
+<span class="text-secondary">就诊患者</span>
+<span class="text-on-surface font-body-md-medium">林示例</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-secondary">就诊科室</span>
+<span class="text-on-surface font-body-md-medium">全科医学科</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-secondary">预约医生</span>
+<span class="text-on-surface font-body-md-medium">陈示例 主治医师</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-secondary">就诊日期</span>
+<span class="text-on-surface font-body-md-medium">2026-09-22（周二）</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-secondary">就诊时段</span>
+<span class="text-primary font-body-md-medium font-semibold">09:00–09:30</span>
+</div>
+</div>
+<div class="pt-5 space-y-3">
+<button class="w-full flex items-center justify-center gap-2 bg-primary-container text-on-primary-container font-body-md-medium text-body-md-medium py-3 px-4 rounded-xl hover:bg-tertiary-container transition-all duration-150 active:scale-98 shadow-sm font-semibold">
+<span>下一步：确认信息</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+<button class="w-full flex items-center justify-center gap-1 bg-surface-container-lowest border border-outline-variant text-secondary font-body-md text-body-md py-2.5 px-4 rounded-xl hover:bg-surface-container-low hover:text-primary transition-all duration-150 active:scale-98">
+<span>返回选科室</span>
+</button>
+</div>
+</article>
+</aside>
+</div></main>
+<!-- Footer: Minimal Legal from Shared Components JSON -->
+<footer class="w-full py-6 px-8 flex flex-col sm:flex-row justify-between items-center text-center gap-4 bg-surface border-t border-outline-variant">
+<div class="text-caption-sm-medium font-caption-sm-medium text-secondary">
+        设计原型 · 人物与诊疗记录均为虚构示例
+      </div>
+</footer>
+</div>
+</body></html>

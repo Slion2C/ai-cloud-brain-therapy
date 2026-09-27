@@ -34,10 +34,16 @@ RUN --mount=type=cache,target=/root/.m2 \
 # 3. 复制全部源代码
 COPY backend/ ./
 
-# 4. 完整编译（跳过测试）
-# common-service-lib（纯库）pom.xml 已配置 <skip>true</skip> 跳过 repackage
+# 4. 编译（跳过测试）
+# 默认保留完整 reactor 构建；单服务镜像可以通过 BUILD_MODULE 只编译自身及其依赖，
+# 避免无关模块阻塞目标服务的镜像发布。
+ARG BUILD_MODULE=all
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn clean package spring-boot:repackage -DskipTests -q
+    if [ "$BUILD_MODULE" = "all" ]; then \
+      mvn clean package spring-boot:repackage -DskipTests -q; \
+    else \
+      mvn -pl "$BUILD_MODULE" -am clean package spring-boot:repackage -DskipTests -q; \
+    fi
 
 # ══════════════════════════════════════════
 # 各服务 runtime stage（JRE 17 精简镜像）

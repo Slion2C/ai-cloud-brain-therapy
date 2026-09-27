@@ -80,8 +80,8 @@ public class InternalAdminDeviceController {
     }
 
     @GetMapping("/maintenance/list")
-    public Result<MaintenanceListResponse> maintenanceList() {
-        return Result.success(service.maintenanceList());
+    public Result<MaintenanceListResponse> maintenanceList(@RequestParam(required = false) Long deviceId) {
+        return Result.success(service.maintenanceList(deviceId));
     }
 
     @PostMapping("/maintenance/save")

@@ -152,8 +152,14 @@ public class MedicalRecordService {
         if (request.chiefComplaint() == null || request.chiefComplaint().isBlank()) {
             throw new BusinessException(400, "主诉不能为空");
         }
+        if (request.presentIllness() == null || request.presentIllness().isBlank()) {
+            throw new BusinessException(400, "现病史不能为空");
+        }
         if (request.diagnosis() == null || request.diagnosis().isBlank()) {
             throw new BusinessException(400, "诊断不能为空");
+        }
+        if (request.treatmentAdvice() == null || request.treatmentAdvice().isBlank()) {
+            throw new BusinessException(400, "处置意见不能为空");
         }
     }
 

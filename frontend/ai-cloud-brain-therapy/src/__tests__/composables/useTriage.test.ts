@@ -2,6 +2,13 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { useTriage } from '@/composables/useTriage'
 
 vi.mock('@/api/client', () => ({
+  StreamRequestError: class MockStreamRequestError extends Error {
+    kind: string
+    constructor(kind: string, message: string) {
+      super(message)
+      this.kind = kind
+    }
+  },
   getJson: vi.fn(),
   postJson: vi.fn(),
   streamJson: vi.fn((_url: string, _body: any, onEvent: (event: any) => void, _onError?: (err: Error) => void) => {
@@ -24,6 +31,7 @@ vi.mock('@/api/client', () => ({
 }))
 
 import * as client from '@/api/client'
+import { isPatientConfirmedTriage } from '@/composables/useTriage'
 
 describe('useTriage()', () => {
   beforeEach(() => { vi.clearAllMocks() })
@@ -105,14 +113,62 @@ describe('useTriage()', () => {
     await expect(triage.consultChat('头痛')).rejects.toThrow('API调用失败')
     expect(triage.aiStatus.value).toBe('error')
     expect(triage.error.value).toBe('API调用失败')
+    expect(triage.isWaiting.value).toBe(false)
+    expect(triage.messages.value[1].extras?.streaming).toBe(false)
+  })
+
+  it('uses content for deltas and excludes the start status from the final reply', async () => {
+    vi.mocked(client.streamJson).mockImplementationOnce(async (_url, _body, onEvent) => {
+      onEvent({ event: 'start', data: JSON.stringify({ content: 'AI 正在生成，请稍候。' }) })
+      onEvent({ event: 'delta', data: JSON.stringify({ content: '正式回答' }) })
+      onEvent({ event: 'final', data: JSON.stringify({
+        code: 200,
+        data: { reply: '正式回答', completed: true },
+      }) })
+    })
+    const triage = useTriage()
+
+    await triage.consultChat('胸闷')
+
+    expect(triage.messages.value[1].content).toBe('正式回答')
+    expect(triage.messages.value[1].content).not.toContain('正在生成')
+  })
+
+  it('surfaces server error events and exits streaming state', async () => {
+    vi.mocked(client.streamJson).mockImplementationOnce(async (_url, _body, onEvent) => {
+      onEvent({ event: 'start', data: JSON.stringify({ content: '等待' }) })
+      onEvent({ event: 'error', data: JSON.stringify({ content: 'AI 服务不可用' }) })
+      onEvent({ event: 'done', data: '{}' })
+    })
+    const triage = useTriage()
+
+    await expect(triage.consultChat('胸闷')).rejects.toThrow('AI 服务不可用')
+    expect(triage.isWaiting.value).toBe(false)
+    expect(triage.aiStatus.value).toBe('error')
+    expect(triage.messages.value[1].extras?.streaming).toBe(false)
+  })
+
+  it('does not report success when the stream has no complete final result', async () => {
+    vi.mocked(client.streamJson).mockImplementationOnce(async (_url, _body, onEvent) => {
+      onEvent({ event: 'delta', data: JSON.stringify({ content: '片段' }) })
+      onEvent({ event: 'done', data: '{}' })
+    })
+    const triage = useTriage()
+
+    await expect(triage.consultChat('胸闷')).rejects.toThrow('未收到完整结果')
+    expect(triage.isCompleted.value).toBe(false)
+    expect(triage.isWaiting.value).toBe(false)
+    expect(triage.messages.value[1].extras?.streaming).toBe(false)
   })
 
   it('confirmTriage calls postJson', async () => {
     vi.mocked(client.postJson).mockResolvedValue({ triageId: 1, confirmed: true })
     const triage = useTriage()
+    triage.error.value = '旧错误'
     const result = await triage.confirmTriage(123)
     expect(client.postJson).toHaveBeenCalledWith('/api/triage/consult', { draftTriageId: 123 })
     expect(result.confirmed).toBe(true)
+    expect(triage.error.value).toBeNull()
   })
 
   it('confirmTriage failure sets error and throws', async () => {
@@ -146,5 +202,12 @@ describe('useTriage()', () => {
     expect(triage.confirmTriage).toBeInstanceOf(Function)
     expect(triage.getTriageResult).toBeInstanceOf(Function)
     expect(triage.reset).toBeInstanceOf(Function)
+  })
+
+  it('does not treat doctor confirmation on a draft as patient confirmation', () => {
+    expect(isPatientConfirmedTriage({ confirmed: false, status: 'DRAFT' })).toBe(false)
+    expect(isPatientConfirmedTriage({ confirmed: false, status: 'CONFIRMED' })).toBe(true)
+    expect(isPatientConfirmedTriage({ confirmed: true, status: 'DRAFT' })).toBe(true)
+    expect(isPatientConfirmedTriage({ confirmed: false, status: 'DRAFT', doctorConfirmed: true } as any)).toBe(false)
   })
 })

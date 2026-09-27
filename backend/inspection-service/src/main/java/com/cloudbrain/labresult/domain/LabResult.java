@@ -19,6 +19,12 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "lab_result")
 public class LabResult {
+    @jakarta.persistence.Column(columnDefinition="LONGTEXT") private String snapshotJson;
+    private Long acceptedDraftId,acceptedComparisonId;
+    public String getSnapshotJson(){return snapshotJson;}
+    public Long getAcceptedDraftId(){return acceptedDraftId;}
+    public Long getAcceptedComparisonId(){return acceptedComparisonId;}
+    public void acceptWorkflow(String snapshot,Long draft,Long comparison){snapshotJson=snapshot;acceptedDraftId=draft;acceptedComparisonId=comparison;}
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

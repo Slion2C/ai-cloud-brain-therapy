@@ -14,6 +14,7 @@ import com.cloudbrain.registration.dto.AvailableScheduleResponse;
 import com.cloudbrain.registration.dto.QueueEstimateResponse;
 import com.cloudbrain.registration.dto.RegistrationCreateRequest;
 import com.cloudbrain.registration.dto.RegistrationResponse;
+import com.cloudbrain.registration.dto.RegistrationRescheduleRequest;
 import com.cloudbrain.registration.repository.DoctorScheduleRepository;
 import com.cloudbrain.registration.repository.DoctorScheduleSlotRepository;
 import com.cloudbrain.registration.repository.RegistrationRepository;
@@ -24,6 +25,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.List;
@@ -33,7 +35,8 @@ import java.util.Set;
 public class RegistrationService {
 
     private static final int DEFAULT_INTERVAL_MINUTES = 8;
-    private static final Set<String> ACTIVE_STATUSES = Set.of("PENDING", "IN_PROGRESS");
+    private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Shanghai");
+    private static final Set<String> ACTIVE_STATUSES = Set.of("PENDING", "CHECKED_IN", "IN_PROGRESS");
 
     private final RegistrationRepository registrationRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
@@ -80,6 +83,7 @@ public class RegistrationService {
         Department department = departmentRepository.findById(departmentId)
                 .orElseThrow(() -> new BusinessException(404, "科室不存在"));
         LocalDate date = parseDate(visitDate);
+        if (date.isBefore(LocalDate.now(CLINIC_ZONE)) || !Boolean.TRUE.equals(department.getEnabled())) return List.of();
         return doctorScheduleRepository.findByScheduleDateBetweenOrderByScheduleDateAscTimeSlotAsc(date, date).stream()
                 .filter(schedule -> schedule.getDoctor() != null)
                 .filter(schedule -> schedule.getDoctor().getDepartment() != null)
@@ -92,6 +96,7 @@ public class RegistrationService {
                         doctorScheduleSlotRepository.findByScheduleIdOrderBySlotStartTimeAsc(schedule.getId()).stream()
                                 .filter(slot -> Boolean.TRUE.equals(slot.getEnabled()))
                                 .filter(slot -> slot.getLeftVisitCount() != null && slot.getLeftVisitCount() > 0)
+                                .filter(slot -> LocalDateTime.of(date, slot.getSlotEndTime()).isAfter(LocalDateTime.now(CLINIC_ZONE)))
                                 .toList()
                 ))
                 .toList();
@@ -122,13 +127,23 @@ public class RegistrationService {
         }
 
         LocalDate date = parseDate(request.visitDate());
+        if (date.isBefore(LocalDate.now(CLINIC_ZONE))) throw new BusinessException(400, "不能预约过去的日期");
+        if (!Boolean.TRUE.equals(department.getEnabled()) || !Boolean.TRUE.equals(doctor.getEnabled())) {
+            throw new BusinessException(400, "所选科室或医生当前不可预约");
+        }
         DoctorScheduleSlot slot = resolveSlot(doctor.getId(), date, request);
         DoctorSchedule schedule = slot.getSchedule();
+        if (request.scheduleId() != null && !request.scheduleId().equals(schedule.getId())) {
+            throw new BusinessException(400, "所选时间段与排班不匹配，请重新选择");
+        }
         if (!doctor.getId().equals(schedule.getDoctor().getId())) {
             throw new BusinessException(400, "所选时间段不属于当前医生");
         }
         if (!date.equals(schedule.getScheduleDate())) {
             throw new BusinessException(400, "所选时间段不属于当前就诊日期");
+        }
+        if (!LocalDateTime.of(date, slot.getSlotEndTime()).isAfter(LocalDateTime.now(CLINIC_ZONE))) {
+            throw new BusinessException(400, "所选时间段已结束，请重新选择");
         }
 
         String concreteTimeSlot = slot.getSlotStartTime() + "-" + slot.getSlotEndTime();
@@ -166,7 +181,68 @@ public class RegistrationService {
     @Transactional(readOnly = true)
     public RegistrationResponse detail(Patient patient, Long registrationId) {
         Registration registration = requireOwnedRegistration(patient, registrationId);
-        return RegistrationResponse.of(registration);
+        if (!ACTIVE_STATUSES.contains(registration.getStatus())) {
+            return RegistrationResponse.of(registration, null, null, null);
+        }
+        int ahead = "IN_PROGRESS".equals(registration.getStatus()) ? 0 : (int) registrationRepository
+                .findByDoctorIdAndVisitDateOrderByQueueNoAsc(registration.getDoctor().getId(), registration.getVisitDate())
+                .stream()
+                .filter(other -> !other.getId().equals(registration.getId()))
+                .filter(other -> registration.getTimeSlot().equals(other.getTimeSlot()))
+                .filter(other -> "IN_PROGRESS".equals(other.getStatus()) || ("PENDING".equals(other.getStatus())
+                        && (other.getCreatedAt().isBefore(registration.getCreatedAt())
+                        || (other.getCreatedAt().equals(registration.getCreatedAt()) && other.getId() < registration.getId()))))
+                .count();
+        int wait = ahead * averageCallIntervalMinutes(registration.getDoctor().getId());
+        LocalDateTime base = baseDateTime(registration.getVisitDate(), registration.getTimeSlot());
+        LocalDateTime now = LocalDateTime.now(CLINIC_ZONE);
+        return RegistrationResponse.of(registration, ahead, wait, (base.isAfter(now) ? base : now).plusMinutes(wait));
+    }
+
+    @Transactional
+    public RegistrationResponse checkIn(Patient patient, Long registrationId) {
+        Registration registration = requireOwnedRegistration(patient, registrationId);
+        if (!"PENDING".equals(registration.getStatus())) {
+            throw new BusinessException(409, "当前预约状态不能签到");
+        }
+        if (registration.getVisitDate().isBefore(LocalDate.now(CLINIC_ZONE))) {
+            throw new BusinessException(409, "预约日期已过，不能签到");
+        }
+        registration.checkIn();
+        return RegistrationResponse.of(registrationRepository.save(registration));
+    }
+
+    @Transactional
+    public RegistrationResponse reschedule(Patient patient, Long registrationId, RegistrationRescheduleRequest request) {
+        Registration registration = requireOwnedRegistration(patient, registrationId);
+        if (request == null) throw new BusinessException(400, "改期信息不能为空");
+        LocalDate date = parseDate(request.visitDate());
+        if (date.isBefore(LocalDate.now(CLINIC_ZONE))) throw new BusinessException(400, "不能改期到过去的日期");
+        DoctorScheduleSlot next = resolveSlot(registration.getDoctor().getId(), date,
+                new RegistrationCreateRequest(registration.getDepartment().getId(), registration.getDoctor().getId(),
+                        request.scheduleId(), request.slotId(), request.visitDate(), request.timeSlot(),
+                        registration.getSymptomDescription(), registration.getPaymentMethod()));
+        DoctorSchedule nextSchedule = next.getSchedule();
+        if (nextSchedule == null || !date.equals(nextSchedule.getScheduleDate())
+                || nextSchedule.getDoctor() == null || !registration.getDoctor().getId().equals(nextSchedule.getDoctor().getId())) {
+            throw new BusinessException(400, "所选时段与当前医生排班不匹配");
+        }
+        if (next == registration.getSlot()) throw new BusinessException(400, "请选择新的就诊时段");
+        if (!Boolean.TRUE.equals(next.getEnabled()) || next.getLeftVisitCount() == null || next.getLeftVisitCount() <= 0) {
+            throw new BusinessException(409, "所选时段已无号源");
+        }
+        int interval = averageCallIntervalMinutes(registration.getDoctor().getId());
+        int ahead = (int) registrationRepository.countByDoctorIdAndVisitDateAndTimeSlotAndStatusIn(
+                registration.getDoctor().getId(), date, request.timeSlot(), ACTIVE_STATUSES);
+        if (registration.getSlot() != null) registration.getSlot().releaseQuota();
+        if (registration.getSchedule() != null) registration.getSchedule().releaseQuota();
+        nextSchedule.occupyQuota();
+        next.occupyQuota();
+        registration.reschedule(nextSchedule, next, date, request.timeSlot(), ahead, ahead * interval,
+                baseDateTime(date, request.timeSlot()).plusMinutes(ahead * interval),
+                floorFor(registration.getDepartment().getName()), roomFor(registration.getDepartment().getName(), registration.getDoctor().getId()));
+        return RegistrationResponse.of(registrationRepository.save(registration), ahead, ahead * interval,
+                baseDateTime(date, request.timeSlot()).plusMinutes(ahead * interval));
     }
 
     @Transactional(readOnly = true)

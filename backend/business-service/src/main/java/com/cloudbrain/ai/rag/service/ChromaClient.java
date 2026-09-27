@@ -91,4 +91,26 @@ public class ChromaClient {
 
     public record ChromaMatch(Long ragKnowledgeId, double score) {
     }
+
+    public List<DocumentChunkMatch> queryDocumentChunks(List<Double> embedding, String scene, int topK) {
+        Map<String, Object> response = restClient.post()
+                .uri(properties.getChroma().getBaseUrl() + "/api/v1/collections/" + properties.getChroma().getCollectionName() + "/query")
+                .body(Map.of("query_embeddings", List.of(embedding), "n_results", topK,
+                        "where", Map.of("scene", scene), "include", List.of("metadatas", "distances")))
+                .retrieve().body(Map.class);
+        if (response == null || !(response.get("metadatas") instanceof List<?> outer) || outer.isEmpty()
+                || !(outer.get(0) instanceof List<?> metadata)) return List.of();
+        List<?> distances = response.get("distances") instanceof List<?> distanceOuter && !distanceOuter.isEmpty()
+                && distanceOuter.get(0) instanceof List<?> values ? values : List.of();
+        List<DocumentChunkMatch> matches = new ArrayList<>();
+        for (int i = 0; i < metadata.size(); i++) {
+            if (metadata.get(i) instanceof Map<?, ?> item && item.get("chunkId") instanceof Number id) {
+                double distance = i < distances.size() && distances.get(i) instanceof Number number ? number.doubleValue() : 1.0;
+                matches.add(new DocumentChunkMatch(id.longValue(), distance));
+            }
+        }
+        return matches;
+    }
+
+    public record DocumentChunkMatch(Long chunkId, double distance) {}
 }

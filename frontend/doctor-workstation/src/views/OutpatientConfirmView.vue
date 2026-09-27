@@ -31,7 +31,7 @@
         <div class="section-card">
           <div class="section-title">就诊摘要</div>
           <div class="section-body">
-            <div class="detail-row"><span class="detail-label">诊断</span><span class="detail-value">{{ diagnosis }}</span></div>
+            <div class="detail-row"><span class="detail-label">诊断</span><span v-if="diagnosisLoadError" class="detail-value text-danger">诊断加载失败，请返回工作台重试</span><span v-else class="detail-value">{{ diagnosis }}</span></div>
             <div class="detail-row"><span class="detail-label">已开检查</span><span class="detail-value">{{ examOrders.length }} 项</span></div>
             <div class="detail-row"><span class="detail-label">已开检验</span><span class="detail-value">{{ labOrders.length }} 项</span></div>
             <div class="detail-row no-border"><span class="detail-label">就诊状态</span><span class="detail-value"><span class="badge badge-warning">{{ statusText }}</span></span></div>
@@ -64,9 +64,9 @@
           <span>确认后患者状态将标记为"已完成"</span>
         </div>
         <div class="confirm-actions">
-          <button class="btn btn-secondary" @click="$router.push('/patient-list')">返回患者列表</button>
-          <button class="btn btn-primary" @click="confirmVisit" :disabled="confirmed">
-            <span v-if="confirmed">&check; 已确认</span>
+          <button class="btn btn-secondary" @click="$router.push('/workbench')">返回工作台</button>
+          <button class="btn btn-primary" @click="confirmVisit" :disabled="confirmed || isAlreadyCompleted">
+            <span v-if="confirmed || isAlreadyCompleted">&check; 已完成</span>
             <span v-else>确认完成就诊</span>
           </button>
         </div>
@@ -83,6 +83,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import { createCopilotSession, fetchCurrentConsultation } from '@/api/client'
 
 const { fetchDoctorPatientQueue, completeDoctorVisit } = useDoctorPatient()
 const { fetchDoctorExamOrders, fetchDoctorLabOrders } = useDoctorOrder()
@@ -96,6 +97,9 @@ const toastClass = ref('info')
 
 const examOrders = ref([])
 const labOrders = ref([])
+const consultation = ref(null)
+const copilotSession = ref(null)
+const diagnosisLoadError = ref(false)
 
 onMounted(async () => {
   try {
@@ -119,6 +123,7 @@ const statusText = computed(() => {
   if (!currentPatient.value) return ''
   return currentPatient.value.statusText || currentPatient.value.status || ''
 })
+const isAlreadyCompleted = computed(() => currentPatient.value?.status === 'COMPLETED')
 
 const patientOrders = computed(() => {
   const combined = []
@@ -145,30 +150,28 @@ const patientOrders = computed(() => {
   return combined
 })
 
-const diagnosis = computed(() => {
-  if (patientOrders.value.length === 0) return '—'
-  const diagnoses = {
-    1: '疑似脑出血？蛛网膜下腔出血待排',
-    2: '右侧肢体麻木待查',
-    5: '脑梗死急性期？',
-    7: '行走不稳原因待查',
-  }
-  return diagnoses[selectedRegistrationId.value] || '待确定'
-})
+const diagnosis = computed(() => consultation.value?.initialDiagnosis || consultation.value?.diagnosis || '—')
 
 async function loadOrders(patient) {
   if (!patient) return
   try {
-    const [examResult, labResult] = await Promise.all([
-      fetchDoctorExamOrders({ patientId: patient.patientId }),
-      fetchDoctorLabOrders({ patientId: patient.patientId }),
+    diagnosisLoadError.value = false
+    const [examResult, labResult, consultationResult] = await Promise.all([
+      fetchDoctorExamOrders({ patientId: patient.patientId, registrationId: patient.registrationId }),
+      fetchDoctorLabOrders({ patientId: patient.patientId, registrationId: patient.registrationId }),
+      fetchCurrentConsultation(patient.registrationId),
     ])
     examOrders.value = examResult || []
     labOrders.value = labResult || []
+    consultation.value = consultationResult || null
+    copilotSession.value = await createCopilotSession({ registrationId: patient.registrationId, patientId: patient.patientId }).catch(() => null)
   } catch (err) {
     console.error('Failed to load orders:', err)
     examOrders.value = []
     labOrders.value = []
+    consultation.value = null
+    copilotSession.value = null
+    diagnosisLoadError.value = true
   }
 }
 
@@ -188,9 +191,14 @@ function showToast(msg, type) {
 }
 
 async function confirmVisit() {
-  if (confirmed.value || !selectedRegistrationId.value) return
+  if (confirmed.value || isAlreadyCompleted.value || !selectedRegistrationId.value || diagnosisLoadError.value) return
   try {
-    await completeDoctorVisit(selectedRegistrationId.value)
+    await completeDoctorVisit({
+      registrationId: selectedRegistrationId.value,
+      copilotSessionId: copilotSession.value?.id,
+      confirmedDraftId: copilotSession.value?.draft?.status === 'CONFIRMED' ? copilotSession.value.draft.id : undefined,
+      highRiskAlertIds: copilotSession.value?.alerts.filter(alert => alert.severity === 'CRITICAL' && alert.acknowledged).map(alert => alert.id),
+    })
     confirmed.value = true
     showToast('就诊已完成！患者状态已更新', 'success')
   } catch (err) {

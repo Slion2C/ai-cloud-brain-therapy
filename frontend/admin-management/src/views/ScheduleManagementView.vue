@@ -91,6 +91,7 @@
     />
 
     <!-- 新增/编辑抽屉 -->
+    <AnalysisPanel :scope="{ scene: 'SCHEDULES', startDate: weekDates[0], endDate: weekDates[6], departmentId: deptItems.find(d => d.name === deptFilter)?.departmentId }" />
     <el-drawer
       v-model="drawerOpen"
       :direction="'rtl'"
@@ -165,6 +166,7 @@
 import { ref, computed, reactive, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
+import AnalysisPanel from '@/components/AnalysisPanel.vue'
 import WeekScheduleGrid from '@/components/WeekScheduleGrid.vue'
 import type { Schedule } from '@/types'
 import { useSchedules } from '@/composables/useSchedules'

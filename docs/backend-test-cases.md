@@ -239,15 +239,15 @@
 | TC-AI-034 | ❌ 异常 | `nullContentReturnsEmptyList` | null | null | 返回空列表 |
 | TC-AI-035 | 🔷 边界 | `contentExactlyChunkSizeReturnsSingleChunk` | 恰好 800 字符 | 800 字符 | 1 个 chunk |
 
-#### RagTextExtractorTest（16 个测试方法）
+#### RagTextExtractorTest（19 个测试方法）
 
 | 用例ID | 场景 | 测试方法 | 前置条件 | 输入 | 预期结果 |
 |--------|------|---------|---------|------|---------|
 | TC-AI-036 | ✅ 正常 | `extractValidTxtFile` | 合法 .txt 文件 | symptoms.txt | 提取内容成功 |
 | TC-AI-037 | ❌ 异常 | `extractNullFileThrowsException` | null 文件 | null | 抛出 BusinessException |
-| TC-AI-038 | ❌ 异常 | `extractFileOver5MbThrowsException` | 超过 5MB | 6MB 文件 | 抛出 BusinessException |
-| TC-AI-039 | ❌ 异常 | `extractNonTxtMdFileThrowsException` | 不支持的文件类型 | .pdf 文件 | 抛出 BusinessException |
-| TC-AI-040 | 🔷 边界 | `extractFileExactly5Mb` | 恰好 5MB | 5MB 文件 | 提取成功（边界值） |
+| TC-AI-038 | ❌ 异常 | `extractFileOver20MbThrowsException` | 超过 20MB | 21MB 文件 | 抛出 BusinessException |
+| TC-AI-039 | ❌ 异常 | `extractUnsupportedFileExtensionThrowsException` | 不支持的文件类型 | .pptx 文件 | 抛出 BusinessException |
+| TC-AI-040 | 🔷 边界 | `extractFileExactly20Mb` | 恰好 20MB | 20MB 文件 | 提取成功（边界值） |
 
 ---
 

@@ -20,6 +20,12 @@ public class InternalRbacController {
         this.rbacService = rbacService;
     }
 
+    @PostMapping("/access-check")
+    public Result<RbacDtos.AccessCheckResponse> accessCheck(@RequestBody RbacDtos.AccessCheckRequest request) {
+        return Result.success(new RbacDtos.AccessCheckResponse(
+                rbacService.canAccessAdminApi(request.accountId(), request.method(), request.path())));
+    }
+
     @GetMapping("/roles")
     public Result<RbacDtos.RoleListResponse> roles(@RequestParam(required = false) String keyword,
                                                    @RequestParam(required = false) Boolean enabled) {

@@ -5,6 +5,10 @@ import { useAppStore } from '@/stores/useAppStore'
 export function useAuth() {
   const appStore = useAppStore()
 
+  function normalizePatientInfo(value: any): PatientInfo {
+    return { ...value, id: value?.id ?? value?.patientId }
+  }
+
   function logout() {
     clearPatientSession()
     appStore.setUser(null)
@@ -17,6 +21,7 @@ export function useAuth() {
 
   async function login(data: Record<string, any>): Promise<LoginResponse> {
     const loginData = await postJson('/api/patient/login', data)
+    loginData.patient = normalizePatientInfo(loginData.patient)
     savePatientSession(loginData)
     appStore.setUser(loginData.patient)
     return loginData
@@ -27,11 +32,11 @@ export function useAuth() {
   }
 
   async function getPatientInfo(): Promise<PatientInfo> {
-    return getJson('/api/patient/info')
+    return normalizePatientInfo(await getJson('/api/patient/info'))
   }
 
   async function updatePatientInfo(data: Partial<PatientInfo>) {
-    return apiRequest('/api/patient/info', { method: 'PUT', body: JSON.stringify(data) })
+    return normalizePatientInfo(await apiRequest('/api/patient/info', { method: 'PUT', body: JSON.stringify(data) }))
   }
 
   async function fetchNotifications(): Promise<NotificationListResponse> {
@@ -42,11 +47,15 @@ export function useAuth() {
     return apiRequest(`/api/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'POST' })
   }
 
+  async function acknowledgeNotification(notificationId: string | number) {
+    return apiRequest(`/api/notifications/${encodeURIComponent(notificationId)}/ack`, { method: 'POST' })
+  }
+
   return {
     logout,
     sendCaptcha, login, register,
     getPatientInfo, updatePatientInfo,
-    fetchNotifications, markNotificationRead,
+    fetchNotifications, markNotificationRead, acknowledgeNotification,
     getPatientToken,
   }
 }

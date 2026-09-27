@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>药品管理 - 云脑诊疗管理工作台</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300..900;1,300..900&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#078760',
+              hover: '#066d4e',
+              light: '#eef8f4',
+              surface: '#F3F7F5',
+              text: '#182B24',
+              muted: '#64756C',
+              border: '#DFE8E2'
+            }
+          },
+          borderRadius: {
+            "DEFAULT": "0.5rem",
+            "lg": "0.75rem",
+            "xl": "1rem",
+            "full": "9999px"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "sans-serif"],
+            display: ["Public Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "sans-serif"],
+            body: ["Public Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "sans-serif"],
+            label: ["Public Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "sans-serif"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: "Public Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-feature-settings: "tnum" 1;
+      background-color: #F3F7F5;
+      color: #182B24;
+      overflow-x: hidden;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #F3F7F5;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #DFE8E2;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #B9CCC2;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F3F7F5] text-[#182B24] flex">
+<!-- ==================== SIDE NAVIGATION (Shared Component) ==================== -->
+<aside class="fixed top-0 left-0 h-full w-[232px] z-30 bg-white border-r border-[#DFE8E2] flex flex-col justify-between p-4 select-none">
+<div class="flex flex-col gap-6">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-1">
+<div class="w-9 h-9 rounded-lg bg-[#078760] text-white flex items-center justify-center font-bold text-lg shadow-sm">
+<span class="material-symbols-outlined text-xl" data-icon="local_hospital">local_hospital</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline text-base font-bold text-[#182B24] tracking-tight leading-tight">云脑诊疗</span>
+<span class="font-label text-xs text-[#64756C]">管理工作台</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-1 text-sm font-medium">
+<!-- 1. 工作台 -->
+<a class="flex items-center justify-between px-3 py-2 rounded-lg text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] transition-colors" href="javascript:void(0)">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-lg" data-icon="dashboard">dashboard</span>
+<span>工作台</span>
+</div>
+<span class="material-symbols-outlined text-sm text-[#64756C]" data-icon="expand_more">expand_more</span>
+</a>
+<!-- 2. 业务管理 -->
+<a class="flex items-center justify-between px-3 py-2 rounded-lg text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] transition-colors" href="javascript:void(0)">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-lg" data-icon="clinical_notes">clinical_notes</span>
+<span>业务管理</span>
+</div>
+<span class="material-symbols-outlined text-sm text-[#64756C]" data-icon="expand_more">expand_more</span>
+</a>
+<!-- 3. 医疗资源 (Expanded & Active Section) -->
+<div class="flex flex-col rounded-lg bg-[#F8FAF9] p-1 border border-[#DFE8E2]/60">
+<a class="flex items-center justify-between px-2.5 py-1.5 rounded text-[#078760] font-semibold" href="javascript:void(0)">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-lg text-[#078760]" data-icon="medical_services">medical_services</span>
+<span>医疗资源</span>
+</div>
+<span class="material-symbols-outlined text-sm text-[#078760]" data-icon="expand_less">expand_less</span>
+</a>
+<!-- Sub-items -->
+<div class="flex flex-col pl-7 pr-1 py-1 gap-0.5 text-xs">
+<a class="flex items-center justify-between px-2 py-1.5 rounded-md bg-[#078760]/10 text-[#078760] font-medium" href="javascript:void(0)">
+<span>药品管理</span>
+<span class="w-1.5 h-1.5 rounded-full bg-[#078760]"></span>
+</a>
+<a class="px-2 py-1.5 rounded-md text-[#64756C] hover:text-[#182B24] hover:bg-white transition-colors" href="javascript:void(0)">检查项目</a>
+<a class="px-2 py-1.5 rounded-md text-[#64756C] hover:text-[#182B24] hover:bg-white transition-colors" href="javascript:void(0)">检验项目</a>
+<a class="px-2 py-1.5 rounded-md text-[#64756C] hover:text-[#182B24] hover:bg-white transition-colors" href="javascript:void(0)">设备分类</a>
+<a class="px-2 py-1.5 rounded-md text-[#64756C] hover:text-[#182B24] hover:bg-white transition-colors" href="javascript:void(0)">设备管理</a>
+<a class="px-2 py-1.5 rounded-md text-[#64756C] hover:text-[#182B24] hover:bg-white transition-colors" href="javascript:void(0)">维保记录</a>
+<a class="px-2 py-1.5 rounded-md text-[#64756C] hover:text-[#182B24] hover:bg-white transition-colors" href="javascript:void(0)">使用记录</a>
+</div>
+</div>
+<!-- 4. 运营分析 -->
+<a class="flex items-center justify-between px-3 py-2 rounded-lg text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] transition-colors" href="javascript:void(0)">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-lg" data-icon="analytics">analytics</span>
+<span>运营分析</span>
+</div>
+<span class="material-symbols-outlined text-sm text-[#64756C]" data-icon="expand_more">expand_more</span>
+</a>
+<!-- 5. AI管理 -->
+<a class="flex items-center justify-between px-3 py-2 rounded-lg text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] transition-colors" href="javascript:void(0)">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-lg" data-icon="psychology">psychology</span>
+<span>AI管理</span>
+</div>
+<span class="material-symbols-outlined text-sm text-[#64756C]" data-icon="expand_more">expand_more</span>
+</a>
+<!-- 6. 系统管理 -->
+<a class="flex items-center justify-between px-3 py-2 rounded-lg text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] transition-colors" href="javascript:void(0)">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-lg" data-icon="settings">settings</span>
+<span>系统管理</span>
+</div>
+<span class="material-symbols-outlined text-sm text-[#64756C]" data-icon="expand_more">expand_more</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer -->
+<div class="pt-2 border-t border-[#DFE8E2]">
+<button class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[#64756C] hover:bg-[#F3F7F5] hover:text-[#182B24] transition-colors">
+<span class="material-symbols-outlined text-base" data-icon="menu_open">menu_open</span>
+<span>收起侧栏</span>
+</button>
+</div>
+</aside>
+<!-- ==================== MAIN CONTENT WRAPPER ==================== -->
+<div class="ml-[232px] flex-1 flex flex-col min-w-0 bg-[#F3F7F5] min-h-screen">
+<!-- ==================== TOP NAVIGATION BAR ==================== -->
+<header class="h-16 bg-white border-b border-[#DFE8E2] sticky top-0 z-20 px-6 flex items-center justify-between">
+<!-- Breadcrumb -->
+<div class="flex items-center gap-2 text-sm">
+<span class="text-[#64756C]">医疗资源</span>
+<span class="text-[#64756C]/60">/</span>
+<span class="text-[#182B24] font-semibold">药品管理</span>
+</div>
+<!-- Right Header Actions -->
+<div class="flex items-center gap-4">
+<!-- Environment Indicator Badge -->
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#F3F7F5] border border-[#DFE8E2] text-xs font-mono text-[#64756C]">
+<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+<span>2026-09-21 演示环境</span>
+</div>
+<!-- Global AI Assistant Trigger -->
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#078760] bg-[#078760]/10 hover:bg-[#078760]/15 transition-colors border border-[#078760]/20">
+<span class="material-symbols-outlined text-base" data-icon="auto_awesome">auto_awesome</span>
+<span>AI管理助手</span>
+</button>
+<!-- Notification Bell with Dot -->
+<button class="relative p-1.5 rounded-lg text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] transition-colors">
+<span class="material-symbols-outlined text-xl" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+</button>
+<!-- Help Icon -->
+<button class="p-1.5 rounded-lg text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] transition-colors">
+<span class="material-symbols-outlined text-xl" data-icon="help_outline">help_outline</span>
+</button>
+<div class="h-4 w-px bg-[#DFE8E2]"></div>
+<!-- User Profile Avatar -->
+<div class="flex items-center gap-2.5 pl-1 cursor-pointer">
+<div class="w-8 h-8 rounded-full bg-[#078760]/15 border border-[#078760]/30 text-[#078760] flex items-center justify-center font-bold text-xs">
+            周
+          </div>
+<div class="flex flex-col text-left">
+<span class="text-xs font-semibold text-[#182B24] leading-tight">周示例</span>
+<span class="text-[11px] text-[#64756C]">管理员</span>
+</div>
+</div>
+</div>
+</header>
+<!-- ==================== BODY CONTENT CANVAS ==================== -->
+<main class="p-6 flex-1 flex flex-col gap-5">
+<!-- 1. Risk Summary Statistics Bar (4 Cards) -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Card 1: Low Stock Alert -->
+<div class="bg-white rounded-lg p-4 border border-[#DFE8E2] flex flex-col justify-between shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+<div class="flex items-start justify-between">
+<span class="text-xs font-medium text-[#64756C]">低库存预警</span>
+<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+              需核查补货
+            </span>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="text-2xl font-bold font-headline text-rose-600">3</span>
+<span class="text-xs text-[#64756C]">种</span>
+</div>
+<p class="mt-2 text-xs text-[#64756C] flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-rose-500" data-icon="error">error</span>
+            低于安全库存阈值，影响周期保障
+          </p>
+</div>
+<!-- Card 2: Expiring Batch -->
+<div class="bg-white rounded-lg p-4 border border-[#DFE8E2] flex flex-col justify-between shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+<div class="flex items-start justify-between">
+<span class="text-xs font-medium text-[#64756C]">近效期批次</span>
+<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              优先流转
+            </span>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="text-2xl font-bold font-headline text-amber-600">2</span>
+<span class="text-xs text-[#64756C]">批</span>
+</div>
+<p class="mt-2 text-xs text-[#64756C] flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-amber-500" data-icon="schedule">schedule</span>
+            90天内到期批次，需药库重点关注
+          </p>
+</div>
+<!-- Card 3: Total Stock In Hand -->
+<div class="bg-white rounded-lg p-4 border border-[#DFE8E2] flex flex-col justify-between shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+<div class="flex items-start justify-between">
+<span class="text-xs font-medium text-[#64756C]">在库药品总数</span>
+<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-[#F3F7F5] text-[#182B24] border border-[#DFE8E2]">
+              在售 412 种
+            </span>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="text-2xl font-bold font-headline text-[#182B24]">428</span>
+<span class="text-xs text-[#64756C]">种</span>
+</div>
+<p class="mt-2 text-xs text-[#64756C] flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-[#078760]" data-icon="check_circle">check_circle</span>
+            停用维护 16 种，库容周转率稳定
+          </p>
+</div>
+<!-- Card 4: Pending Procurement Task -->
+<div class="bg-white rounded-lg p-4 border border-[#DFE8E2] flex flex-col justify-between shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+<div class="flex items-start justify-between">
+<span class="text-xs font-medium text-[#64756C]">待处理采购任务</span>
+<span class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+              TASK-DEMO-001
+            </span>
+</div>
+<div class="mt-3 flex items-baseline gap-2">
+<span class="text-2xl font-bold font-headline text-[#078760]">1</span>
+<span class="text-xs text-[#64756C]">项</span>
+</div>
+<p class="mt-2 text-xs text-[#64756C] flex items-center justify-between">
+<span>负责人：<strong class="font-medium text-[#182B24]">赵示例</strong> (药事)</span>
+<span class="text-[11px] text-[#64756C]">截止明日</span>
+</p>
+</div>
+</section>
+<!-- 2. Filter & Global Actions Toolbar -->
+<section class="bg-white rounded-lg p-3.5 border border-[#DFE8E2] flex flex-wrap items-center justify-between gap-3 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+<div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[320px]">
+<!-- Search Input -->
+<div class="relative w-64">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-base text-[#64756C]" data-icon="search">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F3F7F5] border border-[#DFE8E2] rounded-lg text-[#182B24] focus:outline-none focus:border-[#078760] focus:bg-white transition-all font-sans" placeholder="搜索药品名称 / 拼音码..." type="text" value="药品A"/>
+</div>
+<!-- Category Select -->
+<div class="relative">
+<select class="appearance-none pl-3 pr-8 py-1.5 text-xs bg-[#F3F7F5] border border-[#DFE8E2] rounded-lg text-[#182B24] focus:outline-none focus:border-[#078760] cursor-pointer">
+<option>科室用药类别: 全部门类</option>
+<option>全科医学用药</option>
+<option>呼吸内科专科药</option>
+<option>神经内科专科药</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-2 text-sm text-[#64756C] pointer-events-none" data-icon="arrow_drop_down">arrow_drop_down</span>
+</div>
+<!-- Risk Filter Pill Group -->
+<div class="flex items-center bg-[#F3F7F5] p-0.5 rounded-lg border border-[#DFE8E2] text-xs">
+<button class="px-2.5 py-1 rounded text-[#64756C] hover:text-[#182B24] transition-colors">全部</button>
+<button class="px-2.5 py-1 rounded bg-white text-rose-700 font-medium shadow-xs border border-[#DFE8E2]">低库存 (3)</button>
+<button class="px-2.5 py-1 rounded text-[#64756C] hover:text-[#182B24] transition-colors">近效期 (2)</button>
+</div>
+<!-- Status Select -->
+<div class="relative">
+<select class="appearance-none pl-3 pr-7 py-1.5 text-xs bg-[#F3F7F5] border border-[#DFE8E2] rounded-lg text-[#182B24] focus:outline-none focus:border-[#078760] cursor-pointer">
+<option>状态: 全部</option>
+<option selected="">状态: 启用</option>
+<option>状态: 停用</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-2 text-sm text-[#64756C] pointer-events-none" data-icon="arrow_drop_down">arrow_drop_down</span>
+</div>
+</div>
+<!-- Action Buttons on Right -->
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white hover:bg-[#F3F7F5] text-[#182B24] border border-[#DFE8E2] rounded-lg transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="file_download">file_download</span>
+<span>导出台账</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium bg-[#078760] hover:bg-[#066d4e] text-white rounded-lg shadow-sm transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+<span>新增药品</span>
+</button>
+</div>
+</section>
+<!-- 3. Main Operational Workbench Grid: Left Table (68%) + Right Detail Drawer (32%) -->
+<section class="grid grid-cols-12 gap-5 items-start">
+<!-- Left Table Container (8 Cols on 12-col grid ≈ 66.7% - 68%) -->
+<div class="col-span-12 xl:col-span-8 bg-white rounded-lg border border-[#DFE8E2] overflow-hidden flex flex-col shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+<!-- Table Header bar -->
+<div class="px-4 py-3 border-b border-[#DFE8E2] flex items-center justify-between bg-white">
+<div class="flex items-center gap-2">
+<h2 class="text-sm font-bold text-[#182B24]">药品目录与流转台账</h2>
+<span class="text-xs text-[#64756C]">（共筛选出 4 条示范记录）</span>
+</div>
+<div class="flex items-center gap-2 text-xs text-[#64756C]">
+<span class="w-2 h-2 rounded-full bg-[#078760]"></span>
+<span>数据最后更新: 2026-09-21 09:30</span>
+</div>
+</div>
+<!-- Responsive Table -->
+<div class="overflow-x-auto custom-scrollbar">
+<table class="w-full text-left border-collapse text-xs">
+<thead>
+<tr class="bg-[#F8FAF9] text-[#64756C] border-b border-[#DFE8E2] font-medium whitespace-nowrap">
+<th class="py-3 px-3.5">药品名称 / 规格</th>
+<th class="py-3 px-3">剂型 / 生产商</th>
+<th class="py-3 px-3 text-right">当前库存</th>
+<th class="py-3 px-3 text-right">日均净消耗</th>
+<th class="py-3 px-3 text-right">可支持天数</th>
+<th class="py-3 px-3 text-center">风险标记</th>
+<th class="py-3 px-3 text-center">启停状态</th>
+<th class="py-3 px-3.5 text-center">操作</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#DFE8E2]/70 text-[#182B24]">
+<!-- ROW 1: Highlighted Active Item (药品A) -->
+<tr class="bg-[#078760]/[0.04] ring-1 ring-inset ring-[#078760]/30 hover:bg-[#078760]/[0.07] transition-colors cursor-pointer">
+<td class="py-3 px-3.5">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-[#078760]"></div>
+<div>
+<div class="font-bold text-[#182B24] flex items-center gap-1.5">
+<span>药品A</span>
+<span class="text-[10px] px-1.5 py-0.2 rounded bg-[#078760]/10 text-[#078760] font-normal">当前选中</span>
+</div>
+<div class="text-[11px] text-[#64756C]">示例抗感冒胶囊 0.25g*24粒</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-[#182B24]">胶囊剂</div>
+<div class="text-[11px] text-[#64756C]">示范制药(一厂)</div>
+</td>
+<td class="py-3 px-3 text-right font-mono font-semibold text-rose-600">
+                    60 <span class="text-[11px] font-normal text-[#64756C]">盒</span>
+</td>
+<td class="py-3 px-3 text-right font-mono">
+                    10 <span class="text-[11px] text-[#64756C]">盒/天</span>
+</td>
+<td class="py-3 px-3 text-right">
+<span class="font-mono font-semibold text-rose-600">6 天</span>
+<span class="block text-[10px] text-rose-500">&lt; 采购期(7天)</span>
+</td>
+<td class="py-3 px-3 text-center whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">
+<span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                      低库存预警
+                    </span>
+</td>
+<td class="py-3 px-3 text-center">
+<span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-[#078760] border border-emerald-200">
+                      启用
+                    </span>
+</td>
+<td class="py-3 px-3.5 text-center whitespace-nowrap">
+<div class="flex items-center justify-center gap-2">
+<button class="text-[#078760] font-medium hover:underline">查看详情</button>
+<span class="text-[#DFE8E2]">|</span>
+<button class="text-[#64756C] hover:text-[#182B24]">编辑</button>
+</div>
+</td>
+</tr>
+<!-- ROW 2: 药品B (Normal) -->
+<tr class="hover:bg-[#F8FAF9] transition-colors">
+<td class="py-3 px-3.5">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-transparent"></div>
+<div>
+<div class="font-medium text-[#182B24]">药品B</div>
+<div class="text-[11px] text-[#64756C]">示例注射液 10ml*5支</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-[#182B24]">小容量注射剂</div>
+<div class="text-[11px] text-[#64756C]">示范制药(二厂)</div>
+</td>
+<td class="py-3 px-3 text-right font-mono font-medium">
+                    450 <span class="text-[11px] font-normal text-[#64756C]">支</span>
+</td>
+<td class="py-3 px-3 text-right font-mono">
+                    15 <span class="text-[11px] text-[#64756C]">支/天</span>
+</td>
+<td class="py-3 px-3 text-right font-mono text-[#078760] font-medium">
+                    30 天
+                  </td>
+<td class="py-3 px-3 text-center whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-[#F3F7F5] text-[#64756C] border border-[#DFE8E2]">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      正常充足
+                    </span>
+</td>
+<td class="py-3 px-3 text-center">
+<span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-[#078760] border border-emerald-200">
+                      启用
+                    </span>
+</td>
+<td class="py-3 px-3.5 text-center whitespace-nowrap">
+<div class="flex items-center justify-center gap-2">
+<button class="text-[#078760] hover:underline">查看详情</button>
+<span class="text-[#DFE8E2]">|</span>
+<button class="text-[#64756C] hover:text-[#182B24]">编辑</button>
+</div>
+</td>
+</tr>
+<!-- ROW 3: 药品C (Expiring) -->
+<tr class="hover:bg-[#F8FAF9] transition-colors">
+<td class="py-3 px-3.5">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-transparent"></div>
+<div>
+<div class="font-medium text-[#182B24]">药品C</div>
+<div class="text-[11px] text-[#64756C]">示例滴眼液 5ml</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-[#182B24]">眼用滴剂</div>
+<div class="text-[11px] text-[#64756C]">示范眼科药业</div>
+</td>
+<td class="py-3 px-3 text-right font-mono font-medium">
+                    28 <span class="text-[11px] font-normal text-[#64756C]">瓶</span>
+</td>
+<td class="py-3 px-3 text-right font-mono">
+                    4 <span class="text-[11px] text-[#64756C]">瓶/天</span>
+</td>
+<td class="py-3 px-3 text-right font-mono text-[#182B24]">
+                    7 天
+                  </td>
+<td class="py-3 px-3 text-center whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                      近效期 (剩45天)
+                    </span>
+</td>
+<td class="py-3 px-3 text-center">
+<span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-[#078760] border border-emerald-200">
+                      启用
+                    </span>
+</td>
+<td class="py-3 px-3.5 text-center whitespace-nowrap">
+<div class="flex items-center justify-center gap-2">
+<button class="text-[#078760] hover:underline">查看详情</button>
+<span class="text-[#DFE8E2]">|</span>
+<button class="text-[#64756C] hover:text-[#182B24]">编辑</button>
+</div>
+</td>
+</tr>
+<!-- ROW 4: 药品D (Missing lead-time parameter demonstration) -->
+<tr class="hover:bg-[#F8FAF9] transition-colors">
+<td class="py-3 px-3.5">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-transparent"></div>
+<div>
+<div class="font-medium text-[#182B24]">药品D</div>
+<div class="text-[11px] text-[#64756C]">示例中成药颗粒 10g*10袋</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-[#182B24]">颗粒剂</div>
+<div class="text-[11px] text-[#64756C]">示范本草药业</div>
+</td>
+<td class="py-3 px-3 text-right font-mono font-medium">
+                    80 <span class="text-[11px] font-normal text-[#64756C]">包</span>
+</td>
+<td class="py-3 px-3 text-right font-mono">
+                    8 <span class="text-[11px] text-[#64756C]">包/天</span>
+</td>
+<td class="py-3 px-3 text-right font-mono text-[#182B24]">
+                    10 天
+                  </td>
+<td class="py-3 px-3 text-center">
+<!-- Boundary state demonstration: Missing param prevents calculation -->
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-slate-100 text-slate-600 border border-slate-200" title="无法测算补货量，请补充采购提前期">
+<span class="material-symbols-outlined text-[12px] text-slate-500" data-icon="help">help</span>
+                      待补充参数
+                    </span>
+</td>
+<td class="py-3 px-3 text-center">
+<span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-[#078760] border border-emerald-200">
+                      启用
+                    </span>
+</td>
+<td class="py-3 px-3.5 text-center whitespace-nowrap">
+<div class="flex items-center justify-center gap-2">
+<button class="text-amber-700 hover:underline font-medium">补录周期</button>
+<span class="text-[#DFE8E2]">|</span>
+<button class="text-[#64756C] hover:text-[#182B24]">编辑</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Bottom Pagination -->
+<div class="px-4 py-3 border-t border-[#DFE8E2] bg-[#F8FAF9] flex items-center justify-between text-xs text-[#64756C]">
+<span>显示 1 至 4 条，共 428 条药品记录</span>
+<div class="flex items-center gap-1">
+<button class="px-2 py-1 border border-[#DFE8E2] rounded bg-white text-[#64756C] disabled:opacity-50 cursor-not-allowed">上一页</button>
+<button class="px-2.5 py-1 rounded bg-[#078760] text-white font-medium">1</button>
+<button class="px-2.5 py-1 border border-[#DFE8E2] rounded bg-white text-[#182B24] hover:bg-[#F3F7F5]">2</button>
+<button class="px-2.5 py-1 border border-[#DFE8E2] rounded bg-white text-[#182B24] hover:bg-[#F3F7F5]">3</button>
+<span class="px-1 text-[#64756C]">...</span>
+<button class="px-2.5 py-1 border border-[#DFE8E2] rounded bg-white text-[#182B24] hover:bg-[#F3F7F5]">43</button>
+<button class="px-2 py-1 border border-[#DFE8E2] rounded bg-white text-[#182B24] hover:bg-[#F3F7F5]">下一页</button>
+</div>
+</div>
+</div>
+<!-- Right Side: Intelligent Detail Drawer / Monitoring Panel (4 Cols ≈ 32%) -->
+<div class="col-span-12 xl:col-span-4 flex flex-col gap-4">
+<!-- Detailed Card for Selected 药品A -->
+<div class="bg-white rounded-lg border border-[#DFE8E2] p-4 flex flex-col gap-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+<!-- Panel Header -->
+<div class="flex items-start justify-between border-b border-[#DFE8E2] pb-3">
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-base font-bold text-[#182B24]">药品A 运行监控与补货建议</h3>
+<span class="w-2 h-2 rounded-full bg-rose-500"></span>
+</div>
+<p class="text-xs text-[#64756C] mt-0.5">国药准字示例J2026001 · 示例口服胶囊</p>
+</div>
+<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                可支持 6 天
+              </span>
+</div>
+<!-- AI Inventory Calculation & Suggestion Box (Subtle Mint Background) -->
+<div class="bg-[#eef8f4] border border-[#078760]/30 rounded-lg p-3.5 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-xs font-bold text-[#078760]">
+<span class="material-symbols-outlined text-sm" data-icon="psychology">psychology</span>
+<span>AI 库存核算依据与建议</span>
+</div>
+<span class="text-[11px] font-mono text-[#078760]/80">SUG-DEMO-001</span>
+</div>
+<!-- Basis Data Grid -->
+<div class="grid grid-cols-2 gap-2 text-xs">
+<div class="bg-white/80 p-2 rounded border border-[#078760]/20">
+<span class="text-[11px] text-[#64756C] block">平均日均净消耗</span>
+<span class="font-bold font-mono text-[#182B24] text-sm">10 盒/天</span>
+</div>
+<div class="bg-white/80 p-2 rounded border border-[#078760]/20">
+<span class="text-[11px] text-[#64756C] block">供应商采购提前期</span>
+<span class="font-bold font-mono text-[#182B24] text-sm">7 天</span>
+</div>
+<div class="bg-white/80 p-2 rounded border border-[#078760]/20">
+<span class="text-[11px] text-[#64756C] block">基准安全库存</span>
+<span class="font-bold font-mono text-[#182B24] text-sm">30 盒</span>
+</div>
+<div class="bg-white/80 p-2 rounded border border-[#078760]/20">
+<span class="text-[11px] text-[#64756C] block">当前在库总量</span>
+<span class="font-bold font-mono text-rose-600 text-sm">60 盒</span>
+</div>
+</div>
+<!-- Calculation Formula Block -->
+<div class="bg-white p-2.5 rounded border border-[#078760]/20 flex flex-col gap-1">
+<div class="text-[11px] text-[#64756C] flex items-center justify-between">
+<span>采购量核算模型（提前期需求＋安全库存－当前库存）</span>
+<span class="font-bold text-[#078760]">建议补货 40 盒</span>
+</div>
+<div class="font-mono text-xs font-semibold text-[#182B24] bg-[#F3F7F5] px-2 py-1 rounded text-center border border-[#DFE8E2]">
+                  10 × 7 ＋ 30 － 60 ＝ 40 盒
+                </div>
+</div>
+<!-- Strict Boundary & Clinical Disclaimer Note -->
+<div class="flex items-start gap-1.5 text-[11px] text-[#64756C] leading-relaxed bg-white/60 p-2 rounded border border-[#DFE8E2]">
+<span class="material-symbols-outlined text-sm text-[#078760] shrink-0 mt-0.5" data-icon="info">info</span>
+<span>AI仅依据历史消耗流转周期提供库存采购量建议，不涉及临床用药配伍与处方治疗意见。</span>
+</div>
+<!-- Associated Task Status Notification -->
+<div class="flex items-center justify-between text-xs pt-1 border-t border-[#078760]/20 text-[#182B24]">
+<span class="text-[#64756C]">已关联流转任务：</span>
+<span class="font-medium text-[#078760]">TASK-DEMO-001 (赵示例, 截止09-22)</span>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-2 pt-1">
+<button class="flex-1 py-1.5 px-2 bg-[#078760] text-white rounded text-xs font-medium opacity-90 cursor-default flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="check">check</span>
+                  已创建补货任务
+                </button>
+<button class="py-1.5 px-3 bg-white border border-[#DFE8E2] hover:bg-[#F3F7F5] text-[#182B24] rounded text-xs transition-colors">
+                  参数配置
+                </button>
+</div>
+</div>
+<!-- Mini Trend Chart: Last 7 Days Net Consumption (8 -> 9 -> 11 -> 10 -> 12 -> 10 -> 10) -->
+<div class="flex flex-col gap-2 pt-1 border-t border-[#DFE8E2]">
+<div class="flex items-center justify-between text-xs">
+<span class="font-bold text-[#182B24]">过去7天日消耗趋势（盒）</span>
+<span class="text-[11px] text-[#64756C]">日均 10 盒 · 周转平稳</span>
+</div>
+<!-- Clean SVG Sparkline / Bar visualization -->
+<div class="bg-[#F8FAF9] p-3 rounded-lg border border-[#DFE8E2] flex flex-col gap-2">
+<div class="h-24 w-full flex items-end justify-between gap-2 pt-3 px-1">
+<!-- Day 1: 8 -->
+<div class="flex-1 flex flex-col items-center gap-1">
+<span class="text-[10px] font-mono text-[#64756C]">8</span>
+<div class="w-full bg-[#DFE8E2] hover:bg-[#078760]/40 rounded-t transition-all" style="height: 50%;"></div>
+<span class="text-[10px] text-[#64756C]">15日</span>
+</div>
+<!-- Day 2: 9 -->
+<div class="flex-1 flex flex-col items-center gap-1">
+<span class="text-[10px] font-mono text-[#64756C]">9</span>
+<div class="w-full bg-[#DFE8E2] hover:bg-[#078760]/40 rounded-t transition-all" style="height: 58%;"></div>
+<span class="text-[10px] text-[#64756C]">16日</span>
+</div>
+<!-- Day 3: 11 -->
+<div class="flex-1 flex flex-col items-center gap-1">
+<span class="text-[10px] font-mono text-[#64756C]">11</span>
+<div class="w-full bg-[#DFE8E2] hover:bg-[#078760]/40 rounded-t transition-all" style="height: 72%;"></div>
+<span class="text-[10px] text-[#64756C]">17日</span>
+</div>
+<!-- Day 4: 10 -->
+<div class="flex-1 flex flex-col items-center gap-1">
+<span class="text-[10px] font-mono text-[#64756C]">10</span>
+<div class="w-full bg-[#078760]/30 hover:bg-[#078760]/50 rounded-t transition-all" style="height: 65%;"></div>
+<span class="text-[10px] text-[#64756C]">18日</span>
+</div>
+<!-- Day 5: 12 (Peak) -->
+<div class="flex-1 flex flex-col items-center gap-1">
+<span class="text-[10px] font-mono text-[#64756C]">12</span>
+<div class="w-full bg-[#078760]/40 hover:bg-[#078760]/60 rounded-t transition-all" style="height: 80%;"></div>
+<span class="text-[10px] text-[#64756C]">19日</span>
+</div>
+<!-- Day 6: 10 -->
+<div class="flex-1 flex flex-col items-center gap-1">
+<span class="text-[10px] font-mono text-[#64756C]">10</span>
+<div class="w-full bg-[#078760]/30 hover:bg-[#078760]/50 rounded-t transition-all" style="height: 65%;"></div>
+<span class="text-[10px] text-[#64756C]">20日</span>
+</div>
+<!-- Day 7: 10 (Today) -->
+<div class="flex-1 flex flex-col items-center gap-1">
+<span class="text-[10px] font-mono font-bold text-[#078760]">10</span>
+<div class="w-full bg-[#078760] rounded-t transition-all" style="height: 65%;"></div>
+<span class="text-[10px] font-semibold text-[#078760]">今日</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Batches Record Table -->
+<div class="flex flex-col gap-2 pt-1 border-t border-[#DFE8E2]">
+<div class="flex items-center justify-between text-xs">
+<span class="font-bold text-[#182B24]">现存批次明细（2批）</span>
+<span class="text-[11px] text-[#078760] cursor-pointer hover:underline">扫码盘点</span>
+</div>
+<div class="space-y-1.5 text-xs">
+<div class="p-2 rounded border border-[#DFE8E2] bg-[#F8FAF9] flex items-center justify-between">
+<div>
+<span class="font-mono font-medium text-[#182B24]">批号 20260312</span>
+<span class="block text-[11px] text-[#64756C]">效期至 2028-03-31</span>
+</div>
+<div class="text-right">
+<span class="font-mono font-bold text-[#182B24]">40 盒</span>
+<span class="block text-[10px] text-emerald-700">效期充裕</span>
+</div>
+</div>
+<div class="p-2 rounded border border-[#DFE8E2] bg-[#F8FAF9] flex items-center justify-between">
+<div>
+<span class="font-mono font-medium text-[#182B24]">批号 20260601</span>
+<span class="block text-[11px] text-[#64756C]">效期至 2028-06-30</span>
+</div>
+<div class="text-right">
+<span class="font-mono font-bold text-[#182B24]">20 盒</span>
+<span class="block text-[10px] text-emerald-700">效期充裕</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Panel Bottom Buttons -->
+<div class="pt-2 border-t border-[#DFE8E2] flex items-center justify-between gap-2">
+<button class="flex-1 py-1.5 px-3 border border-[#DFE8E2] hover:bg-[#F3F7F5] rounded text-xs font-medium text-[#182B24] transition-colors">
+                编辑药品资料
+              </button>
+<button class="flex-1 py-1.5 px-3 border border-[#DFE8E2] hover:bg-[#F3F7F5] rounded text-xs font-medium text-[#182B24] transition-colors">
+                出入库日志
+              </button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- ==================== FOOTER (Shared Component) ==================== -->
+<footer class="w-full py-4 border-t border-[#DFE8E2]/60 bg-transparent flex items-center justify-between px-6 text-xs text-[#64756C]">
+<div class="flex items-center gap-4">
+<span class="font-bold text-xs text-[#64756C]">设计原型 · 数据均为虚构示例</span>
+<span class="text-[#DFE8E2]">|</span>
+<span class="text-[11px] text-[#64756C]/80">云脑管理后台 v2.4 (2026-09-21)</span>
+</div>
+<div class="flex items-center gap-6">
+<a class="text-[#64756C] hover:text-[#078760] transition-colors" href="javascript:void(0)">医疗免责声明</a>
+<a class="text-[#64756C] hover:text-[#078760] transition-colors" href="javascript:void(0)">操作规范</a>
+<a class="text-[#64756C] hover:text-[#078760] transition-colors" href="javascript:void(0)">系统日志</a>
+</div>
+</footer>
+</div>
+</body></html>

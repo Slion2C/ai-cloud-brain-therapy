@@ -1,6 +1,6 @@
 <template>
   <AppShell v-if="route.meta?.layout !== 'blank'">
-    <router-view />
+    <router-view :key="route.path.startsWith('/lab-orders/') ? route.path : undefined" />
   </AppShell>
   <router-view v-else />
 </template>

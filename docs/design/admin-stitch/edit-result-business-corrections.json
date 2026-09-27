@@ -1,0 +1,235 @@
+{
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "云脑管理 · 浅色医疗管理设计系统",
+                "theme": {
+                  "colorMode": "LIGHT",
+                  "customColor": "#078760",
+                  "designMd": "# 云脑管理 · 浅色医疗管理设计系统\n\n## Product\n中文医疗平台「云脑诊疗」的管理后台。使用者为医院运营、药事、排班和系统管理员。\n核心体验：发现问题 → 查看依据 → 生成建议 → 创建任务 → 追踪结果。\n全部业务数据、人物、机构、编号均为虚构原型示例。\n\n## Visual system\n- Desktop 1440×1000. White navigation 232px wide; top bar 64px; content padding 24px.\n- Primary #078760, background #F3F7F5, panels #FFFFFF, text #182B24, muted #64756C, border #DFE8E2.\n- Chinese font Noto Sans SC / PingFang SC / Microsoft YaHei. Body 14px, auxiliary >=12px, page title 24px. Tabular numerals.\n- Card radius 12px; light borders; minimal shadows; clean line icons. No photos, marketing hero, dark sidebar, gradients, glowing effects or oversized empty KPI cards.\n- Dense but readable operational tables, consistent filter bars, dates, status chips, primary/secondary buttons, drawers and dialogs.\n- AI insight panels have a subtle mint background, explicit AI label, source/time, evidence and action. Risks use semantic color plus text.\n- Main content is scrollable; calendar/grid headers and drawer actions remain usable. Navigation groups expand/collapse to avoid an overlong menu.\n\n## Navigation\n品牌「云脑诊疗」，副标题「管理工作台」。分组和顺序固定：\n1. 工作台：运营概览、AI建议与任务。\n2. 业务管理：患者管理、医生管理、科室管理、排班管理。\n3. 医疗资源：药品管理、检查项目、检验项目、设备分类、设备管理、维保记录、使用记录。\n4. 运营分析：门诊量趋势、科室分布、医生排行、处方风险。\n5. AI管理：知识库管理、AI运行监控、AI应用配置、AI成效看板。\n6. 系统管理：管理员账号、通知模板、通知审计、角色管理、菜单管理、权限点、系统配置。\n展开当前所在分组以及工作台，其余分组可折叠。保持每页顺序一致。\n顶栏：面包屑、日期环境信息、AI管理助手文字按钮、通知、管理员「周示例」。\n全局AI助手为右侧440px抽屉，可展开为宽面板，底部输入框固定。\n\n## Shared demo data\n日期2026-09-21。科室：全科医学科、呼吸内科、神经内科。人员：周示例（管理员）、陈示例（医生）、林示例（患者）、赵示例（药事负责人）。\n运营：今日挂号120，已完成96，完成率80%；处方80，高风险5，低库存3，近效期2批，AI建议12，待处理任务8。\n过去7天门诊：100、108、112、98、125、136、120。预测必须明确标注为预测，不能宣称真实因果。\n示例药品仅用于库存演示，不展示临床用药建议；药品A库存60盒，平均每日净消耗10盒，采购提前期7天、安全库存30盒，库存可支持6天，建议补货40盒（10×7＋30－60）。\n建议SUG-DEMO-001「核查药品A补货需求」，任务TASK-DEMO-001，负责人赵示例，截止2026-09-22。\n知识：医学文档「呼吸系统规范（示例）」v1.1→v1.2，待审核；管理文档「门诊排班操作流程（示例）」v2.0→v2.1，通过校验可自动发布。\nAI成效：建议20，已采纳12、已驳回3、待决定5，采纳率80%（12/15）；任务12，已完成9，完成率75%。\n\n## States and boundaries\nAI生成中、失败重试、数据不足、空列表、只读权限使用不同状态。不要把这些互斥状态同时堆在主画面中。\n医学知识审核前不生效；管理知识通过校验才自动发布；混合文档按医学知识处理。同步失败保留旧版。\nAI助手查询并生成草案，用户确认后才创建任务或发布业务变更。\n费用缺少供应商用量时显示「未统计」，节省工时没有基线时显示「待建立基线」。\n所有页面页脚：「设计原型 · 数据均为虚构示例」。业务流程里不写API、数据库、Mock等开发说明。\n",
+                  "roundness": "ROUND_TWELVE"
+                }
+              },
+              "name": "assets/2309806590742941281",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "HatterAgent",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ7Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpaCiVodG1sX2M5Y2FhMmY3MzYwMTQ5OGI5ODAyY2RlOWUwZDRlMjFkEgsSBxDO5f-T4B8YAZIBIwoKcHJvamVjdF9pZBIVQhMyMTkwNDQ5MzU1OTg5NDI0NTE2&filename=&opi=96797242",
+              "mimeType": "text/html",
+              "name": "projects/2190449355989424516/files/02681f95f85f4f189d211a7b5e4d3979"
+            },
+            "id": "64092c125fa949b897d05ca17134068c",
+            "name": "projects/2190449355989424516/screens/64092c125fa949b897d05ca17134068c",
+            "prompt": "严格修订当前页面【04【处方风险】】：\n1. 保持浅色青绿医疗风。顶部指标统计严格基于虚构已有审方结果：今日处方总量 80张，结构明确拆分为：低风险 60张 (75%) + 中风险 15张 (18.75%) + 高风险 5张 (6.25%)，总计 60+15+5=80张；\n2. 彻底删除“审方拦截率98.2%”、“秒级响应耗时4.2分钟”等不合常理的自动化拦截指标，改为展示「复核进度」或「待药师复核件数（5件待复核）」；\n3. 彻底删除任何真实指南年份/来源引用（如中国药典2025等）或“规则已自动生效且自动阻断发药”的虚构声称；明确标注所有风险类型（配伍禁忌、极量超限、重复给药等）均为「系统规则参考提示，待执业药师专业复核」；\n4. 患者身份必须脱敏保护：列表中患者姓名使用「林*例」、「周*例」、「王*例」等，严禁展示完整真实身份；\n5. 【严禁提供任何自动处方放行或自动修改处方功能】，操作栏明确为「指派药事二审复核」或「查看临床依据」；\n6. 底部保留安全警示及页脚「设计原型 · 数据均为虚构示例」。",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VbY8gFg0QXfnoJP5Ragy3sRbBkJf3KdFMIkwsKrcNBDtOCR7C3ZANZdao57-f_fS4yiW8F976Vb62erIz3uOI4y5z4yQCVkGi310fRoe74lWqOTKwhpHQLGbkwsbRLWe_MUawf8VHqJopiXHhibQy082oZofuQ_Nh-EsMChAfb1TQsyGEp23pj_MdWYiUpqap8fu2P_3-WU_B0aODWcAX3qyfq7BxARLa_r4gQQ_RJGghlGYBJFEV6vOE",
+              "name": "projects/2190449355989424516/files/31cce9e167a34f53b8bbdbe77c0771c4"
+            },
+            "theme": {
+              "colorMode": "LIGHT",
+              "customColor": "#078760",
+              "roundness": "ROUND_TWELVE"
+            },
+            "title": "04【处方风险】",
+            "width": "2560"
+          },
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "云脑管理 · 浅色医疗管理设计系统",
+                "theme": {
+                  "colorMode": "LIGHT",
+                  "customColor": "#078760",
+                  "designMd": "# 云脑管理 · 浅色医疗管理设计系统\n\n## Product\n中文医疗平台「云脑诊疗」的管理后台。使用者为医院运营、药事、排班和系统管理员。\n核心体验：发现问题 → 查看依据 → 生成建议 → 创建任务 → 追踪结果。\n全部业务数据、人物、机构、编号均为虚构原型示例。\n\n## Visual system\n- Desktop 1440×1000. White navigation 232px wide; top bar 64px; content padding 24px.\n- Primary #078760, background #F3F7F5, panels #FFFFFF, text #182B24, muted #64756C, border #DFE8E2.\n- Chinese font Noto Sans SC / PingFang SC / Microsoft YaHei. Body 14px, auxiliary >=12px, page title 24px. Tabular numerals.\n- Card radius 12px; light borders; minimal shadows; clean line icons. No photos, marketing hero, dark sidebar, gradients, glowing effects or oversized empty KPI cards.\n- Dense but readable operational tables, consistent filter bars, dates, status chips, primary/secondary buttons, drawers and dialogs.\n- AI insight panels have a subtle mint background, explicit AI label, source/time, evidence and action. Risks use semantic color plus text.\n- Main content is scrollable; calendar/grid headers and drawer actions remain usable. Navigation groups expand/collapse to avoid an overlong menu.\n\n## Navigation\n品牌「云脑诊疗」，副标题「管理工作台」。分组和顺序固定：\n1. 工作台：运营概览、AI建议与任务。\n2. 业务管理：患者管理、医生管理、科室管理、排班管理。\n3. 医疗资源：药品管理、检查项目、检验项目、设备分类、设备管理、维保记录、使用记录。\n4. 运营分析：门诊量趋势、科室分布、医生排行、处方风险。\n5. AI管理：知识库管理、AI运行监控、AI应用配置、AI成效看板。\n6. 系统管理：管理员账号、通知模板、通知审计、角色管理、菜单管理、权限点、系统配置。\n展开当前所在分组以及工作台，其余分组可折叠。保持每页顺序一致。\n顶栏：面包屑、日期环境信息、AI管理助手文字按钮、通知、管理员「周示例」。\n全局AI助手为右侧440px抽屉，可展开为宽面板，底部输入框固定。\n\n## Shared demo data\n日期2026-09-21。科室：全科医学科、呼吸内科、神经内科。人员：周示例（管理员）、陈示例（医生）、林示例（患者）、赵示例（药事负责人）。\n运营：今日挂号120，已完成96，完成率80%；处方80，高风险5，低库存3，近效期2批，AI建议12，待处理任务8。\n过去7天门诊：100、108、112、98、125、136、120。预测必须明确标注为预测，不能宣称真实因果。\n示例药品仅用于库存演示，不展示临床用药建议；药品A库存60盒，平均每日净消耗10盒，采购提前期7天、安全库存30盒，库存可支持6天，建议补货40盒（10×7＋30－60）。\n建议SUG-DEMO-001「核查药品A补货需求」，任务TASK-DEMO-001，负责人赵示例，截止2026-09-22。\n知识：医学文档「呼吸系统规范（示例）」v1.1→v1.2，待审核；管理文档「门诊排班操作流程（示例）」v2.0→v2.1，通过校验可自动发布。\nAI成效：建议20，已采纳12、已驳回3、待决定5，采纳率80%（12/15）；任务12，已完成9，完成率75%。\n\n## States and boundaries\nAI生成中、失败重试、数据不足、空列表、只读权限使用不同状态。不要把这些互斥状态同时堆在主画面中。\n医学知识审核前不生效；管理知识通过校验才自动发布；混合文档按医学知识处理。同步失败保留旧版。\nAI助手查询并生成草案，用户确认后才创建任务或发布业务变更。\n费用缺少供应商用量时显示「未统计」，节省工时没有基线时显示「待建立基线」。\n所有页面页脚：「设计原型 · 数据均为虚构示例」。业务流程里不写API、数据库、Mock等开发说明。\n",
+                  "roundness": "ROUND_TWELVE"
+                }
+              },
+              "name": "assets/2309806590742941281",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "HatterAgent",
+            "height": "3124",
+            "htmlCode": {
+              "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ7Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpaCiVodG1sXzQ0MGY0NGJiYmVmMDRkZWU5ODdkYTYwYjE2OGQwNGNhEgsSBxDO5f-T4B8YAZIBIwoKcHJvamVjdF9pZBIVQhMyMTkwNDQ5MzU1OTg5NDI0NTE2&filename=&opi=96797242",
+              "mimeType": "text/html",
+              "name": "projects/2190449355989424516/files/c7c9516d0d6d41b4990894ad5a7d4865"
+            },
+            "id": "23abcf4888504ad09c6762801f72a0db",
+            "name": "projects/2190449355989424516/screens/23abcf4888504ad09c6762801f72a0db",
+            "prompt": "严格修订当前页面【03【药品管理】】：\n1. 保持浅色青绿医疗系统风格，维护左侧表格+右侧详情面板布局；\n2. 核心演示药品「药品A（示例抗感冒胶囊）」的库存逻辑严格纠偏：当前库存 60盒，日均净消耗 10盒/天，供应商采购提前期 7天，安全库存基准 30盒，当前库存仅可支持 6天（计算公式：当前60盒 / 日耗10盒 = 6天 < 提前期7天）；建议补货 40盒（采购补货模型：提前期消耗 10×7 + 安全库存 30 - 当前库存 60 = 40盒）；\n3. 任务关联状态：因为药品A已经关联了「TASK-DEMO-001」，所以右侧只展示「查看关联任务（TASK-DEMO-001 赵示例，截止 09-22）」，【绝不允许再次点击创建同一个任务】；另外在表格第二项或第三项展示一个尚未关联任务的药品（如药品B或药品C），提供可点击的「创建补货建议任务」入口作为对照；\n4. 保留各药品的「启用/停用」切换与「编辑药品资料」功能；\n5. 【坚决不新增入库或真实采购单生成功能】，保持库存储备监控与建议流转定位；\n6. 底部页脚保留「设计原型 · 数据均为虚构示例」。",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1Wy1EBODn9mNnpjtuXFNz7B5psFmN2H-nmNQnAJlm5OZthepI795mdrMvs9JYT2Ai1CxWOc8ne9xRq2I8pL7dzK9RShT1Pzob5si-sHPz5ofZ_9IvKWJK6HqVP-41unzsjOcXHPC2ekv4KNAxHkoSpWtmwWadk-XhjtCqcKDw0E1vMyhI-BzTl3xeTZD7totqwubEM5FM2D2DAmtv9GuDS5DCz3ixKbSu_L0_pbL-YeMIwslWN9X_20-no",
+              "name": "projects/2190449355989424516/files/5d9393bf5d5840958df11b9bdf6a7574"
+            },
+            "theme": {
+              "colorMode": "LIGHT",
+              "customColor": "#078760",
+              "roundness": "ROUND_TWELVE"
+            },
+            "title": "03【药品管理】",
+            "width": "2560"
+          },
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "云脑管理 · 浅色医疗管理设计系统",
+                "theme": {
+                  "colorMode": "LIGHT",
+                  "customColor": "#078760",
+                  "designMd": "# 云脑管理 · 浅色医疗管理设计系统\n\n## Product\n中文医疗平台「云脑诊疗」的管理后台。使用者为医院运营、药事、排班和系统管理员。\n核心体验：发现问题 → 查看依据 → 生成建议 → 创建任务 → 追踪结果。\n全部业务数据、人物、机构、编号均为虚构原型示例。\n\n## Visual system\n- Desktop 1440×1000. White navigation 232px wide; top bar 64px; content padding 24px.\n- Primary #078760, background #F3F7F5, panels #FFFFFF, text #182B24, muted #64756C, border #DFE8E2.\n- Chinese font Noto Sans SC / PingFang SC / Microsoft YaHei. Body 14px, auxiliary >=12px, page title 24px. Tabular numerals.\n- Card radius 12px; light borders; minimal shadows; clean line icons. No photos, marketing hero, dark sidebar, gradients, glowing effects or oversized empty KPI cards.\n- Dense but readable operational tables, consistent filter bars, dates, status chips, primary/secondary buttons, drawers and dialogs.\n- AI insight panels have a subtle mint background, explicit AI label, source/time, evidence and action. Risks use semantic color plus text.\n- Main content is scrollable; calendar/grid headers and drawer actions remain usable. Navigation groups expand/collapse to avoid an overlong menu.\n\n## Navigation\n品牌「云脑诊疗」，副标题「管理工作台」。分组和顺序固定：\n1. 工作台：运营概览、AI建议与任务。\n2. 业务管理：患者管理、医生管理、科室管理、排班管理。\n3. 医疗资源：药品管理、检查项目、检验项目、设备分类、设备管理、维保记录、使用记录。\n4. 运营分析：门诊量趋势、科室分布、医生排行、处方风险。\n5. AI管理：知识库管理、AI运行监控、AI应用配置、AI成效看板。\n6. 系统管理：管理员账号、通知模板、通知审计、角色管理、菜单管理、权限点、系统配置。\n展开当前所在分组以及工作台，其余分组可折叠。保持每页顺序一致。\n顶栏：面包屑、日期环境信息、AI管理助手文字按钮、通知、管理员「周示例」。\n全局AI助手为右侧440px抽屉，可展开为宽面板，底部输入框固定。\n\n## Shared demo data\n日期2026-09-21。科室：全科医学科、呼吸内科、神经内科。人员：周示例（管理员）、陈示例（医生）、林示例（患者）、赵示例（药事负责人）。\n运营：今日挂号120，已完成96，完成率80%；处方80，高风险5，低库存3，近效期2批，AI建议12，待处理任务8。\n过去7天门诊：100、108、112、98、125、136、120。预测必须明确标注为预测，不能宣称真实因果。\n示例药品仅用于库存演示，不展示临床用药建议；药品A库存60盒，平均每日净消耗10盒，采购提前期7天、安全库存30盒，库存可支持6天，建议补货40盒（10×7＋30－60）。\n建议SUG-DEMO-001「核查药品A补货需求」，任务TASK-DEMO-001，负责人赵示例，截止2026-09-22。\n知识：医学文档「呼吸系统规范（示例）」v1.1→v1.2，待审核；管理文档「门诊排班操作流程（示例）」v2.0→v2.1，通过校验可自动发布。\nAI成效：建议20，已采纳12、已驳回3、待决定5，采纳率80%（12/15）；任务12，已完成9，完成率75%。\n\n## States and boundaries\nAI生成中、失败重试、数据不足、空列表、只读权限使用不同状态。不要把这些互斥状态同时堆在主画面中。\n医学知识审核前不生效；管理知识通过校验才自动发布；混合文档按医学知识处理。同步失败保留旧版。\nAI助手查询并生成草案，用户确认后才创建任务或发布业务变更。\n费用缺少供应商用量时显示「未统计」，节省工时没有基线时显示「待建立基线」。\n所有页面页脚：「设计原型 · 数据均为虚构示例」。业务流程里不写API、数据库、Mock等开发说明。\n",
+                  "roundness": "ROUND_TWELVE"
+                }
+              },
+              "name": "assets/2309806590742941281",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "HatterAgent",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ7Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpaCiVodG1sX2E1ODAwYTJlZTFhMDRlN2I5NzU1NWJjOWE4ZjY0N2M2EgsSBxDO5f-T4B8YAZIBIwoKcHJvamVjdF9pZBIVQhMyMTkwNDQ5MzU1OTg5NDI0NTE2&filename=&opi=96797242",
+              "mimeType": "text/html",
+              "name": "projects/2190449355989424516/files/eafdf0e54f104e2fbadc62e9c97ea05a"
+            },
+            "id": "dfefdbe848bb4a6ebd646c5587c8e15a",
+            "name": "projects/2190449355989424516/screens/dfefdbe848bb4a6ebd646c5587c8e15a",
+            "prompt": "严格修订当前页面【01【运营概览】】：\n1. 保持页面顶部标题及面包屑、整体浅色青绿医疗后台布局不变；\n2. 今日挂号指标卡：今日挂号120人次，已完成96例，明确说明「未完成 24例」，严禁将24全部标记为候诊！诊疗完成率 80.0% (96/120)；\n3. 处方风险指标卡：5张，说明「高风险处方待药事复核」（待药事科复核确认），坚决去掉任何“处方自动阻断”、“自动拦截发药”等夸大表述；\n4. 运营简报区域：去掉“实时数据流”、“1.8小时等候”、“叫号进度平稳”等虚假实时预测；修改来源说明为「来源：运营统计示例」；\n5. 待办任务 TASK-DEMO-001：标题改为「核查药品A补货需求」（严禁写“已创建采购单”），状态为「待处理」，负责人「赵示例（药事）」，截止时间「2026-09-22」；\n6. 首页门诊趋势图表：【只含过去7天历史数据，严禁包含任何未来预测】！过去7天日期为9月15日至9月21日，每天就诊人数精确为：09-15: 100, 09-16: 108, 09-17: 112, 09-18: 98, 09-19: 125, 09-20: 136, 09-21: 120，7天合计精确为 799 人次；图表和下方文字严格对应，不留任何预测虚线；\n7. 页面底部页脚确保完整展示「设计原型 · 数据均为虚构示例 | 医疗免责声明 操作规范 系统日志」。",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1VzdFX4HF9HOo-teyPWxFuLcFRzby5hHO_FMSqc1UZOQ0AkGhpIfNrzY_eIHF8LPbfDFjjLkYvXBD9RnPSX8tRlyEXSLs8k22rAXqfHdRJPqBsvZAuUKbS1_XRzsDNOGPk2m_zHOvW8eTGDXWdSr0vOKokPH9sDYZbree_NdzBIFl6Uww9b3WwijkfYfxOCFcEhL8nUqMtf5sk6DVOj-sMqzI03P7aJ34ip5Yx9DMGRVEe_4zwCXAnuBw",
+              "name": "projects/2190449355989424516/files/44c6c9c04f3241e8896b809e71240b79"
+            },
+            "theme": {
+              "colorMode": "LIGHT",
+              "customColor": "#078760",
+              "roundness": "ROUND_TWELVE"
+            },
+            "title": "01【运营概览】",
+            "width": "2560"
+          },
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "云脑管理 · 浅色医疗管理设计系统",
+                "theme": {
+                  "colorMode": "LIGHT",
+                  "customColor": "#078760",
+                  "designMd": "# 云脑管理 · 浅色医疗管理设计系统\n\n## Product\n中文医疗平台「云脑诊疗」的管理后台。使用者为医院运营、药事、排班和系统管理员。\n核心体验：发现问题 → 查看依据 → 生成建议 → 创建任务 → 追踪结果。\n全部业务数据、人物、机构、编号均为虚构原型示例。\n\n## Visual system\n- Desktop 1440×1000. White navigation 232px wide; top bar 64px; content padding 24px.\n- Primary #078760, background #F3F7F5, panels #FFFFFF, text #182B24, muted #64756C, border #DFE8E2.\n- Chinese font Noto Sans SC / PingFang SC / Microsoft YaHei. Body 14px, auxiliary >=12px, page title 24px. Tabular numerals.\n- Card radius 12px; light borders; minimal shadows; clean line icons. No photos, marketing hero, dark sidebar, gradients, glowing effects or oversized empty KPI cards.\n- Dense but readable operational tables, consistent filter bars, dates, status chips, primary/secondary buttons, drawers and dialogs.\n- AI insight panels have a subtle mint background, explicit AI label, source/time, evidence and action. Risks use semantic color plus text.\n- Main content is scrollable; calendar/grid headers and drawer actions remain usable. Navigation groups expand/collapse to avoid an overlong menu.\n\n## Navigation\n品牌「云脑诊疗」，副标题「管理工作台」。分组和顺序固定：\n1. 工作台：运营概览、AI建议与任务。\n2. 业务管理：患者管理、医生管理、科室管理、排班管理。\n3. 医疗资源：药品管理、检查项目、检验项目、设备分类、设备管理、维保记录、使用记录。\n4. 运营分析：门诊量趋势、科室分布、医生排行、处方风险。\n5. AI管理：知识库管理、AI运行监控、AI应用配置、AI成效看板。\n6. 系统管理：管理员账号、通知模板、通知审计、角色管理、菜单管理、权限点、系统配置。\n展开当前所在分组以及工作台，其余分组可折叠。保持每页顺序一致。\n顶栏：面包屑、日期环境信息、AI管理助手文字按钮、通知、管理员「周示例」。\n全局AI助手为右侧440px抽屉，可展开为宽面板，底部输入框固定。\n\n## Shared demo data\n日期2026-09-21。科室：全科医学科、呼吸内科、神经内科。人员：周示例（管理员）、陈示例（医生）、林示例（患者）、赵示例（药事负责人）。\n运营：今日挂号120，已完成96，完成率80%；处方80，高风险5，低库存3，近效期2批，AI建议12，待处理任务8。\n过去7天门诊：100、108、112、98、125、136、120。预测必须明确标注为预测，不能宣称真实因果。\n示例药品仅用于库存演示，不展示临床用药建议；药品A库存60盒，平均每日净消耗10盒，采购提前期7天、安全库存30盒，库存可支持6天，建议补货40盒（10×7＋30－60）。\n建议SUG-DEMO-001「核查药品A补货需求」，任务TASK-DEMO-001，负责人赵示例，截止2026-09-22。\n知识：医学文档「呼吸系统规范（示例）」v1.1→v1.2，待审核；管理文档「门诊排班操作流程（示例）」v2.0→v2.1，通过校验可自动发布。\nAI成效：建议20，已采纳12、已驳回3、待决定5，采纳率80%（12/15）；任务12，已完成9，完成率75%。\n\n## States and boundaries\nAI生成中、失败重试、数据不足、空列表、只读权限使用不同状态。不要把这些互斥状态同时堆在主画面中。\n医学知识审核前不生效；管理知识通过校验才自动发布；混合文档按医学知识处理。同步失败保留旧版。\nAI助手查询并生成草案，用户确认后才创建任务或发布业务变更。\n费用缺少供应商用量时显示「未统计」，节省工时没有基线时显示「待建立基线」。\n所有页面页脚：「设计原型 · 数据均为虚构示例」。业务流程里不写API、数据库、Mock等开发说明。\n",
+                  "roundness": "ROUND_TWELVE"
+                }
+              },
+              "name": "assets/2309806590742941281",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "HatterAgent",
+            "height": "2048",
+            "htmlCode": {
+              "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ7Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpaCiVodG1sXzNmNGNlNTMyZmYwNzRhZTdhNjg3Nzk2ZDVmMjAyMDk0EgsSBxDO5f-T4B8YAZIBIwoKcHJvamVjdF9pZBIVQhMyMTkwNDQ5MzU1OTg5NDI0NTE2&filename=&opi=96797242",
+              "mimeType": "text/html",
+              "name": "projects/2190449355989424516/files/669fea98376e42c3998050e9cb6df5b9"
+            },
+            "id": "a23e4ecf59f34dc9bd71087aa15c29d4",
+            "name": "projects/2190449355989424516/screens/a23e4ecf59f34dc9bd71087aa15c29d4",
+            "prompt": "严格修订当前页面【05【门诊量趋势】】：\n1. 保持浅色青绿风格与图表分析排版。\n2. 折线图及数据严谨纠正：\n   - 历史实测曲线（9月15日至9月21日）：100、108、112、98、125、136、120，过去7天合计精准为 799人次，实测使用青绿色粗实线绘制；\n   - 预测曲线（9月22日至9月28日）：124、130、128、125、138、142、132，未来7天合计精准为 919人次，日均预测约 131.3人次，使用虚线绘制并清晰接续；\n   - 【严禁绘制任何没有模型依据的95%统计置信区间色块/阴影层】；\n   - X轴横坐标日期（09-15 周一 至 09-28 周日 共14天）间距排布合理、字体清爽，【严禁日期重叠、文字截断或错位】；\n3. 下方「每日门诊执行与预测明细表」中的每一行数据（日期、星期、类型、就诊人数）必须与上方折线图的点位数值完全一致（9-15至9-21为100, 108, 112, 98, 125, 136, 120；9-22至9-28为124, 130, 128, 125, 138, 142, 132）；\n4. 彻底删除任何来源不明的同比/环比标签与主观因果归因结论（如“环比上周一期+3.2%”、“归因声明”等），仅呈现客观数据走势与运营参考备注；\n5. 底部页脚清晰显示「设计原型 · 数据均为虚构示例」。",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1Wh-y92D0-I493gFR5KVRWaeE-PFzOLwDCPgs6nDTto9RFCaKJQnmhW_Gphrwp1-u1j82TfXoImM6LF6ccyvKLjp4lxNzL38ACVx2tHgmFI3z_oRqyCU5sCcZwyq62Y9py_j3ve_-4fIsSJHthHRhm0EEyVmheNl4xDDxI5gE4bPQmlsav_kxM1xwvIIgb27gmuiMrIOcv7RiiBGfIunmhwDpNFpsYBBNGFsT4GSiIOYimFBQtNIRti5v8",
+              "name": "projects/2190449355989424516/files/5c9667086b874e22ab1a628e609901db"
+            },
+            "theme": {
+              "colorMode": "LIGHT",
+              "customColor": "#078760",
+              "roundness": "ROUND_TWELVE"
+            },
+            "title": "05【门诊量趋势】",
+            "width": "2560"
+          },
+          {
+            "designSystem": {
+              "designSystem": {
+                "displayName": "云脑管理 · 浅色医疗管理设计系统",
+                "theme": {
+                  "colorMode": "LIGHT",
+                  "customColor": "#078760",
+                  "designMd": "# 云脑管理 · 浅色医疗管理设计系统\n\n## Product\n中文医疗平台「云脑诊疗」的管理后台。使用者为医院运营、药事、排班和系统管理员。\n核心体验：发现问题 → 查看依据 → 生成建议 → 创建任务 → 追踪结果。\n全部业务数据、人物、机构、编号均为虚构原型示例。\n\n## Visual system\n- Desktop 1440×1000. White navigation 232px wide; top bar 64px; content padding 24px.\n- Primary #078760, background #F3F7F5, panels #FFFFFF, text #182B24, muted #64756C, border #DFE8E2.\n- Chinese font Noto Sans SC / PingFang SC / Microsoft YaHei. Body 14px, auxiliary >=12px, page title 24px. Tabular numerals.\n- Card radius 12px; light borders; minimal shadows; clean line icons. No photos, marketing hero, dark sidebar, gradients, glowing effects or oversized empty KPI cards.\n- Dense but readable operational tables, consistent filter bars, dates, status chips, primary/secondary buttons, drawers and dialogs.\n- AI insight panels have a subtle mint background, explicit AI label, source/time, evidence and action. Risks use semantic color plus text.\n- Main content is scrollable; calendar/grid headers and drawer actions remain usable. Navigation groups expand/collapse to avoid an overlong menu.\n\n## Navigation\n品牌「云脑诊疗」，副标题「管理工作台」。分组和顺序固定：\n1. 工作台：运营概览、AI建议与任务。\n2. 业务管理：患者管理、医生管理、科室管理、排班管理。\n3. 医疗资源：药品管理、检查项目、检验项目、设备分类、设备管理、维保记录、使用记录。\n4. 运营分析：门诊量趋势、科室分布、医生排行、处方风险。\n5. AI管理：知识库管理、AI运行监控、AI应用配置、AI成效看板。\n6. 系统管理：管理员账号、通知模板、通知审计、角色管理、菜单管理、权限点、系统配置。\n展开当前所在分组以及工作台，其余分组可折叠。保持每页顺序一致。\n顶栏：面包屑、日期环境信息、AI管理助手文字按钮、通知、管理员「周示例」。\n全局AI助手为右侧440px抽屉，可展开为宽面板，底部输入框固定。\n\n## Shared demo data\n日期2026-09-21。科室：全科医学科、呼吸内科、神经内科。人员：周示例（管理员）、陈示例（医生）、林示例（患者）、赵示例（药事负责人）。\n运营：今日挂号120，已完成96，完成率80%；处方80，高风险5，低库存3，近效期2批，AI建议12，待处理任务8。\n过去7天门诊：100、108、112、98、125、136、120。预测必须明确标注为预测，不能宣称真实因果。\n示例药品仅用于库存演示，不展示临床用药建议；药品A库存60盒，平均每日净消耗10盒，采购提前期7天、安全库存30盒，库存可支持6天，建议补货40盒（10×7＋30－60）。\n建议SUG-DEMO-001「核查药品A补货需求」，任务TASK-DEMO-001，负责人赵示例，截止2026-09-22。\n知识：医学文档「呼吸系统规范（示例）」v1.1→v1.2，待审核；管理文档「门诊排班操作流程（示例）」v2.0→v2.1，通过校验可自动发布。\nAI成效：建议20，已采纳12、已驳回3、待决定5，采纳率80%（12/15）；任务12，已完成9，完成率75%。\n\n## States and boundaries\nAI生成中、失败重试、数据不足、空列表、只读权限使用不同状态。不要把这些互斥状态同时堆在主画面中。\n医学知识审核前不生效；管理知识通过校验才自动发布；混合文档按医学知识处理。同步失败保留旧版。\nAI助手查询并生成草案，用户确认后才创建任务或发布业务变更。\n费用缺少供应商用量时显示「未统计」，节省工时没有基线时显示「待建立基线」。\n所有页面页脚：「设计原型 · 数据均为虚构示例」。业务流程里不写API、数据库、Mock等开发说明。\n",
+                  "roundness": "ROUND_TWELVE"
+                }
+              },
+              "name": "assets/2309806590742941281",
+              "version": "1"
+            },
+            "deviceType": "DESKTOP",
+            "generatedBy": "HatterAgent",
+            "height": "3048",
+            "htmlCode": {
+              "downloadUrl": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ7Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpaCiVodG1sXzYzYjUzZmNiNjRmZDQ4ODI4ODg4ZGIzOTRkMGM4MjIwEgsSBxDO5f-T4B8YAZIBIwoKcHJvamVjdF9pZBIVQhMyMTkwNDQ5MzU1OTg5NDI0NTE2&filename=&opi=96797242",
+              "mimeType": "text/html",
+              "name": "projects/2190449355989424516/files/6e30786a6ba34e11989e0bb75a07d824"
+            },
+            "id": "bcfc1054e93b4bb385b5d6953389501d",
+            "name": "projects/2190449355989424516/screens/bcfc1054e93b4bb385b5d6953389501d",
+            "prompt": "严格修订当前页面【02【排班管理】】：\n1. 保留整体浅色青绿设计与周视图大排班表，保留医生花名册与周排班矩阵；\n2. 周视图内所有班次卡片：文字字号至少 12px (text-xs / 12px及以上)，严禁截断医生姓名、科室与「已约/总号源」文本（如 30/30满、18/20 余2、25/25满等清晰展示）；\n3. 右侧 AI 排班建议与方案区域：删除任何暗示“AI已测得真实等待时间减少XX分钟/18分钟”的虚构指标，改为展示「调整前后号源与负荷差异对比」（例如调整前号源50 -> 调整后号源75，释放高峰诊能+25人次）；\n4. 明确保留：【新增排班】按钮、【复制本周到下周】按钮、【确认发布（并同步号源）】草案发布按钮，以及班次卡片上的锁定图标【已锁定已预约班次（不可随意移动）】；\n5. 保持浅色青绿规范，页脚保留「设计原型 · 数据均为虚构示例」。",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "screenType": "DESIGN",
+            "screenshot": {
+              "downloadUrl": "https://lh3.googleusercontent.com/aida/AEtjO1Vt6WZfVwHg4nefDg875R1xmM0Sdi6icSSvgm5cBW8h5QD_x7_ZJW7wrRBvj1W0mVeQiGK5mCzxk_vkHD4n7Ncw1glK5TZz8YCwhvzh7jfW7E10NPhIINxn4B2JkVOctnpc_uPbRKj312W0yn3Qd8RIigYTQp4mF8B5WDdz0_R-RJTbgc_5oEZzEpA5mfdCf6uWZ1nntZuB0lsUfhzTDKElxf18egl3ssGYRyzpRthyZtYyVK4mnXjgJmY",
+              "name": "projects/2190449355989424516/files/9cba7bd42eae41e2806f2a0005fb564a"
+            },
+            "theme": {
+              "colorMode": "LIGHT",
+              "customColor": "#078760",
+              "roundness": "ROUND_TWELVE"
+            },
+            "title": "02【排班管理】",
+            "width": "2560"
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "已按照要求完成全部 5 个选中页面的业务数据严谨纠偏与设计规范统一，保留了各自原有的编号、页面标题及主布局，统一定调为浅色青绿医疗工作台规范：\n\n1. **01【运营概览】**：\n   - 今日挂号 120 人次，已完成 96 例，严格标注「未完成 24 例」（绝不将 24 全部写为候诊）；诊疗完成率 80.0%；\n   - 处方卡片规范修正为「5 张高风险处方待药事复核」，移除了所有自动拦截发药与自动阻断表述；\n   - 运营简报来源改为「来源：运营统计示例」，彻底移除实时数据流、1.8小时等候与叫号平稳等无依据描述；\n   - 待办任务统一为 `TASK-DEMO-001`「核查药品A补货需求」，状态为「待处理」，负责人赵示例（药事），截止 2026-09-22，坚决不写“已创建采购单”；\n   - 首页门诊趋势图表仅展示过去 7 天历史实测（9-15 至 9-21：100, 108, 112, 98, 125, 136, 120，合计精确为 799 人次），不包含未来预测。\n\n2. **02【排班管理】**：\n   - 保留周视图网格排布，所有班次卡片内的医生姓名、科室与已约/总号源（如 30/30满、18/20余2 等）字体规范设置为 12px 及以上，彻底消除截断；\n   - 移除暗示“AI已测得真实等待时间减少XX分钟”等虚构主观指标，替换为清晰的「调整前后号源与负荷差异对比」；\n   - 完整保留「新增排班」、「复制本周到下周」、「确认发布（并同步号源）」及「已锁定已预约班次」机制。\n\n3. **03【药品管理】**：\n   - 核心药品「药品A」库存计算链条精确校准：当前库存 60 盒，日耗 10 盒，采购提前期 7 天，安全库存 30 盒，计算得可支持 6 天（低于 7 天提前期），测算补货建议量为 40 盒；\n   - 针对已关联 `TASK-DEMO-001` 的药品A，仅提供「查看关联任务」入口，严格禁止重复创建相同任务；并在其他药品项（如药品C）提供「创建补货任务」作为入口对照；\n   - 保留药品启停与基础信息编辑，绝不越权新增入库记账与真实采购单生成。\n\n4. **04【处方风险】**：\n   - 指标结构严格基于虚构审方统计：今日 80 张 = 低风险 60 张 (75%) + 中风险 15 张 (18.75%) + 高风险 5 张 (6.25%)；\n   - 彻底删除自动高危拦截率、秒级响应耗时与虚构指南年份，改为客观的「待药师专业复核件数（5 件）」与「复核进度」；\n   - 患者姓名统一脱敏（如林\\*例、周\\*例），风险类别明确为系统规则参考提示，不提供任何自动放行或自动篡改处方功能。\n\n5. **05【门诊量趋势】**：\n   - 历史数列（9-15 至 9-21）：100, 108, 112, 98, 125, 136, 120，合计 799；\n   - 预测数列（9-22 至 9-28）：124, 130, 128, 125, 138, 142, 132，合计 919，日均 131.3；\n   - 实测实线、预测虚线衔接，彻底移除未经统计验证的 95% 置信区间色块阴影；\n   - 横坐标 14 天完整对齐且无重叠错位，下方明细表格与图表数据严格一一对应，移除了未经核验的同比/环比与因果定论。\n   - 所有页面底部均规范展示「设计原型 · 数据均为虚构示例」。"
+    },
+    {
+      "suggestion": "查看01运营概览与05门诊量趋势的历史数据衔接"
+    },
+    {
+      "suggestion": "核对03药品管理与TASK-DEMO-001的任务流转状态"
+    },
+    {
+      "suggestion": "检查04处方风险中的脱敏展示与复核操作流"
+    }
+  ],
+  "projectId": "2190449355989424516",
+  "sessionId": "13589732837108127046"
+}

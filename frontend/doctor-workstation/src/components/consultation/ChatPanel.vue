@@ -135,7 +135,7 @@ const speechTip = ref('')
 let speechTipTimer = null
 
 // ── ASR 状态机 ──
-const asrConfig = ref(null)  // { baseUrl, model, apiKey }
+const asrConfig = ref(null)  // { baseUrl, model, apiKeyConfigured, sessionToken }
 const asrConfigLoading = ref(false)
 const asrStatus = ref('idle')  // idle → connecting → recording → stopping → idle
 
@@ -223,7 +223,7 @@ async function startVoice() {
     try {
       asrConfigLoading.value = true
       const cfg = await fetchAsrConfig()
-      if (!cfg.apiKey) {
+      if (!cfg.apiKeyConfigured || !cfg.sessionToken) {
         setSpeechTip('管理员尚未配置语音识别 API Key，请联系管理员', true)
         cleanup()
         return
@@ -240,7 +240,7 @@ async function startVoice() {
 
   try {
     const model = asrConfig.value.model || 'qwen3-asr-flash-realtime'
-    const proxyUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/asr-proxy/api-ws/v1/realtime?model=${encodeURIComponent(model)}&token=${encodeURIComponent(asrConfig.value.apiKey)}`
+    const proxyUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/asr-proxy/api-ws/v1/realtime?model=${encodeURIComponent(model)}&token=${encodeURIComponent(asrConfig.value.sessionToken)}`
     ws = new WebSocket(proxyUrl)
 
     ws.onopen = () => {

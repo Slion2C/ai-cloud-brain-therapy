@@ -97,9 +97,9 @@ export function useExamOrderList() {
     }
   }
 
-  async function handleStart(order: ExamDoctorOrder): Promise<boolean> {
+  async function handleStart(order: ExamDoctorOrder, deviceId: number): Promise<boolean> {
     try {
-      await startExamOrder(order.orderId)
+      await startExamOrder(order.orderId, deviceId)
       ElMessage.success('已开始检查')
       order.status = 'PROCESSING'
       await Promise.all([

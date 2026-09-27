@@ -11,11 +11,11 @@ export interface AiConfig {
 
 /** 保存时传给后端的载荷，apiKey 传实际值（非掩码） */
 export interface AiConfigSavePayload {
-  rag: { enabled: boolean; topK: number }
-  llm: { enabled: boolean; baseUrl: string; apiKey?: string; model: string; timeoutSeconds: number }
-  embedding: { baseUrl: string; apiKey?: string; model: string; timeoutSeconds: number }
-  chroma: { baseUrl: string; collectionName: string }
-  asr: { baseUrl?: string; apiKey?: string; model?: string }
+  rag?: { enabled: boolean; topK: number }
+  llm?: { enabled: boolean; baseUrl?: string; apiKey?: string; model?: string; timeoutSeconds?: number }
+  embedding?: { baseUrl?: string; apiKey?: string; model?: string; timeoutSeconds?: number }
+  chroma?: { baseUrl?: string; collectionName?: string }
+  asr?: { baseUrl?: string; apiKey?: string; model?: string }
 }
 
 export function useAiConfig() {

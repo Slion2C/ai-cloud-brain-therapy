@@ -15,12 +15,16 @@ import com.cloudbrain.doctor.domain.Doctor;
 import com.cloudbrain.doctor.repository.DoctorRepository;
 import com.cloudbrain.registration.domain.DoctorSchedule;
 import com.cloudbrain.registration.domain.DoctorScheduleSlot;
+import com.cloudbrain.registration.dto.InternalRegistrationSummary;
+import com.cloudbrain.registration.domain.Registration;
 import com.cloudbrain.registration.repository.DoctorScheduleRepository;
 import com.cloudbrain.registration.repository.DoctorScheduleSlotRepository;
+import com.cloudbrain.registration.repository.RegistrationRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -43,15 +47,18 @@ public class InternalAdminRegistrationController {
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
     private final DoctorScheduleSlotRepository doctorScheduleSlotRepository;
+    private final RegistrationRepository registrationRepository;
 
     public InternalAdminRegistrationController(DepartmentRepository departmentRepository,
                                                DoctorRepository doctorRepository,
                                                DoctorScheduleRepository doctorScheduleRepository,
-                                               DoctorScheduleSlotRepository doctorScheduleSlotRepository) {
+                                               DoctorScheduleSlotRepository doctorScheduleSlotRepository,
+                                               RegistrationRepository registrationRepository) {
         this.departmentRepository = departmentRepository;
         this.doctorRepository = doctorRepository;
         this.doctorScheduleRepository = doctorScheduleRepository;
         this.doctorScheduleSlotRepository = doctorScheduleSlotRepository;
+        this.registrationRepository = registrationRepository;
     }
 
     @GetMapping("/departments")
@@ -235,6 +242,56 @@ public class InternalAdminRegistrationController {
                 .filter(schedule -> !schedule.getScheduleDate().isAfter(startDate.plusDays(days - 1L)))
                 .map(this::toScheduleSummary)
                 .toList());
+    }
+
+    @GetMapping("/registrations")
+    @Transactional(readOnly = true)
+    public Result<List<InternalRegistrationSummary>> registrations(
+            @RequestParam(required = false) LocalDate dateFrom,
+            @RequestParam(required = false) LocalDate dateTo,
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) Long doctorId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword) {
+        LocalDate from = dateFrom == null ? LocalDate.now().minusDays(30) : dateFrom;
+        LocalDate to = dateTo == null ? LocalDate.now() : dateTo;
+        String query = keyword == null ? "" : keyword.trim().toLowerCase();
+        List<InternalRegistrationSummary> result = registrationRepository
+                .findByVisitDateBetweenOrderByVisitDateAscQueueNoAsc(from, to).stream()
+                .filter(item -> departmentId == null || departmentId.equals(item.getDepartment().getId()))
+                .filter(item -> doctorId == null || doctorId.equals(item.getDoctor().getId()))
+                .filter(item -> status == null || status.isBlank() || status.equalsIgnoreCase(item.getStatus()))
+                .filter(item -> query.isBlank()
+                        || contains(item.getPatient().getName(), query)
+                        || contains(item.getRegistrationNo(), query)
+                        || contains(item.getQueueNo(), query))
+                .map(InternalRegistrationSummary::from)
+                .toList();
+        return Result.success(result);
+    }
+
+    @PostMapping("/registrations/{registrationId}/action")
+    @Transactional
+    public Result<InternalRegistrationSummary> registrationAction(
+            @PathVariable Long registrationId, @RequestBody RegistrationAction request) {
+        Registration registration = registrationRepository.findById(registrationId)
+                .orElseThrow(() -> new BusinessException(404, "挂号记录不存在"));
+        String action = request == null || request.action() == null ? "" : request.action().trim().toUpperCase();
+        switch (action) {
+            case "CALL" -> registration.startVisit();
+            case "CHECK_IN" -> registration.checkIn();
+            case "SKIP" -> registration.skip();
+            case "CANCEL" -> registration.cancel();
+            case "NO_SHOW" -> registration.markNoShow();
+            default -> throw new BusinessException(400, "不支持的挂号操作");
+        }
+        return Result.success(InternalRegistrationSummary.from(registrationRepository.save(registration)));
+    }
+
+    public record RegistrationAction(String action, String reason) {}
+
+    private static boolean contains(String value, String query) {
+        return value != null && value.toLowerCase().contains(query);
     }
 
     private void regenerateSlots(DoctorSchedule schedule, List<ScheduleSlotSaveRequest> customSlots) {

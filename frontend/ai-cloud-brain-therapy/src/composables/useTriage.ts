@@ -8,7 +8,11 @@ import type {
   Doctor,
   SseEvent,
 } from '@/types'
-import { getJson, postJson, streamJson } from '@/api/client'
+import { getJson, postJson, streamJson, StreamRequestError } from '@/api/client'
+
+export function isPatientConfirmedTriage(result: Pick<TriageConsultResponse, 'confirmed' | 'status'>): boolean {
+  return result.confirmed === true || result.status?.toUpperCase() === 'CONFIRMED'
+}
 
 export function useTriage() {
   const messages = ref<TriageMessage[]>([])
@@ -152,45 +156,49 @@ export function useTriage() {
 
     let fullContent = ''
     let finalData: any = null
+    let businessError: StreamRequestError | null = null
 
-    await streamJson(
-      '/api/ai/consult/chat/stream',
-      request,
-      (event: SseEvent) => {
-        if (event.event === 'start') {
-          // 可以展示初始提示
+    try {
+      await streamJson(
+        '/api/ai/consult/chat/stream',
+        request,
+        (event: SseEvent) => {
           const parsed = tryParseJson(event.data)
-          if (parsed?.text) {
+          if (event.event === 'start') {
+            // start 只用于展示状态，不能混入最终回答。
+            const statusText = readEventText(parsed)
             const aiMsg = messages.value.find(m => m.id === msgId)
-            if (aiMsg) aiMsg.content = parsed.text
-            fullContent = parsed.text
-          }
-        } else if (event.event === 'delta') {
-          const parsed = tryParseJson(event.data)
-          if (parsed?.text) {
-            fullContent += parsed.text
-            const aiMsg = messages.value.find(m => m.id === msgId)
-            if (aiMsg) aiMsg.content = fullContent
-          }
-        } else if (event.event === 'final') {
-          const parsed = tryParseJson(event.data)
-          if (parsed?.data) {
+            if (aiMsg && statusText) aiMsg.content = statusText
+          } else if (event.event === 'delta') {
+            const delta = readEventText(parsed)
+            if (delta) {
+              fullContent += delta
+              const aiMsg = messages.value.find(m => m.id === msgId)
+              if (aiMsg) aiMsg.content = fullContent
+            }
+          } else if (event.event === 'final') {
+            if (parsed?.code !== 200 || !parsed.data || typeof parsed.data !== 'object') {
+              throw new StreamRequestError('protocol', '分诊响应协议异常：final.data 无效')
+            }
             finalData = parsed.data
-          } else if (parsed?.code === 200 && parsed.data) {
-            finalData = parsed.data
+          } else if (event.event === 'error') {
+            const message = readEventText(parsed) || 'AI 分诊服务返回错误'
+            businessError = new StreamRequestError('business', message)
           }
-          const aiMsg = messages.value.find(m => m.id === msgId)
-          if (aiMsg) {
-            aiMsg.extras = { ...aiMsg.extras, streaming: false }
-          }
-        }
-      },
-      (err: Error) => {
-        console.error('分诊流式请求失败:', err)
-      },
-    )
+          // done 是传输结束标记，不能替代 final 业务结果。
+        },
+        (err: Error) => {
+          console.error('分诊流式请求失败:', err)
+        },
+      )
+    } finally {
+      const aiMsg = messages.value.find(m => m.id === msgId)
+      if (aiMsg) aiMsg.extras = { ...aiMsg.extras, streaming: false }
+    }
 
-    if (!finalData) {
+    if (businessError) throw businessError
+
+    if (!finalData || typeof finalData.reply !== 'string') {
       throw new Error('分诊响应异常：未收到完整结果')
     }
 
@@ -211,8 +219,19 @@ export function useTriage() {
     try { return JSON.parse(text) } catch { return null }
   }
 
+  function readEventText(parsed: any): string {
+    if (typeof parsed === 'string') return parsed
+    if (!parsed || typeof parsed !== 'object') return ''
+    return typeof parsed.content === 'string'
+      ? parsed.content
+      : typeof parsed.text === 'string'
+        ? parsed.text
+        : typeof parsed.message === 'string' ? parsed.message : ''
+  }
+
   async function confirmTriage(draftId: number | string): Promise<TriageConsultResponse> {
     isWaiting.value = true
+    error.value = null
     try {
       const result: TriageConsultResponse = await postJson('/api/triage/consult', { draftTriageId: Number(draftId) })
       currentTriageResult.value = result as unknown as TriageResult

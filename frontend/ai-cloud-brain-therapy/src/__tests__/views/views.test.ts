@@ -123,6 +123,31 @@ describe('TestResultsView.vue', () => {
   })
 })
 
+describe('isChestCtExam', () => {
+  it('accepts the real inspection-service category', async () => {
+    const { isChestCtExam } = await import('@/utils/examResults')
+    expect(isChestCtExam({ examItem: '胸部 CT', examType: '影像检查' })).toBe(true)
+  })
+
+  it('accepts the CT protocol returned by seeded and real reports', async () => {
+    const { isChestCtExam } = await import('@/utils/examResults')
+    expect(isChestCtExam({ examItem: '胸部CT', examType: 'CT平扫' })).toBe(true)
+  })
+
+  it('does not route non-chest exams to the lesion endpoint', async () => {
+    const { isChestCtExam } = await import('@/utils/examResults')
+    expect(isChestCtExam({ examItem: '头颅 CT', examType: '影像检查' })).toBe(false)
+    expect(isChestCtExam({ examItem: '胸部 CT', examType: '检验' })).toBe(false)
+  })
+})
+
+describe('Lesion3DView.vue', () => {
+  it('can be imported', async () => {
+    const mod = await import('@/components/records/Lesion3DView.vue')
+    expect(mod.default).toBeDefined()
+  })
+})
+
 describe('RecommendationsView.vue', () => {
   it('can be imported', async () => {
     const mod = await import('@/views/records/RecommendationsView.vue')

@@ -76,6 +76,21 @@ class ExamWorkflowServiceTest {
         assertThatThrownBy(() -> ExamWorkflowService.validateReview(List.of(rebrand),sources)).isInstanceOf(BusinessException.class);
         ExamWorkflowService.validateReview(List.of(new Finding("brain","NOT_EVALUABLE","not supplied","","DOCTOR",List.of(),"missing")),sources);
     }
+    @Test void validatesConfirmedChestLesionCoordinates() {
+        var sources=List.<Source>of();
+        var location=new Lesion3d("L1","LUNG","LEFT","左肺上叶",
+                new Coordinates(.24,.54,.12),"最大径约 7 mm","随访","DOCTOR_CONFIRMED","CONFIRMED");
+        var valid=new Finding("左肺上叶","ABNORMAL","结节样高密度影","","DOCTOR",List.of(),"",location);
+        ExamWorkflowService.validateReview(List.of(valid),sources,"CHEST_CT");
+
+        var outOfRange=new Lesion3d("L1","LUNG","LEFT","左肺上叶",
+                new Coordinates(1.1,.54,.12),"","","DOCTOR_CONFIRMED","CONFIRMED");
+        assertThatThrownBy(() -> ExamWorkflowService.validateReview(
+                List.of(new Finding("左肺上叶","ABNORMAL","结节样高密度影","","DOCTOR",List.of(),"",outOfRange)), sources, "CHEST_CT"))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("三维病灶");
+        assertThatThrownBy(() -> ExamWorkflowService.validateReview(List.of(valid),sources,"HEAD_CT"))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("胸部 CT");
+    }
     ExamAiTask parent() throws Exception {
         String hash=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest("[]".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         ExamAiTask t=new ExamAiTask(1L,1L,"ANALYSIS","HEAD_CT",null,0,hash,"[]","scope","context");t.succeed("{\"sources\":[],\"analysis\":{\"findings\":[],\"qualityIssues\":[],\"missingInformation\":[]}}");

@@ -30,16 +30,16 @@ describe('config', () => {
 
   // ── BOUNDARY / DEFAULT ──
 
-  it('falls back to http://localhost:8080 when VITE_API_BASE_URL is undefined', async () => {
+  it('falls back to same-origin requests when VITE_API_BASE_URL is undefined', async () => {
     delete import.meta.env.VITE_API_BASE_URL
     const { config } = await import('@/config')
-    expect(config.apiBaseUrl).toBe('http://localhost:8080')
+    expect(config.apiBaseUrl).toBe('')
   })
 
   it('falls back when VITE_API_BASE_URL is deleted (undefined)', async () => {
     delete import.meta.env.VITE_API_BASE_URL
     const { config } = await import('@/config')
-    expect(config.apiBaseUrl).toBe('http://localhost:8080')
+    expect(config.apiBaseUrl).toBe('')
   })
 
   it('defaults useMock to false when env var is not "true"', async () => {

@@ -84,8 +84,8 @@ const error = ref(false)
 const selectedRecord = ref(null)
 const records = ref([])
 const detailOpen = ref(false)
-const dialogWidth = ref('600px')
-function updateDialogWidth() { dialogWidth.value = window.innerWidth < 640 ? 'calc(100vw - 32px)' : '600px' }
+const dialogWidth = ref('1080px')
+function updateDialogWidth() { dialogWidth.value = window.innerWidth < 640 ? 'calc(100vw - 32px)' : 'min(1080px, 94vw)' }
 onMounted(() => { updateDialogWidth(); window.addEventListener('resize', updateDialogWidth) })
 onBeforeUnmount(() => window.removeEventListener('resize', updateDialogWidth))
 

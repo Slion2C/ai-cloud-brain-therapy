@@ -1,9 +1,16 @@
 import type { Department, Doctor, QueueEstimate, RegistrationInfo, RegistrationDetail, Schedule } from '@/types'
-import { getJson, postJson } from '@/api/client'
+import { apiRequest, getJson, postJson } from '@/api/client'
+
+type RegistrationPayload = RegistrationInfo & RegistrationDetail & { timeSlot?: string; statusLabel?: string; floor?: string; room?: string }
+export function normalizeRegistration(data: RegistrationPayload): RegistrationPayload {
+  return { ...data, visitTime: data.visitTime || data.timeSlot || '', statusText: data.statusText || data.statusLabel || data.status,
+    clinicRoom: data.clinicRoom || [data.floor, data.room].filter(Boolean).join(' · ') }
+}
 
 export function useRegistration() {
   async function getDepartmentList(): Promise<Department[]> {
-    return getJson('/api/department/list')
+    const list: Array<Department & { departmentId?: number }> = await getJson('/api/department/list')
+    return list.map(item => ({ ...item, id: item.id ?? item.departmentId! }))
   }
 
   async function getSchedules(departmentId: string | number, visitDate: string): Promise<Schedule[]> {
@@ -22,19 +29,32 @@ export function useRegistration() {
   }
 
   async function createRegistration(data: Record<string, any>): Promise<RegistrationInfo> {
-    return postJson('/api/registration/create', data)
+    return normalizeRegistration(await postJson('/api/registration/create', data))
   }
 
   async function getRegistrationDetail(id: string | number): Promise<RegistrationDetail> {
-    return getJson(`/api/registration/detail/${id}`)
+    return normalizeRegistration(await getJson(`/api/registration/detail/${id}`))
   }
 
   async function getRegistrationList(): Promise<RegistrationInfo[]> {
-    return getJson('/api/registration/list')
+    const list: RegistrationPayload[] = await getJson('/api/registration/list')
+    return list.map(normalizeRegistration)
   }
 
   async function cancelRegistration(registrationId: string | number) {
     return postJson('/api/registration/cancel', { registrationId })
+  }
+
+  async function checkInRegistration(registrationId: string | number) {
+    return postJson(`/api/registration/${encodeURIComponent(registrationId)}/check-in`)
+  }
+
+  async function rescheduleRegistration(registrationId: string | number, data: { visitDate: string; timeSlot: string; scheduleId?: number; slotId?: number }) {
+    return apiRequest(`/api/registration/${encodeURIComponent(registrationId)}/reschedule`, { method: 'PUT', body: JSON.stringify(data) })
+  }
+
+  async function getRegistrationQueue(registrationId: string | number): Promise<RegistrationDetail> {
+    return normalizeRegistration(await getJson(`/api/registration/${encodeURIComponent(registrationId)}/queue`))
   }
 
   return {
@@ -46,5 +66,7 @@ export function useRegistration() {
     getRegistrationDetail,
     getRegistrationList,
     cancelRegistration,
+    checkInRegistration, rescheduleRegistration,
+    getRegistrationQueue,
   }
 }

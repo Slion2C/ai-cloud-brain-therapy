@@ -10,6 +10,7 @@ import com.cloudbrain.registration.domain.Registration;
 import com.cloudbrain.registration.dto.DoctorPatientDetailResponse;
 import com.cloudbrain.registration.dto.DoctorPatientInfoResponse;
 import com.cloudbrain.registration.dto.DoctorPatientQueueResponse;
+import com.cloudbrain.registration.dto.DoctorRegistrationCompleteRequest;
 import com.cloudbrain.registration.dto.RegistrationResponse;
 import com.cloudbrain.registration.dto.VisitActionsResponse;
 import com.cloudbrain.registration.repository.RegistrationRepository;
@@ -64,8 +65,9 @@ public class DoctorPatientQueueService {
     }
 
     @Transactional
-    public DoctorPatientDetailResponse completeVisit(DoctorAccount account, Long registrationId) {
+    public DoctorPatientDetailResponse completeVisit(DoctorAccount account, DoctorRegistrationCompleteRequest request) {
         Doctor doctor = requireOutpatientDoctor(account);
+        Long registrationId = request == null ? null : request.registrationId();
         if (registrationId == null) {
             throw new BusinessException(400, "registrationId 不能为空");
         }
@@ -86,10 +88,31 @@ public class DoctorPatientQueueService {
         if (recordStatus == null || !recordStatus.hasMedicalRecord()) {
             throw new BusinessException(400, "请先保存正式病历后再进行门诊确认");
         }
+        OutpatientInternalClient.CopilotCompletionStatus copilot = copilotStatus(registration, doctor, request);
+        if (copilot != null && !copilot.allowed()) {
+            throw new BusinessException(400, copilot.reason() == null ? "请先确认高风险提醒" : copilot.reason());
+        }
         registration.completeVisit();
         registrationRepository.save(registration);
+        outpatientInternalClient.completeCopilotSession(registration.getId(), doctor.getId(), request.copilotSessionId());
         createVisitCompletedNotification(registration);
         return detail(account, registration.getId());
+    }
+
+    private OutpatientInternalClient.CopilotCompletionStatus copilotStatus(Registration registration, Doctor doctor, DoctorRegistrationCompleteRequest request) {
+        try {
+            return outpatientInternalClient.copilotCompletionStatus(
+                    registration.getId(),
+                    doctor.getId(),
+                    request == null ? null : request.copilotSessionId(),
+                    request == null ? null : request.confirmedDraftId(),
+                    request == null ? null : request.highRiskAlertIds()
+            );
+        } catch (RuntimeException failure) {
+            // Completion must fail closed: if the copilot service cannot validate
+            // high-risk alerts, the registration cannot be marked completed.
+            throw new BusinessException(503, "无法校验接诊风险提醒，请稍后重试");
+        }
     }
 
     private Registration requireOwnedRegistration(Long registrationId, Doctor doctor) {
@@ -224,6 +247,9 @@ public class DoctorPatientQueueService {
             case "IN_PROGRESS" -> "就诊中";
             case "COMPLETED" -> "已完成";
             case "CANCELLED" -> "已取消";
+            case "NO_SHOW" -> "爽约";
+            case "CHECKED_IN" -> "已签到";
+            case "SKIPPED" -> "已跳过";
             default -> status;
         };
     }

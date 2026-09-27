@@ -90,13 +90,34 @@ public class DataInitializer {
     }
 
     private void initHealthTrends(PatientHealthTrendRepository repository, Patient patient) {
-        if (repository.existsByPatientId(patient.getId())) {
+        LocalDate today = LocalDate.now();
+        saveHealthTrendIfAbsent(repository, patient, today.minusDays(6), "119/78", 75, "5.5", "65.8", "normal");
+        saveHealthTrendIfAbsent(repository, patient, today.minusDays(4), "120/80", 76, "5.6", "65.5", "stable");
+        saveHealthTrendIfAbsent(repository, patient, today.minusDays(2), "118/79", 74, "5.4", "65.3", "normal");
+        saveHealthTrendIfAbsent(repository, patient, today.minusDays(22), "122/80", 73, "5.7", "65.7", "normal");
+        saveHealthTrendIfAbsent(repository, patient, today.minusDays(45), "130/84", 79, "6.2", "66.1", "attention");
+    }
+
+    private void saveHealthTrendIfAbsent(PatientHealthTrendRepository repository,
+                                         Patient patient,
+                                         LocalDate recordDate,
+                                         String bloodPressure,
+                                         Integer heartRate,
+                                         String bloodGlucose,
+                                         String weight,
+                                         String summary) {
+        if (repository.existsByPatientIdAndRecordDate(patient.getId(), recordDate)) {
             return;
         }
-        LocalDate today = LocalDate.now();
-        repository.save(new PatientHealthTrend(patient, today.minusDays(6), "119/78", 75, new BigDecimal("5.5"), new BigDecimal("65.8"), "normal"));
-        repository.save(new PatientHealthTrend(patient, today.minusDays(4), "120/80", 76, new BigDecimal("5.6"), new BigDecimal("65.5"), "stable"));
-        repository.save(new PatientHealthTrend(patient, today.minusDays(2), "118/79", 74, new BigDecimal("5.4"), new BigDecimal("65.3"), "normal"));
+        repository.save(new PatientHealthTrend(
+                patient,
+                recordDate,
+                bloodPressure,
+                heartRate,
+                new BigDecimal(bloodGlucose),
+                new BigDecimal(weight),
+                summary
+        ));
     }
 
     private Department saveDepartmentIfAbsent(DepartmentRepository repository, String name, String description) {
@@ -155,11 +176,51 @@ public class DataInitializer {
         saveExamItemIfAbsent(repository, "\u80f8\u90e8 CT", "\u5f71\u50cf\u68c0\u67e5", "Chest CT exam.", "\u80f8\u90e8", new BigDecimal("260"));
         saveExamItemIfAbsent(repository, "\u8179\u90e8\u8d85\u58f0", "\u8d85\u58f0\u68c0\u67e5", "Abdominal ultrasound.", "\u8179\u90e8", new BigDecimal("120"));
         saveExamItemIfAbsent(repository, "\u5934\u9885 CT", "\u5f71\u50cf\u68c0\u67e5", "Head CT exam.", "\u5934\u90e8", new BigDecimal("240"));
+        initExpandedExamItems(repository);
     }
 
     private void saveExamItemIfAbsent(ExamItemRepository repository, String name, String category, String description, String bodyPart, BigDecimal price) {
         if (!repository.existsByName(name)) {
             repository.save(new ExamItem(name, category, description, bodyPart, price));
+        }
+    }
+
+    private void initExpandedExamItems(ExamItemRepository repository) {
+        String[][] items = {
+                {"\u80f8\u90e8 CT \u5e73\u626b", "\u5f71\u50cf\u68c0\u67e5", "Chest CT.", "\u80f8\u90e8", "280"},
+                {"\u5934\u9885 CT \u5e73\u626b", "\u5f71\u50cf\u68c0\u67e5", "Head CT.", "\u5934\u9885", "260"},
+                {"\u9f3b\u7aa6 CT", "\u5f71\u50cf\u68c0\u67e5", "Sinus CT.", "\u9f3b\u7aa6", "240"},
+                {"\u51a0\u8109 CTA", "\u5f71\u50cf\u68c0\u67e5", "Coronary CTA.", "\u5fc3\u810f", "980"},
+                {"\u80f8\u90e8 X \u7ebf\u6b63\u4f4d", "\u5f71\u50cf\u68c0\u67e5", "Chest radiograph.", "\u80f8\u90e8", "80"},
+                {"\u9888\u690e X \u7ebf\u6b63\u4fa7\u4f4d", "\u5f71\u50cf\u68c0\u67e5", "Cervical spine radiograph.", "\u9888\u690e", "120"},
+                {"\u8170\u690e X \u7ebf\u6b63\u4fa7\u4f4d", "\u5f71\u50cf\u68c0\u67e5", "Lumbar spine radiograph.", "\u8170\u690e", "120"},
+                {"\u9aa8\u76c6 X \u7ebf", "\u5f71\u50cf\u68c0\u67e5", "Pelvis radiograph.", "\u9aa8\u76c6", "100"},
+                {"\u5934\u9885 MRI \u5e73\u626b", "\u5f71\u50cf\u68c0\u67e5", "Brain MRI.", "\u5934\u9885", "560"},
+                {"\u9888\u690e MRI", "\u5f71\u50cf\u68c0\u67e5", "Cervical spine MRI.", "\u9888\u690e", "560"},
+                {"\u8170\u690e MRI", "\u5f71\u50cf\u68c0\u67e5", "Lumbar spine MRI.", "\u8170\u690e", "560"},
+                {"\u819d\u5173\u8282 MRI", "\u5f71\u50cf\u68c0\u67e5", "Knee MRI.", "\u819d\u5173\u8282", "620"},
+                {"\u5fc3\u810f\u5f69\u8d85", "\u8d85\u58f0\u68c0\u67e5", "Echocardiography.", "\u5fc3\u810f", "320"},
+                {"\u9888\u52a8\u8109\u8d85\u58f0", "\u8d85\u58f0\u68c0\u67e5", "Carotid ultrasound.", "\u9888\u90e8", "220"},
+                {"\u7532\u72b6\u817a\u8d85\u58f0", "\u8d85\u58f0\u68c0\u67e5", "Thyroid ultrasound.", "\u7532\u72b6\u817a", "180"},
+                {"\u4e73\u817a\u8d85\u58f0", "\u8d85\u58f0\u68c0\u67e5", "Breast ultrasound.", "\u4e73\u817a", "180"},
+                {"\u6ccc\u5c3f\u7cfb\u8d85\u58f0", "\u8d85\u58f0\u68c0\u67e5", "Urinary tract ultrasound.", "\u6ccc\u5c3f\u7cfb", "180"},
+                {"\u4e0b\u80a2\u9759\u8109\u8d85\u58f0", "\u8d85\u58f0\u68c0\u67e5", "Lower limb venous ultrasound.", "\u4e0b\u80a2", "220"},
+                {"\u52a8\u6001\u5fc3\u7535\u56fe", "\u529f\u80fd\u68c0\u67e5", "Holter monitoring.", "\u5fc3\u810f", "260"},
+                {"\u8111\u7535\u56fe", "\u529f\u80fd\u68c0\u67e5", "Electroencephalogram.", "\u5934\u9885", "180"},
+                {"\u80ba\u529f\u80fd\u68c0\u67e5", "\u529f\u80fd\u68c0\u67e5", "Pulmonary function test.", "\u80ba\u90e8", "160"},
+                {"\u808c\u7535\u56fe", "\u529f\u80fd\u68c0\u67e5", "Electromyography.", "\u56db\u80a2", "280"},
+                {"\u9aa8\u5bc6\u5ea6\u68c0\u67e5", "\u529f\u80fd\u68c0\u67e5", "Bone density test.", "\u5168\u8eab", "120"},
+                {"\u7761\u7720\u547c\u5438\u76d1\u6d4b", "\u529f\u80fd\u68c0\u67e5", "Sleep breathing monitoring.", "\u5168\u8eab", "360"},
+                {"\u80c3\u955c\u68c0\u67e5", "\u5185\u955c\u5fae\u521b\u68c0\u67e5", "Gastroscopy.", "\u4e0a\u6d88\u5316\u9053", "420"},
+                {"\u7ed3\u80a0\u955c\u68c0\u67e5", "\u5185\u955c\u5fae\u521b\u68c0\u67e5", "Colonoscopy.", "\u7ed3\u76f4\u80a0", "520"},
+                {"\u652f\u6c14\u7ba1\u955c\u68c0\u67e5", "\u5185\u955c\u5fae\u521b\u68c0\u67e5", "Bronchoscopy.", "\u6c14\u9053", "680"},
+                {"\u5589\u955c\u68c0\u67e5", "\u5185\u955c\u5fae\u521b\u68c0\u67e5", "Laryngoscopy.", "\u5589\u90e8", "260"},
+                {"\u8170\u690e\u7a7f\u523a", "\u4e13\u79d1\u64cd\u4f5c\u68c0\u67e5", "Lumbar puncture.", "\u8170\u690e", "180"},
+                {"\u9aa8\u9ad3\u7a7f\u523a", "\u4e13\u79d1\u64cd\u4f5c\u68c0\u67e5", "Bone marrow aspiration.", "\u9aa8\u9ad3", "260"},
+                {"\u5173\u8282\u8154\u7a7f\u523a", "\u4e13\u79d1\u64cd\u4f5c\u68c0\u67e5", "Joint aspiration.", "\u5173\u8282", "180"}
+        };
+        for (String[] item : items) {
+            saveExamItemIfAbsent(repository, item[0], item[1], item[2], item[3], new BigDecimal(item[4]));
         }
     }
 
@@ -169,11 +230,55 @@ public class DataInitializer {
         saveLabItemIfAbsent(repository, "\u809d\u529f\u80fd", "\u751f\u5316\u68c0\u9a8c", "Liver function test.", "\u9759\u8109\u8840", new BigDecimal("80"));
         saveLabItemIfAbsent(repository, "\u80be\u529f\u80fd", "\u751f\u5316\u68c0\u9a8c", "Kidney function test.", "\u9759\u8109\u8840", new BigDecimal("70"));
         saveLabItemIfAbsent(repository, "\u8840\u7cd6", "\u751f\u5316\u68c0\u9a8c", "Blood glucose test.", "\u9759\u8109\u8840", new BigDecimal("20"));
+        initExpandedLabItems(repository);
     }
 
     private void saveLabItemIfAbsent(LabItemRepository repository, String name, String category, String description, String sampleType, BigDecimal price) {
         if (!repository.existsByName(name)) {
             repository.save(new LabItem(name, category, description, sampleType, price));
+        }
+    }
+
+    private void initExpandedLabItems(LabItemRepository repository) {
+        String[][] items = {
+                {"\u51dd\u8840\u56db\u9879", "\u8840\u6db2\u68c0\u9a8c", "Coagulation panel.", "\u9759\u8109\u8840", "80"},
+                {"\u8840\u6c89", "\u8840\u6db2\u68c0\u9a8c", "Erythrocyte sedimentation rate.", "\u9759\u8109\u8840", "20"},
+                {"\u7f51\u7ec7\u7ea2\u7ec6\u80de\u8ba1\u6570", "\u8840\u6db2\u68c0\u9a8c", "Reticulocyte count.", "\u9759\u8109\u8840", "35"},
+                {"\u8840\u8102\u56db\u9879", "\u751f\u5316\u68c0\u9a8c", "Lipid panel.", "\u9759\u8109\u8840", "80"},
+                {"\u7532\u72b6\u817a\u529f\u80fd\u4e94\u9879", "\u514d\u75ab\u68c0\u9a8c", "Thyroid function panel.", "\u9759\u8109\u8840", "200"},
+                {"\u7cd6\u5316\u8840\u7ea2\u86cb\u767d", "\u751f\u5316\u68c0\u9a8c", "HbA1c.", "\u9759\u8109\u8840", "60"},
+                {"\u5fc3\u808c\u9176\u8c31", "\u751f\u5316\u68c0\u9a8c", "Cardiac enzymes.", "\u9759\u8109\u8840", "120"},
+                {"\u5c3f\u5fae\u91cf\u767d\u86cb\u767d", "\u5c3f\u6db2\u68c0\u9a8c", "Urine microalbumin.", "\u5c3f\u6db2", "45"},
+                {"\u4fbf\u5e38\u89c4+\u9690\u8840", "\u7caa\u4fbf\u68c0\u9a8c", "Stool routine and occult blood.", "\u7caa\u4fbf", "30"},
+                {"\u7caa\u4fbf\u5bc4\u751f\u866b\u68c0\u67e5", "\u7caa\u4fbf\u68c0\u9a8c", "Stool parasite examination.", "\u7caa\u4fbf", "35"},
+                {"\u4e59\u809d\u4e94\u9879", "\u514d\u75ab\u68c0\u9a8c", "Hepatitis B panel.", "\u9759\u8109\u8840", "80"},
+                {"\u4e19\u809d\u6297\u4f53", "\u514d\u75ab\u68c0\u9a8c", "Hepatitis C antibody.", "\u9759\u8109\u8840", "40"},
+                {"C \u53cd\u5e94\u86cb\u767d", "\u708e\u75c7\u68c0\u9a8c", "C-reactive protein.", "\u9759\u8109\u8840", "35"},
+                {"\u964d\u9499\u7d20\u539f", "\u708e\u75c7\u68c0\u9a8c", "Procalcitonin.", "\u9759\u8109\u8840", "100"},
+                {"\u5c3f\u57f9\u517b+\u836f\u654f", "\u5fae\u751f\u7269/\u75c5\u539f\u68c0\u9a8c", "Urine culture and susceptibility.", "\u5c3f\u6db2", "150"},
+                {"\u75f0\u57f9\u517b+\u836f\u654f", "\u5fae\u751f\u7269/\u75c5\u539f\u68c0\u9a8c", "Sputum culture and susceptibility.", "\u75f0\u6db2", "160"},
+                {"\u8840\u57f9\u517b", "\u5fae\u751f\u7269/\u75c5\u539f\u68c0\u9a8c", "Blood culture.", "\u9759\u8109\u8840", "180"},
+                {"\u540c\u578b\u534a\u80f1\u6c28\u9178", "\u751f\u5316\u68c0\u9a8c", "Homocysteine.", "\u9759\u8109\u8840", "80"},
+                {"\u9ad8\u654f C \u53cd\u5e94\u86cb\u767d", "\u708e\u75c7\u68c0\u9a8c", "High-sensitivity CRP.", "\u9759\u8109\u8840", "45"},
+                {"\u7532\u80ce\u86cb\u767d", "\u514d\u75ab\u68c0\u9a8c", "AFP.", "\u9759\u8109\u8840", "60"},
+                {"\u764c\u80da\u6297\u539f", "\u514d\u75ab\u68c0\u9a8c", "CEA.", "\u9759\u8109\u8840", "60"},
+                {"\u7cd6\u7c7b\u6297\u539f CA19-9", "\u514d\u75ab\u68c0\u9a8c", "CA19-9.", "\u9759\u8109\u8840", "70"},
+                {"\u524d\u5217\u817a\u7279\u5f02\u6297\u539f", "\u514d\u75ab\u68c0\u9a8c", "PSA.", "\u9759\u8109\u8840", "80"},
+                {"HIV \u6297\u4f53\u7b5b\u67e5", "\u514d\u75ab\u68c0\u9a8c", "HIV antibody screening.", "\u9759\u8109\u8840", "60"},
+                {"\u6885\u6bd2\u87ba\u65cb\u4f53\u6297\u4f53", "\u514d\u75ab\u68c0\u9a8c", "Syphilis antibody screening.", "\u9759\u8109\u8840", "45"},
+                {"24 \u5c0f\u65f6\u5c3f\u86cb\u767d\u5b9a\u91cf", "\u5c3f\u6db2\u68c0\u9a8c", "24-hour urine protein.", "\u5c3f\u6db2", "35"},
+                {"\u5c3f\u6c89\u6e23\u955c\u68c0", "\u5c3f\u6db2\u68c0\u9a8c", "Urine sediment microscopy.", "\u5c3f\u6db2", "25"},
+                {"\u7cbe\u6db2\u5e38\u89c4", "\u5176\u4ed6\u68c0\u9a8c", "Semen analysis.", "\u5176\u4ed6\u4f53\u6db2", "80"},
+                {"\u9634\u9053\u5206\u6ccc\u7269\u68c0\u67e5", "\u5fae\u751f\u7269/\u75c5\u539f\u68c0\u9a8c", "Vaginal secretion examination.", "\u5fae\u751f\u7269\u6807\u672c", "55"},
+                {"\u4fbf\u57f9\u517b", "\u5fae\u751f\u7269/\u75c5\u539f\u68c0\u9a8c", "Stool culture.", "\u7caa\u4fbf", "100"},
+                {"\u7ec4\u7ec7\u75c5\u7406\u6d3b\u68c0", "\u75c5\u7406\u68c0\u9a8c", "Tissue pathology.", "\u7ec4\u7ec7\u6807\u672c", "220"},
+                {"\u5e7d\u95e8\u87ba\u6746\u83cc 13C \u547c\u6c14\u8bd5\u9a8c", "\u5176\u4ed6\u68c0\u9a8c", "13C urea breath test.", "\u5176\u4ed6\u4f53\u6db2", "120"},
+                {"\u8840\u6e05 \u03b2-hCG", "\u514d\u75ab\u68c0\u9a8c", "Serum beta-hCG.", "\u9759\u8109\u8840", "45"},
+                {"\u6d41\u611f/\u547c\u5438\u9053\u75c5\u6bd2\u6297\u539f", "\u5fae\u751f\u7269/\u75c5\u539f\u68c0\u9a8c", "Respiratory virus antigen.", "\u9f3b\u54bd\u62ed\u5b50", "80"},
+                {"\u767d\u4ecb\u7d20-6", "\u708e\u75c7\u68c0\u9a8c", "Interleukin-6.", "\u9759\u8109\u8840", "100"}
+        };
+        for (String[] item : items) {
+            saveLabItemIfAbsent(repository, item[0], item[1], item[2], item[3], new BigDecimal(item[4]));
         }
     }
 

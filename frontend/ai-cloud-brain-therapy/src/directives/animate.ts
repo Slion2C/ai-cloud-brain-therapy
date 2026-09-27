@@ -1,12 +1,14 @@
-import type { Directive, DirectiveBinding } from 'vue'
+import type { Directive } from 'vue'
 
 /* ═══════════════════════════════════════════════════════════════
    v-animate — 滚动进入视口时触发入场动画
    用法: <div v-animate>...</div>
    可选修饰符: v-animate:left, v-animate:right, v-animate:scale
    ═══════════════════════════════════════════════════════════════ */
-const animate: Directive<HTMLElement, void> = {
-  mounted(el: HTMLElement, binding: DirectiveBinding) {
+type AnimateBinding = { modifiers?: Record<string, boolean> }
+
+const animate = {
+  mounted(el: HTMLElement, binding: AnimateBinding) {
     const dir = binding.modifiers?.left ? 'left'
               : binding.modifiers?.right ? 'right'
               : binding.modifiers?.scale ? 'scale'
@@ -41,6 +43,9 @@ const animate: Directive<HTMLElement, void> = {
       ;(el as any).__animateObserver.unobserve(el)
     }
   },
+} as unknown as Directive<HTMLElement, void> & {
+  mounted: (el: HTMLElement, binding: AnimateBinding) => void
+  unmounted: (el: HTMLElement) => void
 }
 
 export default animate

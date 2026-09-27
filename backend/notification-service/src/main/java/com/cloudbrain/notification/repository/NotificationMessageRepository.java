@@ -28,7 +28,7 @@ public interface NotificationMessageRepository extends JpaRepository<Notificatio
     @Query("""
             select message from NotificationMessage message
             where message.ackedAt is null
-              and message.deliveryStatus in ('PENDING', 'DELIVERED')
+              and message.deliveryStatus = 'PENDING'
               and message.retryCount < :maxAttempts
               and (message.nextRetryAt is null or message.nextRetryAt <= :now)
             order by message.createdAt asc

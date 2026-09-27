@@ -47,6 +47,7 @@
               <div class="name-row">
                 <span class="report-name">{{ report.name }}</span>
                 <span class="type-pill">{{ report.resultTypeLabel }}</span>
+                <span v-if="report.reportStatus" class="status-pill">{{ reportStatusLabel(report.reportStatus) }}</span>
               </div>
               <span class="report-meta">{{ formatDate(report.date) }} · {{ report.dept }}</span>
             </div>
@@ -61,16 +62,32 @@
         </button>
       </div>
 
-      <el-dialog v-model="detailOpen" :title="detailTitle" :width="dialogWidth" class="report-dialog" @closed="selectedReport = null">
-        <div v-if="selectedReport" class="detail-grid">
+      <el-dialog v-model="detailOpen" :title="detailTitle" :width="dialogWidth" class="report-dialog" @closed="clearDetail">
+        <div v-if="selectedReport" class="detail-content">
+          <div v-if="selectedReport.isChestCt" class="lesion-view-section">
+            <div v-if="lesionLoading" class="lesion-loading" role="status">正在加载已确认病灶定位…</div>
+            <div v-else-if="lesionError" class="lesion-load-error">病灶三维视图暂时无法加载，报告内容仍可正常查看。</div>
+            <Lesion3DView v-else-if="lesionView" :model="lesionView" />
+          </div>
+          <div v-if="selectedReport.criticalFlag" class="critical-alert" role="alert">
+            <strong>危急值提醒</strong>
+            <span>{{ selectedReport.criticalMessage || '该结果存在需要尽快关注的异常，请及时联系医生或就医。' }}</span>
+          </div>
+          <div class="detail-grid">
           <div><span>报告编号</span><p>{{ selectedReport.reportNo }}</p></div>
           <div><span>报告类型</span><p>{{ selectedReport.resultTypeLabel }}</p></div>
+          <div><span>报告状态</span><p>{{ reportStatusLabel(selectedReport.reportStatus) }}</p></div>
+          <div><span>报告版本</span><p>第 {{ selectedReport.reportVersion || 1 }} 版 · {{ formatDate(selectedReport.publishedAt || selectedReport.createdAt) }}</p></div>
+          <div v-if="selectedReport.reviewedBy"><span>审核医生</span><p>{{ selectedReport.reviewedBy }}<span v-if="selectedReport.reviewedAt"> · {{ formatDate(selectedReport.reviewedAt) }}</span></p></div>
           <div><span>项目类型</span><p>{{ selectedReport.itemType }}</p></div>
           <div><span>异常指标</span><p>{{ selectedReport.abnormalFlags || '无明显异常' }}</p></div>
           <div><span>数据来源</span><p>{{ selectedReport.sourceLabel }}</p></div>
           <div><span>结果摘要</span><p>{{ selectedReport.summary }}</p></div>
           <div><span>医生解读</span><p>{{ selectedReport.doctorInterpretation }}</p></div>
-          <div><span>AI 辅助解释</span><p>{{ selectedReport.aiInterpretation || '暂未接入 AI 解读' }}</p></div>
+          <div><span>AI 辅助解释</span><p>{{ selectedReport.aiInterpretation || '暂未接入 AI 解读' }}</p><small class="ai-disclaimer">AI 内容仅供辅助理解，不代表医生诊断。</small></div>
+          </div>
+          <div v-if="selectedReport.metrics?.length" class="structured-results"><h3>结构化检验指标</h3><div class="metric-table"><table><thead><tr><th>指标</th><th>结果</th><th>参考范围</th><th>状态</th></tr></thead><tbody><tr v-for="metric in selectedReport.metrics" :key="metric.analyteName"><td>{{ metric.analyteName }}</td><td>{{ metric.valueText }} {{ metric.unit }}</td><td>{{ metric.referenceText || formatReference(metric) }}</td><td><span :class="metric.criticalFlag ? 'critical-text' : metric.abnormalFlag ? 'abnormal-text' : 'normal-text'">{{ metric.criticalFlag ? '危急' : metric.abnormalFlag || '正常' }}</span></td></tr></tbody></table></div></div>
+          <div v-if="selectedReport.attachments?.length" class="report-attachments"><h3>报告附件</h3><a v-for="attachment in selectedReport.attachments" :key="attachment.id" :href="attachment.downloadUrl" target="_blank" rel="noopener">{{ attachment.originalName }}</a></div>
         </div>
       </el-dialog>
     </div>
@@ -79,14 +96,21 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount } from 'vue'
 import { useRecords } from '@/composables/useRecords'
+import type { LesionVisualization } from '@/types'
+import { isChestCtExam } from '@/utils/examResults'
 
-const { getExamResultList, getLabResultList, getLabResultDetail, getExamResultDetail } = useRecords()
+const Lesion3DView = defineAsyncComponent(() => import('@/components/records/Lesion3DView.vue'))
+
+const { getExamResultList, getLabResultList, getLabResultDetail, getExamResultDetail, getExamLesionView } = useRecords()
 
 const loading = ref(true)
 const error = ref(false)
 const selectedReport = ref(null)
+const lesionView = ref<LesionVisualization | null>(null)
+const lesionLoading = ref(false)
+const lesionError = ref(false)
 const reports = ref([])
 const detailOpen = ref(false)
 const detailTitle = computed(() => selectedReport.value
@@ -95,7 +119,8 @@ const detailTitle = computed(() => selectedReport.value
 // 响应式弹窗宽度：窄屏撑满，宽屏固定 600px
 const dialogWidth = ref('600px')
 function updateDialogWidth() {
-  dialogWidth.value = window.innerWidth < 640 ? 'calc(100vw - 32px)' : '600px'
+  if (window.innerWidth < 640) dialogWidth.value = 'calc(100vw - 32px)'
+  else dialogWidth.value = selectedReport.value?.isChestCt ? 'min(960px, calc(100vw - 48px))' : '600px'
 }
 onMounted(() => {
   updateDialogWidth()
@@ -127,7 +152,30 @@ function mapExamReport(item: any) {
     doctorInterpretation: item.doctorInterpretation,
     aiInterpretation: item.aiInterpretation,
     examNo: item.examNo || '',
+    examType: item.examType || '',
+    reportStatus: item.reportStatus || 'PUBLISHED',
+    reportVersion: item.reportVersion || 1,
+    publishedAt: item.publishedAt,
+    reviewedAt: item.reviewedAt,
+    reviewedBy: item.reviewedBy || item.doctorName,
+    criticalFlag: Boolean(item.criticalFlag),
+    criticalMessage: item.criticalMessage || '',
+    attachments: item.attachments || [],
+    lesionViewStatus: item.lesionViewStatus,
   }
+}
+
+function isChestCt(item: any) {
+  return isChestCtExam(item)
+}
+
+function reportStatusLabel(status: string) {
+  return status === 'REVISED' ? '已修订' : status === 'DRAFT' ? '草稿' : '已发布'
+}
+
+function formatReference(metric: any) {
+  if (metric.referenceLow == null && metric.referenceHigh == null) return '未提供'
+  return `${metric.referenceLow ?? '—'} - ${metric.referenceHigh ?? '—'}`
 }
 
 function mapLabReport(item: any) {
@@ -147,6 +195,15 @@ function mapLabReport(item: any) {
     doctorInterpretation: item.doctorInterpretation,
     aiInterpretation: item.aiInterpretation,
     labNo: item.labNo || '',
+    reportStatus: item.reportStatus || 'PUBLISHED',
+    reportVersion: item.reportVersion || 1,
+    publishedAt: item.publishedAt,
+    reviewedAt: item.reviewedAt,
+    reviewedBy: item.reviewedBy || item.doctorName,
+    criticalFlag: Boolean(item.criticalFlag),
+    criticalMessage: item.criticalMessage || '',
+    metrics: item.metrics || [],
+    attachments: item.attachments || [],
   }
 }
 
@@ -164,6 +221,9 @@ async function loadReports() {
 
 async function openReport(report: any) {
   if (!report.id) return
+  lesionView.value = null
+  lesionError.value = false
+  lesionLoading.value = false
   try {
     if (report.resultType === 'LAB') {
       const detail = await getLabResultDetail(report.id)
@@ -177,6 +237,15 @@ async function openReport(report: any) {
         summary: detail.resultSummary || '',
         doctorInterpretation: detail.doctorInterpretation || '',
         aiInterpretation: detail.aiInterpretation || '',
+        reportStatus: detail.reportStatus || 'PUBLISHED',
+        reportVersion: detail.reportVersion || 1,
+        publishedAt: detail.publishedAt,
+        reviewedAt: detail.reviewedAt,
+        reviewedBy: detail.reviewedBy,
+        criticalFlag: Boolean(detail.criticalFlag),
+        criticalMessage: detail.criticalMessage || '',
+        attachments: detail.attachments || [],
+        metrics: detail.metrics || [],
       }
     } else {
       const detail = await getExamResultDetail(report.id)
@@ -190,13 +259,42 @@ async function openReport(report: any) {
         summary: detail.summary || '',
         doctorInterpretation: detail.doctorInterpretation || '',
         aiInterpretation: detail.aiInterpretation || '',
+        reportStatus: detail.reportStatus || 'PUBLISHED',
+        reportVersion: detail.reportVersion || 1,
+        publishedAt: detail.publishedAt,
+        reviewedAt: detail.reviewedAt,
+        reviewedBy: detail.reviewedBy,
+        criticalFlag: Boolean(detail.criticalFlag),
+        criticalMessage: detail.criticalMessage || '',
+        attachments: detail.attachments || [],
+        metrics: [],
+        isChestCt: isChestCt(detail),
+      }
+      if (selectedReport.value.isChestCt) {
+        lesionLoading.value = true
+        try {
+          lesionView.value = await getExamLesionView(report.id)
+        } catch {
+          lesionError.value = true
+        } finally {
+          lesionLoading.value = false
+        }
       }
     }
     // 数据加载完成后再打开弹窗
+    updateDialogWidth()
     detailOpen.value = true
   } catch {
     /* 详情加载失败时保持页面可用 */
   }
+}
+
+function clearDetail() {
+  selectedReport.value = null
+  lesionView.value = null
+  lesionLoading.value = false
+  lesionError.value = false
+  updateDialogWidth()
 }
 
 async function retryLoad() {
@@ -244,7 +342,22 @@ onMounted(async () => {
 .report-meta { font-size: 13px; color: var(--muted); }
 .test-summary { font-size: 12px; color: var(--muted); margin-bottom: var(--gap-sm); padding-left: 2px; }
 .report-note { margin-top: var(--gap-md); padding: 10px 14px; background: var(--accent-bg); border-radius: var(--radius); font-size: 13px; color: var(--fg); line-height: 1.5; }
+.status-pill { padding: 3px 8px; border-radius: 999px; background: #e8f4ee; color: var(--accent); font-size: 12px; }
+.critical-alert { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border: 1px solid #e6a69a; border-radius: 10px; background: #fff3f0; color: #9b3e32; line-height: 1.6; }
+.critical-alert strong { white-space: nowrap; }
+.ai-disclaimer { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.structured-results, .report-attachments { margin-top: 20px; }
+.structured-results h3, .report-attachments h3 { margin: 0 0 10px; font-size: 15px; }
+.structured-results table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px; }
+.structured-results th, .structured-results td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
+.structured-results th { color: var(--muted); font-weight: 600; }
+.normal-text { color: var(--success); }.abnormal-text { color: var(--warn); font-weight: 600; }.critical-text { color: var(--danger); font-weight: 700; }
+.report-attachments { display: flex; flex-wrap: wrap; gap: 10px; }
+.report-attachments h3 { width: 100%; }.report-attachments a { color: var(--accent); }
 :deep(.report-dialog .el-dialog__body) { padding: 20px; }
+.detail-content { display: flex; flex-direction: column; gap: var(--gap-md); }
+.lesion-loading, .lesion-load-error { padding: 14px; border-radius: var(--radius); background: var(--accent-bg); color: var(--muted); font-size: 13px; }
+.lesion-load-error { background: #fff8e8; }
 .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-md); }
 .detail-grid span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
 .detail-grid p { margin: 0; line-height: 1.6; font-size: 14px; }

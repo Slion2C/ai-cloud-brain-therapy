@@ -110,9 +110,12 @@ function goDetail(rec) {
 
 function mapStatus(status) {
   if (status === 'PENDING') return 'pending'
+  if (status === 'CHECKED_IN') return 'active'
   if (status === 'IN_PROGRESS') return 'active'
   if (status === 'COMPLETED') return 'done'
   if (status === 'CANCELLED') return 'cancelled'
+  if (status === 'NO_SHOW') return 'cancelled'
+  if (status === 'SKIPPED') return 'cancelled'
   return 'pending'
 }
 

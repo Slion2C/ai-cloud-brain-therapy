@@ -9,7 +9,8 @@ public record DoctorAccountResponse(
         String roleId,
         String roleName,
         String departmentName,
-        String title
+        String title,
+        Long linkedDoctorId
 ) {
 
     public static DoctorAccountResponse of(DoctorAccount account) {
@@ -20,7 +21,8 @@ public record DoctorAccountResponse(
                 account.getRoleId(),
                 account.getRoleName(),
                 account.getDepartmentName(),
-                account.getTitle()
+                account.getTitle(),
+                account.getLinkedDoctor() == null ? null : account.getLinkedDoctor().getId()
         );
     }
 }

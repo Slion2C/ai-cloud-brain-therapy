@@ -136,14 +136,22 @@ export function useAdminAccounts() {
   async function fetchAccounts() {
     loading.value = true
     try {
-      const res = await get<any>('/api/admin/users/admins')
+      const res = await get<any>('/api/admin/admin-accounts')
       accounts.value = res.items ?? (Array.isArray(res.data) ? res.data : [])
     } finally {
       loading.value = false
     }
   }
 
-  return { accounts, loading, fetchAccounts }
+  async function saveAccount(data: any) {
+    return post('/api/admin/admin-accounts/save', data)
+  }
+
+  async function toggleAccountStatus(data: { adminAccountId: number; enabled: boolean }) {
+    return post('/api/admin/admin-accounts/status', data)
+  }
+
+  return { accounts, loading, fetchAccounts, saveAccount, toggleAccountStatus }
 }
 
 /** 医生账号管理 */

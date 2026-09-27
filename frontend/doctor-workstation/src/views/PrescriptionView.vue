@@ -34,6 +34,10 @@
 
     <!-- ═══ 右栏：处方 ═══ -->
     <div class="rx-page">
+    <div class="rx-page-head">
+      <div><h2>处方处理</h2><p>录入用药方案，完成审核后提交处方</p></div>
+      <button type="button" class="back-button" @click="returnToEncounter" aria-label="返回门诊接诊工作台"><span aria-hidden="true">←</span>返回接诊</button>
+    </div>
     <div class="drug-section">
       <div class="drug-section-head">
         <span class="drug-section-title">处方明细</span>
@@ -91,9 +95,9 @@
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="13" height="13"><path d="M8 2v12M2 8h12" stroke-linecap="round"/><circle cx="8" cy="8" r="6"/></svg>
         {{ aiRxGenerating ? '生成中...' : 'AI 开方' }}
       </button>
-      <button class="ai-btn" @click="auditPrescription" :disabled="auditStatus === 'pending' || !drugs.some(d => d.name.trim())">
+      <button class="ai-btn" @click="auditPrescription" :disabled="auditStatus === 'pending' || auditStatus === 'complete' || !drugs.some(d => d.name.trim())">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="13" height="13"><path d="M13 4l-7 7-3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        {{ auditStatus === 'pending' ? '审核中...' : '审核' }}
+        {{ auditStatus === 'pending' ? '审核中...' : auditStatus === 'complete' ? '已完成审核' : '审核' }}
       </button>
       <span class="ai-hint">智能推荐 · 用药风险审查</span>
 
@@ -153,15 +157,21 @@
 
     <!-- 底部 -->
     <div class="rx-bottom">
-      <template v-if="isReadonly">
+      <template v-if="submitted">
+        <span class="readonly-tip">处方已提交，当前页面不可重复提交</span>
+        <button type="button" class="btn-submit secondary" @click="returnToEncounter">返回接诊</button>
+      </template>
+      <template v-else-if="isReadonly">
         <span class="readonly-tip">已有处方，不可修改</span>
+        <button type="button" class="btn-submit secondary" @click="returnToEncounter">返回接诊</button>
       </template>
       <template v-else>
-        <button class="btn-submit primary" :disabled="submitting" @click="submitPrescription">
+        <button class="btn-submit primary" :disabled="submitting || submitted || (auditStatus === 'complete' && !auditResult?.allowSubmit)" @click="submitPrescription">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" width="14" height="14"><path d="M2 8l4 4 8-8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           {{ submitting ? '提交中...' : '提交处方' }}
         </button>
         <button class="btn-submit secondary" @click="saveDraft">暂存</button>
+        <button v-if="auditStatus === 'complete'" type="button" class="btn-submit secondary" @click="returnToEncounter">返回接诊</button>
         <span class="rx-tip" :class="{ warn: auditStatus === 'complete' && !auditResult?.allowSubmit }">{{ submitBtnTitle }}</span>
       </template>
     </div>
@@ -179,7 +189,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { useDoctorPrescription } from '@/composables/useDoctorPrescription'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
 import { fetchDoctorPrescriptionByRegistration } from '@/api/client'
+const route = useRoute()
 const router = useRouter()
+const routeDiagnosis = String(route.query.diagnosis || '')
 const { checkPrescription, createPrescription, generatePrescription } = useDoctorPrescription()
 const { fetchDoctorPatientQueue } = useDoctorPatient()
 
@@ -193,6 +205,9 @@ const currentPatient = computed(() => {
   if (p) return p
   return patientQueue.value[0] || null
 })
+function diagnosisFor(patient) {
+  return routeDiagnosis || patient?.initialDiagnosis || patient?.chiefComplaint || ''
+}
 async function selectPatient(p) {
   selectedRegId.value = p.registrationId
   resetForm()
@@ -267,7 +282,7 @@ async function generateAiPrescription() {
       patientId: p.patientId,
       chiefComplaint: p.chiefComplaint || '',
       presentIllness: p.presentIllness || '',
-      initialDiagnosis: p.initialDiagnosis || p.chiefComplaint || ''
+      initialDiagnosis: diagnosisFor(p)
     })
     applyAiDraft(result?.items, result?.reasoning)
   } catch (e) {
@@ -332,7 +347,7 @@ function auditPrescription() {
   if (emptyIdx >= 0) { showToastMsg('第 ' + (emptyIdx + 1) + ' 项药品名称不能为空', 'warning'); return }
   auditStatus.value = 'pending'; auditResult.value = null; sessionStorage.removeItem(AUDIT_STORAGE_KEY)
   showToastMsg('审核已提交', 'info')
-  checkPrescription({ registrationId: p.registrationId, patientId: p.patientId, diagnosis: p.chiefComplaint || '', items: drugs.value.filter(d => d.name.trim()).map(d => ({ drugName: d.name, specification: d.spec, dosage: d.dosage, frequency: d.frequency, usageMethod: d.route, quantity: '1' })) })
+  checkPrescription({ registrationId: p.registrationId, patientId: p.patientId, diagnosis: diagnosisFor(p), items: drugs.value.filter(d => d.name.trim()).map(d => ({ drugName: d.name, specification: d.spec, dosage: d.dosage, frequency: d.frequency, usageMethod: d.route, quantity: '1' })) })
     .then(result => { auditResult.value = result; auditStatus.value = 'complete'; sessionStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify({ patientId: p.patientId, result })); showToastMsg('审核完成', 'success') })
     .catch(e => { auditStatus.value = 'error'; showToastMsg(e.message || '审核失败', 'warning') })
 }
@@ -342,11 +357,13 @@ async function confirmAfterAudit() { if (auditResult.value) { await submitPrescr
 function resetForm() {
   drugs.value = [defaultDrug()]
   aiRxDraft.value = []
+  submitted.value = false
   dismissAudit()
 }
 function defaultDrug() { return { name: '', spec: '', dosage: '', frequency: '每日 1 次', route: '口服', matchStock: null, showSug: false, filtered: [], highlightIdx: -1 } }
 const drugs = ref([defaultDrug()])
 const submitting = ref(false)
+const submitted = ref(false)
 const toastVisible = ref(false); const toastMsg = ref(''); const toastClass = ref('info')
 const submitBtnTitle = computed(() => { if (!auditResult.value) return '建议先审核后提交'; if (!auditResult.value.allowSubmit) return '审核未通过，请调整后重新审核'; return '' })
 
@@ -364,26 +381,49 @@ function validateDrugs() {
 }
 async function submitPrescriptionWith(audit) {
   const p = currentPatient.value; if (!p) return
+  if (submitted.value) return
   if (!validateDrugs()) { submitting.value = false; return }
   submitting.value = true
   try {
-    await createPrescription({ registrationId: p.registrationId, patientId: p.patientId, diagnosis: p.chiefComplaint || '', riskLevel: audit?.riskLevel || '低风险', reviewResult: audit?.reviewResult || '审核通过', reviewSuggestion: audit?.reviewSuggestion || '', allowSubmit: audit?.allowSubmit !== false, items: drugs.value.filter(d => d.name.trim()).map(d => ({ drugName: d.name, specification: d.spec, dosage: d.dosage, frequency: d.frequency, usageMethod: d.route, quantity: '1' })) })
+    await createPrescription({ registrationId: p.registrationId, patientId: p.patientId, diagnosis: diagnosisFor(p), riskLevel: audit?.riskLevel || '低风险', reviewResult: audit?.reviewResult || '审核通过', reviewSuggestion: audit?.reviewSuggestion || '', allowSubmit: audit?.allowSubmit !== false, items: drugs.value.filter(d => d.name.trim()).map(d => ({ drugName: d.name, specification: d.spec, dosage: d.dosage, frequency: d.frequency, usageMethod: d.route, quantity: '1' })) })
+    submitted.value = true
+    sessionStorage.removeItem(AUDIT_STORAGE_KEY)
     showToastMsg('处方已提交', 'success')
   } catch (e) { showToastMsg(e.message || '提交失败', 'warning') }
   finally { submitting.value = false }
 }
 async function submitPrescription() {
+  if (submitted.value) return
   if (!validateDrugs()) return
   if (!auditResult.value) {
     showToastMsg('请先进行 AI 审核', 'warning')
     return
   }
+  if (auditResult.value.allowSubmit === false) {
+    showToastMsg('审核未通过，请修改处方后重新审核', 'warning')
+    return
+  }
   await submitPrescriptionWith(auditResult.value)
 }
 function showToastMsg(msg, type) { toastMsg.value = msg; toastClass.value = type || 'info'; toastVisible.value = true; setTimeout(() => { toastVisible.value = false }, 3000) }
+function returnToEncounter() {
+  const query = {}
+  if (route.query.patientId) query.patientId = String(route.query.patientId)
+  if (route.query.registrationId) query.registrationId = String(route.query.registrationId)
+  router.push({ path: '/workbench', query })
+}
 
 onMounted(async () => {
-  try { patientQueue.value = await fetchDoctorPatientQueue(); if (patientQueue.value.length) { selectedRegId.value = patientQueue.value[0].registrationId } }
+  try {
+    patientQueue.value = await fetchDoctorPatientQueue()
+    const requestedRegistrationId = Number(route.query.registrationId)
+    const requestedPatientId = Number(route.query.patientId)
+    const initialPatient = patientQueue.value.find(p => (
+      (requestedRegistrationId > 0 && p.registrationId === requestedRegistrationId)
+      || (requestedPatientId > 0 && p.patientId === requestedPatientId)
+    )) || patientQueue.value[0]
+    if (initialPatient) await selectPatient(initialPatient)
+  }
   catch { /* */ }
   finally { queueLoading.value = false }
   loadInventory()
@@ -394,6 +434,11 @@ watch(currentPatient, () => { restoreAudit() }, { immediate: true })
 <style scoped>
 .rx-layout { display: grid; grid-template-columns: 260px 1fr; gap: 20px; height: calc(100vh - var(--header-h) - 32px); min-height: 500px; }
 .rx-page { min-width: 0; overflow-y: auto; }
+.rx-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.rx-page-head h2 { margin: 0; font: 700 20px/1.2 var(--font-display); }
+.rx-page-head p { margin-top: 5px; color: var(--muted); font-size: 12px; }
+.back-button { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 7px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--fg); font: 500 12px/1.2 var(--font-body); cursor: pointer; }
+.back-button:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
 /* ── 左栏患者列表 ── */
 .rx-queue { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); display: flex; flex-direction: column; overflow: hidden; }

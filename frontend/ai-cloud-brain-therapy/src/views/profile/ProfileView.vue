@@ -1,704 +1,217 @@
 <template>
   <section class="section">
-    <div class="container">
-
-      <div class="page-head" v-animate>
-        <nav class="breadcrumb" aria-label="breadcrumb">
-          <a href="/">首页</a>
-          <span class="sep">/</span>
-          <span class="current">个人中心</span>
-        </nav>
-      </div>
-
-      <!-- Loading -->
-      <div v-if="loading" class="loading-shell" v-animate>
-        <div class="sk-row"><div class="sk-avatar"></div><div class="sk-line w-40"></div></div>
-        <div class="sk-line w-60"></div>
-        <div class="sk-box h-80"></div>
-      </div>
-
-      <!-- Error -->
-      <div v-else-if="error" class="state-error" v-animate>
-        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="1.6">
-          <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
-        </svg>
-        <p>加载个人信息失败</p>
-        <button type="primary" size="small" @click="retry">重新加载</button>
-      </div>
-
-      <template v-else>
-
-        <!-- ═══ 用户头部 — 无边框区块 ═══ -->
-        <div class="user-banner" v-animate>
-          <div class="user-avatar">{{ patientInfo?.name?.[0] || '患' }}</div>
-          <div>
-            <h2 class="user-name">{{ patientInfo?.name || '患者' }}</h2>
-            <p class="user-meta">账号：<span class="num">{{ patientInfo?.username || '—' }}</span></p>
-          </div>
+    <div class="container portal-stack">
+      <div class="page-head profile-head">
+        <div>
+          <h1 class="h1">个人资料</h1>
+          <p class="lead">维护就诊时使用的基本信息和健康资料。</p>
         </div>
+        <span v-if="patient?.updatedAt" class="updated-at">最近更新：{{ formatDate(patient.updatedAt) }}</span>
+      </div>
 
-        <!-- ═══ Grid 容器：PC 两列，手机调整顺序 ═══ -->
-        <div class="profile-grid" v-animate>
+      <div v-if="loading" class="portal-card portal-empty" role="status">正在加载个人资料...</div>
+      <div v-else-if="error" class="portal-error" role="alert">
+        个人资料加载失败
+        <button class="btn btn-secondary" type="button" @click="load">重试</button>
+      </div>
 
-          <div class="area-basic">
-            <div class="info-section">
-              <div>
-                <h3 class="sec-label">基本信息</h3>
-                <div class="info-grid">
-                  <div v-for="item in basicInfo" :key="item.label" class="info-cell">
-                    <span class="info-label">{{ item.label }}</span>
-                    <span class="info-value">{{ item.value }}</span>
-                  </div>
-                </div>
-              </div>
-              <div class="info-divider"></div>
-              <div>
-                <h3 class="sec-label">既往病史</h3>
-                <div class="tag-row">
-                  <span v-for="tag in historyTags" :key="tag.name" class="tag" :class="{ 'tag-neutral': tag.neutral }">{{ tag.name }}</span>
-                </div>
-              </div>
+      <template v-else-if="patient">
+        <div v-if="savedMessage" class="portal-success" role="status">{{ savedMessage }}</div>
+        <div v-if="saveError" class="portal-error" role="alert">{{ saveError }}</div>
+
+        <article class="portal-card account-card">
+          <div class="portal-row">
+            <div class="portal-avatar" aria-hidden="true">{{ patient.name?.[0] || '我' }}</div>
+            <div>
+              <h2>{{ patient.name || '未填写姓名' }}</h2>
+              <p class="portal-muted">患者账号 · {{ patient.username }}</p>
             </div>
           </div>
+          <div class="account-meta">
+            <span>账号仅用于登录，不能在资料页修改</span>
+            <span>资料保存后会同步到后续就诊记录</span>
+          </div>
+        </article>
 
-          <div class="area-trends">
-            <div class="trend-block">
-              <div class="trend-head">
-                <h3 class="sec-label" style="color:var(--accent);">健康变化趋势</h3>
-                <div class="trend-links">
-                  <router-link to="/profile/lifestyle" class="link-more">生活建议</router-link>
-                  <router-link to="/profile/health-trends" class="link-more">详情</router-link>
-                </div>
-              </div>
-              <p class="trend-summary">近 3 个月关键指标趋于稳定，建议继续当前治疗方案。</p>
-              <div class="trend-row">
-                <div class="trend-item">
-                  <strong class="num">{{ visitTrendText }}</strong>
-                  <span>就诊频率</span>
-                </div>
-                <div class="trend-item">
-                  <strong>{{ monthlyVisits }}</strong>
-                  <span>本月就诊</span>
-                </div>
-                <div class="trend-item" :class="riskLevelClass">
-                  <strong>{{ riskLevelText }}</strong>
-                  <span>风险等级</span>
-                </div>
-              </div>
+        <form class="portal-card profile-form" novalidate @submit.prevent="save">
+          <div class="card-heading">
+            <div>
+              <h2>基本信息</h2>
+              <p class="portal-muted">带 <strong class="required-mark">*</strong> 的字段为必填项。</p>
             </div>
           </div>
-
-          <div class="area-feed">
-            <div class="block-surface">
-              <div class="block-head">
-                <h3 class="sec-label">就诊动态</h3>
-                <router-link to="/records" class="link-more">全部记录</router-link>
-              </div>
-              <div class="feed-list">
-                <h4 class="feed-cat">挂号</h4>
-                <div v-for="v in recentVisits" :key="v.id" class="feed-row" @click="$router.push(`/registration/detail?registrationId=${v.id}`)">
-                  <span class="feed-date">{{ v.month }}/{{ v.day }}</span>
-                  <span class="feed-primary">{{ v.dept }} · {{ v.doctor }}</span>
-                  <span class="badge" :class="v.status === '待就诊' || v.status === '就诊中' ? 'badge-accent' : 'badge-success'">{{ v.status }}</span>
-                </div>
-                <div v-if="!recentVisits.length" class="feed-row">
-                  <span class="feed-primary">暂无挂号记录</span>
-                </div>
-              </div>
-              <div class="feed-list">
-                <h4 class="feed-cat">病历</h4>
-                <div v-for="record in recentMedicalRecords" :key="record.id" class="feed-row" @click="$router.push('/records/medical')">
-                  <span class="feed-date">{{ record.month }}/{{ record.day }}</span>
-                  <span class="feed-primary">{{ record.dept }}</span>
-                  <span class="feed-secondary">{{ record.summary }}</span>
-                  <span class="badge" :class="record.confirmed ? 'badge-success' : 'badge-accent'">{{ record.confirmed ? '已确认' : '待确认' }}</span>
-                </div>
-                <div v-if="!recentMedicalRecords.length" class="feed-row">
-                  <span class="feed-primary">暂无病历记录</span>
-                </div>
-              </div>
-              <div class="feed-list">
-                <h4 class="feed-cat">处方</h4>
-                <div v-for="prescription in recentPrescriptions" :key="prescription.id" class="feed-row" @click="$router.push('/records/prescriptions')">
-                  <span class="feed-date">{{ prescription.month }}/{{ prescription.day }}</span>
-                  <span class="feed-primary">处方 #{{ prescription.no }}</span>
-                  <span class="feed-secondary">{{ prescription.summary }}</span>
-                  <span class="badge" :class="prescription.status === '待取药' ? 'badge-accent' : 'badge-success'">{{ prescription.status }}</span>
-                </div>
-                <div v-if="!recentPrescriptions.length" class="feed-row">
-                  <span class="feed-primary">暂无处方记录</span>
-                </div>
-              </div>
-            </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>姓名 <strong class="required-mark">*</strong></span>
+              <input v-model.trim="form.name" type="text" maxlength="32" autocomplete="name" required placeholder="请输入真实姓名" />
+              <small>用于报告、预约和就诊记录展示。</small>
+            </label>
+            <label class="field">
+              <span>手机号 <strong class="required-mark">*</strong></span>
+              <input v-model.trim="form.phone" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" required placeholder="请输入 11 位手机号" />
+              <small>用于账号联系和就诊提醒。</small>
+            </label>
+            <label class="field">
+              <span>年龄 <em>选填</em></span>
+              <input v-model.number="form.age" type="number" min="0" max="120" inputmode="numeric" placeholder="例如 35" />
+            </label>
+            <label class="field">
+              <span>性别 <em>选填</em></span>
+              <select v-model="form.gender">
+                <option value="">未提供</option>
+                <option value="男">男</option>
+                <option value="女">女</option>
+                <option value="未知">不便说明</option>
+              </select>
+            </label>
           </div>
 
-          <div class="area-meds">
-            <div class="meds-section">
-              <h3 class="sec-label">当前用药</h3>
-              <div class="meds-row">
-                <div v-for="med in currentMeds" :key="med.name" class="med-chip">
-                  <span class="med-chip-name">{{ med.name }}</span>
-                  <span class="med-chip-detail">{{ med.detail }}</span>
-                  <span class="badge" :class="med.type === '服用中' ? 'badge-warn' : 'badge-accent'">{{ med.type }}</span>
-                </div>
-              </div>
+          <div class="card-heading health-heading">
+            <div>
+              <h2>健康资料</h2>
+              <p class="portal-muted">以下内容均为选填；没有相关情况时可填写“无”，有变化请及时更新。</p>
             </div>
           </div>
+          <div class="health-grid">
+            <label class="field">
+              <span>过敏史 <em>选填</em></span>
+              <textarea v-model.trim="form.allergyHistory" maxlength="500" rows="3" placeholder="例如：青霉素过敏；无相关情况请填写“无”" />
+            </label>
+            <label class="field">
+              <span>既往病史 <em>选填</em></span>
+              <textarea v-model.trim="form.pastHistory" maxlength="500" rows="3" placeholder="例如：高血压、手术史；无相关情况请填写“无”" />
+            </label>
+            <label class="field field-wide">
+              <span>当前用药 <em>选填</em></span>
+              <textarea v-model.trim="form.currentMedication" maxlength="500" rows="3" placeholder="请填写药品名称、剂量和频次；没有用药请填写“无”" />
+            </label>
+          </div>
 
-        </div>
-
-        </template>
-
+          <div class="form-footer">
+            <p class="portal-muted">健康资料仅用于医护人员了解您的就诊情况，不替代医生问诊。</p>
+            <div class="form-actions">
+              <button class="btn btn-secondary" type="button" :disabled="saving" @click="resetForm">取消修改</button>
+              <button class="btn btn-primary" type="submit" :disabled="saving">{{ saving ? '保存中...' : '保存资料' }}</button>
+            </div>
+          </div>
+        </form>
+      </template>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
-import { ref, computed, onMounted } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useAuth } from '@/composables/useAuth'
-import { useHealth } from '@/composables/useHealth'
-import { useRecords } from '@/composables/useRecords'
-import { useRegistration } from '@/composables/useRegistration'
-import type { PatientInfo, HealthTrendItem } from '@/types'
-const { getPatientInfo } = useAuth()
-const { getHealthTrend } = useHealth()
-const { getMedicalRecordList, getPrescriptionList } = useRecords()
-const { getRegistrationList } = useRegistration()
+import { useAppStore } from '@/stores/useAppStore'
+import type { PatientInfo, PatientInfoUpdate } from '@/types'
 
-const loading = ref(true)
+const { getPatientInfo, updatePatientInfo } = useAuth()
+const store = useAppStore()
+const patient = ref<PatientInfo | null>(null)
+const loading = ref(false)
+const saving = ref(false)
 const error = ref(false)
-const patientInfo = ref<PatientInfo | null>(null)
-const recentVisits = ref<any[]>([])
-const recentMedicalRecords = ref<any[]>([])
-const recentPrescriptions = ref<any[]>([])
-const trendData = ref<HealthTrendItem[]>([])
+const saveError = ref('')
+const savedMessage = ref('')
 
-const basicInfo = ref([
-  { label: '性别', value: '—' },
-  { label: '年龄', value: '—' },
-  { label: '联系电话', value: '—' },
-  { label: '过敏史', value: '—' },
-  { label: '既往史', value: '—' },
-])
-
-// HARDCODED — 无后端 API。需决策：删除或新增 /api/patient/history-tags
-const historyTags = [
-  { name: '高血压（2023 年确诊）' },
-  { name: '无糖尿病史', neutral: true },
-  { name: '无心脏病史', neutral: true },
-  { name: '无手术史', neutral: true },
-]
-
-// 健康趋势统计
-const thisMonth = computed(() => new Date().getMonth() + 1)
-const thisYear = computed(() => new Date().getFullYear())
-const thisMonthData = computed(() =>
-  trendData.value.filter(d => {
-    const m = d.date.slice(5, 7)
-    return m === String(thisMonth.value).padStart(2, '0')
-  })
-)
-const lastMonthData = computed(() => {
-  const lm = thisMonth.value === 1 ? 12 : thisMonth.value - 1
-  const ly = thisMonth.value === 1 ? thisYear.value - 1 : thisYear.value
-  return trendData.value.filter(d => {
-    const parts = d.date.split('-')
-    return Number(parts[0]) === ly && Number(parts[1]) === lm
-  })
-})
-const monthlyVisits = computed(() => {
-  const days = new Set(thisMonthData.value.map(d => d.date))
-  return days.size
-})
-const lastMonthlyVisits = computed(() => {
-  const days = new Set(lastMonthData.value.map(d => d.date))
-  return days.size
-})
-const visitTrendText = computed(() => {
-  if (lastMonthlyVisits.value === 0) return '—'
-  const change = ((monthlyVisits.value - lastMonthlyVisits.value) / lastMonthlyVisits.value * 100).toFixed(0)
-  const symbol = monthlyVisits.value >= lastMonthlyVisits.value ? '↑' : '↓'
-  return `${symbol}${Math.abs(Number(change))}%`
-})
-const riskLevelText = computed(() => {
-  const abnormal = trendData.value.filter(d => d.status === 'ABNORMAL').length
-  if (abnormal > 10) return '高'
-  if (abnormal > 3) return '中'
-  return '低'
-})
-const riskLevelClass = computed(() => {
-  if (riskLevelText.value === '高') return 'bad'
-  if (riskLevelText.value === '中') return ''
-  return 'good'
+const form = reactive<PatientInfoUpdate>({
+  name: '', phone: '', age: undefined, gender: '',
+  allergyHistory: '', pastHistory: '', currentMedication: '',
 })
 
-// 当前用药取最近处方中的药品
-const currentMeds = computed(() => {
-  const latest = recentPrescriptions.value?.[0]
-  if (!latest?.items?.length) return [{ name: '暂无', detail: '', type: '未开具' }]
-  return latest.items.map((item: any) => {
-    const detail = [item.specification, item.dosage, item.frequency, item.usageMethod].filter(Boolean).join(' · ')
-    return { name: item.drugName, detail, type: '服用中' }
-  })
-})
-
-function formatMonthDay(value) {
-  if (!value) return { month: '--', day: '--' }
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return { month: '--', day: '--' }
-  return {
-    month: String(date.getMonth() + 1).padStart(2, '0'),
-    day: String(date.getDate()).padStart(2, '0')
-  }
+function fillForm(value: PatientInfo) {
+  form.name = value.name || ''
+  form.phone = value.phone || ''
+  form.age = value.age ?? undefined
+  form.gender = value.gender || ''
+  form.allergyHistory = value.allergyHistory || ''
+  form.pastHistory = value.pastHistory || ''
+  form.currentMedication = value.currentMedication || ''
 }
 
-function mapVisit(item) {
-  const { month, day } = formatMonthDay(item.visitDate)
-  return {
-    id: item.registrationId,
-    dept: item.departmentName || '未知科室',
-    doctor: [item.doctorName, item.doctorTitle].filter(Boolean).join(' ') || '未分配医生',
-    month,
-    day,
-    status: item.statusLabel || item.status || '未知'
-  }
+function resetForm() {
+  if (patient.value) fillForm(patient.value)
+  saveError.value = ''
+  savedMessage.value = ''
 }
 
-function mapMedicalRecord(item) {
-  const { month, day } = formatMonthDay(item.visitTime || item.createdAt)
-  return {
-    id: item.recordId,
-    dept: item.departmentName || '未知科室',
-    summary: item.chiefComplaint || item.diagnosis || '病历记录',
-    month,
-    day,
-    confirmed: Boolean(item.doctorConfirmed)
-  }
+function validate(): string | null {
+  if (!form.name?.trim()) return '请填写姓名。'
+  if (!/^1\d{10}$/.test(form.phone?.trim() || '')) return '请填写正确的 11 位手机号。'
+  if (form.age != null && (form.age < 0 || form.age > 120)) return '年龄应在 0 到 120 岁之间。'
+  return null
 }
 
-function mapPrescription(item) {
-  const { month, day } = formatMonthDay(item.createdAt)
-  const drugNames = Array.isArray(item.items) && item.items.length
-    ? item.items.map(drug => drug.drugName).filter(Boolean).join(' · ')
-    : item.diagnosis || '处方记录'
-  return {
-    id: item.prescriptionId,
-    no: item.prescriptionNo,
-    summary: drugNames,
-    month,
-    day,
-    status: item.statusLabel || '已开具'
-  }
-}
-
-async function loadVisitFeed() {
-  const [info, visits, records, prescriptions, trends] = await Promise.all([
-    getPatientInfo().catch(() => null),
-    getRegistrationList().catch(() => []),
-    getMedicalRecordList().catch(() => []),
-    getPrescriptionList().catch(() => []),
-    getHealthTrend().catch(() => []),
-  ])
-  trendData.value = trends || []
-  if (info) {
-    patientInfo.value = info
-    basicInfo.value = [
-      { label: '性别', value: info.gender || '—' },
-      { label: '年龄', value: info.age ? `${info.age} 岁` : '—' },
-      { label: '联系电话', value: info.phone || '—' },
-      { label: '过敏史', value: info.allergyHistory || '—' },
-      { label: '既往史', value: info.pastHistory || '—' },
-    ]
-  }
-  recentVisits.value = visits.slice(0, 3).map(mapVisit)
-  recentMedicalRecords.value = records.slice(0, 2).map(mapMedicalRecord)
-  recentPrescriptions.value = prescriptions.slice(0, 2).map(mapPrescription)
-}
-
-async function retry() {
+async function load() {
   loading.value = true
   error.value = false
   try {
-    await loadVisitFeed()
-    loading.value = false
-  } catch (e) {
-    loading.value = false
+    patient.value = await getPatientInfo()
+    fillForm(patient.value)
+    store.setUser(patient.value)
+  } catch {
     error.value = true
+  } finally {
+    loading.value = false
   }
 }
 
-onMounted(async () => {
+async function save() {
+  saveError.value = ''
+  savedMessage.value = ''
+  const validationError = validate()
+  if (validationError) { saveError.value = validationError; return }
+  saving.value = true
   try {
-    await loadVisitFeed()
-    loading.value = false
-  } catch (e) {
-    loading.value = false
-    error.value = true
+    const updated = await updatePatientInfo({ ...form })
+    patient.value = updated
+    fillForm(updated)
+    store.setUser(updated)
+    savedMessage.value = '个人资料已保存。'
+  } catch (cause: any) {
+    saveError.value = cause?.message || '保存失败，请稍后重试。'
+  } finally {
+    saving.value = false
   }
-})
+}
+
+function formatDate(value: string) {
+  return new Date(value).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+onMounted(load)
 </script>
 
 <style scoped>
-/* ═══ Shared ═══ */
-.sec-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  letter-spacing: 0.03em;
-  margin-bottom: var(--gap-md);
-}
-.link-more {
-  font-size: 13px;
-  color: var(--accent);
-  font-weight: 500;
-  transition: color 0.15s;
-}
-.link-more:hover { color: var(--fg); }
-.trend-links { display: flex; align-items: center; gap: var(--gap-sm); }
-
-/* ═══ User banner — 无边框 ═══ */
-.user-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-lg);
-  padding: var(--gap-lg) 0;
-  margin-bottom: var(--gap-md);
-}
-.user-avatar {
-  width: 64px; height: 64px;
-  border-radius: 50%;
-  background: var(--accent-bg);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  font-size: 24px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-.user-name {
-  font-size: 22px;
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-.user-meta {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-/* ═══ Info section — 仅间距 ═══ */
-.info-section {
-  margin-bottom: var(--gap-lg);
-}
-.info-divider {
-  height: 1px;
-  background: var(--border);
-  margin: var(--gap-md) 0;
-}
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: var(--gap-sm) var(--gap-lg);
-}
-.info-cell { padding: 4px 0; }
-.info-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
-.info-value { font-size: 14px; font-weight: 500; color: var(--fg); }
-
-.tag-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.tag {
-  display: inline-flex;
-  padding: 4px 14px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-radius: 999px;
-  font-size: 12px;
-}
-.tag-neutral { background: var(--fg-soft); color: var(--muted); }
-
-/* ═══ Block surface — 就诊动态 ═══ */
-.block-surface {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: var(--gap-lg);
-  margin-bottom: var(--gap-lg);
-  overflow: hidden;
-}
-.block-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--gap-md);
-}
-.block-head .sec-label { margin-bottom: 0; }
-
-.feed-list { margin-bottom: var(--gap-md); }
-.feed-list:last-child { margin-bottom: 0; }
-.feed-cat {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-  letter-spacing: 0.06em;
-  margin-bottom: 4px;
-  padding-left: 2px;
-}
-.feed-row {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-md);
-  padding: 10px 8px;
-  border-radius: var(--radius);
-  cursor: default;
-  transition: background 0.12s;
-}
-.feed-row:hover { background: var(--fg-soft); }
-.feed-date {
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-  font-feature-settings: "tnum";
-  min-width: 36px;
-  flex-shrink: 0;
-}
-.feed-primary {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-.feed-secondary {
-  flex: 1;
-  font-size: 13px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-/* ═══ Meds — 无边框 ═══ */
-.meds-section {
-  margin-bottom: var(--gap-lg);
-}
-.meds-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.med-chip {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-sm);
-  padding: 10px 14px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-.med-chip-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 200px;
-}
-.med-chip-detail {
-  flex: 1;
-  font-size: 13px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ═══ Profile grid — PC 两列，手机按优先级重排 ═══ */
-.profile-grid {
-  display: grid;
-  gap: var(--gap-lg);
-  margin-bottom: var(--gap-lg);
-  align-items: start;
-}
-.profile-grid .info-section,
-.profile-grid .trend-block,
-.profile-grid .block-surface,
-.profile-grid .meds-section {
-  margin-bottom: 0;
-}
-
-/* Desktop: 两列，就诊动态跨列 */
-@media (min-width: 961px) {
-  .profile-grid {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      "basic trends"
-      "feed  feed"
-      "meds  meds";
-  }
-  .area-basic  { grid-area: basic; }
-  .area-trends { grid-area: trends; }
-  .area-feed   { grid-area: feed; }
-  .area-meds   { grid-area: meds; }
-}
-
-/* Mobile: 单列，就诊动态优先于健康趋势 */
-@media (max-width: 960px) {
-  .profile-grid {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "basic"
-      "feed"
-      "trends"
-      "meds";
-  }
-  .area-basic  { grid-area: basic; }
-  .area-feed   { grid-area: feed; }
-  .area-trends { grid-area: trends; }
-  .area-meds   { grid-area: meds; }
-}
-
-/* ═══ Trend block — accent bg ═══ */
-.trend-block {
-  background: linear-gradient(135deg, var(--accent-light), var(--accent-bg));
-  border: 1px solid var(--accent-soft);
-  border-radius: var(--radius-lg);
-  padding: var(--gap-lg);
-}
-.trend-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--gap-sm);
-}
-.trend-head .sec-label { margin-bottom: 0; }
-.trend-summary {
-  font-size: 14px;
-  color: var(--muted);
-  margin-bottom: var(--gap-md);
-  line-height: 1.5;
-}
-.trend-row {
-  display: flex;
-  gap: var(--gap-md);
-}
-.trend-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 14px;
-  background: rgba(255,255,255,0.6);
-  backdrop-filter: blur(4px);
-  border-radius: var(--radius);
-  font-size: 12px;
-  color: var(--muted);
-}
-.trend-item strong {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--fg);
-}
-.trend-item.good strong { color: var(--success); }
-
-/* ═══ States ═══ */
-.state-error {
-  text-align: center;
-  padding: 60px var(--gap-lg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--gap-md);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-.state-error p { color: var(--muted); font-size: 14px; }
-
-/* ═══ Loading skeleton ═══ */
-.loading-shell { display: flex; flex-direction: column; gap: var(--gap-lg); }
-.sk-row { display: flex; align-items: center; gap: var(--gap-lg); }
-.sk-avatar {
-  width: 64px; height: 64px; border-radius: 50%;
-  background: linear-gradient(90deg,var(--fg-soft) 25%,var(--border) 50%,var(--fg-soft) 75%);
-  background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite;
-}
-.sk-line {
-  height: 14px; border-radius: 6px;
-  background: linear-gradient(90deg,var(--fg-soft) 25%,var(--border) 50%,var(--fg-soft) 75%);
-  background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite;
-}
-.sk-box {
-  height: 80px; border-radius: var(--radius-lg);
-  background: linear-gradient(90deg,var(--fg-soft) 25%,var(--border) 50%,var(--fg-soft) 75%);
-  background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite;
-}
-.w-40 { width: 40%; } .w-60 { width: 60%; }
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-/* ═══ Responsive ═══ */
-/* 窄屏布局（所有非宽屏场景） */
-@media (max-width: 960px) {
-  /* 所有容器 */
-  .profile-grid { gap: var(--gap-md); }
-  .block-surface { padding: 12px; overflow: hidden; }
-  .trend-block { padding: 12px; }
-  .meds-section { margin-bottom: var(--gap-md); }
-  .info-section { margin-bottom: var(--gap-md); }
-
-  /* 用户头部 */
-  .user-banner { flex-direction: column; text-align: center; gap: 12px; padding: 12px 0; }
-  .user-avatar { width: 44px; height: 44px; font-size: 16px; }
-  .user-name { font-size: 17px; }
-  .user-meta { font-size: 12px; }
-
-  /* 基本信息 */
-  .info-grid { grid-template-columns: 1fr 1fr; gap: 4px 12px; }
-  .info-cell { padding: 2px 0; }
-  .info-label { font-size: 11px; }
-  .info-value { font-size: 13px; word-break: break-word; }
-  .tag { font-size: 11px; padding: 3px 10px; }
-
-  /* 健康趋势 */
-  .trend-head { flex-wrap: wrap; gap: 6px; }
-  .trend-summary { font-size: 13px; }
-  .trend-row { flex-direction: column; gap: 6px; }
-  .trend-item { padding: 8px; }
-  .trend-item strong { font-size: 16px; }
-
-  /* 就诊动态 */
-  .feed-list { margin-bottom: var(--gap-sm); }
-  .feed-cat { font-size: 10px; margin-bottom: 2px; }
-  .feed-row {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    padding: 5px 0;
-  }
-  .feed-row .feed-date { font-size: 10px; color: var(--muted); }
-  .feed-row .feed-primary { font-size: 13px; white-space: normal; word-break: break-word; }
-  .feed-row .feed-secondary { font-size: 12px; white-space: normal; word-break: break-word; }
-  .feed-row > .badge { align-self: center; font-size: 10px; }
-
-  /* 当前用药 */
-  .meds-row { gap: 4px; }
-  .med-chip { flex-direction: column; text-align: center; gap: 1px; padding: 6px 10px; }
-  .med-chip-name { font-size: 12px; word-break: break-word; white-space: normal; }
-  .med-chip-detail { font-size: 11px; word-break: break-word; }
-  .med-chip > .badge { font-size: 10px; }
-
-  /* 标题 */
-  .sec-label { font-size: 12px; margin-bottom: var(--gap-sm); }
-  .link-more { font-size: 12px; }
+.profile-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.updated-at { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.account-card { display: grid; gap: 18px; }
+.account-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--muted); font-size: 13px; padding-top: 14px; border-top: 1px solid var(--line); }
+.account-meta span::before { content: '•'; color: var(--accent); margin-right: 7px; }
+.profile-form { display: grid; gap: 28px; }
+.card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.card-heading h2 { font-size: 19px; margin-bottom: 3px; }
+.required-mark { color: #c2413b; font-style: normal; }
+.form-grid, .health-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+.field { display: grid; gap: 7px; color: var(--fg); font-size: 14px; font-weight: 600; }
+.field > span em { color: var(--muted); font-size: 12px; font-style: normal; font-weight: 400; margin-left: 7px; }
+.field small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.field input, .field select, .field textarea { width: 100%; border: 1px solid var(--line-strong, #d7ded9); border-radius: 8px; background: var(--surface, #fff); color: var(--fg); padding: 10px 12px; outline: none; transition: border-color .2s, box-shadow .2s; font-weight: 400; }
+.field textarea { resize: vertical; min-height: 86px; line-height: 1.55; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+.field-wide { grid-column: 1 / -1; }
+.health-heading { padding-top: 4px; border-top: 1px solid var(--line); }
+.form-footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 4px; border-top: 1px solid var(--line); }
+.form-footer p { font-size: 12px; }
+.form-actions { display: flex; gap: 10px; flex-shrink: 0; }
+.portal-success { border: 1px solid #b8dfc7; background: #effaf3; color: #21663c; border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+@media (max-width: 700px) {
+  .profile-head { display: block; }
+  .updated-at { display: block; margin-top: 8px; }
+  .form-grid, .health-grid { grid-template-columns: 1fr; }
+  .field-wide { grid-column: auto; }
+  .form-footer { display: block; }
+  .form-actions { margin-top: 16px; justify-content: flex-end; }
 }
 </style>

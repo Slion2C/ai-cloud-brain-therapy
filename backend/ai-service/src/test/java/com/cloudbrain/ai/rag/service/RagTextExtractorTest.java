@@ -59,6 +59,58 @@ class RagTextExtractorTest {
     }
 
     @Test
+    void extractValidMarkdownExtension() throws Exception {
+        when(mockFile.isEmpty()).thenReturn(false);
+        when(mockFile.getSize()).thenReturn(200L);
+        when(mockFile.getOriginalFilename()).thenReturn("guide.markdown");
+        when(mockFile.getBytes()).thenReturn("# 分诊指南".getBytes());
+
+        RagTextExtractor.ExtractedText result = extractor.extract(mockFile);
+
+        assertThat(result.inferredDocType()).isEqualTo("MARKDOWN");
+        assertThat(result.content()).contains("分诊指南");
+    }
+
+    @Test
+    void extractValidCsvFile() throws Exception {
+        when(mockFile.isEmpty()).thenReturn(false);
+        when(mockFile.getSize()).thenReturn(100L);
+        when(mockFile.getOriginalFilename()).thenReturn("rules.csv");
+        when(mockFile.getBytes()).thenReturn("term,meaning\n发热,体温升高".getBytes());
+
+        RagTextExtractor.ExtractedText result = extractor.extract(mockFile);
+
+        assertThat(result.inferredDocType()).isEqualTo("CSV");
+        assertThat(result.content()).contains("发热", "体温升高");
+    }
+
+    @Test
+    void extractValidJsonFile() throws Exception {
+        when(mockFile.isEmpty()).thenReturn(false);
+        when(mockFile.getSize()).thenReturn(100L);
+        when(mockFile.getOriginalFilename()).thenReturn("indicator.json");
+        when(mockFile.getBytes()).thenReturn("{\"indicator\":\"发病率\",\"value\":12.4}".getBytes());
+
+        RagTextExtractor.ExtractedText result = extractor.extract(mockFile);
+
+        assertThat(result.inferredDocType()).isEqualTo("JSON");
+        assertThat(result.content()).contains("发病率", "12.4");
+    }
+
+    @Test
+    void extractValidHtmlFile() throws Exception {
+        when(mockFile.isEmpty()).thenReturn(false);
+        when(mockFile.getSize()).thenReturn(120L);
+        when(mockFile.getOriginalFilename()).thenReturn("authority.html");
+        when(mockFile.getInputStream()).thenReturn(new java.io.ByteArrayInputStream("<html><h1>指南更新</h1><p>新增适用范围</p></html>".getBytes()));
+
+        RagTextExtractor.ExtractedText result = extractor.extract(mockFile);
+
+        assertThat(result.inferredDocType()).isEqualTo("HTML");
+        assertThat(result.content()).contains("指南更新", "新增适用范围");
+    }
+
+    @Test
     void extractFileWithBomStripsBom() throws Exception {
         byte[] bytes = new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
         String content = "无BOM内容";
@@ -121,24 +173,24 @@ class RagTextExtractorTest {
     }
 
     @Test
-    void extractFileOver5MbThrowsException() throws Exception {
+    void extractFileOver20MbThrowsException() throws Exception {
         when(mockFile.isEmpty()).thenReturn(false);
-        when(mockFile.getSize()).thenReturn(6L * 1024 * 1024); // 6MB
+        when(mockFile.getSize()).thenReturn(21L * 1024 * 1024); // 21MB
 
         assertThatThrownBy(() -> extractor.extract(mockFile))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("5MB");
+                .hasMessageContaining("20MB");
     }
 
     @Test
-    void extractNonTxtMdFileThrowsException() throws Exception {
+    void extractUnsupportedFileExtensionThrowsException() throws Exception {
         when(mockFile.isEmpty()).thenReturn(false);
         when(mockFile.getSize()).thenReturn(100L);
-        when(mockFile.getOriginalFilename()).thenReturn("document.pdf");
+        when(mockFile.getOriginalFilename()).thenReturn("document.pptx");
 
         assertThatThrownBy(() -> extractor.extract(mockFile))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining(".txt / .md");
+                .hasMessageContaining("PDF");
     }
 
     @Test
@@ -149,7 +201,7 @@ class RagTextExtractorTest {
 
         assertThatThrownBy(() -> extractor.extract(mockFile))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining(".txt / .md");
+                .hasMessageContaining("PDF");
     }
 
     @Test
@@ -161,7 +213,7 @@ class RagTextExtractorTest {
 
         assertThatThrownBy(() -> extractor.extract(mockFile))
                 .isInstanceOf(BusinessException.class)
-                .hasMessage("文档内容为空，无法切片");
+                .hasMessageContaining("未识别出可用文字");
     }
 
     // ──────────────────────────────────────────────
@@ -169,9 +221,9 @@ class RagTextExtractorTest {
     // ──────────────────────────────────────────────
 
     @Test
-    void extractFileExactly5Mb() throws Exception {
+    void extractFileExactly20Mb() throws Exception {
         when(mockFile.isEmpty()).thenReturn(false);
-        when(mockFile.getSize()).thenReturn(5L * 1024 * 1024); // 恰好 5MB
+        when(mockFile.getSize()).thenReturn(20L * 1024 * 1024); // 恰好 20MB
         when(mockFile.getOriginalFilename()).thenReturn("large.txt");
         when(mockFile.getBytes()).thenReturn("content".getBytes());
 
@@ -184,11 +236,11 @@ class RagTextExtractorTest {
     void extractFileWithDotInNameButWrongExtension() throws Exception {
         when(mockFile.isEmpty()).thenReturn(false);
         when(mockFile.getSize()).thenReturn(100L);
-        when(mockFile.getOriginalFilename()).thenReturn("data.csv");
+        when(mockFile.getOriginalFilename()).thenReturn("data.pptx");
 
         assertThatThrownBy(() -> extractor.extract(mockFile))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining(".txt / .md");
+                .hasMessageContaining("PDF");
     }
 
     @Test
@@ -211,7 +263,7 @@ class RagTextExtractorTest {
 
         assertThatThrownBy(() -> extractor.extract(mockFile))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining(".txt / .md");
+                .hasMessageContaining("PDF");
     }
 
     @Test
@@ -222,6 +274,6 @@ class RagTextExtractorTest {
 
         assertThatThrownBy(() -> extractor.extract(mockFile))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining(".txt / .md");
+                .hasMessageContaining("PDF");
     }
 }

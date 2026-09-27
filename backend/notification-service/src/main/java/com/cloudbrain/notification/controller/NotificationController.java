@@ -91,12 +91,61 @@ public class NotificationController {
                                        LocalDateTime createdAt,
                                        LocalDateTime readAt,
                                        LocalDateTime deliveredAt,
-                                       LocalDateTime ackedAt) {
+                                       LocalDateTime ackedAt,
+                                       String priority,
+                                       String targetType,
+                                       Long targetId,
+                                       String targetPath,
+                                       boolean requiresAck,
+                                       LocalDateTime expiresAt) {
         static NotificationResponse from(NotificationMessage message) {
+            String priority = criticalMessage(message) ? "CRITICAL" : "NORMAL";
+            String targetPath = targetPath(message);
             return new NotificationResponse(message.getId(), message.getEventId(), message.getReceiverType(),
                     message.getReceiverId(), message.getMessageType(), message.getTitle(), message.getContent(),
                     message.getStatus(), message.getDeliveryStatus(), message.getRetryCount(), message.getCreatedAt(),
-                    message.getReadAt(), message.getDeliveredAt(), message.getAckedAt());
+                    message.getReadAt(), message.getDeliveredAt(), message.getAckedAt(), priority,
+                    targetType(message), targetId(message), targetPath, "CRITICAL".equals(priority), null);
         }
+
+        private static boolean criticalMessage(NotificationMessage message) {
+            String type = message.getMessageType() == null ? "" : message.getMessageType().toUpperCase();
+            String text = ((message.getTitle() == null ? "" : message.getTitle()) + " "
+                    + (message.getContent() == null ? "" : message.getContent()));
+            return type.contains("CRITICAL") || type.contains("URGENT") || text.contains("危急值") || text.contains("危急");
+        }
+
+        private static String targetType(NotificationMessage message) {
+            String type = message.getMessageType() == null ? "" : message.getMessageType().toUpperCase();
+            if (type.contains("EXAM")) return "EXAM";
+            if (type.contains("LAB") || type.contains("CRITICAL")) return "LAB";
+            if (type.contains("REGISTRATION")) return "REGISTRATION";
+            if (type.contains("PRESCRIPTION")) return "PRESCRIPTION";
+            if (type.contains("MEDICAL_RECORD")) return "MEDICAL_RECORD";
+            return null;
+        }
+
+        private static Long targetId(NotificationMessage message) {
+            return null;
+        }
+
+        private static String targetPath(NotificationMessage message) {
+            String target = targetType(message);
+            return switch (target == null ? "" : target) {
+                case "EXAM", "LAB" -> "/records/test-results";
+                case "REGISTRATION" -> "/records";
+                case "PRESCRIPTION" -> "/records/prescriptions";
+                case "MEDICAL_RECORD" -> "/records/medical";
+                default -> null;
+            };
+        }
+    }
+
+    @PostMapping("/{notificationId}/ack")
+    public Result<NotificationResponse> acknowledge(@PathVariable Long notificationId, HttpServletRequest request) {
+        NotificationReceiver receiver = resolveReceiver(request);
+        NotificationMessage message = notificationService.ack(
+                receiver.receiverType(), receiver.receiverId(), notificationId);
+        return Result.success(NotificationResponse.from(message));
     }
 }

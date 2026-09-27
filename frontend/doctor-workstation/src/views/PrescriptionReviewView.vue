@@ -1,8 +1,11 @@
 <template>
   <div>
     <div class="content-header fade-in">
-      <h2>AI 处方审核</h2>
-      <p>药物相互作用分析及用药风险提示</p>
+      <div>
+        <h2>AI 处方审核</h2>
+        <p>药物相互作用分析及用药风险提示</p>
+      </div>
+      <button type="button" class="back-button" @click="returnToEncounter" aria-label="返回门诊接诊工作台"><span aria-hidden="true">←</span>返回接诊</button>
     </div>
 
     <div v-if="loading" class="state-box">
@@ -51,8 +54,9 @@
           <div class="section-body">
             <p class="review-hint">根据 AI 审核结果，建议：</p>
             <div class="review-actions">
-              <button type="button" class="btn btn-primary action-btn" @click="confirmRx" :disabled="!allowSubmit">确认处方</button>
+              <button type="button" class="btn btn-primary action-btn" @click="confirmRx" :disabled="!allowSubmit || confirmed">{{ confirmed ? '已确认处方' : '确认处方' }}</button>
               <button type="button" class="btn btn-secondary action-btn" @click="backToEdit">返回修改</button>
+              <button v-if="confirmed" type="button" class="btn btn-ghost btn-sm action-btn" @click="returnToEncounter">返回接诊</button>
               <router-link to="/dashboard" class="btn btn-ghost btn-sm action-btn">暂不处理</router-link>
             </div>
           </div>
@@ -79,6 +83,7 @@ const loading = ref(false)
 const reviewedDrugs = ref([])
 const verdict = ref({ level: 'low', icon: '✓', title: '审核通过', desc: '' })
 const allowSubmit = ref(false)
+const confirmed = ref(false)
 const toastVisible = ref(false)
 const toastMsg = ref('')
 const toastClass = ref('info')
@@ -176,13 +181,24 @@ function showToastMsg(msg, type) {
 }
 
 function confirmRx() {
+  if (!allowSubmit.value || confirmed.value) return
+  confirmed.value = true
   showToastMsg('处方已确认', 'success')
 }
 
 function backToEdit() { router.push('/prescription') }
+function returnToEncounter() {
+  const query = {}
+  if (route.query.patientId) query.patientId = String(route.query.patientId)
+  if (route.query.registrationId) query.registrationId = String(route.query.registrationId)
+  router.push({ path: '/workbench', query })
+}
 </script>
 
 <style scoped>
+.content-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.back-button { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 7px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--fg); font: 500 12px/1.2 var(--font-body); cursor: pointer; }
+.back-button:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .review-stack { display: flex; flex-direction: column; gap: 20px; }
 .interaction-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font: 500 11px/1 var(--font-body); margin: 2px 4px 2px 0; }
 .intx-mid { background: var(--warning-soft); color: var(--warning); }

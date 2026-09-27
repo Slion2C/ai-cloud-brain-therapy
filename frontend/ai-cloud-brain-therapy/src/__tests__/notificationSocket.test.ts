@@ -36,8 +36,8 @@ describe('createNotificationSocket()', () => {
       get onclose() { return _onclose },
     }
     global.WebSocket = vi.fn(function() { return mockWs }) as any
-    global.WebSocket.OPEN = 1
-    global.WebSocket.CLOSED = 3
+    ;(global.WebSocket as any).OPEN = 1
+    ;(global.WebSocket as any).CLOSED = 3
   })
 
   afterEach(() => {
@@ -192,7 +192,7 @@ describe('createNotificationSocket()', () => {
     global.WebSocket = vi.fn(function() {
       return { ...mockWs, readyState: WS_OPEN, send: vi.fn(), close: vi.fn() }
     }) as any
-    global.WebSocket.OPEN = WS_OPEN
+    ;(global.WebSocket as any).OPEN = WS_OPEN
 
     triggerClose()
     // Advance timer enough for RECONNECT_DELAY_MS (3000ms)

@@ -1,8 +1,17 @@
 # AI 智慧云脑诊疗平台 · 迁移进度
 
-**最后更新**: 2026-09-20
+**最后更新**: 2026-09-25
 **当前分支**: `master`
-**活跃功能**: 四项检查 RAG＋LLM 人工确认工作流 — 工程实现与回归完成，Qwen3-VL真实双图与六图调用通过；外部临床规范及医学样例评价待完成
+**活跃功能**: 患者端胸部 CT 病灶 3D 可视化首版 — 前后端实现完成，后端 Java/Maven 编译待补
+
+## 患者端胸部 CT 病灶 3D 可视化首版 (2026-09-25)
+
+- 参考并采用 `visual-symptom-explorer` 的 Z-Anatomy/BodyParts3D 模型资产，复制为患者端本地 `human-neutral-v1.glb`；随包提供 Draco 解码器、`ATTRIBUTION.md` 和 CC BY-SA 4.0 署名链接。模型只用于解释大致解剖区域，不作为医学测量或诊断工具。
+- 患者端检查详情仅对胸部 CT / RADIOLOGY 请求病灶视图，支持 READY、EMPTY、UNSUPPORTED、UNAVAILABLE；Three.js 模型可拖动旋转、缩放、重置视角，红色病灶标记与右侧列表双向联动，信息卡展示位置、检查所见、测量、医生说明和医生确认来源。
+- 医生端确认流程新增病灶编号、器官、侧别、解剖位置、归一化坐标、测量文字和医生说明；inspection-service 在最终检查提交事务内写入 `exam_lesion` 快照，患者接口校验检查归属且不提供写入能力。坐标轴为 x 右到左、y 足到头、z 背到前，范围 `[-1,1]`。
+- 模型加载失败、WebGL 不可用和非法坐标均保留文字列表并给出降级提示；信息卡固定提示患者以正式报告和面诊意见为准。同步更新患者 API 文档、网关患者访问测试、Mock 路由和前端类型。
+- 验证：患者端 `npm test -- --run` 通过（20 个文件、187 项），`npm run type-check` 通过，`npm run build` 通过。当前环境没有 `java`、`javac`、`mvn` 或 Maven Wrapper，因此 inspection-service / gateway-service Java 测试尚未执行；医生端既有测试类型/单元失败与本功能无关。
+- 真实联调修正：inspection-service 的 `ExamItem.category` 实际值为 `影像检查`，患者端此前只识别 `RADIOLOGY/影像`，导致真实胸部 CT 不会请求病灶接口；已统一抽出 `isChestCtExam` 并兼容 `影像检查`，新增回归用例（患者端测试现为 189 项）。
 
 ## 四项检查工作流实现 (2026-09-20)
 

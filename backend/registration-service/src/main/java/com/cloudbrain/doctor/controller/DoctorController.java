@@ -66,7 +66,9 @@ public class DoctorController {
     public Result<List<DoctorScheduleResponse>> mySchedule(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         DoctorAccount account = currentDoctorService.requireDoctor(authorization);
-        if (account.getLinkedDoctor() == null) {
+        // Only outpatient doctors use registration schedules. Other clinical
+        // roles have their own order/dispensing queues.
+        if (!"doctor".equals(account.getRoleId()) || account.getLinkedDoctor() == null) {
             return Result.success(List.of());
         }
         List<DoctorScheduleResponse> schedules = doctorScheduleRepository

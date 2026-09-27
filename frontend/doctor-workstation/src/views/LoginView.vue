@@ -114,6 +114,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useDoctorAuth } from '@/composables/useDoctorAuth'
 import { setRole } from '@/composables/useRole'
+import { resolveLoginRedirect } from '@/router/roleRouting'
 
 const REMEMBER_KEY = 'doctor_login_remember'
 
@@ -171,10 +172,8 @@ async function handleLogin() {
     } else {
       localStorage.removeItem(REMEMBER_KEY)
     }
-    // 根据角色跳转到对应工作台
-    const ROLE_HOME = { doctor: '/dashboard', exam: '/exam-workbench', lab: '/lab-orders', pharmacy: '/pharmacy-dispense' }
-    const defaultHome = ROLE_HOME[result.doctor.roleId] || '/dashboard'
-    const redirect = route.query.redirect || defaultHome
+    const requestedRedirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+    const redirect = resolveLoginRedirect(result.doctor.roleId, requestedRedirect)
     router.push(redirect)
   } catch (error) {
     errorMsg.value = error.message || '登录失败'

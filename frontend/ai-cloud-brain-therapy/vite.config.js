@@ -4,17 +4,30 @@ import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
   plugins: [vue()],
+  base: '/',
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
   server: {
+    host: '127.0.0.1',
     port: 5173,
+    strictPort: true,
     open: true,
+    hmr: {
+      host: '127.0.0.1',
+      port: 5173,
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      // 通知 WebSocket（STOMP）走网关
+      '/ws': {
+        target: 'ws://localhost:8080',
+        ws: true,
         changeOrigin: true,
       },
     },

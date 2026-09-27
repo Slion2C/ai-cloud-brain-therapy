@@ -5,5 +5,6 @@ declare module 'vue-router' {
     layout?: 'blank'
     navId?: string
     title?: string
+    permission?: string
   }
 }

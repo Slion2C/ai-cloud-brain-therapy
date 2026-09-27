@@ -41,6 +41,16 @@ public class InspectionInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<List<OrderSummary>>>() {});
     }
 
+    public List<OrderSummary> adminInspectionOrders(String status, int limit) {
+        return get("/internal/admin/inspection/orders?status=" + encode(status) + "&limit=" + limit,
+                new ParameterizedTypeReference<Result<List<OrderSummary>>>() {});
+    }
+
+    public List<java.util.Map<String, Object>> adminAttachments(int limit) {
+        return get("/internal/admin/inspection/attachments?limit=" + limit,
+                new ParameterizedTypeReference<Result<List<java.util.Map<String, Object>>>>() {});
+    }
+
     public List<ExamItemSummary> adminExamItems() {
         return get("/internal/admin/exam-items",
                 new ParameterizedTypeReference<Result<List<ExamItemSummary>>>() {});
@@ -95,8 +105,9 @@ public class InspectionInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<DeviceStatusResponse>>() {});
     }
 
-    public MaintenanceListResponse adminMaintenanceList() {
-        return get("/internal/admin/devices/maintenance/list",
+    public MaintenanceListResponse adminMaintenanceList(Long deviceId) {
+        String uri = "/internal/admin/devices/maintenance/list?deviceId=" + (deviceId == null ? "" : deviceId);
+        return get(uri,
                 new ParameterizedTypeReference<Result<MaintenanceListResponse>>() {});
     }
 
@@ -163,6 +174,9 @@ public class InspectionInternalClient extends AbstractInternalClient {
                                         String itemName, String summary, String abnormalFlags,
                                         String doctorInterpretation, String aiInterpretation,
                                         LocalDateTime resultTime) {
+        public boolean abnormal() {
+            return abnormalFlags != null && !abnormalFlags.isBlank();
+        }
     }
 
     public record OrderSummary(Long orderId, String orderNo, Long patientId, String patientName,
@@ -255,7 +269,9 @@ public class InspectionInternalClient extends AbstractInternalClient {
 
     public record UsageRecordSummary(Long usageId, Long deviceId, String deviceName, Long examOrderId,
                                      String examOrderNo, String patientName, String doctorName,
-                                     LocalDateTime usedAt, String resultStatus) {
+                                     LocalDateTime usedAt, String resultStatus, String source, Long doctorId, Long operatorAccountId,
+                                      String operatorName, Long completedByAccountId, String completedByName,
+                                      LocalDateTime completedAt, Long duration) {
     }
 
     public record DeviceStatisticsResponse(long totalDevices, long usageCount, long enabledDevices, long maintenanceDevices,

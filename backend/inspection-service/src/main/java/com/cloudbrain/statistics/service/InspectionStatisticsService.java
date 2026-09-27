@@ -43,23 +43,23 @@ public class InspectionStatisticsService {
         long examOrderCount = filteredExamOrderCount(startDate, endDate, departmentId, doctorId);
         long labOrderCount = filteredLabOrderCount(startDate, endDate, departmentId, doctorId);
         long examCompletedCount = examOrderRepository.findAll().stream()
-                .filter(order -> matchesOrder(order.getCreatedAt(), order.getDepartment().getId(), order.getDoctor().getId(),
+                .filter(order -> matchesOrder(order.getCreatedAt(), order.getDepartment() == null ? null : order.getDepartment().getId(), order.getDoctor() == null ? null : order.getDoctor().getId(),
                         startDate, endDate, departmentId, doctorId))
                 .filter(order -> ExamOrder.STATUS_COMPLETED.equals(order.getStatus()))
                 .count();
         long labCompletedCount = labOrderRepository.findAll().stream()
-                .filter(order -> matchesOrder(order.getCreatedAt(), order.getDepartment().getId(), order.getDoctor().getId(),
+                .filter(order -> matchesOrder(order.getCreatedAt(), order.getDepartment() == null ? null : order.getDepartment().getId(), order.getDoctor() == null ? null : order.getDoctor().getId(),
                         startDate, endDate, departmentId, doctorId))
                 .filter(order -> LabOrder.STATUS_COMPLETED.equals(order.getStatus()))
                 .count();
         long abnormalResultCount = examResultRepository.findAll().stream()
-                .filter(result -> matchesOrder(result.getCreatedAt(), result.getDepartment().getId(),
+                .filter(result -> matchesOrder(result.getCreatedAt(), result.getDepartment() == null ? null : result.getDepartment().getId(),
                         result.getDoctor() == null ? null : result.getDoctor().getId(), startDate, endDate,
                         departmentId, doctorId))
                 .filter(result -> abnormal(result.getAbnormalFlags()))
                 .count()
                 + labResultRepository.findAll().stream()
-                .filter(result -> matchesOrder(result.getCreatedAt(), result.getDepartment().getId(),
+                .filter(result -> matchesOrder(result.getCreatedAt(), result.getDepartment() == null ? null : result.getDepartment().getId(),
                         result.getDoctor() == null ? null : result.getDoctor().getId(), startDate, endDate,
                         departmentId, doctorId))
                 .filter(result -> abnormal(result.getAbnormalFlags()))
@@ -72,14 +72,14 @@ public class InspectionStatisticsService {
 
     private long filteredExamOrderCount(LocalDate startDate, LocalDate endDate, Long departmentId, Long doctorId) {
         return examOrderRepository.findAll().stream()
-                .filter(order -> matchesOrder(order.getCreatedAt(), order.getDepartment().getId(), order.getDoctor().getId(),
+                .filter(order -> matchesOrder(order.getCreatedAt(), order.getDepartment() == null ? null : order.getDepartment().getId(), order.getDoctor() == null ? null : order.getDoctor().getId(),
                         startDate, endDate, departmentId, doctorId))
                 .count();
     }
 
     private long filteredLabOrderCount(LocalDate startDate, LocalDate endDate, Long departmentId, Long doctorId) {
         return labOrderRepository.findAll().stream()
-                .filter(order -> matchesOrder(order.getCreatedAt(), order.getDepartment().getId(), order.getDoctor().getId(),
+                .filter(order -> matchesOrder(order.getCreatedAt(), order.getDepartment() == null ? null : order.getDepartment().getId(), order.getDoctor() == null ? null : order.getDoctor().getId(),
                         startDate, endDate, departmentId, doctorId))
                 .count();
     }

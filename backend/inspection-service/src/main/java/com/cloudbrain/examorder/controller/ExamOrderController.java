@@ -88,9 +88,13 @@ public class ExamOrderController {
     @PostMapping("/exam-doctor/start")
     public Result<ExamOrderResponse> startExam(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @RequestBody ExamOrderCompleteRequest request) {
+            @RequestBody ExamStartRequest request) {
         DoctorAccount account = currentDoctorService.requireDoctor(authorization);
-        return Result.success(examOrderService.startExam(account, request == null ? null : request.orderId()));
+        return Result.success(examOrderService.startExam(account, request == null ? null : request.orderId(),
+                request == null ? null : request.deviceId()));
+    }
+
+    public record ExamStartRequest(Long orderId, Long deviceId) {
     }
 
     @PostMapping("/exam-doctor/complete")

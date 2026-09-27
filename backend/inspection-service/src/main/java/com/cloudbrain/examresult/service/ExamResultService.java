@@ -2,7 +2,11 @@ package com.cloudbrain.examresult.service;
 
 import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.examresult.domain.ExamResult;
+import com.cloudbrain.examresult.dto.ExamLesionViewResponse;
+import com.cloudbrain.examlesion.service.ExamLesionService;
 import com.cloudbrain.examresult.dto.ExamResultResponse;
+import com.cloudbrain.examresult.dto.ExamLesionViewResponse;
+import com.cloudbrain.examlesion.service.ExamLesionService;
 import com.cloudbrain.examresult.repository.ExamResultRepository;
 import com.cloudbrain.patient.domain.Patient;
 import org.springframework.stereotype.Service;
@@ -16,9 +20,11 @@ import java.util.List;
 public class ExamResultService {
 
     private final ExamResultRepository examResultRepository;
+    private final ExamLesionService examLesionService;
 
-    public ExamResultService(ExamResultRepository examResultRepository) {
+    public ExamResultService(ExamResultRepository examResultRepository, ExamLesionService examLesionService) {
         this.examResultRepository = examResultRepository;
+        this.examLesionService = examLesionService;
     }
 
     @Transactional(readOnly = true)
@@ -30,12 +36,13 @@ public class ExamResultService {
 
     @Transactional(readOnly = true)
     public ExamResultResponse detail(Patient patient, Long examId) {
-        ExamResult result = examResultRepository.findById(examId)
-                .orElseThrow(() -> new BusinessException(404, "检查结果不存在"));
-        if (!result.getPatient().getId().equals(patient.getId())) {
-            throw new BusinessException(403, "无权访问该检查结果");
-        }
+        ExamResult result = ownedResult(patient, examId);
         return ExamResultResponse.of(result);
+    }
+
+    @Transactional(readOnly = true)
+    public ExamLesionViewResponse lesionView(Patient patient, Long examId) {
+        return examLesionService.view(ownedResult(patient, examId));
     }
 
     @Transactional
@@ -57,5 +64,14 @@ public class ExamResultService {
                 "MOCK_HOSPITAL_SYNC"
         );
         return ExamResultResponse.of(examResultRepository.save(result));
+    }
+
+    private ExamResult ownedResult(Patient patient, Long examId) {
+        ExamResult result = examResultRepository.findById(examId)
+                .orElseThrow(() -> new BusinessException(404, "检查结果不存在"));
+        if (result.getPatient() == null || patient == null || !result.getPatient().getId().equals(patient.getId())) {
+            throw new BusinessException(403, "无权访问该检查结果");
+        }
+        return result;
     }
 }

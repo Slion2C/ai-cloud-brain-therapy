@@ -1,194 +1,98 @@
 <template>
   <div class="app-shell">
-    <nav class="sidebar" :class="{ collapsed: sidebarCollapsed }">
+    <button v-if="!sidebarCollapsed" class="sidebar-backdrop" aria-label="关闭导航" @click="sidebarCollapsed = true" />
+    <nav class="sidebar" :class="{ collapsed: sidebarCollapsed, expanded: !sidebarCollapsed }">
       <div class="sidebar-header">
-        <router-link to="/" class="sidebar-logo" style="text-decoration:none;color:#fff;font-size:18px;">⚙</router-link>
-        <h1>云脑管理</h1>
+        <router-link to="/" class="sidebar-logo" aria-label="返回运营总览">云</router-link>
+        <div class="sidebar-brand"><h1>云脑管理</h1><span>临床运营工作台</span></div>
       </div>
       <div class="sidebar-nav">
-        <template v-for="(group, gi) in navGroups" :key="gi">
-          <div v-if="gi > 0" class="nav-label" style="margin-top:8px;">{{ group.label }}</div>
-          <div v-else class="nav-label">{{ group.label }}</div>
-          <router-link
-            v-for="item in group.items"
-            :key="item.id"
-            :to="item.to"
-            class="nav-item"
-            @click="onNavClick"
-          >
-            <svg v-html="item.icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" />
-            <span class="nav-text">{{ item.label }}</span>
-            <span v-if="item.badge" class="badge-count">{{ item.badge }}</span>
-          </router-link>
-        </template>
-
-        <div class="nav-label" style="margin-top: 8px;">系统</div>
-        <router-link to="/system-config" class="nav-item" @click="onNavClick">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="3"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.5 3.5l2.1 2.1M14.4 14.4l2.1 2.1M3.5 16.5l2.1-2.1M14.4 5.6l2.1-2.1"/></svg>
-          <span class="nav-text">系统配置</span>
+        <div class="nav-label">工作域</div>
+        <router-link v-for="domain in visibleDomains" :key="domain.id" :to="domain.tabs[0]?.to || domain.entry" class="nav-item domain-nav-item" :class="{ 'domain-active': currentDomain === domain.id }" :title="sidebarCollapsed ? domain.label : undefined" @click="onNavClick">
+          <span class="domain-nav-icon">{{ domain.icon }}</span>
+          <span class="nav-text"><strong>{{ domain.label }}</strong><small>{{ domain.shortLabel === domain.label ? '运营与数据' : domain.description }}</small></span>
         </router-link>
-        <router-link to="/login" class="nav-item" @click="handleLogout">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/><path d="M15 10H8"/><path d="M12 6l4 4-4 4"/></svg>
-          <span class="nav-text">退出登录</span>
-        </router-link>
+        <div class="sidebar-note"><span>当前页面</span><strong>{{ currentTabLabel }}</strong></div>
+        <router-link to="/login" class="nav-item logout-item" @click="handleLogout"><span class="domain-nav-icon">↪</span><span class="nav-text">退出登录</span></router-link>
       </div>
     </nav>
 
+    <ManagementAssistant v-model="assistantOpen" />
     <div class="main-area">
       <header class="top-header">
-        <button class="icon-btn" @click="toggleSidebar" style="display:none;" id="sidebar-toggle">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
-        </button>
+        <button class="icon-btn sidebar-toggle" aria-label="切换导航" @click="toggleSidebar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
         <span class="page-title">{{ title }}</span>
-        <span class="breadcrumb" v-if="breadcrumb.length">
-          <template v-for="(cr, i) in breadcrumb" :key="i">
-            <router-link :to="cr.to">{{ cr.label }}</router-link>
-            <span v-if="i < breadcrumb.length - 1">/</span>
-          </template>
-        </span>
-        <div class="header-spacer"></div>
-        <div class="header-actions">
-          <button class="icon-btn" @click="showToast('暂无新通知','info')" title="通知">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18"><path d="M10 2a6 6 0 0 0-6 6v3l-1 2h14l-1-2V8a6 6 0 0 0-6-6zM8 16a2 2 0 1 0 4 0"/></svg>
-            <span class="dot"></span>
-          </button>
-          <div class="admin-info">
-            <div class="admin-avatar">管</div>
-            <div class="admin-meta">
-              <div class="admin-name">系统管理员</div>
-              <div class="admin-role">超级管理员</div>
-            </div>
-          </div>
-        </div>
+        <span class="breadcrumb" v-if="breadcrumb.length"><template v-for="(cr, i) in breadcrumb" :key="i"><router-link :to="cr.to">{{ cr.label }}</router-link><span v-if="i < breadcrumb.length - 1">/</span></template></span>
+        <div class="header-spacer" />
+        <div class="global-search"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input v-model="searchTerm" aria-label="全局搜索" placeholder="搜索患者、医生、设备或页面" @keydown.enter="runSearch" /><span v-if="searchTerm && searchResults.length" class="search-result-count">{{ searchResults.length }}</span></div>
+        <div class="header-actions"><el-button v-if="canUseAssistant" class="assistant-button" type="primary" plain @click="assistantOpen = true">✧ AI 助手</el-button><div class="admin-info"><div class="admin-avatar">管</div><div class="admin-meta"><div class="admin-name">{{ admin.name || admin.username || '管理员' }}</div><div class="admin-role">{{ admin.roleName || '管理账号' }}</div></div></div></div>
       </header>
-      <div class="main-content">
-        <slot />
-      </div>
+      <main class="main-content"><DomainTabs /><slot /></main>
     </div>
-
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { clearAdminSession } from '@/api/client'
+import { adminDomains, aiTabs, domainById, findDomain, findTab, statisticsTabs } from '@/config/navigation'
+import { hasAdminPermission, permissionForPath } from '@/auth/access'
+import ManagementAssistant from './ManagementAssistant.vue'
+import DomainTabs from './DomainTabs.vue'
 
-interface BreadcrumbItem {
-  to: string
-  label: string
-}
-
+interface BreadcrumbItem { to: string; label: string }
 const route = useRoute()
 const router = useRouter()
-const sidebarCollapsed = ref(false)
-
-const title = computed(() => route.meta?.title || '')
+const sidebarCollapsed = ref(window.innerWidth < 1024)
+const assistantOpen = ref(false)
+const canUseAssistant = hasAdminPermission('admin:ai:operate')
+const searchTerm = ref('')
+const admin = (() => { try { return JSON.parse(localStorage.getItem('adminInfo') || '{}') } catch { return {} } })()
+const visibleDomains = computed(() => adminDomains
+  .map(domain => ({ ...domain, tabs: domain.tabs.filter(tab => hasAdminPermission(permissionForPath(tab.to))) }))
+  .filter(domain => domain.tabs.length))
+const visibleAiTabs = computed(() => aiTabs.filter(tab => hasAdminPermission(permissionForPath(tab.to))))
+const visibleStatisticsTabs = computed(() => statisticsTabs.filter(tab => hasAdminPermission(permissionForPath(tab.to))))
+const searchIndex = computed(() => [...visibleDomains.value.flatMap(domain => domain.tabs), ...visibleAiTabs.value, ...visibleStatisticsTabs.value])
+const searchResults = computed(() => { const keyword = searchTerm.value.trim().toLowerCase(); if (!keyword) return []; return searchIndex.value.filter(item => item.label.toLowerCase().includes(keyword) || item.to.toLowerCase().includes(keyword)).slice(0, 8) })
+const currentDomain = computed(() => (route.meta?.domain as string) || findDomain(route.path))
+const currentTabLabel = computed(() => (route.meta?.title as string) || findTab(route.path)?.label || domainById(currentDomain.value).label)
+const title = computed(() => (route.meta?.title as string) || currentTabLabel.value)
 const breadcrumb = computed<BreadcrumbItem[]>(() => (route.meta?.breadcrumb as BreadcrumbItem[]) || [])
-
-const navGroups = [
-  {
-    label: '运营管理',
-    items: [
-      { id: 'home', label: '首页概览', to: '/', badge: 0,
-        icon: '<rect x="2" y="2" width="7" height="7" rx="1"/><rect x="11" y="2" width="7" height="7" rx="1"/><rect x="2" y="11" width="7" height="7" rx="1"/><rect x="11" y="11" width="7" height="7" rx="1"/>' },
-      { id: 'admin-accounts', label: '管理员账号', to: '/admin-accounts', badge: 0,
-        icon: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M12 8v4M10 10h4"/><path d="M3 10h2M3 6h2M3 14h2"/>' },
-      { id: 'users', label: '患者管理', to: '/users', badge: 0,
-        icon: '<circle cx="10" cy="7" r="3.5"/><path d="M3 18c1.2-3 4-5 7-5s5.8 2 7 5"/>' },
-      { id: 'doctors', label: '医生管理', to: '/doctors', badge: 0,
-        icon: '<path d="M14 2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/><path d="M9 13l-2-2M9 13l3-3M13 8l-2 2"/><path d="M8 8h.5M11 8h.5"/>' },
-      { id: 'depts', label: '科室管理', to: '/departments', badge: 0,
-        icon: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 9h14M9 3v14"/>' },
-    ],
-  },
-  {
-    label: '业务管理',
-    items: [
-      { id: 'exam-items', label: '检查项目管理', to: '/exam-items', badge: 0,
-        icon: '<circle cx="10" cy="10" r="7"/><path d="M10 7v6M7 10h6"/>' },
-      { id: 'lab-items', label: '检验项目管理', to: '/lab-items', badge: 0,
-        icon: '<path d="M4 4h16v16H4z"/><path d="M8 4v16M16 4v16M4 8h16M4 16h16"/><circle cx="12" cy="12" r="2"/>' },
-      { id: 'drugs', label: '药品管理', to: '/drugs', badge: 0,
-        icon: '<rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/><path d="M10 12v4"/>' },
-      { id: 'schedules', label: '排班管理', to: '/schedules', badge: 0,
-        icon: '<rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14M8 4v12M3 12h14M16 8v8"/>' },
-    ],
-  },
-  {
-    label: '设备管理',
-    items: [
-      { id: 'device-categories', label: '设备分类', to: '/device-categories', badge: 0,
-        icon: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 9h14M9 3v14"/>' },
-      { id: 'devices', label: '设备管理', to: '/devices', badge: 0,
-        icon: '<path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 6v12M15 6v12"/>' },
-      { id: 'device-maintenance', label: '维保记录', to: '/device-maintenance', badge: 0,
-        icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-4M10 16h4"/>' },
-      { id: 'device-usage', label: '使用记录', to: '/device-usage', badge: 0,
-        icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
-    ],
-  },
-  {
-    label: '统计报表',
-    items: [
-      { id: 'stat-visits', label: '门诊量趋势', to: '/statistics/visits', badge: 0,
-        icon: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>' },
-      { id: 'stat-depts', label: '科室分布', to: '/statistics/departments', badge: 0,
-        icon: '<path d="M21 12v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2"/><circle cx="12" cy="12" r="3"/><path d="M12 9v6M9 12h6"/>' },
-      { id: 'stat-doctors', label: '医生排行', to: '/statistics/doctors', badge: 0,
-        icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>' },
-      { id: 'stat-prescriptions', label: '处方风险', to: '/statistics/prescriptions', badge: 0,
-        icon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>' },
-    ],
-  },
-  {
-    label: '系统管理',
-    items: [
-      { id: 'notification-templates', label: '通知模板', to: '/notification-templates', badge: 0,
-        icon: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>' },
-      { id: 'notification-audit', label: '通知审计', to: '/notification-audit', badge: 0,
-        icon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>' },
-      { id: 'knowledge', label: '知识库管理', to: '/knowledge-base', badge: 0,
-        icon: '<path d="M4 6h16M4 12h16M4 18h12"/><circle cx="18" cy="18" r="3"/><path d="M20 18h-4"/>' },
-      { id: 'ai-logs', label: 'AI 调用日志', to: '/ai-logs', badge: 0,
-        icon: '<circle cx="10" cy="10" r="7"/><path d="M10 7v4"/><path d="M10 14v.5"/>' },
-    ],
-  },
-  {
-    label: '权限管理',
-    items: [
-      { id: 'rbac-roles', label: '角色管理', to: '/rbac/roles', badge: 0,
-        icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' },
-      { id: 'rbac-menus', label: '菜单管理', to: '/rbac/menus', badge: 0,
-        icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>' },
-      { id: 'rbac-permissions', label: '权限点管理', to: '/rbac/permissions', badge: 0,
-        icon: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' },
-    ],
-  },
-]
-
+let narrow = window.innerWidth < 1024
+function onResize() { const next = window.innerWidth < 1024; if (next !== narrow) sidebarCollapsed.value = next; narrow = next }
 function toggleSidebar() { sidebarCollapsed.value = !sidebarCollapsed.value }
-
-function onNavClick() {
-  if (window.innerWidth < 1024) sidebarCollapsed.value = true
-}
-
-function handleLogout() {
-  router.push('/login')
-}
-
-function showToast(msg: string, type: string = 'info') {
-  if (type === 'success') ElMessage.success(msg)
-  else if (type === 'error') ElMessage.error(msg)
-  else ElMessage.info(msg)
-}
-
+function onNavClick() { if (window.innerWidth < 1024) sidebarCollapsed.value = true }
+function runSearch() { const result = searchResults.value[0]; if (result) { router.push(result.to); searchTerm.value = '' } else if (searchTerm.value.trim()) ElMessage.info('没有匹配的页面，请尝试患者、设备或业务名称') }
+function handleLogout() { clearAdminSession(); router.push('/login') }
+function showToast(msg: string, type: string = 'info') { if (type === 'success') ElMessage.success(msg); else if (type === 'error') ElMessage.error(msg); else ElMessage.info(msg) }
+onMounted(() => window.addEventListener('resize', onResize))
+onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 defineExpose({ showToast })
 </script>
 
 <style scoped>
-/* Small screen sidebar toggle */
-@media (max-width: 1023px) {
-  #sidebar-toggle { display: flex !important; }
-}
+.sidebar-brand { min-width:0; display:flex; flex-direction:column; gap:2px; }
+.sidebar-brand span { color:#91a99e; font-size:9px; white-space:nowrap; }
+.domain-nav-item { min-height:48px; align-items:flex-start; gap:10px; }
+.domain-nav-item.domain-active { color:var(--accent); background:var(--accent-soft); }
+.domain-nav-icon { width:20px; flex:0 0 20px; text-align:center; font-size:18px; line-height:20px; }
+.domain-nav-item .nav-text { display:flex; flex-direction:column; gap:2px; min-width:0; line-height:1.25; }
+.domain-nav-item .nav-text strong { font-size:13px; font-weight:650; }
+.domain-nav-item .nav-text small { color:inherit; opacity:.68; font-size:9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sidebar-note { margin:12px 8px 4px; padding:11px 12px; border:1px solid var(--border); border-radius:8px; background:var(--accent-light); color:var(--muted); font-size:10px; }
+.sidebar-note span,.sidebar-note strong { display:block; }
+.sidebar-note strong { margin-top:4px; color:var(--fg); font-size:12px; }
+.logout-item { margin-top:auto; }
+.global-search { display:flex; align-items:center; gap:7px; width:min(290px,25vw); min-width:170px; height:32px; padding:0 9px; border:1px solid var(--border); border-radius:7px; background:var(--bg); color:var(--muted); }
+.global-search svg { width:15px; height:15px; flex:none; }
+.global-search input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--fg); font-size:12px; }
+.global-search input::placeholder { color:var(--muted); }
+.search-result-count { display:grid; place-items:center; min-width:18px; height:18px; border-radius:9px; background:var(--accent-soft); color:var(--accent); font-size:10px; }
+.sidebar-toggle { display:grid; }
+@media (min-width:1024px) { .sidebar.collapsed .sidebar-brand,.sidebar.collapsed .domain-nav-item .nav-text,.sidebar.collapsed .sidebar-note { display:none; } .sidebar.collapsed .domain-nav-item { justify-content:center; } }
+@media (max-width:900px) { .global-search { width:190px; } .assistant-button { padding-inline:8px; } }
+@media (max-width:767px) { .sidebar { z-index:110; } .sidebar.expanded { transform:translateX(0); } .sidebar.collapsed { transform:translateX(-100%); width:224px; } .global-search { display:none; } .top-header { padding-inline:12px; } .page-title { overflow:hidden; text-overflow:ellipsis; } .assistant-button { font-size:12px; } }
 </style>

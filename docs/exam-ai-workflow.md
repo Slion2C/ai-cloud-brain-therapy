@@ -72,7 +72,7 @@ flowchart TD
 
 V24 种子包含 4 份**项目原创资料充分性与描述规则**和 4 份空槽模板，版本 `2026-09-v1`，来源均指向本文。它们复述已确定的工程范围，不冒充 ACR／AHA／AIUM 原文或完整临床规范；不能提供诊断阈值、治疗或随访间隔。
 
-管理端现可导入 TXT／Markdown（现有提取器限制5MB），填写标题、检查、类型、来源、版本、关键词，并启停文档／重新同步向量。检查文档类型仅限 `GUIDELINE/TERMINOLOGY/SUFFICIENCY/REPORT_TEMPLATE/WORKFLOW_POLICY`。启动同步按配置对尚未成功索引的检查文档重试；失败仍可使用关键词检索。
+管理端现可导入 TXT、Markdown（`.md`／`.markdown`）、HTML、PDF、Word、Excel、CSV 和 RTF（单文件不超过 20MB），填写标题、检查、类型、来源、版本、关键词，并启停文档／重新同步向量。扫描版 PDF、图片和加密文档需先 OCR／解密。检查文档类型仅限 `GUIDELINE/TERMINOLOGY/SUFFICIENCY/REPORT_TEMPLATE/WORKFLOW_POLICY`。启动同步按配置对尚未成功索引的检查文档重试；失败仍可使用关键词检索。
 
 外部资料候选核对记录（2026-09-20）：
 

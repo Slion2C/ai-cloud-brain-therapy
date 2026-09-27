@@ -103,7 +103,7 @@ const filteredPatients = computed(() =>
       if (riskMap[p.riskLevel] !== riskFilter.value) return false
     }
     if (statusFilter.value !== 'all') {
-      const statusMap: Record<string, string> = { 'PENDING': 'wait', 'IN_PROGRESS': 'treating', 'COMPLETED': 'done' }
+      const statusMap: Record<string, string> = { 'PENDING': 'wait', 'CHECKED_IN': 'wait', 'IN_PROGRESS': 'treating', 'COMPLETED': 'done', 'NO_SHOW': 'closed', 'SKIPPED': 'closed' }
       if (statusMap[p.status] !== statusFilter.value) return false
     }
     return true
@@ -118,16 +118,17 @@ const sortedPatients = computed(() => {
 })
 
 function riskText(r: string) { return r }
-function statusText(s: string) { return { 'PENDING': '待诊', 'IN_PROGRESS': '就诊中', 'COMPLETED': '已完成' }[s] || s }
+function statusText(s: string) { return { 'PENDING': '待签到', 'CHECKED_IN': '已签到', 'IN_PROGRESS': '就诊中', 'COMPLETED': '已完成', 'NO_SHOW': '爽约', 'SKIPPED': '已跳过', 'CANCELLED': '已取消' }[s] || s }
 function riskClass(r: string): string {
   if (r === '高风险') return 'risk-high'
   if (r === '中风险') return 'risk-mid'
   return 'risk-low'
 }
 function statusClass(s: string): string {
-  if (s === 'PENDING') return 'status-wait'
+  if (s === 'PENDING' || s === 'CHECKED_IN') return 'status-wait'
   if (s === 'IN_PROGRESS') return 'status-treating'
   if (s === 'COMPLETED') return 'status-done'
+  if (s === 'NO_SHOW' || s === 'SKIPPED' || s === 'CANCELLED') return 'status-closed'
   return ''
 }
 function resetFilters() { searchQuery.value = ''; riskFilter.value = 'all'; statusFilter.value = 'all' }
@@ -175,6 +176,7 @@ watch(focusedIndex, async (idx) => {
 .queue-card.risk-mid { border-left: 4px solid var(--warning); }
 .queue-card.risk-low { border-left: 4px solid transparent; }
 .queue-card.status-done { opacity: 0.55; }
+.queue-card.status-closed { opacity: 0.5; filter: grayscale(0.2); }
 
 .qc-avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 700 16px/1 var(--font-display); flex-shrink: 0; }
 .qc-avatar.risk-high { background: var(--danger-soft); color: var(--danger); }

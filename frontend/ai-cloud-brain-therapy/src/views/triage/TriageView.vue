@@ -34,7 +34,7 @@
                   <div class="ir-top">
                     <span class="ir-risk" :class="irRiskClass(msg.extras.riskLevel)">{{ msg.extras.riskLevel || '未评估' }}</span>
                     <span class="ir-dept">{{ msg.extras.recommendedDepartment }}</span>
-                    <span v-if="msg.extras.modelUsed === false" class="ir-mock">Mock</span>
+                    <span v-if="msg.extras.mockUsed" class="ir-mock">演示建议</span>
                   </div>
 
                   <!-- 医生名片 -->
@@ -49,13 +49,7 @@
                       <div v-if="msg.extras.doctorSpecialty" class="ir-doc-tags">
                         <span v-for="tag in (msg.extras.doctorSpecialty as string).split('、')" :key="tag" class="ir-doc-tag">{{ tag }}</span>
                       </div>
-                      <div class="ir-doc-meta">
-                        <span v-if="msg.extras.doctorQueueCount !== undefined" class="ir-doc-queue">排队 {{ msg.extras.doctorQueueCount }} 人</span>
-                        <span v-if="msg.extras.doctorEstimatedWait" class="ir-doc-wait">预计 {{ msg.extras.doctorEstimatedWait }} min</span>
-                        <span v-if="msg.extras.doctorAvailable !== undefined" class="ir-doc-available" :class="msg.extras.doctorAvailable ? 'avail' : 'full'">
-                          {{ msg.extras.doctorAvailable ? '可预约' : '今日约满' }}
-                        </span>
-                      </div>
+                      <p class="portal-muted">具体号源请在预约时选择日期查看。</p>
                     </div>
                   </div>
 
@@ -88,28 +82,57 @@
                 <div v-else-if="msg.extras?.recommendedDepartment" class="ai-extras">
                   <div class="extra-tag">{{ msg.extras.recommendedDepartment }}</div>
                   <div class="extra-tag extra-tag--risk" :class="riskClass(msg.extras.riskLevel)">{{ msg.extras.riskLevel }}</div>
-                  <div v-if="msg.extras.modelUsed === false" class="extra-tag extra-tag--mock">Mock 结果</div>
+                  <div v-if="msg.extras.mockUsed" class="extra-tag extra-tag--mock">演示建议</div>
                 </div>
               </div>
             </div>
           </div>
+          <div v-if="error" class="portal-error" role="alert">{{ error }}</div>
           <div class="chat-input-area">
             <input
               type="text"
               v-model="inputText"
               placeholder="描述您的症状…"
               :disabled="isWaiting || isCompleted"
-              @keydown.enter="sendMessage"
+              aria-label="症状描述"
+              @keydown.enter="!$event.isComposing && sendMessage()"
               autofocus
             />
-            <button class="btn btn-primary" :disabled="isWaiting || isCompleted" @click="sendMessage">
+            <button
+              type="button"
+              class="voice-btn"
+              :class="{ 'is-listening': isListening }"
+              :disabled="isWaiting || isCompleted"
+              :aria-label="isListening ? '停止语音输入' : '开始语音输入'"
+              :aria-pressed="isListening"
+              title="语音输入"
+              @click="toggleVoiceInput"
+            >
+              <svg v-if="!isListening" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+              </svg>
+              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+              </svg>
+            </button>
+            <button class="btn btn-primary" :disabled="isWaiting || isCompleted || !inputText.trim()" @click="sendMessage">
               {{ isWaiting ? '分析中…' : '发送' }}
             </button>
           </div>
+          <p v-if="isListening" class="voice-status" role="status">正在听取，请描述您的症状...</p>
+          <p v-else-if="voiceError" class="voice-status voice-status--error" role="alert">{{ voiceError }}</p>
+          <div v-if="isCompleted" class="chat-completed">本次分诊已完成，可确认建议并预约。<button class="btn btn-ghost" :disabled="!!confirmingId" @click="restart">重新分诊</button></div>
         </div>
 
         <!-- 侧边栏 -->
         <aside class="triage-sidebar">
+          <div class="sidebar-card">
+            <h3 class="sidebar-card-title">本次分诊建议</h3>
+            <template v-if="recommendation"><span class="portal-tag">AI 辅助建议</span><h3 style="margin-top:16px">{{ recommendation.recommendedDepartment || '科室待确认' }}</h3><p class="portal-muted">{{ recommendation.recommendedDoctor || '暂未推荐医生' }}</p><hr class="portal-rule"/><p class="portal-muted">{{ recommendation.evidence || '请查看对话中的详细说明。' }}</p><p v-if="recommendation.riskLevel" class="portal-muted" style="margin-top:12px">风险提示：{{ recommendation.riskLevel }}</p></template>
+            <p v-else class="portal-muted">补充症状和持续时间后，推荐的科室与医生将在这里显示。</p>
+          </div>
           <div class="sidebar-card">
             <h3 class="sidebar-card-title">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -132,7 +155,7 @@
               </button>
             </template>
             <template v-else>
-              <button class="btn btn-accent btn-lg" style="width:100%;" @click="handleGoToRegistration">
+              <button class="btn btn-primary btn-lg" style="width:100%;" @click="handleGoToRegistration">
                 去挂号 →
               </button>
             </template>
@@ -153,17 +176,96 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useTriage } from '@/composables/useTriage'
+import { isPatientConfirmedTriage, useTriage } from '@/composables/useTriage'
 
-const { messages, consultChat, confirmTriage, draftTriageId, isWaiting, isCompleted, aiStatus, reset, currentTriageResult } = useTriage()
+const { messages, consultChat, confirmTriage, draftTriageId, isWaiting, isCompleted, aiStatus, reset, error } = useTriage()
 
 const router = useRouter()
 const chatRef = ref<HTMLElement | null>(null)
 const inputText = ref('')
+const isListening = ref(false)
+const voiceError = ref('')
 const confirmedTriageId = ref<number | null>(null)
 const confirmingId = ref<number | null>(null)
+const recommendation = computed(() => [...messages.value].reverse().find(message => message.extras?.recommendedDepartment)?.extras)
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean
+  [index: number]: { transcript: string }
+}
+
+interface SpeechRecognitionEventLike extends Event {
+  resultIndex: number
+  results: { length: number; [index: number]: SpeechRecognitionResultLike }
+}
+
+interface SpeechRecognitionLike {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  start: () => void
+  stop: () => void
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null
+  onerror: ((event: { error: string }) => void) | null
+  onend: (() => void) | null
+}
+
+type SpeechRecognitionFactory = new () => SpeechRecognitionLike
+let speechRecognition: SpeechRecognitionLike | null = null
+
+function getSpeechRecognitionFactory(): SpeechRecognitionFactory | null {
+  const speechWindow = window as Window & { SpeechRecognition?: SpeechRecognitionFactory; webkitSpeechRecognition?: SpeechRecognitionFactory }
+  return speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition || null
+}
+
+function toggleVoiceInput() {
+  voiceError.value = ''
+  if (isListening.value) {
+    speechRecognition?.stop()
+    return
+  }
+  const Factory = getSpeechRecognitionFactory()
+  if (!Factory) {
+    voiceError.value = '当前浏览器不支持语音输入，请使用文字输入。'
+    return
+  }
+  speechRecognition = new Factory()
+  speechRecognition.lang = 'zh-CN'
+  speechRecognition.continuous = false
+  speechRecognition.interimResults = false
+  speechRecognition.onresult = (event) => {
+    const transcripts: string[] = []
+    for (let index = event.resultIndex; index < event.results.length; index += 1) {
+      const result = event.results[index]
+      if (result?.isFinal) transcripts.push(result[0].transcript)
+    }
+    const transcript = transcripts.join('').trim()
+    if (transcript) inputText.value = `${inputText.value.trim()}${inputText.value.trim() ? '，' : ''}${transcript}`
+  }
+  speechRecognition.onerror = (event) => {
+    const messages: Record<string, string> = {
+      'not-allowed': '麦克风权限未开启，请允许浏览器使用麦克风。',
+      'audio-capture': '未检测到可用麦克风，请检查设备后重试。',
+      'no-speech': '没有听到语音，请靠近麦克风再试一次。',
+    }
+    voiceError.value = messages[event.error] || '语音输入失败，请改用文字输入。'
+    isListening.value = false
+  }
+  speechRecognition.onend = () => { isListening.value = false }
+  try {
+    speechRecognition.start()
+    isListening.value = true
+  } catch {
+    voiceError.value = '语音输入暂时无法启动，请稍后重试。'
+    isListening.value = false
+  }
+}
+function restart() {
+  reset(); inputText.value = ''; confirmedTriageId.value = null
+  for (const key of ['triageDept', 'triageDoctor', 'latestTriageId', 'latestTriageResult']) sessionStorage.removeItem(key)
+}
 
 const statusText = computed(() => {
   const map: Record<string, string> = { online: '在线', generating: 'AI 分析中…', error: '响应异常' }
@@ -172,7 +274,7 @@ const statusText = computed(() => {
 
 function formatText(text: string) {
   if (!text) return ''
-  return text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>')
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>')
 }
 
 function riskClass(level?: string) {
@@ -199,7 +301,8 @@ async function sendMessage() {
       draftTriageId.value = response.draftTriageId
     }
   } catch {
-    // Error handled in composable
+    // Composable keeps the error state; restore only when the patient has not typed again.
+    if (!inputText.value.trim()) inputText.value = text
   }
 }
 
@@ -208,17 +311,20 @@ async function handleInlineConfirm(draftId: number) {
   confirmingId.value = draftId
   try {
     const result = await confirmTriage(draftId)
+    const confirmed = isPatientConfirmedTriage(result)
+    if (!confirmed) throw new Error('分诊尚未确认，请重试。')
     confirmedTriageId.value = draftId
     sessionStorage.setItem('latestTriageId', String(result.triageId))
     sessionStorage.setItem('latestTriageResult', JSON.stringify(result))
-  } catch {
-    // Error handled in composable — keep confirm button available
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '分诊确认失败，请重试。'
   } finally {
     confirmingId.value = null
   }
 }
 
 function handleGoToRegistration() {
+  if (!confirmedTriageId.value) return
   const confirmedMsg = messages.value.find(m => m.extras?.draftTriageId === confirmedTriageId.value)
   if (confirmedMsg?.extras?.recommendedDepartment) {
     sessionStorage.setItem('triageDept', confirmedMsg.extras.recommendedDepartment)
@@ -239,12 +345,17 @@ watch(messages, async () => {
 onMounted(() => {
   reset()
 })
+
+onBeforeUnmount(() => {
+  speechRecognition?.stop()
+  speechRecognition = null
+})
 </script>
 
 <style scoped>
 .triage-layout {
   display: grid;
-  grid-template-columns: 1fr 280px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: var(--gap-xl);
   align-items: start;
 }
@@ -457,6 +568,7 @@ onMounted(() => {
   gap: var(--gap-sm);
   background: var(--bg);
 }
+.chat-completed { padding:12px 16px; border-top:1px solid var(--border); background:var(--accent-bg); font-size:13px; }
 .chat-input-area input {
   flex: 1;
   padding: 10px 14px;
@@ -472,6 +584,25 @@ onMounted(() => {
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 10%, transparent);
 }
 .chat-input-area input:disabled { background: var(--bg); color: var(--muted); }
+.voice-btn {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  transition: color .15s, border-color .15s, background .15s;
+}
+.voice-btn svg { width: 19px; height: 19px; }
+.voice-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.voice-btn.is-listening { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); animation: voicePulse 1.2s ease-in-out infinite; }
+.voice-btn:disabled { opacity: .5; cursor: not-allowed; }
+.voice-status { margin: -5px 16px 10px; color: var(--accent); font-size: 12px; }
+.voice-status--error { color: var(--danger); }
+@keyframes voicePulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--danger) 18%, transparent); } 50% { box-shadow: 0 0 0 4px color-mix(in oklch, var(--danger) 10%, transparent); } }
 
 .sidebar-card {
   background: var(--surface);
@@ -529,6 +660,7 @@ onMounted(() => {
   .chat-messages { padding: 14px; }
   .chat-input-area { padding: 10px 12px; }
   .chat-input-area input { font-size: 16px; } /* prevent iOS zoom */
+  .voice-btn { width: 40px; flex-basis: 40px; }
   .chat-header { padding: 12px 14px; }
   .triage-sidebar {
     display: grid;
@@ -537,7 +669,7 @@ onMounted(() => {
   }
   .sidebar-card { margin-bottom: 0; padding: 14px; }
   .sidebar-card--action { grid-column: 1 / -1; }
-  .sidebar-card--tip { display: none; }
-  .sidebar-emergency { display: none; }
+  .sidebar-card--tip { grid-column: 1 / -1; }
+  .sidebar-emergency { grid-column: 1 / -1; }
 }
 </style>

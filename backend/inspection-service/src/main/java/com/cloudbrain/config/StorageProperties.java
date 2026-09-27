@@ -22,6 +22,9 @@ public class StorageProperties {
         private String secretKey = "minioadmin";
         private String region = "us-east-1";
         private String examBucket = "exam-attachments";
+        private String labBucket = "lab-attachments";
+        public String getLabBucket(){return labBucket;}
+        public void setLabBucket(String value){labBucket=value;}
         private int presignedUploadExpiryMinutes = 15;
         private int presignedDownloadExpiryMinutes = 60;
         private long maxFileSizeBytes = 50L * 1024 * 1024;

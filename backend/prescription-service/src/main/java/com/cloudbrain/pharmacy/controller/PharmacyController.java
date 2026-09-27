@@ -16,9 +16,12 @@ import com.cloudbrain.pharmacy.dto.PharmacyConfirmRequest;
 import com.cloudbrain.pharmacy.dto.PharmacyInventoryResponse;
 import com.cloudbrain.pharmacy.dto.PharmacyInventoryUpdateRequest;
 import com.cloudbrain.pharmacy.dto.PharmacyPrescriptionResponse;
+import com.cloudbrain.pharmacy.dto.PharmacyReviewResponse;
 import com.cloudbrain.pharmacy.dto.PharmacyTransactionResponse;
 import com.cloudbrain.pharmacy.service.PharmacyService;
+import com.cloudbrain.pharmacy.service.PharmacyReviewService;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -35,11 +38,22 @@ public class PharmacyController {
 
     private final CurrentDoctorService currentDoctorService;
     private final PharmacyService pharmacyService;
+    private final PharmacyReviewService pharmacyReviewService;
 
     public PharmacyController(CurrentDoctorService currentDoctorService,
-                              PharmacyService pharmacyService) {
+                              PharmacyService pharmacyService,
+                              PharmacyReviewService pharmacyReviewService) {
         this.currentDoctorService = currentDoctorService;
         this.pharmacyService = pharmacyService;
+        this.pharmacyReviewService = pharmacyReviewService;
+    }
+
+    @GetMapping("/review/{prescriptionId}")
+    public Result<PharmacyReviewResponse> review(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable Long prescriptionId) {
+        DoctorAccount account = currentDoctorService.requireDoctor(authorization);
+        return Result.success(pharmacyReviewService.getOrCreateReview(account, prescriptionId));
     }
 
     @GetMapping("/dispense/list")

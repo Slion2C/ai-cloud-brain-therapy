@@ -76,9 +76,8 @@
           <el-button
             v-if="row.status === 'PENDING'"
             size="small" type="primary"
-            :loading="startingId === row.orderId"
             @click="onStart(row)"
-          >开始检查</el-button>
+          >选择设备并开始</el-button>
           <el-button
             v-else-if="row.status === 'PROCESSING'"
             size="small" type="warning" plain
@@ -98,7 +97,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useExamOrderList } from '@/composables/useExamOrderList'
 import type { ExamDoctorOrder } from '@/types'
@@ -108,10 +107,9 @@ const router = useRouter()
 const {
   loading, keyword, activeTab,
   countTabs, filteredOrders, emptyDesc,
-  refresh, switchTab, onSearchInput, handleStart,
+  refresh, switchTab, onSearchInput,
 } = useExamOrderList()
 
-const startingId = ref<number | null>(null)
 
 function statusType(s: string): 'info' | 'warning' | 'success' {
   const map: Record<string, 'info' | 'warning' | 'success'> = {
@@ -133,14 +131,8 @@ function fmtTime(t: string): string {
   return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-async function onStart(row: ExamDoctorOrder) {
-  startingId.value = row.orderId
-  try {
-    const ok = await handleStart(row)
-    if (ok) goResult(row.orderId)
-  } finally {
-    startingId.value = null
-  }
+function onStart(row: ExamDoctorOrder) {
+  goResult(row.orderId)
 }
 
 function goResult(orderId: number) {

@@ -29,6 +29,13 @@ public class AuthInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<AdminAccountSummary>>() {});
     }
 
+    public boolean canAccessAdminApi(Long accountId, String method, String path) {
+        AccessCheckResponse response = post("/internal/admin/rbac/access-check",
+                new AccessCheckRequest(accountId, method, path),
+                new ParameterizedTypeReference<Result<AccessCheckResponse>>() {});
+        return response != null && response.allowed();
+    }
+
     public List<PatientSummary> adminPatients() {
         return get("/internal/admin/patients", new ParameterizedTypeReference<Result<List<PatientSummary>>>() {});
     }
@@ -61,6 +68,16 @@ public class AuthInternalClient extends AbstractInternalClient {
     public List<AdminAccountSummary> adminAccounts() {
         return get("/internal/admin/admin-accounts",
                 new ParameterizedTypeReference<Result<List<AdminAccountSummary>>>() {});
+    }
+
+    public AdminAccountSummary adminSaveAccount(AdminAccountSaveRequest request) {
+        return post("/internal/admin/admin-accounts/save", request,
+                new ParameterizedTypeReference<Result<AdminAccountSummary>>() {});
+    }
+
+    public AdminAccountSummary adminUpdateAccountStatus(AdminAccountStatusRequest request) {
+        return post("/internal/admin/admin-accounts/status", request,
+                new ParameterizedTypeReference<Result<AdminAccountSummary>>() {});
     }
 
     public RoleListResponse rbacRoles(String keyword, Boolean enabled) {
@@ -146,7 +163,24 @@ public class AuthInternalClient extends AbstractInternalClient {
     }
 
     public record AdminAccountSummary(Long adminAccountId, String username, String name, String roleId,
-                                      String roleName, Boolean enabled) {
+                                      String roleName, String phone, Boolean enabled) {
+        public AdminAccountSummary(Long adminAccountId, String username, String name, String roleId,
+                                   String roleName, Boolean enabled) {
+            this(adminAccountId, username, name, roleId, roleName, null, enabled);
+        }
+    }
+
+    public record AdminAccountSaveRequest(Long adminAccountId, String username, String password, String name,
+                                          String roleCode, String phone) {
+    }
+
+    public record AdminAccountStatusRequest(Long adminAccountId, Boolean enabled) {
+    }
+
+    public record AccessCheckRequest(Long accountId, String method, String path) {
+    }
+
+    public record AccessCheckResponse(boolean allowed) {
     }
 
     public record PatientSaveRequest(Long patientId, String username, String password, String name, String phone,

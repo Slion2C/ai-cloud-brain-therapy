@@ -23,11 +23,7 @@
           </el-table-column>
           <el-table-column prop="description" label="描述" min-width="200" show-overflow-tooltip />
           <el-table-column prop="operatorName" label="处理人" width="100" />
-          <el-table-column label="费用(元)" width="100" align="right">
-            <template #default="{ row }">
-              {{ row.cost != null ? row.cost.toLocaleString() : '—' }}
-            </template>
-          </el-table-column>
+          <el-table-column prop="result" label="处理结果" min-width="180" show-overflow-tooltip />
           <el-table-column prop="maintenanceTime" label="发生时间" width="120" />
           <el-table-column label="操作" width="80" fixed="right">
             <template #default="{ row }">
@@ -49,6 +45,7 @@
           <el-col :span="12">
             <el-form-item label="类型" required>
               <el-select v-model="form.maintenanceType" style="width:100%" placeholder="选择类型">
+                <el-option value="ROUTINE" label="例行" />
                 <el-option value="MAINTENANCE" label="保养" />
                 <el-option value="REPAIR" label="维修" />
                 <el-option value="INSPECTION" label="检测" />
@@ -63,18 +60,21 @@
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="费用(元)" required>
-              <el-input-number v-model="form.cost" :min="0" :precision="2" style="width:100%" placeholder="请输入费用" />
+            <el-form-item label="发生时间" required>
+              <el-date-picker v-model="form.maintenanceTime" type="datetime" placeholder="选择日期和时间" value-format="YYYY-MM-DDTHH:mm:ss" style="width:100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="发生时间" required>
-              <el-date-picker v-model="form.maintenanceTime" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width:100%" />
+            <el-form-item label="下次维护日期">
+              <el-date-picker v-model="form.nextMaintenanceDate" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width:100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-form-item label="描述" required>
           <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入维保描述" />
+        </el-form-item>
+        <el-form-item label="处理结果">
+          <el-input v-model="form.result" type="textarea" :rows="2" placeholder="请输入处理结果" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -88,6 +88,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { useDeviceMaintenance, useDevices } from '@/composables/useDevices'
 import type { DeviceMaintenanceRecord } from '@/types'
 
@@ -100,12 +101,13 @@ const modalOpen = ref(false)
 const form = ref<Partial<DeviceMaintenanceRecord>>({})
 
 onMounted(() => {
-  fetchRecords()
-  fetchDevices()
   const deviceId = route.query.deviceId
-  if (deviceId) {
-    searchQuery.value = devices.value.find(d => d.deviceId === Number(deviceId))?.deviceName || ''
-  }
+  Promise.all([
+    fetchRecords(deviceId ? { deviceId: Number(deviceId) } : undefined),
+    fetchDevices({ page: 1, pageSize: 200 }),
+  ]).then(() => {
+    if (deviceId) searchQuery.value = devices.value.find(d => d.deviceId === Number(deviceId))?.deviceName || ''
+  })
 })
 
 const filteredRecords = computed(() => {
@@ -117,6 +119,7 @@ const filteredRecords = computed(() => {
 
 function typeTagType(type: string): string {
   const map: Record<string, string> = {
+    ROUTINE: 'success',
     MAINTENANCE: 'success',
     REPAIR: 'warning',
     INSPECTION: 'info',
@@ -126,6 +129,7 @@ function typeTagType(type: string): string {
 
 function typeLabel(type: string): string {
   const map: Record<string, string> = {
+    ROUTINE: '例行',
     MAINTENANCE: '保养',
     REPAIR: '维修',
     INSPECTION: '检测',
@@ -136,11 +140,12 @@ function typeLabel(type: string): string {
 function openAddModal() {
   form.value = {
     deviceId: devices.value[0]?.deviceId || 0,
-    maintenanceType: 'MAINTENANCE',
+    maintenanceType: 'ROUTINE',
     description: '',
+    result: '',
     operatorName: '',
-    cost: 0,
     maintenanceTime: '',
+    nextMaintenanceDate: '',
   }
   modalOpen.value = true
 }
@@ -154,8 +159,10 @@ async function saveItem() {
     maintenanceType: form.value.maintenanceType as DeviceMaintenanceRecord['maintenanceType'],
     description: form.value.description || '',
     operatorName: form.value.operatorName || '',
-    cost: form.value.cost || 0,
     maintenanceTime: form.value.maintenanceTime || '',
+    nextMaintenanceDate: form.value.nextMaintenanceDate || undefined,
+    result: form.value.result || '',
+    remark: form.value.remark || '',
     createdAt: new Date().toISOString().slice(0, 10),
   })
   modalOpen.value = false

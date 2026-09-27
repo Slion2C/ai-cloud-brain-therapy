@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -82,6 +83,10 @@ public class Registration {
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    @Version
+    @Column(name = "row_version", nullable = false)
+    private Long rowVersion = 0L;
+
     private LocalDateTime updatedAt;
     private LocalDateTime cancelledAt;
     private LocalDateTime calledAt;
@@ -121,15 +126,17 @@ public class Registration {
     }
 
     public void cancel() {
+        if ("CANCELLED".equals(this.status)) throw new com.cloudbrain.common.BusinessException(409, "挂号已取消，不能重复操作");
+        if (!"PENDING".equals(this.status)) throw new com.cloudbrain.common.BusinessException(409, "当前状态不能取消挂号");
         this.status = "CANCELLED";
         this.cancelledAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
 
     public void startVisit() {
-        if (!"PENDING".equals(this.status)) {
-            return;
-        }
+        if ("IN_PROGRESS".equals(this.status)) return;
+        if (!"PENDING".equals(this.status) && !"CHECKED_IN".equals(this.status))
+            throw new com.cloudbrain.common.BusinessException(409, "当前状态不能开始就诊");
         LocalDateTime now = LocalDateTime.now();
         this.status = "IN_PROGRESS";
         if (this.calledAt == null) {
@@ -139,9 +146,9 @@ public class Registration {
     }
 
     public void completeVisit() {
-        if ("CANCELLED".equals(this.status) || "COMPLETED".equals(this.status)) {
-            return;
-        }
+        if ("COMPLETED".equals(this.status)) throw new com.cloudbrain.common.BusinessException(409, "就诊已完成，不能重复操作");
+        if (!"IN_PROGRESS".equals(this.status) && !"PENDING".equals(this.status) && !"CHECKED_IN".equals(this.status))
+            throw new com.cloudbrain.common.BusinessException(409, "当前状态不能完成就诊");
         LocalDateTime now = LocalDateTime.now();
         this.status = "COMPLETED";
         if (this.calledAt == null) {
@@ -149,6 +156,27 @@ public class Registration {
         }
         this.completedAt = now;
         this.updatedAt = now;
+    }
+
+    public void checkIn() {
+        if ("CHECKED_IN".equals(this.status)) return;
+        if (!"PENDING".equals(this.status)) throw new com.cloudbrain.common.BusinessException(409, "当前状态不能签到");
+        this.status = "CHECKED_IN";
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void skip() {
+        if (!"PENDING".equals(this.status) && !"CHECKED_IN".equals(this.status))
+            throw new com.cloudbrain.common.BusinessException(409, "当前状态不能跳过候诊");
+        this.status = "SKIPPED";
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void markNoShow() {
+        if (!"PENDING".equals(this.status) && !"CHECKED_IN".equals(this.status))
+            throw new com.cloudbrain.common.BusinessException(409, "当前状态不能标记为爽约");
+        this.status = "NO_SHOW";
+        this.updatedAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }

@@ -3,8 +3,10 @@
 const RECONNECT_DELAY_MS = 3000
 
 function apiBaseToWsUrl() {
-  const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
-  return apiBase.replace(/^http/, 'ws') + '/ws/notifications'
+  const apiBase = import.meta.env.VITE_API_BASE_URL
+  if (apiBase) return apiBase.replace(/^http/, 'ws') + '/ws/notifications'
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${window.location.host}/ws/notifications`
 }
 
 export function createNotificationSocket({ getToken, onEvent, onError }) {

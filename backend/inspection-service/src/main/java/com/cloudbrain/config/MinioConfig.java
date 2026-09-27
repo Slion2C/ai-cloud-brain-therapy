@@ -50,10 +50,11 @@ public class MinioConfig {
                     .credentials(cfg.getAccessKey(), cfg.getSecretKey())
                     .region(cfg.getRegion())
                     .build();
-            boolean exists = client.bucketExists(BucketExistsArgs.builder().bucket(cfg.getExamBucket()).build());
-            if (!exists) {
-                client.makeBucket(MakeBucketArgs.builder().bucket(cfg.getExamBucket()).build());
-                log.info("Created MinIO bucket: {}", cfg.getExamBucket());
+            for(String bucket:java.util.Set.of(cfg.getExamBucket(),cfg.getLabBucket())) {
+                if (!client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) {
+                    client.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
+                    log.info("Created MinIO bucket: {}", bucket);
+                }
             }
         } catch (Exception e) {
             log.warn("MinIO bucket ensure failed at startup: {}", e.getMessage());

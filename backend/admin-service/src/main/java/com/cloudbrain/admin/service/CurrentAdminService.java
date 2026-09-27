@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class CurrentAdminService {
 
+    public static final String CURRENT_ADMIN_ATTRIBUTE = CurrentAdminService.class.getName() + ".currentAdmin";
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenService jwtTokenService;

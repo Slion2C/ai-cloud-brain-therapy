@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>智能分诊 - 云脑诊疗</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "surface-container": "#ebefed",
+            "surface-tint": "#006c4c",
+            "surface": "#f6faf8",
+            "surface-container-low": "#f0f4f2",
+            "outline-variant": "#bdcac1",
+            "secondary-fixed-dim": "#bdc9c3",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#078760",
+            "tertiary-container": "#008763",
+            "background": "#f6faf8",
+            "error": "#ba1a1a",
+            "secondary-fixed": "#d9e5df",
+            "on-primary-fixed": "#002114",
+            "primary": "#006b4b",
+            "secondary-container": "#d6e3dc",
+            "on-secondary": "#ffffff",
+            "primary-fixed-dim": "#72daad",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#ffffff",
+            "secondary": "#55615c",
+            "tertiary-fixed": "#8cf7cb",
+            "tertiary-fixed-dim": "#6fdab0",
+            "tertiary": "#006b4e",
+            "surface-dim": "#d7dbd9",
+            "on-secondary-container": "#596560",
+            "on-secondary-fixed-variant": "#3d4944",
+            "on-background": "#181d1c",
+            "surface-container-highest": "#dfe3e1",
+            "surface-bright": "#f6faf8",
+            "on-primary-fixed-variant": "#005138",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#8ff7c8",
+            "on-surface": "#181d1c",
+            "inverse-primary": "#72daad",
+            "on-tertiary-fixed-variant": "#00513a",
+            "inverse-on-surface": "#eef2f0",
+            "on-tertiary-container": "#ffffff",
+            "on-surface-variant": "#3e4943",
+            "surface-container-high": "#e5e9e7",
+            "surface-variant": "#dfe3e1",
+            "on-secondary-fixed": "#131e1a",
+            "inverse-surface": "#2d3130",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "outline": "#6e7a72",
+            "on-tertiary-fixed": "#002115"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.5rem",
+            "space-2xs": "0.25rem",
+            "margin": "2rem",
+            "space-xl": "2rem",
+            "space-sm": "0.75rem",
+            "gutter-sm": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin-mobile": "1rem",
+            "space-2xl": "3rem"
+          },
+          "fontFamily": {
+            "body-lg-medium": ["Noto Sans"],
+            "body-md-medium": ["Noto Sans"],
+            "label-xs": ["Noto Sans"],
+            "headline-h3": ["Noto Sans"],
+            "headline-h2": ["Noto Sans"],
+            "headline-h1": ["Noto Sans"],
+            "caption-sm": ["Noto Sans"],
+            "caption-sm-medium": ["Noto Sans"],
+            "display-hero": ["Noto Sans"],
+            "body-md": ["Noto Sans"],
+            "body-lg": ["Noto Sans"]
+          },
+          "fontSize": {
+            "body-lg-medium": ["16px", {"lineHeight": "26px", "fontWeight": "500"}],
+            "body-md-medium": ["14px", {"lineHeight": "22px", "fontWeight": "500"}],
+            "label-xs": ["11px", {"lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600"}],
+            "headline-h3": ["18px", {"lineHeight": "26px", "fontWeight": "600"}],
+            "headline-h2": ["22px", {"lineHeight": "32px", "letterSpacing": "-0.005em", "fontWeight": "600"}],
+            "headline-h1": ["28px", {"lineHeight": "38px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+            "caption-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+            "caption-sm-medium": ["13px", {"lineHeight": "18px", "fontWeight": "500"}],
+            "display-hero": ["36px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+            "body-md": ["14px", {"lineHeight": "22px", "fontWeight": "400"}],
+            "body-lg": ["16px", {"lineHeight": "26px", "fontWeight": "400"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #bdcac1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #6e7a72;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md min-h-screen flex flex-col antialiased selection:bg-secondary-container selection:text-primary">
+<!-- SideNavBar Component -->
+<aside class="fixed top-0 left-0 bottom-0 w-56 flex flex-col justify-between p-4 z-50 bg-surface-container-lowest dark:bg-inverse-surface border-r border-outline-variant dark:border-outline">
+<div class="flex flex-col gap-6">
+<!-- Brand Logo Header -->
+<div class="flex items-center gap-3 px-2 py-1">
+<div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-on-primary shadow-sm"><svg class="w-6 h-6 fill-current text-on-primary" viewbox="0 0 24 24"><path d="M19 10.5h-5.5V5c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v5.5H5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5h5.5V19c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-5.5H19c.83 0 1.5-.67 1.5-1.5s-.67-1.5-1.5-1.5z"></path></svg></div>
+<div class="flex flex-col">
+<span class="text-headline-h3 font-headline-h3 font-semibold text-primary dark:text-inverse-primary leading-tight">云脑诊疗</span>
+<span class="text-label-xs font-label-xs text-secondary dark:text-on-surface-variant">患者服务</span>
+</div>
+</div>
+<!-- Main Navigation Tabs -->
+<nav aria-label="侧边栏主导航" class="flex flex-col gap-1.5">
+<!-- 1. 就诊首页 (Inactive) -->
+<a class="flex items-center gap-3 text-secondary dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-low dark:hover:bg-surface-container-highest rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="home">home</span>
+<span>就诊首页</span>
+</a>
+<!-- 2. 智能分诊 (Active: Exactly mapped per JSON style_active_navigation) -->
+<a aria-current="page" class="flex items-center gap-3 bg-secondary-container dark:bg-secondary text-primary dark:text-inverse-primary font-body-md-medium text-body-md-medium rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-xl text-primary" data-icon="stethoscope">stethoscope</span>
+<span class="font-semibold text-primary">智能分诊</span>
+</a>
+<!-- 3. 预约挂号 (Inactive) -->
+<a class="flex items-center gap-3 text-secondary dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-low dark:hover:bg-surface-container-highest rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="calendar_month">calendar_month</span>
+<span>预约挂号</span>
+</a>
+<!-- 4. 诊疗记录 (Inactive) -->
+<a class="flex items-center gap-3 text-secondary dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-low dark:hover:bg-surface-container-highest rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="history_edu">history_edu</span>
+<span>诊疗记录</span>
+</a>
+<!-- 5. 健康管理 (Inactive) -->
+<a class="flex items-center gap-3 text-secondary dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-low dark:hover:bg-surface-container-highest rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="health_and_safety">health_and_safety</span>
+<span>健康管理</span>
+</a>
+<!-- 6. 个人资料 (Inactive) -->
+<a class="flex items-center gap-3 text-secondary dark:text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-low dark:hover:bg-surface-container-highest rounded-xl px-3 py-2.5 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="person">person</span>
+<span>个人资料</span>
+</a>
+</nav>
+</div>
+<!-- Footer Links inside SideNav -->
+</aside>
+<!-- TopNavBar Component -->
+<header class="fixed top-0 right-0 left-56 h-16 flex justify-between items-center px-8 z-40 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-sm dark:shadow-none"><div class="flex items-center gap-2"><h2 class="text-headline-h3 font-headline-h3 font-semibold text-on-surface">智能分诊</h2></div>
+<!-- Left Clinical Status Indicator -->
+<!-- Right Trailing Controls -->
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-1 text-secondary">
+<button class="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-surface-container-low hover:text-primary transition-colors duration-150 relative" title="消息通知" type="button">
+<span class="material-symbols-outlined text-xl" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2 w-1.5 h-1.5 bg-error rounded-full"></span>
+</button>
+</div>
+<div class="h-4 w-px bg-outline-variant"></div>
+<!-- User Context -->
+<div class="flex items-center gap-2.5 pl-1">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-primary flex items-center justify-center text-caption-sm-medium font-caption-sm-medium border border-outline-variant font-semibold">
+          林
+        </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="text-body-md-medium font-body-md-medium text-on-surface">林示例</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="ml-56 pt-16 flex-1 flex flex-col min-h-screen">
+<div class="p-8 max-w-[1216px] w-full mx-auto flex-1 flex flex-col">
+<!-- Page Header -->
+<div class="mb-6 flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded text-label-xs font-label-xs bg-secondary-container text-primary uppercase font-bold tracking-wider">在线预诊导向</span>
+</div>
+<h1 class="text-headline-h1 font-headline-h1 text-on-surface tracking-tight">描述症状，找到合适的科室</h1>
+<p class="text-body-md font-body-md text-secondary">AI分诊建议供就医参考，诊断以医生意见为准</p>
+</div>
+<!-- Workspace Dual Column Layout -->
+<div class="flex flex-col lg:flex-row items-start gap-6 flex-1">
+<!-- Left Consultation Panel (Adaptive Flexible Width, ~660px inner structure) -->
+<section class="flex-1 w-full bg-surface-container-lowest rounded-xl border border-outline-variant flex flex-col shadow-sm h-[680px] overflow-hidden">
+<!-- Panel Header / System Notice -->
+<div class="px-6 py-3.5 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-2.5 text-primary">
+<span class="material-symbols-outlined text-lg" data-icon="smart_toy">smart_toy</span>
+<span class="text-caption-sm-medium font-caption-sm-medium text-on-surface">AI分诊建议已生成</span>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-secondary text-label-xs font-label-xs"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>分诊已完成</span>
+</div>
+<!-- Chat Stream (Independent Scroll Area) -->
+<div class="flex-1 p-6 overflow-y-auto space-y-6 custom-scrollbar">
+<!-- System Timestamp -->
+<div class="text-center">
+<span class="text-caption-sm font-caption-sm text-secondary bg-surface-container px-3 py-1 rounded-full text-xs">
+                就诊会话创建于 今天 10:12
+              </span>
+</div>
+<!-- Message 1: Patient (Right) -->
+<div class="flex justify-end gap-3 items-start">
+<div class="flex flex-col items-end max-w-[78%]">
+<span class="text-label-xs font-label-xs text-secondary mb-1">今天 10:14</span>
+<div class="bg-secondary-container text-on-surface px-4 py-3 rounded-2xl rounded-tr-sm border border-outline-variant/50 shadow-xs leading-relaxed">
+                  最近两天嗓子不舒服，偶尔咳嗽
+                </div>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-primary border border-outline-variant flex items-center justify-center text-caption-sm-medium font-caption-sm-medium shrink-0 mt-4">
+                林
+              </div>
+</div>
+<!-- Message 2: AI Assistant (Left) -->
+<div class="flex justify-start gap-3 items-start">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 mt-4 shadow-sm">
+<span class="material-symbols-outlined text-lg" data-icon="stethoscope">stethoscope</span>
+</div>
+<div class="flex flex-col items-start max-w-[80%]">
+<div class="flex items-center gap-2 mb-1">
+<span class="text-caption-sm-medium font-caption-sm-medium text-primary">AI分诊助手</span>
+<span class="text-label-xs font-label-xs text-secondary">今天 10:15</span>
+</div>
+<div class="bg-surface-container-lowest text-on-surface p-4 rounded-2xl rounded-tl-sm border border-outline-variant shadow-sm leading-relaxed">
+                  您好，已收到您的初步描述。为了更准确地为您推荐就诊科室，请问是否有发热体温升高、咳痰或吞咽疼痛？症状大致持续了多久？
+                </div>
+</div>
+</div>
+<!-- Message 3: Patient (Right) -->
+<div class="flex justify-end gap-3 items-start">
+<div class="flex flex-col items-end max-w-[78%]">
+<span class="text-label-xs font-label-xs text-secondary mb-1">今天 10:16</span>
+<div class="bg-secondary-container text-on-surface px-4 py-3 rounded-2xl rounded-tr-sm border border-outline-variant/50 shadow-xs leading-relaxed">
+                  没有发热，症状比较轻，喝温水稍有缓解
+                </div>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-primary border border-outline-variant flex items-center justify-center text-caption-sm-medium font-caption-sm-medium shrink-0 mt-4">
+                林
+              </div>
+</div>
+<!-- Message 4: AI Assistant Completed State Card (Left) -->
+<div class="flex justify-start gap-3 items-start">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 mt-4 shadow-sm">
+<span class="material-symbols-outlined text-lg" data-icon="stethoscope">stethoscope</span>
+</div>
+<div class="flex flex-col items-start max-w-[84%]">
+<div class="flex items-center gap-2 mb-1">
+<span class="text-caption-sm-medium font-caption-sm-medium text-primary">AI分诊助手</span>
+<span class="text-label-xs font-label-xs text-secondary">今天 10:16</span>
+</div>
+<div class="bg-surface-container-lowest text-on-surface p-4 rounded-2xl rounded-tl-sm border border-outline-variant shadow-sm space-y-3">
+<p class="leading-relaxed">已结合您的无发热及上呼吸道轻微症状，建议优先前往全科医学科排查。右侧已生成初步分诊方案供您参考。</p>
+<div class="flex items-center justify-between pt-2 border-t border-surface-container"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-primary text-caption-sm-medium font-caption-sm-medium"><span class="material-symbols-outlined text-sm" data-icon="check_circle">check_circle</span>AI分析已完成</span><span class="text-caption-sm font-caption-sm text-secondary">分诊建议已生成</span></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Fixed Bottom Input Component -->
+<div class="p-4 bg-surface-container-lowest border-t border-outline-variant"><div class="relative flex items-center bg-surface-container-low rounded-xl border border-outline-variant/60 px-4 py-3 justify-between"><div class="flex items-center gap-2 text-secondary text-body-md"><span class="material-symbols-outlined text-lg text-secondary" data-icon="task_alt">task_alt</span><span>当前分诊已完成，如需重新评估请点击右侧“重新分诊”</span></div><button class="px-3 py-1 text-caption-sm font-caption-sm text-secondary bg-surface-container rounded-lg border border-outline-variant hover:text-primary transition-colors duration-150 flex items-center gap-1 shrink-0" type="button"><span class="material-symbols-outlined text-xs" data-icon="refresh">refresh</span><span>重新分诊</span></button></div><p class="mt-2 text-label-xs font-label-xs text-secondary leading-normal flex items-start gap-1"><span class="material-symbols-outlined text-xs text-outline shrink-0 mt-0.5" data-icon="info">info</span><span>AI建议仅供就诊科室参考，不作为最终诊断；如遇突发剧烈胸痛或呼吸急促等危急重症，请立即前往急诊科</span></p></div>
+</section>
+<!-- Right 320px Recommendation Summary Area -->
+<aside class="w-full lg:w-80 shrink-0 bg-surface-container-lowest rounded-xl border border-outline-variant p-5 flex flex-col gap-4 shadow-sm">
+<!-- Summary Header -->
+<div class="flex items-center justify-between border-b border-surface-container pb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="assignment">assignment</span>
+<h2 class="text-headline-h3 font-headline-h3 text-on-surface">分诊建议</h2>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container text-primary text-label-xs font-label-xs font-medium">
+              已确认推荐
+            </span>
+</div>
+<!-- Recommended Department Card -->
+<div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/80 flex flex-col gap-1.5">
+<span class="text-label-xs font-label-xs text-secondary">推荐就诊科室</span>
+<div class="flex items-center gap-2">
+<span class="text-headline-h2 font-headline-h2 text-primary font-bold">全科医学科</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] bg-surface-container-lowest text-secondary border border-outline-variant">普通门诊</span>
+</div>
+<p class="text-caption-sm font-caption-sm text-secondary leading-relaxed mt-1">
+              可先进行一般症状评估，排查常见呼吸道感染或咽炎，必要时由医生协助转诊。
+            </p>
+</div>
+<!-- Recommended Doctor Card -->
+<div class="p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant flex flex-col gap-2.5">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-label-xs font-label-xs text-secondary block">推荐接诊医生</span>
+<span class="text-body-lg-medium font-body-lg-medium text-on-surface font-semibold">陈示例</span>
+<span class="text-caption-sm font-caption-sm text-secondary ml-1">主治医师</span>
+</div>
+<span class="material-symbols-outlined text-secondary text-2xl" data-icon="account_circle">account_circle</span>
+</div>
+<div class="space-y-1.5 text-caption-sm font-caption-sm text-secondary border-t border-surface-container pt-2"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-primary text-caption-sm-medium font-caption-sm-medium"><span class="material-symbols-outlined text-sm" data-icon="check_circle">check_circle</span>AI分析已完成</span><span class="text-caption-sm font-caption-sm text-secondary">分诊建议已生成</span></div>
+</div>
+<!-- Clinical Warning Notice (Warm Alert Tint) -->
+<div class="p-3 rounded-xl bg-[#FEF9EE] border border-[#F5E5C9] flex gap-2.5 items-start">
+<span class="material-symbols-outlined text-lg text-[#B45309] shrink-0 mt-0.5" data-icon="warning">warning</span>
+<div class="flex flex-col">
+<span class="text-caption-sm-medium font-caption-sm-medium text-[#92400E]">就医警示提醒</span>
+<p class="text-caption-sm font-caption-sm text-[#78350F] leading-snug mt-0.5">
+                症状加重或出现呼吸困难、持续高热时请及时前往急诊就医。
+              </p>
+</div>
+</div>
+<!-- Actions Area -->
+<div class="flex flex-col gap-2.5 mt-1">
+<button class="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary font-body-md-medium text-body-md-medium flex items-center justify-center gap-2 hover:bg-tertiary active:scale-98 transition-all duration-150 shadow-sm" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="calendar_add_on">calendar_add_on</span>
+<span>按此建议去挂号</span>
+</button>
+<button class="w-full py-2 px-4 rounded-xl bg-transparent text-secondary hover:text-primary hover:bg-surface-container-low font-body-md text-body-md transition-colors duration-150 flex items-center justify-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-base" data-icon="refresh">refresh</span>
+<span>重新分诊</span>
+</button>
+</div>
+<!-- Response Completed / Feedback Status Strip -->
+</aside>
+</div>
+</div>
+<!-- Minimal Legal Footer (Component JSON Alignment) -->
+<footer class="w-full py-6 px-8 flex flex-col sm:flex-row justify-between items-center text-center gap-4 bg-surface dark:bg-surface-dim border-t border-outline-variant dark:border-outline mt-auto">
+<div class="text-caption-sm font-caption-sm text-secondary dark:text-on-surface-variant">
+        设计原型 · 人物与诊疗记录均为虚构示例
+      </div>
+</footer>
+</main>
+</body></html>

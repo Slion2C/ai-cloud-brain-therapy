@@ -1,7 +1,10 @@
 package com.cloudbrain.clinicalai.service;
 
 import com.cloudbrain.ai.prompt.service.AiPromptTemplateService;
+import com.cloudbrain.ai.rag.dto.RagDocumentHit;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 @Component
 public class ClinicalResultPromptBuilder {
@@ -15,6 +18,10 @@ public class ClinicalResultPromptBuilder {
     }
 
     public String build(ClinicalResultContext context) {
+        return build(context, List.of());
+    }
+
+    public String build(ClinicalResultContext context, List<RagDocumentHit> knowledge) {
         return """
                 %s
                 注意：不能替代医生诊断，不能直接给出确定性诊断，只能说明可能含义、观察重点和复诊建议。
@@ -35,6 +42,7 @@ public class ClinicalResultPromptBuilder {
                 结果摘要：%s
                 异常指标：%s
                 医生解读：%s
+                参考医学资料：%s
                 """.formatted(
                 promptTemplateService.getTemplateOrDefault("CLINICAL_RESULT_INTERPRETATION", DEFAULT_TEMPLATE),
                 value(context.resultType()),
@@ -50,8 +58,21 @@ public class ClinicalResultPromptBuilder {
                 value(context.purpose()),
                 value(context.resultSummary()),
                 value(context.abnormalFlags()),
-                value(context.doctorInterpretation())
+                value(context.doctorInterpretation()),
+                knowledgeSection(knowledge)
         );
+    }
+
+    private String knowledgeSection(List<RagDocumentHit> knowledge) {
+        if (knowledge == null || knowledge.isEmpty()) return "未检索到已审核的参考资料";
+        StringBuilder section = new StringBuilder();
+        for (int i = 0; i < knowledge.size(); i++) {
+            RagDocumentHit hit = knowledge.get(i);
+            section.append("[资料").append(i + 1).append("] ").append(value(hit.title()))
+                    .append("；来源：").append(value(hit.source())).append("；版本：").append(value(hit.version()))
+                    .append("；内容：").append(value(hit.content())).append("\\n");
+        }
+        return section.toString();
     }
 
     private String value(String value) {

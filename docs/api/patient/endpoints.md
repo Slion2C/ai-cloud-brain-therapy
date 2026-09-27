@@ -147,6 +147,8 @@
 
 - **用途**：修改当前患者资料。
 - **Token**：`patientToken`。
+- **必填字段**：`name` 姓名、`phone` 手机号。年龄、性别、过敏史、既往病史和当前用药均为选填；健康资料没有相关情况时建议明确填写“无”。
+- **校验规则**：手机号必须为 11 位手机号，年龄范围为 0-120，性别只能是 `男`、`女` 或 `未知`。
 - **请求字段**：
 
 ```json
@@ -208,6 +210,7 @@
 ### GET /api/patient/health-trend
 
 - **用途**：患者健康趋势。
+- **Query（可选）**：`metric`、`from`、`to`。日期使用 `YYYY-MM-DD`，结果始终按当前登录患者过滤。
 - **Token**：`patientToken`。
 - **响应字段 `data`**：
 
@@ -217,8 +220,16 @@
     "date": "2026-06-23",
     "metricName": "血压",
     "metricValue": "120/80",
+    "metricKey": "bloodPressure",
+    "measuredAt": "2026-06-23",
+    "valueNumeric": null,
+    "valueText": "120/80",
     "unit": "mmHg",
-    "status": "NORMAL"
+    "referenceLow": null,
+    "referenceHigh": null,
+    "status": "UNASSESSED",
+    "source": "PATIENT_RECORD",
+    "recordedBy": null
   }
 ]
 ```
@@ -529,6 +540,22 @@ timeSlot: 就诊时间段，如 09:30
 ]
 ```
 
+### GET /api/registration/{registrationId}/queue
+
+- **用途**：查询本人预约的实时候诊信息。资源归属由后端校验。
+- **响应**：挂号详情中的 `status`、`queueAheadCount`、`estimatedWaitMinutes`、`room` 等字段。
+
+### POST /api/registration/{registrationId}/check-in
+
+- **用途**：本人到院后签到。
+- **限制**：仅 `PENDING` 且未过就诊日期的预约允许签到；失败时不返回成功状态。
+
+### PUT /api/registration/{registrationId}/reschedule
+
+- **用途**：本人待就诊预约改期。
+- **请求字段**：`visitDate`、`timeSlot`，可选 `scheduleId`、`slotId`。
+- **限制**：后端重新校验患者归属、医生排班和号源；失败时原预约保持不变。
+
 ### POST /api/registration/cancel
 
 - **用途**：取消挂号。
@@ -687,6 +714,13 @@ timeSlot: 就诊时间段，如 09:30
 }
 ```
 
+### GET /api/exam-result/detail/{examId}/lesion-view
+
+- **用途**：患者端查看当前胸部 CT 中已由医生确认并随最终报告发布的病灶三维定位。
+- **Token**：`patientToken`。
+- **状态**：`READY`、`EMPTY`、`UNSUPPORTED`、`UNAVAILABLE`。
+- **坐标**：`x/y/z` 均为 `[-1, 1]` 的标准人体模型坐标，分别表示解剖学右到左、足到头、背到前。
+
 ### GET /api/lab-result/list
 
 - **用途**：患者端检验结果列表。
@@ -713,6 +747,7 @@ timeSlot: 就诊时间段，如 09:30
 - **用途**：患者端检验结果详情。
 - **Token**：`patientToken`。
 - **路径参数**：`labId` — 检验结果 ID
+- **结构化结果**：响应可包含 `metrics` 数组，每项提供数值、单位、参考范围、异常分级和危急值标志。
 - **响应字段 `data`**：
 
 ```json
@@ -812,4 +847,9 @@ timeSlot: 就诊时间段，如 09:30
   "unreadCount": 1
 }
 ```
+
+### POST /api/notifications/{id}/ack
+
+- **用途**：确认已知晓需要确认的危急值通知。
+- **响应**：通知状态变为 `ACKED`；后端校验通知属于当前患者。
 

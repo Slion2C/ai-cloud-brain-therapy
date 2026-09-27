@@ -118,7 +118,10 @@ public class AdminRbacController {
     public Result<AuthInternalClient.AccountAssignRolesResponse> assignAccountRoles(
             @RequestHeader("Authorization") String authorization,
             @RequestBody AuthInternalClient.AccountAssignRolesRequest request) {
-        requireAdmin(authorization);
+        AuthInternalClient.AdminAccountSummary current = currentAdminService.requireAdmin(authorization);
+        if (!"SUPER_ADMIN".equalsIgnoreCase(current.roleId())) {
+            throw new com.cloudbrain.common.BusinessException(403, "只有超级管理员可以分配管理员角色");
+        }
         return Result.success(adminFacadeService.assignRbacAccountRoles(request));
     }
 

@@ -43,6 +43,19 @@
           <label>附件来源（可多选）<select v-model="f.sourceRefs" multiple @change="reviewChanged"><option v-for="s in sources" :key="s.ref" :value="s.ref">{{ name(s.attachmentId) }} · 第 {{ s.page }} 页</option></select></label>
           <div class="source-links"><button v-for="ref in f.sourceRefs" :key="ref" type="button" @click="previewRef(ref)">{{ ref }} 查看原图</button></div>
           <label>无法判断的原因／局限性<input v-model="f.limitation" @input="reviewChanged" /></label>
+          <template v-if="profile === 'CHEST_CT' && f.status === 'ABNORMAL'">
+            <label class="lesion-toggle"><input type="checkbox" :checked="!!f.lesion3d" @change="toggleLesion3d(f)" /> 发布到患者端 3D 病灶视图</label>
+            <div v-if="f.lesion3d" class="lesion-fields">
+              <p class="field-hint">仅填写已由医生在影像资料中核对的位置。坐标范围为 -1 到 1：x 右到左、y 足到头、z 背到前。</p>
+              <label>病灶编号<input v-model="f.lesion3d.lesionId" maxlength="64" @input="reviewChanged" /></label>
+              <label>器官<input v-model="f.lesion3d.organ" maxlength="64" placeholder="LUNG" @input="reviewChanged" /></label>
+              <label>侧别<select v-model="f.lesion3d.side" @change="reviewChanged"><option value="LEFT">左</option><option value="RIGHT">右</option><option value="MIDLINE">中线</option></select></label>
+              <label>解剖位置<input v-model="f.lesion3d.positionLabel" maxlength="160" placeholder="如：左肺上叶" @input="reviewChanged" /></label>
+              <label>最大径等测量文字<input v-model="f.lesion3d.measurementText" maxlength="500" placeholder="如：最大径约 7 mm" @input="reviewChanged" /></label>
+              <label>医生说明<input v-model="f.lesion3d.doctorNote" maxlength="2000" @input="reviewChanged" /></label>
+              <div class="coordinate-fields"><label>x<input v-model.number="f.lesion3d.coordinates.x" type="number" min="-1" max="1" step="0.01" @input="reviewChanged" /></label><label>y<input v-model.number="f.lesion3d.coordinates.y" type="number" min="-1" max="1" step="0.01" @input="reviewChanged" /></label><label>z<input v-model.number="f.lesion3d.coordinates.z" type="number" min="-1" max="1" step="0.01" @input="reviewChanged" /></label></div>
+            </div>
+          </template>
           <button type="button" @click="removeFinding">删除此项</button>
         </article>
         </div>
@@ -131,6 +144,24 @@ function pages(text: string): number[] { if (!text.trim()) return []; const out:
 function analyze() { void action(async () => { const startedRevision = revision; emit('invalidated'); draft.value = undefined; findingIndex.value = 0; const selections = rows.value.filter(r => r.selected).map(r => ({ attachmentId: r.attachmentId, purpose: r.purpose, view: r.view, organ: r.organ, pages: pages(r.pageText) })); const task = await api<ExamAiTask>('analysis', { selections, clinicalContext: context.value }); if (startedRevision !== revision) { await api('invalidate', {}); return } analysis.value = task; dirty.value = false; poll() }, 'ANALYSIS') }
 function addFinding() { reviewChanged(); findings.value.push({ structure: '', status: 'NOT_EVALUABLE', description: '', measurement: '', origin: 'DOCTOR', sourceRefs: [], limitation: '' }); findingIndex.value = findings.value.length - 1 }
 function removeFinding() { findings.value.splice(findingIndex.value, 1); reviewChanged() }
+function toggleLesion3d(f: Finding) {
+  if (f.lesion3d) {
+    delete f.lesion3d
+  } else {
+    f.lesion3d = {
+      lesionId: `L${findingIndex.value + 1}`,
+      organ: 'LUNG',
+      side: 'LEFT',
+      positionLabel: '',
+      coordinates: { x: 0, y: 0, z: 0 },
+      measurementText: f.measurement || '',
+      doctorNote: '',
+      source: 'DOCTOR_CONFIRMED',
+      status: 'CONFIRMED',
+    }
+  }
+  reviewChanged()
+}
 function confirm() { void action(async () => { if (!analysis.value) return; analysis.value = await api<ExamAiTask>(`tasks/${analysis.value.id}/confirm`, { version: analysis.value.confirmedVersion, findings: findings.value }); dirty.value = false }) }
 function generate() { void action(async () => { if (!confirmed.value || !analysis.value) return; emit('invalidated'); draft.value = undefined; draft.value = await api<ExamAiTask>(`tasks/${analysis.value.id}/report`, { version: analysis.value.confirmedVersion }); poll() }, 'REPORT') }
 function adopt() { void action(async () => { if (!draft.value || !report.value) return; draft.value = await api<ExamAiTask>(`tasks/${draft.value.id}/adopt`, {}); emit('adopted', draft.value.id, draft.value.result as ReportData) }) }
@@ -138,7 +169,7 @@ function discard() { void action(async () => { emit('invalidated'); if (analysis
 function poll() { clearTimeout(timer); if (!alive || !active.value) return; timer = setTimeout(async () => { const task = active.value; const startedRevision = revision; if (!task) return; try { const latest = await api<ExamAiTask>(`tasks/${task.id}`); if (!alive || startedRevision !== revision) return; if (latest.kind === 'ANALYSIS') { analysis.value = latest; if (latest.status === 'SUCCEEDED') findings.value = clone((latest.result as AnalysisData).analysis.findings) } else draft.value = latest; if (latest.status === 'FAILED' || latest.status === 'STALE') error.value = latest.error || '资料或所见已变更，请重新识别'; poll() } catch (e) { error.value = (e as Error).message; if (analysis.value?.id === task.id) analysis.value = undefined; if (draft.value?.id === task.id) draft.value = undefined } }, 2000) }
 async function preview(id: number, page: number) { try { pagePreview.value = await api<ExamPreview>(`attachments/${id}/preview?page=${page}`); previewId.value = id; previewOpen.value = true } catch (e) { error.value = (e as Error).message } }
 function previewRef(ref: string) { const s = sources.value.find(s => s.ref === ref); if (s) void preview(s.attachmentId, s.page) }
-onMounted(() => { void action(async () => { const tasks = await api<ExamAiTask[]>('tasks'); if (!alive) return; analysis.value = tasks.find(t => t.kind === 'ANALYSIS' && !['STALE', 'FAILED'].includes(t.status)); if (analysis.value) { const a = analysis.value; context.value = a.clinicalContext; rows.value = a.selections.map(s => ({ ...s, selected: true, pageText: s.pages?.join(',') || '' })); if (props.attachments.length) syncRows(); findings.value = clone(a.confirmedFindings.length ? a.confirmedFindings : (a.result as AnalysisData | null)?.analysis.findings || []); draft.value = tasks.find(t => t.parentId === a.id && !['STALE', 'FAILED'].includes(t.status)); poll() } }, '正在加载检查资料') })
+onMounted(() => { void action(async () => { const tasks = await api<ExamAiTask[]>('tasks'); if (!alive) return; analysis.value = tasks.find(t => t.kind === 'ANALYSIS' && t.sourceType !== 'DICOM' && !['STALE', 'FAILED'].includes(t.status)); if (analysis.value) { const a = analysis.value; context.value = a.clinicalContext; rows.value = a.selections.map(s => ({ ...s, selected: true, pageText: s.pages?.join(',') || '' })); if (props.attachments.length) syncRows(); findings.value = clone(a.confirmedFindings.length ? a.confirmedFindings : (a.result as AnalysisData | null)?.analysis.findings || []); draft.value = tasks.find(t => t.parentId === a.id && !['STALE', 'FAILED'].includes(t.status)); poll() } }, '正在加载检查资料') })
 onBeforeUnmount(() => { alive = false; clearTimeout(timer) })
 </script>
 
@@ -152,6 +183,11 @@ textarea { resize: vertical; } button { cursor: pointer; } button:disabled { cur
 .source-row, .finding, .report { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin: 10px 0; }
 .row-heading, .actions, .source-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .row-heading label { display: block; flex: 1; overflow-wrap: anywhere; }
 .metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lesion-toggle { display: flex; flex-direction: row; align-items: center; gap: 7px; padding: 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent-bg); }
+.lesion-toggle input { width: auto; }
+.lesion-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; border: 1px solid #f1b0b0; border-radius: 8px; background: #fff8f8; }
+.lesion-fields .field-hint { grid-column: 1 / -1; margin: 0; color: var(--muted); }
+.coordinate-fields { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .pre, pre { white-space: pre-wrap; overflow-wrap: anywhere; } .quality { background: var(--warning-soft); padding: 10px; margin: 12px 0; border-radius: 8px; } .quality ul { padding-left: 20px; }
 .rag-status { color: var(--accent); } details { margin: 12px 0; overflow-wrap: anywhere; } .page-image { overflow: auto; max-height: 70vh; } .page-image img { max-width: 100%; height: auto; display: block; margin: auto; }
 .progress-button { display: inline-flex; align-items: center; gap: 8px; }
@@ -169,5 +205,5 @@ textarea { resize: vertical; } button { cursor: pointer; } button:disabled { cur
 .quality { max-height: 180px; overflow-y: auto; overflow-wrap: anywhere; }
 @keyframes exam-spin { to { transform: rotate(360deg); } }
 @media(prefers-reduced-motion: reduce) { .loading-spinner { animation: none; } }
-@media(max-width: 640px) { .metadata { grid-template-columns: 1fr; } }
+@media(max-width: 640px) { .metadata { grid-template-columns: 1fr; } .lesion-fields { grid-template-columns: 1fr; } .coordinate-fields { grid-template-columns: 1fr; } .lesion-fields .field-hint { grid-column: auto; } }
 </style>

@@ -38,8 +38,11 @@
           >
             <el-option value="CT" label="CT" />
             <el-option value="MRI" label="MRI" />
-            <el-option value="超声" label="超声" />
             <el-option value="X 线" label="X 线" />
+            <el-option value="超声" label="超声" />
+            <el-option value="心电/功能" label="心电/功能" />
+            <el-option value="内镜" label="内镜" />
+            <el-option value="专科操作" label="专科操作" />
           </el-select>
           <span v-else>{{ row.category }}</span>
         </template>

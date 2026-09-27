@@ -1,0 +1,3 @@
+# AutoDL cloudbrain-lesion environment captured 2026-09-22
+-r requirements-gpu.txt
+tenacity==9.0.0

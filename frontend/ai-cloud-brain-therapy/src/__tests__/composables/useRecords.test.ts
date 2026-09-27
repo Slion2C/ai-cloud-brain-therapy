@@ -43,10 +43,17 @@ describe('useRecords()', () => {
   })
 
   it('getExamResultDetail calls getJson with id', async () => {
-    vi.mocked(client.getJson).mockResolvedValue({ resultId: 1 })
+    vi.mocked(client.getJson).mockResolvedValue({ examId: 1 })
     const result = await useRecords().getExamResultDetail(1)
     expect(client.getJson).toHaveBeenCalledWith('/api/exam-result/detail/1')
-    expect(result.resultId).toBe(1)
+    expect(result.examId).toBe(1)
+  })
+
+  it('getExamLesionView calls the patient lesion endpoint', async () => {
+    vi.mocked(client.getJson).mockResolvedValue({ status: 'EMPTY', lesions: [] })
+    const result = await useRecords().getExamLesionView(1)
+    expect(client.getJson).toHaveBeenCalledWith('/api/exam-result/detail/1/lesion-view')
+    expect(result.status).toBe('EMPTY')
   })
 
   it('getLabResultList calls getJson', async () => {
@@ -56,16 +63,16 @@ describe('useRecords()', () => {
   })
 
   it('getLabResultDetail calls getJson with id', async () => {
-    vi.mocked(client.getJson).mockResolvedValue({ resultId: 1 })
+    vi.mocked(client.getJson).mockResolvedValue({ labId: 1 })
     const result = await useRecords().getLabResultDetail('LAB001')
     expect(client.getJson).toHaveBeenCalledWith('/api/lab-result/detail/LAB001')
-    expect(result.resultId).toBe(1)
+    expect(result.labId).toBe(1)
   })
 
-  it('exposes all 8 functions', () => {
+  it('exposes all record functions', () => {
     const keys = Object.keys(useRecords()).sort()
     expect(keys).toEqual([
-      'getExamResultDetail', 'getExamResultList',
+      'getExamLesionView', 'getExamResultDetail', 'getExamResultList',
       'getLabResultDetail', 'getLabResultList',
       'getMedicalRecordDetail', 'getMedicalRecordList',
       'getPrescriptionDetail', 'getPrescriptionList',

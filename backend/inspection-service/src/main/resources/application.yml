@@ -2,6 +2,11 @@
   port: ${INSPECTION_SERVICE_PORT:8088}
 
 spring:
+  servlet:
+    multipart:
+      max-file-size: 2048MB
+      max-request-size: 2050MB
+      file-size-threshold: 0
   application:
     name: inspection-service
   config:
@@ -29,6 +34,10 @@ eureka:
     prefer-ip-address: true
 
 cloudbrain:
+  lesion:
+    enabled: ${LESION_ENABLED:false}
+    gateway-url: ${LESION_GATEWAY_URL:http://127.0.0.1:8096}
+    token: ${LESION_SERVICE_TOKEN:}
   auth:
     jwt-secret: ${JWT_SECRET:cloudbrain-demo-jwt-secret-key-please-change-in-production-2026}
     current-key-id: ${JWT_KEY_ID_CURRENT:current}

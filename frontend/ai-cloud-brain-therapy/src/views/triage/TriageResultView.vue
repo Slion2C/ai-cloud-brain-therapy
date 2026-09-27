@@ -51,6 +51,12 @@
           </div>
         </div>
 
+        <div v-if="result?.emergency" class="emergency-card fade-in" role="alert">
+          <strong>需要尽快线下就医</strong>
+          <p>{{ result.safetyMessage || '当前症状可能需要紧急评估，请立即拨打 120 或前往最近急诊。' }}</p>
+          <a class="btn btn-danger" href="tel:120">拨打 120</a>
+        </div>
+
         <!-- 推荐医生 -->
         <div class="fade-in">
           <div class="row-between" style="margin-bottom: var(--gap-md);">
@@ -65,7 +71,8 @@
                   <div class="doc-title">{{ result.recommendedDepartment || '全科医学科' }}</div>
                 </div>
               </div>
-              <div class="doc-meta">分诊依据：{{ result.basis }}</div>
+              <div class="doc-meta">分诊依据：{{ result.evidence || result.basis }}</div>
+              <div class="result-source">{{ result.doctorConfirmed ? '医生确认结果' : 'AI 辅助结果' }}<span v-if="result.generatedAt"> · {{ formatDate(result.generatedAt) }}</span></div>
               <div class="row-between" style="margin-top: var(--gap-sm);">
                 <span class="badge badge-success">可选择挂号</span>
                 <button class="btn btn-sm btn-outline-accent" @click="goRegistration">选择挂号</button>
@@ -80,7 +87,7 @@
 
         <!-- 操作 -->
         <div class="fade-in" style="text-align: center; padding: var(--gap-lg) 0;">
-          <button class="btn btn-primary btn-lg" style="margin-right: var(--gap-sm);" @click="goRegistration">接受推荐，去挂号 →</button>
+          <button v-if="!result?.emergency" class="btn btn-primary btn-lg" style="margin-right: var(--gap-sm);" @click="goRegistration">接受推荐，去挂号 →</button>
           <router-link to="/triage" class="btn btn-secondary btn-lg">重新分诊</router-link>
         </div>
         <div style="text-align: center; padding-bottom: var(--gap-lg);">
@@ -105,6 +112,7 @@ const loading = ref(true)
 const error = ref(false)
 const errorMessage = ref('')
 const result = ref<TriageResult | null>(null)
+function formatDate(value: string) { return value ? value.replace('T', ' ').slice(0, 16) : '' }
 
 const riskLevelClass = computed(() => {
   const level = result.value?.riskLevel || ''
@@ -165,6 +173,10 @@ onMounted(loadResult)
 .risk-badge.medium { background: var(--warn-soft); color: var(--warn); border: 3px solid var(--warn); }
 .risk-badge.high { background: var(--danger-soft); color: var(--danger); border: 3px solid var(--danger); }
 .disclaimer { background: var(--warn-soft); border-radius: var(--radius); padding: 12px 18px; display: flex; align-items: flex-start; gap: var(--gap-sm); font-size: 13px; color: var(--warn); }
+.emergency-card { padding: 18px 20px; border: 1px solid #e6a69a; border-radius: var(--radius-lg); background: #fff3f0; color: #8e382e; }
+.emergency-card p { margin: 8px 0 14px; line-height: 1.6; }
+.btn-danger { display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; border-radius: 8px; background: #b94d3d; color: #fff; font-weight: 600; }
+.result-source { margin-top: 7px; color: var(--muted); font-size: 12px; }
 .disclaimer svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
 .doctor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--gap-md); }
 .doctor-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }

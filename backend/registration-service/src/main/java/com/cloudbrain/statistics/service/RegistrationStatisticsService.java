@@ -2,10 +2,12 @@ package com.cloudbrain.statistics.service;
 
 import com.cloudbrain.department.domain.Department;
 import com.cloudbrain.doctor.domain.Doctor;
+import com.cloudbrain.doctor.repository.DoctorRepository;
 import com.cloudbrain.common.internal.client.ChartResponse;
 import com.cloudbrain.common.internal.client.ChartResponse.ChartSeries;
 import com.cloudbrain.registration.domain.Registration;
 import com.cloudbrain.registration.repository.RegistrationRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,9 +30,21 @@ import java.util.stream.Collectors;
 public class RegistrationStatisticsService {
 
     private final RegistrationRepository registrationRepository;
+    private final DoctorRepository doctorRepository;
 
+    /**
+     * Kept for focused unit tests that only exercise registration aggregation.
+     * Spring uses the two-argument constructor below in the running service.
+     */
     public RegistrationStatisticsService(RegistrationRepository registrationRepository) {
+        this(registrationRepository, null);
+    }
+
+    @Autowired
+    public RegistrationStatisticsService(RegistrationRepository registrationRepository,
+                                         DoctorRepository doctorRepository) {
         this.registrationRepository = registrationRepository;
+        this.doctorRepository = doctorRepository;
     }
 
     public OverviewStatistics overview(LocalDate startDate, LocalDate endDate, Long departmentId, Long doctorId) {
@@ -77,18 +91,27 @@ public class RegistrationStatisticsService {
     }
 
     public DoctorStatistics doctors(LocalDate startDate, LocalDate endDate, Long departmentId, Long doctorId) {
+        Map<Long, Doctor> knownDoctors = doctorRepository == null
+                ? Map.of()
+                : doctorRepository.findAll().stream()
+                .collect(Collectors.toMap(Doctor::getId, doctor -> doctor, (left, right) -> left));
         List<DoctorStatisticsItem> items = filtered(startDate, endDate, departmentId, doctorId).stream()
-                .collect(Collectors.groupingBy(registration -> registration.getDoctor().getId(), LinkedHashMap::new,
+                .collect(Collectors.groupingBy(registration -> registration.getDoctor() == null
+                                ? -1L : registration.getDoctor().getId(), LinkedHashMap::new,
                         Collectors.toList()))
                 .values()
                 .stream()
                 .map(group -> {
                     Registration first = group.get(0);
-                    Doctor doctor = first.getDoctor();
+                    Long groupedDoctorId = first.getDoctor() == null ? null : first.getDoctor().getId();
+                    Doctor doctor = groupedDoctorId == null ? null : knownDoctors.get(groupedDoctorId);
                     long completed = group.stream().filter(this::completed).count();
                     double completionRate = group.isEmpty() ? 0 : round4(completed / (double) group.size());
-                    return new DoctorStatisticsItem(doctor.getId(), doctor.getName(),
-                            doctor.getDepartment().getName(), group.size(), completed, completionRate);
+                    String doctorName = doctor == null ? "未关联医生" : doctor.getName();
+                    String departmentName = doctor == null || doctor.getDepartment() == null
+                            ? "未关联科室" : doctor.getDepartment().getName();
+                    return new DoctorStatisticsItem(groupedDoctorId, doctorName,
+                            departmentName, group.size(), completed, completionRate);
                 })
                 .sorted(Comparator.comparingLong(DoctorStatisticsItem::visitCount).reversed())
                 .toList();
@@ -137,13 +160,12 @@ public class RegistrationStatisticsService {
     private List<Registration> filtered(LocalDate startDate, LocalDate endDate, Long departmentId, Long doctorId) {
         LocalDate start = startDate == null ? LocalDate.now().minusDays(30) : startDate;
         LocalDate end = endDate == null ? LocalDate.now() : endDate;
-        LocalDateTime startTime = start.atStartOfDay();
-        LocalDateTime endTime = end.atTime(LocalTime.MAX);
         return registrationRepository.findAll().stream()
-                .filter(registration -> !registration.getCreatedAt().isBefore(startTime))
-                .filter(registration -> !registration.getCreatedAt().isAfter(endTime))
+                .filter(registration -> registration.getVisitDate() != null && !registration.getVisitDate().isBefore(start))
+                .filter(registration -> !registration.getVisitDate().isAfter(end))
                 .filter(registration -> departmentId == null || registration.getDepartment().getId().equals(departmentId))
-                .filter(registration -> doctorId == null || registration.getDoctor().getId().equals(doctorId))
+                .filter(registration -> doctorId == null
+                        || registration.getDoctor() != null && registration.getDoctor().getId().equals(doctorId))
                 .toList();
     }
 

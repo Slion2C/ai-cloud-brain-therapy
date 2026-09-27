@@ -55,7 +55,7 @@ spring:
         - id: outpatient-service
           uri: ${OUTPATIENT_SERVICE_URI:http://localhost:8086}
           predicates:
-            - Path=/api/consultation/**,/api/medical-record/**
+            - Path=/api/consultation/**,/api/medical-record/**,/api/doctor/copilot/**,/api/body-markers/**,/api/body-anatomy/**
         - id: prescription-service
           uri: ${PRESCRIPTION_SERVICE_URI:http://localhost:8087}
           predicates:

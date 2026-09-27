@@ -1,5 +1,6 @@
 package com.cloudbrain.registration.domain;
 
+import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.department.domain.Department;
 import com.cloudbrain.doctor.domain.Doctor;
 import com.cloudbrain.patient.domain.Patient;
@@ -12,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -90,6 +92,10 @@ public class Registration {
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    @Version
+    @Column(name = "row_version", nullable = false)
+    private Long rowVersion = 0L;
+
     private LocalDateTime updatedAt;
     private LocalDateTime cancelledAt;
     private LocalDateTime calledAt;
@@ -133,14 +139,37 @@ public class Registration {
     }
 
     public void cancel() {
+        if ("CANCELLED".equals(this.status)) {
+            throw new BusinessException(409, "挂号已取消，不能重复操作");
+        }
+        if (!"PENDING".equals(this.status)) {
+            throw new BusinessException(409, "当前状态不能取消挂号");
+        }
         this.status = "CANCELLED";
         this.cancelledAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void markNoShow() {
+        if (!"PENDING".equals(this.status) && !"CHECKED_IN".equals(this.status)) {
+            throw new BusinessException(409, "当前状态不能标记为爽约");
+        }
+        this.status = "NO_SHOW";
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void skip() {
+        if (!"PENDING".equals(this.status) && !"CHECKED_IN".equals(this.status)) {
+            throw new BusinessException(409, "当前状态不能跳过候诊");
+        }
+        this.status = "SKIPPED";
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public void startVisit() {
-        if (!"PENDING".equals(this.status)) {
-            return;
+        if (!"PENDING".equals(this.status) && !"CHECKED_IN".equals(this.status)) {
+            if ("IN_PROGRESS".equals(this.status)) return;
+            throw new BusinessException(409, "当前状态不能开始就诊");
         }
         LocalDateTime now = LocalDateTime.now();
         this.status = "IN_PROGRESS";
@@ -150,9 +179,40 @@ public class Registration {
         this.updatedAt = now;
     }
 
+    public void checkIn() {
+        if (!"PENDING".equals(this.status)) {
+            if ("CHECKED_IN".equals(this.status)) return;
+            throw new BusinessException(409, "当前状态不能签到");
+        }
+        this.status = "CHECKED_IN";
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void reschedule(DoctorSchedule schedule, DoctorScheduleSlot slot, LocalDate visitDate,
+                           String timeSlot, Integer queueAheadCount, Integer estimatedWaitMinutes,
+                           LocalDateTime estimatedStartTime, String floor, String room) {
+        if (!"PENDING".equals(this.status)) {
+            throw new BusinessException(409, "当前预约状态不能改期");
+        }
+        this.schedule = schedule;
+        this.slot = slot;
+        this.visitDate = visitDate;
+        this.timeSlot = timeSlot;
+        this.queueAheadCount = queueAheadCount;
+        this.estimatedWaitMinutes = estimatedWaitMinutes;
+        this.estimatedStartTime = estimatedStartTime;
+        this.floor = floor;
+        this.room = room;
+        this.queueNo = this.queueNo == null ? "A001" : this.queueNo;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public void completeVisit() {
-        if ("CANCELLED".equals(this.status) || "COMPLETED".equals(this.status)) {
-            return;
+        if ("COMPLETED".equals(this.status)) {
+            throw new BusinessException(409, "就诊已完成，不能重复操作");
+        }
+        if (!"IN_PROGRESS".equals(this.status) && !"PENDING".equals(this.status) && !"CHECKED_IN".equals(this.status)) {
+            throw new BusinessException(409, "当前状态不能完成就诊");
         }
         LocalDateTime now = LocalDateTime.now();
         this.status = "COMPLETED";

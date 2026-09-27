@@ -33,18 +33,22 @@ public class DoctorWorkbenchService {
 
     @Transactional(readOnly = true)
     public DoctorStatisticsResponse statistics(DoctorAccount account, String roleId) {
-        String role = normalizeRole(roleId);
+        // The account role is authoritative. Never let a query parameter switch
+        // an exam/lab/pharmacy account into the outpatient queue.
+        String role = accountRole(account);
         return switch (role) {
             case "exam" -> examStatistics(activeExamOrders(100));
             case "lab" -> labStatistics(activeLabOrders(100));
             case "pharmacy" -> pharmacyStatistics(pendingDispensePrescriptions(100), pharmacyInventoryStats());
-            default -> doctorStatistics(todayRegistrations(account));
+            case "doctor" -> doctorStatistics(todayRegistrations(account));
+            default -> emptyStatistics();
         };
     }
 
     @Transactional(readOnly = true)
     public DoctorWorkbenchResponse workbench(DoctorAccount account, String roleId) {
-        String role = normalizeRole(roleId);
+        // The account role is authoritative for the same reason as above.
+        String role = accountRole(account);
         if ("doctor".equals(role)) {
             List<Registration> todayRegistrations = todayRegistrations(account);
             return new DoctorWorkbenchResponse(
@@ -75,6 +79,15 @@ public class DoctorWorkbenchService {
                     quickActions(role)
             );
         }
+        if (!"pharmacy".equals(role)) {
+            return new DoctorWorkbenchResponse(
+                    emptyStatistics(),
+                    List.of(),
+                    List.of(),
+                    notices(account, role),
+                    List.of()
+            );
+        }
         List<PrescriptionInternalClient.PrescriptionTaskSummary> pendingDispense = pendingDispensePrescriptions(5);
         PrescriptionInternalClient.PharmacyInventoryStats inventoryStats = pharmacyInventoryStats();
         return new DoctorWorkbenchResponse(
@@ -86,14 +99,22 @@ public class DoctorWorkbenchService {
         );
     }
 
-    private String normalizeRole(String roleId) {
+    private String accountRole(DoctorAccount account) {
+        if (account == null) {
+            return "unknown";
+        }
+        String roleId = account.getRoleId();
         if (roleId == null || roleId.isBlank()) {
-            return "doctor";
+            return "unknown";
         }
         return switch (roleId) {
-            case "exam", "lab", "pharmacy" -> roleId;
-            default -> "doctor";
+            case "doctor", "exam", "lab", "pharmacy" -> account.getRoleId();
+            default -> "unknown";
         };
+    }
+
+    private DoctorStatisticsResponse emptyStatistics() {
+        return new DoctorStatisticsResponse(0, 0, 0, 0);
     }
 
     private List<Registration> todayRegistrations(DoctorAccount account) {
@@ -277,8 +298,10 @@ public class DoctorWorkbenchService {
         return switch (status == null ? "" : status) {
             case "IN_PROGRESS" -> 0;
             case "PENDING" -> 1;
+            case "CHECKED_IN" -> 1;
             case "COMPLETED" -> 2;
             case "CANCELLED" -> 3;
+            case "SKIPPED", "NO_SHOW" -> 4;
             default -> 4;
         };
     }
@@ -287,8 +310,11 @@ public class DoctorWorkbenchService {
         return switch (status == null ? "" : status) {
             case "PENDING" -> "待就诊";
             case "IN_PROGRESS" -> "就诊中";
+            case "CHECKED_IN" -> "已签到";
             case "COMPLETED" -> "已完成";
             case "CANCELLED" -> "已取消";
+            case "SKIPPED" -> "已跳过";
+            case "NO_SHOW" -> "爽约";
             default -> status;
         };
     }
@@ -338,7 +364,8 @@ public class DoctorWorkbenchService {
             case "exam" -> "检查医生";
             case "lab" -> "检验医生";
             case "pharmacy" -> "药房管理员";
-            default -> "门诊医生";
+            case "doctor" -> "门诊医生";
+            default -> "未配置角色";
         };
         return List.of(
                 item("欢迎，" + account.getName(), "当前以" + roleName + "身份查看工作台", "系统", "normal", "", ""),

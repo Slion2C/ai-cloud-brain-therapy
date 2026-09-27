@@ -28,13 +28,14 @@ class PharmacyServiceTest {
     @Mock private PharmacyInventoryBatchRepository batchRepository;
     @Mock private PharmacyTransactionRepository transactionRepository;
     @Mock private NotificationInternalClient notificationClient;
+    @Mock private PharmacyReviewService pharmacyReviewService;
 
     private PharmacyService service;
 
     @BeforeEach
     void setUp() {
         service = new PharmacyService(prescriptionRepository, inventoryRepository, batchRepository,
-                transactionRepository, notificationClient);
+                transactionRepository, notificationClient, pharmacyReviewService);
     }
 
     // 由于 requirePharmacyOrOutpatientDoctor 需要 getLinkedDoctor()（final 方法），

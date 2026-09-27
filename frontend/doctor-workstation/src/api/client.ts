@@ -2,8 +2,9 @@ import { config } from '@/config'
 import { getMockHandler } from './mockHandlers'
 import type {
   DoctorLoginRequest, DoctorLoginResponse,
+  DoctorProfessionalProfile,
   DoctorScheduleItem,
-  WorkbenchResponse,
+  WorkbenchResponse, WorkbenchStats,
   TodayStatistics,
   QueuePatient,
   PatientDetailResponse,
@@ -31,6 +32,10 @@ import type {
   PharmacyDispensePrescription,
   PharmacyReturnPrescription,
   PharmacyConfirmRequest, PharmacyConfirmResponse,
+  PharmacyReviewResponse,
+  PharmacyBatchListResponse, PharmacyBatchSaveRequest,
+  PharmacyBatchStatusRequest, PharmacyBatchStatusResponse,
+  PharmacyBatchAdjustRequest, PharmacyBatchAdjustResponse,
   PharmacyInventoryItem,
   PharmacyInventoryUpdateRequest, PharmacyInventoryUpdateResponse,
   PharmacyTransaction,
@@ -38,9 +43,32 @@ import type {
   NotificationListResponse, MarkNotificationReadResponse, AsrConfigResponse,
   ExamAttachmentItem, ExamAttachmentPresignRequest, ExamAttachmentPresignResponse,
 } from '@/types'
+import type {
+  CopilotAlertAckRequest,
+  CopilotDraft,
+  CopilotDraftRequest,
+  CopilotSegmentRequest,
+  CopilotSession,
+  CopilotSessionRequest,
+  TranscriptSegment,
+} from '@/types/consultationCopilot'
 
 const API_BASE_URL = config.apiBaseUrl
 const CURRENT_PATIENT_KEY = 'doctorCurrentPatient'
+export async function labRequest<T>(route:string,body?:unknown,method?:string):Promise<T>{
+  if(config.useMock)throw new Error('检验工作区需要真实后端，不提供模拟检验或AI结果')
+  return apiRequest<T>(`/api/lab-order/lab-doctor/${route}`,{method:method||(body===undefined?'GET':'POST'),...(body===undefined?{}:{body:body instanceof FormData?body:JSON.stringify(body)})})
+}
+export function bodyMarkerRequest<T>(path:string, body?:unknown, method?:string):Promise<T>{
+  return apiRequest<T>(path,{method:method||(body===undefined?'GET':'POST'),...(body===undefined?{}:{body:JSON.stringify(body)})})
+}
+export async function labTemplateDownload(profile:string,format:'xlsx'|'csv'):Promise<Blob>{
+  if(config.useMock)throw new Error('模板下载需要真实后端')
+  const response=await fetch(`${API_BASE_URL}/api/lab-order/lab-doctor/import-template?profile=${encodeURIComponent(profile)}&format=${format}`,{headers:{Authorization:`Bearer ${getDoctorToken()}`}})
+  if(response.status===401){clearDoctorSession();throw new Error('登录已过期，请重新登录')}
+  if(!response.ok){const body=await response.json().catch(()=>null);throw new Error(body?.message||'模板下载失败')}
+  return response.blob()
+}
 
 export async function examArchiveRequest<T>(route: string, body?: unknown): Promise<T> {
   if (config.useMock) throw new Error('患者影像档案需要连接真实后端，不提供模拟患者或AI结果')
@@ -51,7 +79,9 @@ export async function examArchiveRequest<T>(route: string, body?: unknown): Prom
 export async function examAiRequest<T>(orderId: number, route: string, body?: unknown): Promise<T> {
   if (config.useMock) throw new Error('模拟模式不提供检查AI识别，请连接后端或手工填写报告')
   return apiRequest<T>(`/api/exam-order/exam-doctor/ai/${orderId}/${route}`, body === undefined
-    ? {} : { method: 'POST', body: JSON.stringify(body) })
+    ? {} : body instanceof FormData
+      ? { method: 'POST', body }
+      : { method: 'POST', body: JSON.stringify(body) })
 }
 
 export function getDoctorToken(): string {
@@ -69,14 +99,18 @@ export function getDoctorInfo(): Record<string, any> | null {
 }
 
 export function saveDoctorSession(payload: { token: string; doctor: Record<string, any> }): void {
+  const doctor: Record<string, any> = {
+    ...payload.doctor,
+    id: payload.doctor.id ?? payload.doctor.doctorAccountId,
+  }
   localStorage.setItem('doctorToken', payload.token)
-  localStorage.setItem('doctorInfo', JSON.stringify(payload.doctor))
-  localStorage.setItem('doctorRoleId', payload.doctor.roleId)
+  localStorage.setItem('doctorInfo', JSON.stringify(doctor))
+  localStorage.setItem('doctorRoleId', doctor.roleId)
 }
 
 export function clearDoctorSession(): void {
   for (const key of Object.keys(sessionStorage)) {
-    if (key.startsWith('exam-record-draft:')) sessionStorage.removeItem(key)
+    if (key.startsWith('exam-record-draft:')||key.startsWith('lab-record-draft:')||key.startsWith('exam-lesion-draft:')) sessionStorage.removeItem(key)
   }
   localStorage.removeItem('doctorToken')
   localStorage.removeItem('doctorInfo')
@@ -126,7 +160,7 @@ async function apiRequest<T = any>(path: string, options: RequestInit = {}): Pro
   }
 
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(options.body instanceof FormData?{}:{'Content-Type': 'application/json'}),
     ...(options.headers as Record<string, string> || {}),
   }
   const token = getDoctorToken()
@@ -173,17 +207,48 @@ export function fetchDoctorWorkbench(roleId?: string): Promise<WorkbenchResponse
 }
 
 export function fetchDoctorTodayStatistics(): Promise<TodayStatistics> {
+  // 门诊统计只属于门诊医生。检查、检验和药房账号使用各自工作台，
+  // 不应为了通用首页请求一个必然返回 403 的门诊接口。
+  if (!isOutpatientDoctorSession()) {
+    return Promise.resolve({ pendingCount: 0, inProgressCount: 0, completedCount: 0, highRiskCount: 0 })
+  }
   return apiRequest<TodayStatistics>('/api/doctor/today-statistics')
+}
+
+export function fetchDoctorRoleStatistics(roleId: string): Promise<TodayStatistics> {
+  return apiRequest<WorkbenchStats & { inProgressCount?: number }>(`/api/doctor/today-statistics?roleId=${encodeURIComponent(roleId)}`).then((stats) => ({
+    pendingCount: stats?.pendingCount ?? 0,
+    // Older mock responses expose this metric; the current backend DTO does not.
+    inProgressCount: stats?.inProgressCount ?? 0,
+    completedCount: stats?.completedCount ?? 0,
+    highRiskCount: stats?.highRiskCount ?? 0,
+  }))
+}
+
+export function fetchDoctorProfessionalProfile(doctorId: number | string): Promise<DoctorProfessionalProfile> {
+  return apiRequest<DoctorProfessionalProfile>(`/api/doctor/${encodeURIComponent(doctorId)}`)
 }
 
 // ===== 排班 =====
 
 export function fetchDoctorTodaySchedule(): Promise<DoctorScheduleItem[]> {
+  if (!isOutpatientDoctorSession()) {
+    return Promise.resolve([])
+  }
   return apiRequest<DoctorScheduleItem[]>('/api/doctor/my-schedule')
 }
 
 export function fetchDoctorPatientQueue(): Promise<QueuePatient[]> {
+  if (!isOutpatientDoctorSession()) {
+    return Promise.resolve([])
+  }
   return apiRequest<QueuePatient[]>('/api/registration/doctor/list')
+}
+
+function isOutpatientDoctorSession(): boolean {
+  const doctor = getDoctorInfo()
+  const roleId = doctor?.roleId || localStorage.getItem('doctorRoleId')
+  return roleId === 'doctor'
 }
 
 export function fetchDoctorPatientDetail(registrationId: number | string): Promise<PatientDetailResponse> {
@@ -194,6 +259,58 @@ export function fetchDoctorPatientDetail(registrationId: number | string): Promi
 
 export function saveConsultation(payload: SaveConsultationRequest): Promise<SaveConsultationResponse> {
   return apiRequest<SaveConsultationResponse>('/api/consultation/save', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchCurrentConsultation(registrationId: number | string): Promise<any> {
+  return apiRequest<any>(`/api/consultation/current?registrationId=${encodeURIComponent(registrationId)}`)
+}
+
+// ===== AI 接诊副驾 =====
+
+export function createCopilotSession(payload: CopilotSessionRequest): Promise<CopilotSession> {
+  return apiRequest<CopilotSession>('/api/doctor/copilot/sessions', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchCopilotContext(registrationId: number | string): Promise<CopilotSession['context']> {
+  return apiRequest<CopilotSession['context']>(`/api/doctor/copilot/context?registrationId=${encodeURIComponent(registrationId)}`)
+}
+
+export function appendCopilotSegment(payload: CopilotSegmentRequest): Promise<TranscriptSegment> {
+  return apiRequest<TranscriptSegment>('/api/doctor/copilot/sessions/' + encodeURIComponent(payload.sessionId) + '/segments', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateCopilotSegment(payload: CopilotSegmentRequest & { segmentId: string }): Promise<TranscriptSegment> {
+  return apiRequest<TranscriptSegment>(`/api/doctor/copilot/sessions/${encodeURIComponent(payload.sessionId)}/segments/${encodeURIComponent(payload.segmentId)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function generateCopilotDraft(payload: CopilotDraftRequest): Promise<CopilotDraft> {
+  return apiRequest<CopilotDraft>('/api/doctor/copilot/sessions/' + encodeURIComponent(payload.sessionId) + '/draft', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function confirmCopilotDraft(payload: CopilotDraftRequest): Promise<CopilotDraft> {
+  return apiRequest<CopilotDraft>('/api/doctor/copilot/sessions/' + encodeURIComponent(payload.sessionId) + '/draft/confirm', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function acknowledgeCopilotAlert(payload: CopilotAlertAckRequest): Promise<CopilotSession> {
+  return apiRequest<CopilotSession>('/api/doctor/copilot/sessions/' + encodeURIComponent(payload.sessionId) + '/alerts/' + encodeURIComponent(payload.alertId), {
     method: 'POST',
     body: JSON.stringify(payload),
   })
@@ -222,8 +339,10 @@ export function saveMedicalRecord(payload: SaveMedicalRecordRequest): Promise<Sa
   })
 }
 
-export function fetchDoctorMedicalRecords(patientId: number | string): Promise<MedicalRecordItem[]> {
-  return apiRequest<MedicalRecordItem[]>(`/api/medical-record/doctor/list?patientId=${encodeURIComponent(patientId)}`)
+export function fetchDoctorMedicalRecords(patientId: number | string, registrationId?: number | string): Promise<MedicalRecordItem[]> {
+  const query = new URLSearchParams({ patientId: String(patientId) })
+  if (registrationId !== undefined && registrationId !== null) query.set('registrationId', String(registrationId))
+  return apiRequest<MedicalRecordItem[]>(`/api/medical-record/doctor/list?${query}`)
 }
 
 export function fetchDoctorMedicalRecordDetail(recordId: number | string): Promise<MedicalRecordDetail> {
@@ -337,10 +456,11 @@ export function fetchDoctorLabResults(params?: { patientId?: number | string; re
 
 // ===== 门诊确认 =====
 
-export function completeDoctorVisit(registrationId: number | string): Promise<CompleteVisitResponse> {
+export function completeDoctorVisit(payload: CompleteVisitRequest | number | string): Promise<CompleteVisitResponse> {
+  const body = typeof payload === 'object' ? payload : { registrationId: Number(payload) }
   return apiRequest<CompleteVisitResponse>('/api/registration/doctor/complete', {
     method: 'POST',
-    body: JSON.stringify({ registrationId }),
+    body: JSON.stringify(body),
   })
 }
 
@@ -367,10 +487,10 @@ export function fetchExamDoctorOrderDetail(orderId: number | string): Promise<Ex
   return apiRequest<ExamDoctorOrderDetail>(`/api/exam-order/exam-doctor/detail/${encodeURIComponent(orderId)}`)
 }
 
-export function startExamOrder(orderId: number | string): Promise<ExamDoctorStartResponse> {
+export function startExamOrder(orderId: number | string, deviceId?: number): Promise<ExamDoctorStartResponse> {
   return apiRequest<ExamDoctorStartResponse>('/api/exam-order/exam-doctor/start', {
     method: 'POST',
-    body: JSON.stringify({ orderId }),
+    body: JSON.stringify({ orderId, deviceId }),
   })
 }
 
@@ -395,82 +515,124 @@ export function fetchLabDoctorOrders(params?: { status?: string; keyword?: strin
   if (params?.status) query.set('status', params.status)
   if (params?.keyword) query.set('keyword', params.keyword)
   const suffix = query.toString() ? `?${query}` : ''
-  return apiRequest<LabDoctorOrder[]>(`/api/lab-order/lab-doctor/list${suffix}`)
+  return labRequest<LabDoctorOrder[]>(`list${suffix}`)
 }
 
 export function fetchLabDoctorOrderDetail(orderId: number | string): Promise<LabDoctorOrderDetail> {
-  return apiRequest<LabDoctorOrderDetail>(`/api/lab-order/lab-doctor/detail/${encodeURIComponent(orderId)}`)
+  return labRequest<LabDoctorOrderDetail>(`detail/${encodeURIComponent(orderId)}`)
 }
 
 export function startLabOrder(orderId: number | string): Promise<LabDoctorStartResponse> {
-  return apiRequest<LabDoctorStartResponse>('/api/lab-order/lab-doctor/start', {
-    method: 'POST',
-    body: JSON.stringify({ orderId }),
-  })
+  return labRequest<LabDoctorStartResponse>('start', { orderId })
 }
 
 export function completeLabOrder(payload: LabDoctorCompleteRequest): Promise<LabDoctorCompleteResponse> {
-  return apiRequest<LabDoctorCompleteResponse>('/api/lab-order/lab-doctor/complete', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  })
+  return labRequest<LabDoctorCompleteResponse>('complete', payload)
 }
 
 export function interpretLabResult(payload: LabAiInterpretRequest): Promise<LabAiInterpretResponse> {
-  return apiRequest<LabAiInterpretResponse>('/api/lab-order/lab-doctor/ai-interpret', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  })
+  return labRequest<LabAiInterpretResponse>('ai-interpret', payload)
 }
 
 // ===== 药房 =====
 
-export function fetchPharmacyDispenseList(params?: { outpatientNo?: string; prescriptionNo?: string; patientName?: string }): Promise<PharmacyDispensePrescription[]> {
+// 药房工作台涉及库存、批次和处方状态，始终以服务端数据库为唯一事实来源。
+// 即使其他页面开启 mock，药房也不能用本地数据掩盖库存或权限错误。
+function pharmacyRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (config.useMock) {
+    throw new Error('药房工作台需要连接真实后端，请关闭 VITE_USE_MOCK')
+  }
+  return apiRequest<T>(path, options)
+}
+
+export function fetchPharmacyDispenseList(params?: { keyword?: string; outpatientNo?: string; prescriptionNo?: string; patientName?: string }): Promise<PharmacyDispensePrescription[]> {
   const query = new URLSearchParams()
-  if (params?.outpatientNo) query.set('outpatientNo', params.outpatientNo)
-  if (params?.prescriptionNo) query.set('prescriptionNo', params.prescriptionNo)
-  if (params?.patientName) query.set('patientName', params.patientName)
+  const keyword = params?.keyword || params?.outpatientNo || params?.prescriptionNo || params?.patientName
+  if (keyword) query.set('keyword', keyword)
   const suffix = query.toString() ? `?${query}` : ''
-  return apiRequest<PharmacyDispensePrescription[]>(`/api/pharmacy/dispense/list${suffix}`)
+  return pharmacyRequest<PharmacyDispensePrescription[]>(`/api/pharmacy/dispense/list${suffix}`)
+}
+
+export function fetchPharmacyReview(prescriptionId: number | string): Promise<PharmacyReviewResponse> {
+  return pharmacyRequest<PharmacyReviewResponse>(`/api/pharmacy/review/${encodeURIComponent(String(prescriptionId))}`)
 }
 
 export function confirmPharmacyDispense(payload: PharmacyConfirmRequest): Promise<PharmacyConfirmResponse> {
-  return apiRequest<PharmacyConfirmResponse>('/api/pharmacy/dispense/confirm', {
+  return pharmacyRequest<PharmacyConfirmResponse>('/api/pharmacy/dispense/confirm', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
 }
 
-export function fetchPharmacyReturnList(params?: { outpatientNo?: string; prescriptionNo?: string; patientName?: string }): Promise<PharmacyReturnPrescription[]> {
+export function fetchPharmacyReturnList(params?: { keyword?: string; outpatientNo?: string; prescriptionNo?: string; patientName?: string }): Promise<PharmacyReturnPrescription[]> {
   const query = new URLSearchParams()
-  if (params?.outpatientNo) query.set('outpatientNo', params.outpatientNo)
-  if (params?.prescriptionNo) query.set('prescriptionNo', params.prescriptionNo)
-  if (params?.patientName) query.set('patientName', params.patientName)
+  const keyword = params?.keyword || params?.outpatientNo || params?.prescriptionNo || params?.patientName
+  if (keyword) query.set('keyword', keyword)
   const suffix = query.toString() ? `?${query}` : ''
-  return apiRequest<PharmacyReturnPrescription[]>(`/api/pharmacy/return/list${suffix}`)
+  return pharmacyRequest<PharmacyReturnPrescription[]>(`/api/pharmacy/return/list${suffix}`)
 }
 
 export function confirmPharmacyReturn(payload: PharmacyConfirmRequest): Promise<PharmacyConfirmResponse> {
-  return apiRequest<PharmacyConfirmResponse>('/api/pharmacy/return/confirm', {
+  return pharmacyRequest<PharmacyConfirmResponse>('/api/pharmacy/return/confirm', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
 }
 
 export function fetchPharmacyInventory(): Promise<PharmacyInventoryItem[]> {
-  return apiRequest<PharmacyInventoryItem[]>('/api/pharmacy/inventory/list')
+  return pharmacyRequest<PharmacyInventoryItem[]>('/api/pharmacy/inventory/list')
 }
 
 export function updatePharmacyInventory(payload: PharmacyInventoryUpdateRequest): Promise<PharmacyInventoryUpdateResponse> {
-  return apiRequest<PharmacyInventoryUpdateResponse>('/api/pharmacy/inventory/update', {
+  return pharmacyRequest<PharmacyInventoryUpdateResponse>('/api/pharmacy/inventory/update', {
     method: 'PUT',
     body: JSON.stringify(payload),
   })
 }
 
 export function fetchPharmacyTransactions(transactionType?: string): Promise<PharmacyTransaction[]> {
-  const query = transactionType && transactionType !== 'ALL' ? `?transactionType=${encodeURIComponent(transactionType)}` : ''
-  return apiRequest<PharmacyTransaction[]>(`/api/pharmacy/transaction/list${query}`)
+  const query = transactionType && transactionType !== 'ALL' ? `?type=${encodeURIComponent(transactionType)}` : ''
+  return pharmacyRequest<PharmacyTransaction[]>(`/api/pharmacy/transaction/list${query}`)
+}
+
+export function fetchPharmacyInventoryBatches(params?: {
+  keyword?: string
+  drugId?: number
+  expireStatus?: string
+  enabled?: boolean
+  page?: number
+  pageSize?: number
+}): Promise<PharmacyBatchListResponse> {
+  const query = new URLSearchParams()
+  if (params?.keyword) query.set('keyword', params.keyword)
+  if (params?.drugId !== undefined) query.set('drugId', String(params.drugId))
+  if (params?.expireStatus) query.set('expireStatus', params.expireStatus)
+  if (params?.enabled !== undefined) query.set('enabled', String(params.enabled))
+  if (params?.page) query.set('page', String(params.page))
+  if (params?.pageSize) query.set('pageSize', String(params.pageSize))
+  const suffix = query.toString() ? `?${query}` : ''
+  return pharmacyRequest<PharmacyBatchListResponse>(`/api/pharmacy/inventory/batches${suffix}`)
+}
+
+export function savePharmacyInventoryBatch(payload: PharmacyBatchSaveRequest) {
+  return pharmacyRequest('/api/pharmacy/inventory/batch/save', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updatePharmacyBatchStatus(payload: PharmacyBatchStatusRequest): Promise<PharmacyBatchStatusResponse> {
+  return pharmacyRequest<PharmacyBatchStatusResponse>('/api/pharmacy/inventory/batch/status', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function adjustPharmacyBatch(payload: PharmacyBatchAdjustRequest): Promise<PharmacyBatchAdjustResponse> {
+  return pharmacyRequest<PharmacyBatchAdjustResponse>('/api/pharmacy/inventory/batch/adjust', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
 }
 
 // ===== 通知 =====
@@ -532,4 +694,37 @@ export async function uploadFileToPresignedUrl(uploadUrl: string, file: File, co
   if (!response.ok) {
     throw new Error(`附件上传失败: HTTP ${response.status}`)
   }
+}
+
+export interface ExamDeviceOption {
+  deviceId: number
+  deviceCode: string
+  deviceName: string
+  categoryName: string
+  departmentName: string
+  location: string
+}
+
+export interface ExamDeviceUsage {
+  deviceName: string
+  doctorName: string
+  operatorName: string
+  usedAt: string
+  completedAt: string | null
+}
+
+export function fetchExamDevices(): Promise<ExamDeviceOption[]> {
+  if (config.useMock) return Promise.reject(new Error('设备登记需要连接真实后端'))
+  return apiRequest<ExamDeviceOption[]>('/api/exam-order/exam-doctor/devices')
+}
+
+export function fetchExamDeviceUsage(orderId: number): Promise<ExamDeviceUsage | null> {
+  return apiRequest<ExamDeviceUsage | null>(`/api/exam-order/exam-doctor/devices/usage/${orderId}`)
+}
+
+export function bindExamDevice(orderId: number, deviceId: number): Promise<void> {
+  return apiRequest<void>('/api/exam-order/exam-doctor/devices/bind', {
+    method: 'POST',
+    body: JSON.stringify({ orderId, deviceId }),
+  })
 }

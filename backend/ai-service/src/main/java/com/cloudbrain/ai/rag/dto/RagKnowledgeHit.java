@@ -26,4 +26,11 @@ public record RagKnowledgeHit(
                 vectorMatched
         );
     }
+
+    public static RagKnowledgeHit of(RagDocumentHit hit) {
+        return new RagKnowledgeHit(
+                hit.chunkId(), hit.scene(), hit.docType(), hit.title(), hit.content(),
+                null, null, hit.score(), hit.vectorMatched()
+        );
+    }
 }

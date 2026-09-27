@@ -1,6 +1,8 @@
 package com.cloudbrain.examorder.controller;
 
 import com.cloudbrain.common.Result;
+import com.cloudbrain.attachment.domain.ExamAttachment;
+import com.cloudbrain.attachment.repository.ExamAttachmentRepository;
 import com.cloudbrain.examorder.domain.ExamOrder;
 import com.cloudbrain.examorder.repository.ExamOrderRepository;
 import com.cloudbrain.examresult.repository.ExamResultRepository;
@@ -25,15 +27,18 @@ public class InternalInspectionOrderController {
     private final LabOrderRepository labOrderRepository;
     private final ExamResultRepository examResultRepository;
     private final LabResultRepository labResultRepository;
+    private final ExamAttachmentRepository examAttachmentRepository;
 
     public InternalInspectionOrderController(ExamOrderRepository examOrderRepository,
                                              LabOrderRepository labOrderRepository,
                                              ExamResultRepository examResultRepository,
-                                             LabResultRepository labResultRepository) {
+                                             LabResultRepository labResultRepository,
+                                             ExamAttachmentRepository examAttachmentRepository) {
         this.examOrderRepository = examOrderRepository;
         this.labOrderRepository = labOrderRepository;
         this.examResultRepository = examResultRepository;
         this.labResultRepository = labResultRepository;
+        this.examAttachmentRepository = examAttachmentRepository;
     }
 
     @GetMapping("/internal/exam-orders/patients/{patientId}")
@@ -67,6 +72,45 @@ public class InternalInspectionOrderController {
                 )).stream()
                 .limit(Math.max(1, limit))
                 .map(this::toLabOrderSummary)
+                .toList());
+    }
+
+    @GetMapping("/internal/admin/inspection/orders")
+    public Result<List<OrderSummaryResponse>> adminOrders(
+            @RequestParam(required = false, defaultValue = "ACTIVE") String status,
+            @RequestParam(required = false, defaultValue = "200") int limit) {
+        String normalized = status == null ? "ACTIVE" : status.trim().toUpperCase();
+        List<OrderSummaryResponse> exams = findExamOrders(normalized).stream().map(this::toExamOrderSummary).toList();
+        List<OrderSummaryResponse> labs = findLabOrders(normalized).stream().map(this::toLabOrderSummary).toList();
+        return Result.success(java.util.stream.Stream.concat(exams.stream(), labs.stream())
+                .filter(item -> !"CRITICAL".equals(normalized) || item.abnormal())
+                .sorted(java.util.Comparator.comparing(OrderSummaryResponse::createdAt).reversed())
+                .limit(Math.max(1, Math.min(500, limit))).toList());
+    }
+
+    private List<ExamOrder> findExamOrders(String status) {
+        if ("ACTIVE".equals(status)) return examOrderRepository.findByStatusInOrderByCreatedAtDesc(List.of(ExamOrder.STATUS_PENDING, ExamOrder.STATUS_PROCESSING));
+        if ("COMPLETED".equals(status) || "REPORT".equals(status)) return examOrderRepository.findByStatusOrderByCreatedAtDesc(ExamOrder.STATUS_COMPLETED);
+        return examOrderRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    private List<LabOrder> findLabOrders(String status) {
+        if ("ACTIVE".equals(status)) return labOrderRepository.findByStatusInOrderByCreatedAtDesc(List.of(LabOrder.STATUS_PENDING, LabOrder.STATUS_PROCESSING));
+        if ("COMPLETED".equals(status) || "REPORT".equals(status)) return labOrderRepository.findByStatusOrderByCreatedAtDesc(LabOrder.STATUS_COMPLETED);
+        return labOrderRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    @GetMapping("/internal/admin/inspection/attachments")
+    public Result<List<AttachmentSummaryResponse>> adminAttachments(
+            @RequestParam(required = false, defaultValue = "200") int limit) {
+        return Result.success(examAttachmentRepository.findAll().stream()
+                .filter(attachment -> ExamAttachment.STATUS_READY.equals(attachment.getStatus()))
+                .sorted(java.util.Comparator.comparing(ExamAttachment::getCreatedAt).reversed())
+                .limit(Math.max(1, Math.min(500, limit)))
+                .map(attachment -> new AttachmentSummaryResponse(attachment.getId(), attachment.getOrderId(),
+                        attachment.getPatientId(), attachment.getFileType(), attachment.getOriginalName(),
+                        attachment.getMimeType(), attachment.getSizeBytes(), attachment.getCreatedAt(),
+                        attachment.getConfirmedAt()))
                 .toList());
     }
 
@@ -119,5 +163,10 @@ public class InternalInspectionOrderController {
                                        String itemName, String departmentName, String status,
                                        LocalDateTime createdAt, LocalDateTime completedAt,
                                        boolean abnormal) {
+    }
+
+    public record AttachmentSummaryResponse(Long attachmentId, Long orderId, Long patientId, String fileType,
+                                            String originalName, String mimeType, long sizeBytes,
+                                            LocalDateTime createdAt, LocalDateTime confirmedAt) {
     }
 }

@@ -89,7 +89,7 @@
               <div class="form-options">
                 <label class="remember-me">
                   <input type="checkbox" v-model="remember" />
-                  <span>记住登录</span>
+                  <span>记住账号</span>
                 </label>
               </div>
 
@@ -100,7 +100,7 @@
               </button>
             </div>
 
-            <p class="demo-hint">演示账号：admin / 密码任意</p>
+            <p class="demo-hint">请使用已配置的管理员账号登录，登录后的功能由账号角色决定。</p>
           </div>
         </div>
 
@@ -113,6 +113,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { post, saveAdminSession } from '@/api/client'
+import { firstAccessiblePath } from '@/auth/access'
 import { ElMessage } from 'element-plus'
 
 const REMEMBER_KEY = 'admin_login_remember'
@@ -160,22 +161,30 @@ async function handleLogin() {
       password: password.value,
     })
     if (res.code !== 200) {
-      errorMsg.value = res.message || '用户名或密码错误'
-      ElMessage.error(res.message || '用户名或密码错误')
+      const message = res.code === 0
+        ? '登录服务暂不可用，请检查后端网关是否已启动'
+        : (res.message || '用户名或密码错误')
+      errorMsg.value = message
+      ElMessage.error(message)
       return
     }
     saveAdminSession(res)
     if (remember.value) {
-      localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username: username.value, password: password.value }))
+      localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username: username.value }))
     } else {
       localStorage.removeItem(REMEMBER_KEY)
     }
     ElMessage.success('登录成功')
-    const redirect = (route.query.redirect as string) || '/'
+    const redirect = (route.query.redirect as string) || firstAccessiblePath()
     router.push(redirect)
-  } catch {
-    errorMsg.value = '用户名或密码错误'
-    ElMessage.error('用户名或密码错误')
+  } catch (err: any) {
+    const message = err?.code === 403
+      ? (err.message || '管理员账号不可用')
+      : err?.code >= 500
+        ? '登录服务暂不可用，请稍后重试'
+        : (err?.message || '用户名或密码错误')
+    errorMsg.value = message
+    ElMessage.error(message)
   } finally {
     loggingIn.value = false
   }
@@ -185,9 +194,9 @@ onMounted(() => {
   const saved = localStorage.getItem(REMEMBER_KEY)
   if (saved) {
     try {
-      const { username: u, password: p } = JSON.parse(saved)
+      const { username: u } = JSON.parse(saved)
       username.value = u || ''
-      password.value = p || ''
+      localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username: username.value }))
       remember.value = true
     } catch { /* ignore */ }
   }

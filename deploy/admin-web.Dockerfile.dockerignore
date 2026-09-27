@@ -1,0 +1,8 @@
+**
+!frontend/
+!frontend/admin-management/
+!frontend/admin-management/dist/
+!frontend/admin-management/dist/**
+!deploy/
+!deploy/admin-web.conf
+!deploy/admin-web.Dockerfile

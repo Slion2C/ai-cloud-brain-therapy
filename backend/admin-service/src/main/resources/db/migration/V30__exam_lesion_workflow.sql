@@ -1,0 +1,20 @@
+CREATE TABLE exam_lesion_session (
+    order_id BIGINT NOT NULL PRIMARY KEY,
+    doctor_id BIGINT NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    phase VARCHAR(80) NOT NULL,
+    revision INT NOT NULL DEFAULT 0,
+    import_json LONGTEXT NOT NULL,
+    series_id VARCHAR(64),
+    pixels_reviewed BOOLEAN NOT NULL DEFAULT FALSE,
+    patient_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
+    lesions_json LONGTEXT NOT NULL,
+    retrieval_json LONGTEXT,
+    audit_json LONGTEXT NOT NULL,
+    analysis_task_id BIGINT,
+    error_message VARCHAR(1000),
+    updated_at DATETIME(6) NOT NULL,
+    row_version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_lesion_order FOREIGN KEY (order_id) REFERENCES exam_order(id),
+    INDEX idx_lesion_analysis (analysis_task_id)
+);

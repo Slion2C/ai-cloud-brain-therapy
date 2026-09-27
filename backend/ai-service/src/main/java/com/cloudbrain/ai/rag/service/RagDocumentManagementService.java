@@ -65,6 +65,11 @@ public class RagDocumentManagementService {
         String normalizedDocType = valueOrDefault(docType, extractedText.inferredDocType()).toUpperCase();
         String normalizedScene = valueOrDefault(scene, "GENERAL").toUpperCase();
         String normalizedVersion = valueOrDefault(version, "v1");
+        if(normalizedScene.startsWith("LAB_")){
+            com.cloudbrain.common.lab.LabProfile.require(normalizedScene.substring(4));
+            if(source==null||source.isBlank()||version==null||version.isBlank())throw new BusinessException("检验知识必须填写真实来源、版本及正文适用范围");
+            if(!java.util.Set.of("GUIDELINE","TERMINOLOGY","SUFFICIENCY","REPORT_TEMPLATE","WORKFLOW_POLICY").contains(normalizedDocType))throw new BusinessException("检验知识类型无效");
+        }
         if (normalizedScene.startsWith("EXAM_")) {
             try { com.cloudbrain.common.examai.ExamProfile.valueOf(normalizedScene.substring(5)); }
             catch(IllegalArgumentException e) { throw new BusinessException("检查知识仅支持四种EXAM配置"); }

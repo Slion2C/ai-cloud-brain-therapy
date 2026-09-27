@@ -7,6 +7,7 @@ import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.patient.dto.PatientLoginRequest;
 import com.cloudbrain.patient.dto.PatientLoginResponse;
 import com.cloudbrain.patient.dto.PatientProfile;
+import com.cloudbrain.patient.dto.PatientInfoUpdateRequest;
 import com.cloudbrain.patient.dto.PatientRegisterRequest;
 import com.cloudbrain.patient.repository.PatientRepository;
 import com.cloudbrain.rbac.service.RbacService;
@@ -84,7 +85,27 @@ public class PatientAuthService {
         if (!Boolean.TRUE.equals(patient.getEnabled())) {
             throw new BusinessException(403, "账号不可用");
         }
-        return PatientProfile.from(patient);
+        return PatientProfile.fromFull(patient);
+    }
+
+    @Transactional
+    public PatientProfile updateProfile(Long patientId, PatientInfoUpdateRequest request) {
+        Patient patient = patientRepository.findById(patientId)
+                .orElseThrow(() -> new BusinessException(404, "患者不存在"));
+        if (!Boolean.TRUE.equals(patient.getEnabled())) {
+            throw new BusinessException(403, "账号不可用");
+        }
+        String gender = normalizeGender(request.gender());
+        patient.updateProfile(
+                request.name().trim(),
+                request.age(),
+                gender,
+                request.phone().trim(),
+                blankToDefault(request.allergyHistory(), "未提供"),
+                blankToDefault(request.pastHistory(), "未提供"),
+                blankToDefault(request.currentMedication(), "未提供")
+        );
+        return PatientProfile.fromFull(patientRepository.save(patient));
     }
 
     private String normalize(String value) {

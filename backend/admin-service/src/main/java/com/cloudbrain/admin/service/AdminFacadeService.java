@@ -5,6 +5,7 @@ import com.cloudbrain.common.internal.client.AuthInternalClient;
 import com.cloudbrain.common.internal.client.ChartResponse;
 import com.cloudbrain.common.internal.client.InspectionInternalClient;
 import com.cloudbrain.common.internal.client.NotificationInternalClient;
+import com.cloudbrain.common.internal.client.OutpatientInternalClient;
 import com.cloudbrain.common.internal.client.PrescriptionInternalClient;
 import com.cloudbrain.common.internal.client.RegistrationInternalClient;
 import org.springframework.stereotype.Service;
@@ -23,19 +24,22 @@ public class AdminFacadeService {
     private final InspectionInternalClient inspectionInternalClient;
     private final AiInternalClient aiInternalClient;
     private final NotificationInternalClient notificationInternalClient;
+    private final OutpatientInternalClient outpatientInternalClient;
 
     public AdminFacadeService(AuthInternalClient authInternalClient,
                               RegistrationInternalClient registrationInternalClient,
                               PrescriptionInternalClient prescriptionInternalClient,
                               InspectionInternalClient inspectionInternalClient,
                               AiInternalClient aiInternalClient,
-                              NotificationInternalClient notificationInternalClient) {
+                              NotificationInternalClient notificationInternalClient,
+                              OutpatientInternalClient outpatientInternalClient) {
         this.authInternalClient = authInternalClient;
         this.registrationInternalClient = registrationInternalClient;
         this.prescriptionInternalClient = prescriptionInternalClient;
         this.inspectionInternalClient = inspectionInternalClient;
         this.aiInternalClient = aiInternalClient;
         this.notificationInternalClient = notificationInternalClient;
+        this.outpatientInternalClient = outpatientInternalClient;
     }
 
     public List<AuthInternalClient.PatientSummary> patients() {
@@ -65,6 +69,15 @@ public class AdminFacadeService {
 
     public List<AuthInternalClient.AdminAccountSummary> adminAccounts() {
         return authInternalClient.adminAccounts();
+    }
+
+    public AuthInternalClient.AdminAccountSummary saveAdminAccount(AuthInternalClient.AdminAccountSaveRequest request) {
+        return authInternalClient.adminSaveAccount(request);
+    }
+
+    public AuthInternalClient.AdminAccountSummary updateAdminAccountStatus(
+            AuthInternalClient.AdminAccountStatusRequest request) {
+        return authInternalClient.adminUpdateAccountStatus(request);
     }
 
     public AuthInternalClient.RoleListResponse rbacRoles(String keyword, Boolean enabled) {
@@ -161,6 +174,44 @@ public class AdminFacadeService {
         return registrationInternalClient.adminGenerateSchedules(request);
     }
 
+    public List<RegistrationInternalClient.InternalRegistrationSummary> registrations(
+            LocalDate dateFrom, LocalDate dateTo, Long departmentId, Long doctorId, String status, String keyword) {
+        return registrationInternalClient.adminRegistrations(dateFrom, dateTo, departmentId, doctorId, status, keyword);
+    }
+
+    public RegistrationInternalClient.InternalRegistrationSummary registrationAction(
+            Long registrationId, String action, String reason) {
+        return registrationInternalClient.adminRegistrationAction(registrationId, action, reason);
+    }
+
+    public List<OutpatientQualityItem> outpatientQuality(LocalDate dateFrom, LocalDate dateTo,
+                                                         Long departmentId, Long doctorId, String status,
+                                                         String keyword) {
+        return registrationInternalClient.adminRegistrations(dateFrom, dateTo, departmentId, doctorId, status, keyword)
+                .stream().map(registration -> {
+                    OutpatientInternalClient.MedicalRecordStatus medical = outpatientInternalClient
+                            .registrationMedicalRecordStatus(registration.registrationId());
+                    PrescriptionInternalClient.PrescriptionStatus prescription = prescriptionInternalClient
+                            .registrationPrescriptionStatus(registration.registrationId());
+                    boolean incompleteVisit = !"COMPLETED".equalsIgnoreCase(registration.status());
+                    boolean missingRecord = "COMPLETED".equalsIgnoreCase(registration.status()) && !medical.hasMedicalRecord();
+                    boolean prescriptionPending = prescription.hasPrescription()
+                            && !List.of("DISPENSED", "RETURNED", "RETURNED_PARTIAL").contains(prescription.status());
+                    return new OutpatientQualityItem(registration.registrationId(), registration.registrationNo(),
+                            registration.patientId(), registration.patientName(), registration.departmentName(),
+                            registration.doctorName(), registration.visitDate(), registration.status(),
+                            incompleteVisit, missingRecord, prescriptionPending, medical.hasMedicalRecord(),
+                            prescription.hasPrescription());
+                }).toList();
+    }
+
+    public record OutpatientQualityItem(Long registrationId, String registrationNo, Long patientId,
+                                        String patientName, String departmentName, String doctorName,
+                                        LocalDate visitDate, String visitStatus, boolean incompleteVisit,
+                                        boolean missingMedicalRecord, boolean prescriptionPending,
+                                        boolean hasMedicalRecord, boolean hasPrescription) {
+    }
+
     public List<InspectionInternalClient.ExamItemSummary> examItems() {
         return inspectionInternalClient.adminExamItems();
     }
@@ -201,8 +252,8 @@ public class AdminFacadeService {
         return inspectionInternalClient.adminUpdateDeviceStatus(request);
     }
 
-    public InspectionInternalClient.MaintenanceListResponse maintenanceList() {
-        return inspectionInternalClient.adminMaintenanceList();
+    public InspectionInternalClient.MaintenanceListResponse maintenanceList(Long deviceId) {
+        return inspectionInternalClient.adminMaintenanceList(deviceId);
     }
 
     public InspectionInternalClient.MaintenanceSaveResponse saveDeviceMaintenance(
@@ -333,6 +384,75 @@ public class AdminFacadeService {
 
     public PrescriptionInternalClient.DrugSummary updateDrugStatus(PrescriptionInternalClient.DrugStatusRequest request) {
         return prescriptionInternalClient.adminUpdateDrugStatus(request);
+    }
+
+    public List<PrescriptionInternalClient.PrescriptionTaskSummary> pendingDispensePrescriptions(int limit) {
+        return prescriptionInternalClient.pendingDispensePrescriptions(limit);
+    }
+
+    public PrescriptionInternalClient.PharmacyInventoryStats pharmacyInventoryStats() {
+        return prescriptionInternalClient.pharmacyInventoryStats();
+    }
+
+    public Map<String, Object> pharmacyBatches(String keyword, Long drugId, String expireStatus,
+                                                Boolean enabled, Integer page, Integer pageSize) {
+        return prescriptionInternalClient.adminInventoryBatches(keyword, drugId, expireStatus, enabled, page, pageSize);
+    }
+
+    public List<Map<String, Object>> pharmacyInventory() {
+        return prescriptionInternalClient.adminInventoryList();
+    }
+
+    public List<Map<String, Object>> pharmacyTransactions(String type) {
+        return prescriptionInternalClient.adminTransactions(type);
+    }
+
+    public List<Map<String, Object>> pharmacyReturns(String keyword) {
+        return prescriptionInternalClient.adminReturnQueue(keyword);
+    }
+
+    public Map<String, Object> savePharmacyBatch(Map<String, Object> request) {
+        return prescriptionInternalClient.adminSaveBatch(request);
+    }
+
+    public Map<String, Object> updatePharmacyBatchStatus(Map<String, Object> request) {
+        return prescriptionInternalClient.adminBatchStatus(request);
+    }
+
+    public Map<String, Object> adjustPharmacyBatch(Map<String, Object> request) {
+        return prescriptionInternalClient.adminAdjustBatch(request);
+    }
+
+    public Map<String, Object> updatePharmacyInventory(Map<String, Object> request) {
+        return prescriptionInternalClient.adminUpdateInventory(request);
+    }
+
+    public Map<String, Object> confirmDispense(Long prescriptionId, Map<String, Object> request) {
+        return prescriptionInternalClient.adminConfirmDispense(prescriptionId, request);
+    }
+
+    public Map<String, Object> confirmReturn(Long prescriptionId, Map<String, Object> request) {
+        return prescriptionInternalClient.adminConfirmReturn(prescriptionId, request);
+    }
+
+    public List<Map<String, Object>> pharmacyDispense(String keyword) {
+        return prescriptionInternalClient.adminDispenseList(keyword);
+    }
+
+    public List<InspectionInternalClient.OrderSummary> activeExamOrders(int limit) {
+        return inspectionInternalClient.activeExamOrders(limit);
+    }
+
+    public List<InspectionInternalClient.OrderSummary> activeLabOrders(int limit) {
+        return inspectionInternalClient.activeLabOrders(limit);
+    }
+
+    public List<InspectionInternalClient.OrderSummary> inspectionOrders(String status, int limit) {
+        return inspectionInternalClient.adminInspectionOrders(status, limit);
+    }
+
+    public List<Map<String, Object>> inspectionAttachments(int limit) {
+        return inspectionInternalClient.adminAttachments(limit);
     }
 
     public List<AiInternalClient.AiCallLogSummary> aiLogs() {

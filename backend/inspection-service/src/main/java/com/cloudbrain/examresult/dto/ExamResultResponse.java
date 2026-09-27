@@ -3,6 +3,7 @@ package com.cloudbrain.examresult.dto;
 import com.cloudbrain.examresult.domain.ExamResult;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record ExamResultResponse(
         Long examId,
@@ -21,8 +22,19 @@ public record ExamResultResponse(
         Long doctorId,
         String doctorName,
         String doctorTitle,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String reportStatus,
+        Integer reportVersion,
+        LocalDateTime publishedAt,
+        LocalDateTime reviewedAt,
+        String reviewedBy,
+        boolean criticalFlag,
+        String criticalMessage,
+        List<ReportAttachment> attachments,
+        String lesionViewStatus
 ) {
+    public record ReportAttachment(Long id, String originalName, String mimeType, Long sizeBytes, String status) {}
+
     public static ExamResultResponse of(ExamResult result) {
         return new ExamResultResponse(
                 result.getId(),
@@ -41,8 +53,23 @@ public record ExamResultResponse(
                 result.getDoctor() == null ? null : result.getDoctor().getId(),
                 result.getDoctor() == null ? null : result.getDoctor().getName(),
                 result.getDoctor() == null ? null : result.getDoctor().getTitle(),
-                result.getCreatedAt()
+                result.getCreatedAt(),
+                "PUBLISHED",
+                1,
+                result.getCreatedAt(),
+                result.getCreatedAt(),
+                result.getDoctor() == null ? null : result.getDoctor().getName(),
+                isCritical(result.getAbnormalFlags()),
+                isCritical(result.getAbnormalFlags()) ? result.getAbnormalFlags() : null,
+                List.of(),
+                null
         );
+    }
+
+    private static boolean isCritical(String flags) {
+        if (flags == null) return false;
+        String value = flags.toUpperCase();
+        return value.contains("CRITICAL") || value.contains("危急") || value.contains("紧急");
     }
 
     private static String sourceLabel(String source) {

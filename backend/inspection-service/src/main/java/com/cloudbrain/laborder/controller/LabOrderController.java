@@ -33,13 +33,16 @@ public class LabOrderController {
     private final CurrentDoctorService currentDoctorService;
     private final LabOrderService labOrderService;
     private final SseStreamService sseStreamService;
+    private final com.cloudbrain.labworkflow.LabWorkflowService workflow;
 
     public LabOrderController(CurrentDoctorService currentDoctorService,
                               LabOrderService labOrderService,
-                              SseStreamService sseStreamService) {
+                              SseStreamService sseStreamService,
+                              com.cloudbrain.labworkflow.LabWorkflowService workflow) {
         this.currentDoctorService = currentDoctorService;
         this.labOrderService = labOrderService;
         this.sseStreamService = sseStreamService;
+        this.workflow = workflow;
     }
 
     @PostMapping("/create")
@@ -98,7 +101,9 @@ public class LabOrderController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody LabOrderCompleteRequest request) {
         DoctorAccount account = currentDoctorService.requireDoctor(authorization);
-        return Result.success(labOrderService.completeLab(account, request));
+        if (request.dataVersion()==null || (request.aiInterpretation()!=null&&!request.aiInterpretation().isBlank()))
+            throw new com.cloudbrain.common.BusinessException("请在新检验工作区保存并确认数据后提交，旧版AI文本不能提交");
+        return Result.success(workflow.complete(account,request.orderId(),new com.cloudbrain.labworkflow.LabWorkflowContracts.Complete(request.dataVersion(),request.acceptedDraftId(),request.draftVersion(),request.acceptedComparisonId(),request.comparisonVersion())));
     }
 
     @PostMapping("/lab-doctor/ai-interpret")

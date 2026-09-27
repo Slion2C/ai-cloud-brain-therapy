@@ -25,7 +25,10 @@ import type {
   ExamResultDetail,
   LabResultSummary,
   LabResultDetail,
+  LesionVisualization,
   HealthAdvice,
+  CompanionAction,
+  CompanionPlan,
   NotificationListResponse,
   MarkNotificationReadResponse,
   PatientInfo,
@@ -160,15 +163,38 @@ const handlers: Record<string, MockHandler> = {
 
   // ===== 健康趋势 =====
 
-  'GET /api/patient/health-trend': async (): Promise<{ data: HealthTrendItem[] }> => {
+  'GET /api/patient/health-trend': async (params?: { metric?: string; from?: string; to?: string }): Promise<{ data: HealthTrendItem[] }> => {
     await delay(300)
-    return {
-      data: [
-        { date: '2026-06-23', metricName: '血压', metricValue: '120/80', unit: 'mmHg', status: 'NORMAL' },
-        { date: '2026-06-22', metricName: '心率', metricValue: '72', unit: 'bpm', status: 'NORMAL' },
-        { date: '2026-06-21', metricName: '体温', metricValue: '36.5', unit: '℃', status: 'NORMAL' },
-      ],
-    }
+    const data: HealthTrendItem[] = [
+        { date: '2026-06-23', measuredAt: '2026-06-23T08:00:00', metricKey: 'bloodPressure', metricName: '血压', metricValue: '120/80', valueText: '120/80', valueNumeric: null, unit: 'mmHg', referenceRange: { text: '90/60 - 140/90' }, source: 'DOCTOR_RECORD', recordedBy: '王医生', status: 'NORMAL' },
+        { date: '2026-06-22', measuredAt: '2026-06-22T08:00:00', metricKey: 'bloodPressure', metricName: '血压', metricValue: '126/82', valueText: '126/82', valueNumeric: null, unit: 'mmHg', referenceRange: { text: '90/60 - 140/90' }, source: 'DOCTOR_RECORD', recordedBy: '王医生', status: 'NORMAL' },
+        { date: '2026-06-21', measuredAt: '2026-06-21T08:00:00', metricKey: 'bloodPressure', metricName: '血压', metricValue: '138/88', valueText: '138/88', valueNumeric: null, unit: 'mmHg', referenceRange: { text: '90/60 - 140/90' }, source: 'DOCTOR_RECORD', recordedBy: '王医生', status: 'ABNORMAL' },
+        { date: '2026-06-20', metricName: '血压', metricValue: '124/81', unit: 'mmHg', status: 'NORMAL' },
+        { date: '2026-06-19', metricName: '血压', metricValue: '118/78', unit: 'mmHg', status: 'NORMAL' },
+        { date: '2026-06-01', metricName: '血压', metricValue: '122/80', unit: 'mmHg', status: 'NORMAL' },
+        { date: '2026-05-10', metricName: '血压', metricValue: '130/84', unit: 'mmHg', status: 'NORMAL' },
+        { date: '2026-06-23', metricName: '心率', metricValue: '72', unit: 'bpm', status: 'NORMAL' },
+        { date: '2026-06-22', metricName: '心率', metricValue: '76', unit: 'bpm', status: 'NORMAL' },
+        { date: '2026-06-21', metricName: '心率', metricValue: '84', unit: 'bpm', status: 'ABNORMAL' },
+        { date: '2026-06-20', metricName: '心率', metricValue: '74', unit: 'bpm', status: 'NORMAL' },
+        { date: '2026-06-19', metricName: '心率', metricValue: '70', unit: 'bpm', status: 'NORMAL' },
+        { date: '2026-06-01', metricName: '心率', metricValue: '73', unit: 'bpm', status: 'NORMAL' },
+        { date: '2026-05-10', metricName: '心率', metricValue: '79', unit: 'bpm', status: 'NORMAL' },
+        { date: '2026-06-23', metricName: '体温', metricValue: '36.5', unit: '℃', status: 'NORMAL' },
+        { date: '2026-06-22', metricName: '体温', metricValue: '36.7', unit: '℃', status: 'NORMAL' },
+        { date: '2026-06-21', metricName: '体温', metricValue: '37.3', unit: '℃', status: 'ABNORMAL' },
+        { date: '2026-06-20', metricName: '体温', metricValue: '36.8', unit: '℃', status: 'NORMAL' },
+        { date: '2026-06-19', metricName: '体温', metricValue: '36.4', unit: '℃', status: 'NORMAL' },
+        { date: '2026-06-01', metricName: '体温', metricValue: '36.6', unit: '℃', status: 'NORMAL' },
+        { date: '2026-05-10', metricName: '体温', metricValue: '36.8', unit: '℃', status: 'NORMAL' },
+      ]
+    const metric = params?.metric?.toLowerCase()
+    const filtered = data.filter(item => {
+      const metricMatch = !metric || item.metricKey?.toLowerCase() === metric || item.metricName.toLowerCase() === metric
+      const date = item.date || item.measuredAt || ''
+      return metricMatch && (!params?.from || date >= params.from) && (!params?.to || date <= params.to)
+    })
+    return { data: filtered }
   },
 
   // ===== AI 分诊 =====
@@ -207,6 +233,7 @@ const handlers: Record<string, MockHandler> = {
         riskLevel: '中风险',
         chiefComplaint: '胸闷气短 2 天',
         confirmed: true,
+        status: 'CONFIRMED',
       },
     }
   },
@@ -222,6 +249,12 @@ const handlers: Record<string, MockHandler> = {
         riskLevel: '中风险',
         basis: '胸闷、气短、心悸',
         attention: '如胸痛加重或呼吸困难，请及时急诊。',
+        emergency: false,
+        safetyMessage: 'AI 内容仅供辅助理解，不代表医生诊断。',
+        evidence: '基于用户提交的症状描述生成。',
+        generatedAt: new Date().toISOString(),
+        modelUsed: false,
+        doctorConfirmed: false,
       },
     }
   },
@@ -322,6 +355,21 @@ const handlers: Record<string, MockHandler> = {
         clinicRoom: '门诊楼 3 层 301 诊室',
       },
     }
+  },
+
+  'GET /api/registration/*/queue': async (): Promise<{ data: RegistrationDetail }> => {
+    await delay(200)
+    return { data: { registrationId: 1, registrationNo: 'REG202606230001D01', departmentName: '呼吸内科', doctorName: '张医生', queueNo: 'A001', status: 'PENDING', statusText: '待就诊', visitDate: '2026-06-23', visitTime: '09:30', clinicRoom: '门诊楼 3 层 301 诊室', queueAheadCount: 2, estimatedWaitMinutes: 20 } }
+  },
+
+  'POST /api/registration/*/check-in': async (): Promise<{ data: RegistrationDetail }> => {
+    await delay(300)
+    return { data: { registrationId: 1, registrationNo: 'REG202606230001D01', departmentName: '呼吸内科', doctorName: '张医生', queueNo: 'A001', status: 'CHECKED_IN', statusText: '已签到', visitDate: '2026-06-23', visitTime: '09:30', clinicRoom: '门诊楼 3 层 301 诊室', queueAheadCount: 2, estimatedWaitMinutes: 20, checkInAt: new Date().toISOString() } }
+  },
+
+  'PUT /api/registration/*/reschedule': async (body?: { visitDate?: string; timeSlot?: string }): Promise<{ data: RegistrationDetail }> => {
+    await delay(300)
+    return { data: { registrationId: 1, registrationNo: 'REG202606230001D01', departmentName: '呼吸内科', doctorName: '张医生', queueNo: 'A001', status: 'PENDING', statusText: '待就诊', visitDate: body?.visitDate || '2026-06-23', visitTime: body?.timeSlot || '09:30', clinicRoom: '门诊楼 3 层 301 诊室', queueAheadCount: 2, estimatedWaitMinutes: 20 } }
   },
 
   'GET /api/registration/list': async (): Promise<{ data: RegistrationInfo[] }> => {
@@ -445,6 +493,7 @@ const handlers: Record<string, MockHandler> = {
         departmentName: '影像科',
         doctorName: '王医生',
         createdAt: '2026-06-23 11:00',
+        reportStatus: 'PUBLISHED', reportVersion: 1, publishedAt: '2026-06-23T11:00:00', reviewedAt: '2026-06-23T10:55:00', reviewedBy: '王医生', criticalFlag: false, lesionViewStatus: 'READY',
       },
     }
   },
@@ -512,6 +561,81 @@ const handlers: Record<string, MockHandler> = {
     }
   },
 
+  'GET /api/exam-result/detail/*/lesion-view': async (): Promise<{ data: LesionVisualization }> => {
+    await delay(220)
+    return {
+      data: {
+        status: 'READY',
+        modelKey: 'human-neutral-v1',
+        coordinateSystem: 'ANATOMICAL_NORMALIZED_V1',
+        lesions: [{
+          lesionId: 'L1',
+          organ: 'LUNG',
+          side: 'LEFT',
+          positionLabel: '左肺上叶',
+          coordinates: { x: 0.24, y: 0.54, z: 0.12 },
+          measurementText: '最大径约 7 mm',
+          description: '左肺上叶结节样高密度影',
+          doctorNote: '建议结合临床情况随访',
+          source: 'DOCTOR_CONFIRMED',
+          status: 'CONFIRMED',
+        }],
+        message: null,
+      },
+    }
+  },
+
+  // ===== AI 健康副驾 =====
+
+  'POST /api/ai/patient/companion/plan': async (body?: { feeling?: string; focus?: string; completedActionIds?: string[] }): Promise<{ data: CompanionPlan }> => {
+    await delay(900)
+    const feeling = body?.feeling?.trim() || '今天整体状态还可以'
+    const focus = body?.focus || '综合恢复'
+    const hasSymptom = /胸闷|气短|咳嗽|发热|疼|痛|头晕|心悸/.test(feeling)
+    const actions: CompanionAction[] = [
+      {
+        id: 'check-in',
+        title: '完成一次状态记录',
+        description: hasSymptom ? '用 30 秒记录症状强度和出现时间，方便复诊时准确描述变化。' : '用 30 秒记录精力、睡眠和不适感，连续记录比单次感觉更有参考价值。',
+        duration: '30 秒',
+        type: 'observe',
+      },
+      {
+        id: 'medication',
+        title: '核对今日用药',
+        description: '按医生处方核对药名和频次，不根据 AI 建议自行增减药量。',
+        duration: '1 分钟',
+        type: 'care',
+      },
+      {
+        id: 'recovery',
+        title: focus === '睡眠' ? '今晚提前 30 分钟准备入睡' : '安排一段低强度活动',
+        description: focus === '睡眠' ? '睡前减少屏幕和咖啡因，让身体收到明确的休息信号。' : '在身体允许的范围内散步或拉伸 10 分钟，以舒适为准。',
+        duration: '10 分钟',
+        type: 'act',
+      },
+    ]
+    const plan: CompanionPlan = {
+      greeting: hasSymptom ? '我注意到你提到了不适，先把今天的状态照顾好。' : '今天先做三件小事，让健康管理变得轻一点。',
+      summary: hasSymptom ? `你描述了「${feeling}」。建议先观察变化，再决定是否需要提前联系医生。` : `结合你的近期就诊记录和「${focus}」目标，今天适合保持节奏、留下可追踪的记录。`,
+      focus,
+      confidence: hasSymptom ? 82 : 88,
+      generatedAt: new Date().toISOString(),
+      actions,
+      signals: hasSymptom ? ['症状是否在休息后缓解', '是否出现呼吸困难、持续胸痛或明显乏力', '体温和心率是否有新的异常变化'] : ['今晚入睡时间', '活动后的舒适程度', '明天醒来的精力评分'],
+      questions: ['这次不适从什么时候开始？', '什么活动会让它加重或缓解？', '我是否按处方完成了今天的用药？'],
+      evidence: [
+        { label: '近期检查', value: '胸部 CT 未见明显异常', source: '检查结果 · 2026-06-23' },
+        { label: '当前处方', value: '阿司匹林肠溶片 · 每日 1 次', source: '处方记录 · 2026-06-23' },
+        { label: '健康趋势', value: '血压 120/80 mmHg · 正常', source: '健康趋势 · 2026-06-23' },
+      ],
+      safetyNote: '健康副驾只帮助整理信息和安排行动，不能替代医生诊断。若出现持续胸痛、呼吸困难、意识异常等情况，请立即拨打 120 或前往急诊。',
+      modelUsed: false,
+      mockUsed: true,
+    }
+    return { data: plan }
+  },
+
   // ===== 通知 =====
 
   'GET /api/notifications': async (): Promise<{ data: NotificationListResponse }> => {
@@ -521,9 +645,9 @@ const handlers: Record<string, MockHandler> = {
         unreadCount: 2,
         messages: [
           { id: 1, eventId: 'NOTIFY-001', messageType: 'EXAM_RESULT_COMPLETED', title: '检查结果已完成', content: '胸部 CT 结果已完成，请查看报告详情', status: 'READ', readAt: '2026-06-23 12:30', deliveryStatus: 'DELIVERED', createdAt: '2026-06-23 12:00' },
-          { id: 2, eventId: 'NOTIFY-002', messageType: 'REGISTRATION_REMINDER', title: '就诊提醒', content: '您明天 09:30 在呼吸内科就诊，请准时到达', status: 'DELIVERED', readAt: null, deliveryStatus: 'DELIVERED', createdAt: '2026-06-22 10:00' },
+          { id: 2, eventId: 'NOTIFY-002', messageType: 'REGISTRATION_REMINDER', title: '就诊提醒', content: '您明天 09:30 在呼吸内科就诊，请准时到达', status: 'DELIVERED', readAt: null, deliveryStatus: 'DELIVERED', createdAt: '2026-06-22 10:00', priority: 'NORMAL', targetType: 'REGISTRATION', targetPath: '/records' },
           { id: 3, eventId: 'NOTIFY-003', messageType: 'PRESCRIPTION_DISPENSED', title: '处方已发药', content: '处方 RX202606230001 已发药，请按时服药', status: 'READ', readAt: '2026-06-24 14:30', deliveryStatus: 'DELIVERED', createdAt: '2026-06-24 14:00' },
-          { id: 4, eventId: 'NOTIFY-004', messageType: 'MEDICAL_RECORD_CREATED', title: '电子病历已生成', content: '本次就诊电子病历已生成，可随时查看', status: 'DELIVERED', readAt: null, deliveryStatus: 'DELIVERED', createdAt: '2026-06-24 15:30' },
+          { id: 4, eventId: 'NOTIFY-004', messageType: 'MEDICAL_RECORD_CREATED', title: '电子病历已生成', content: '本次就诊电子病历已生成，可随时查看', status: 'DELIVERED', readAt: null, deliveryStatus: 'DELIVERED', createdAt: '2026-06-24 15:30', priority: 'NORMAL', targetType: 'MEDICAL_RECORD', targetPath: '/records/medical' },
           { id: 5, eventId: 'NOTIFY-005', messageType: 'REGISTRATION_CONFIRMED', title: '挂号成功', content: '您已成功挂号呼吸内科张明远医生，就诊时间 2026-06-25 09:30', status: 'ACKED', readAt: '2026-06-21 08:30', deliveryStatus: 'DELIVERED', createdAt: '2026-06-21 08:00' },
         ],
       },
@@ -540,9 +664,14 @@ const handlers: Record<string, MockHandler> = {
       },
     }
   },
+
+  'POST /api/notifications/*/ack': async (): Promise<{ data: any }> => {
+    await delay(200)
+    return { data: { id: 1, status: 'ACKED', readAt: new Date().toISOString() } }
+  },
 }
 
-export function getMockHandler(method: string, path: string): MockHandler | undefined {
+export function getMockHandler(method: string, path: string): any {
   const cleanPath = path.split('?')[0] // 去掉 query 参数
   const key = `${method} ${cleanPath}`
   let handler: MockHandler | undefined
@@ -552,13 +681,21 @@ export function getMockHandler(method: string, path: string): MockHandler | unde
     handler = handlers[key]
   } else {
     // 后缀匹配（支持动态路径如 /notifications/:id/read）
+    let bestScore = -1
     for (const [hk, h] of Object.entries(handlers)) {
       const [hm, hp] = hk.split(' ')
       if (hm !== method) continue
-      if (hp.endsWith('/*') && cleanPath.startsWith(hp.slice(0, -1))) { handler = h; break }
+      if (hp.endsWith('/*') && cleanPath.startsWith(hp.slice(0, -1))) {
+        const score = hp.length - 1
+        if (score > bestScore) { handler = h; bestScore = score }
+        continue
+      }
       if (hp.includes('*')) {
         const pattern = '^' + hp.replace(/\*/g, '[^/]+') + '$'
-        if (new RegExp(pattern).test(cleanPath)) { handler = h; break }
+        if (new RegExp(pattern).test(cleanPath)) {
+          const score = hp.replace(/\*/g, '').length
+          if (score > bestScore) { handler = h; bestScore = score }
+        }
       }
     }
   }

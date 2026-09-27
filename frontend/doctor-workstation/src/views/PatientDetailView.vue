@@ -16,7 +16,7 @@
           </div>
         </div>
         <div class="patient-header-actions">
-          <router-link :to="'/consultation-record?patientId=' + patient.patientId" class="btn btn-primary" v-if="visitActions?.canStartConsultation">开始问诊</router-link>
+          <router-link :to="'/consultation-record?patientId=' + patient.patientId + '&registrationId=' + registrationId" class="btn btn-primary" v-if="visitActions?.canStartConsultation">开始问诊</router-link>
           <router-link :to="'/orders/exam/create?patientId=' + patient.patientId" class="btn btn-outline" v-if="visitActions?.canCreateExamOrder">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" style="vertical-align:-2px;margin-right:4px;"><path d="M8 3v10M3 8h10"/><circle cx="8" cy="8" r="7"/></svg>
             申请检查
@@ -43,6 +43,7 @@
       </div>
     </div>
 
+    <BodyMarkerWorkspace v-if="registrationId" :key="registrationId" :registration-id="registrationId" mode="doctor" :patient-name="patient.name" />
     <!-- Complaint + Triage -->
     <div class="grid-2">
       <div class="section-card">
@@ -120,7 +121,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
+import BodyMarkerWorkspace from '@/components/BodyMarkerWorkspace.vue'
 import { useRoute } from 'vue-router'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
 import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
@@ -131,7 +133,7 @@ const { fetchDoctorPatientDetail } = useDoctorPatient()
 const { fetchDoctorMedicalRecords } = useDoctorConsultation()
 const { fetchDoctorExamResults, fetchDoctorLabResults } = useDoctorOrder()
 
-const registrationId = route.query.registrationId
+const registrationId = computed(() => Number(route.query.registrationId) || 0)
 
 const patient = ref(null)
 const registration = ref(null)
@@ -142,13 +144,24 @@ const prescriptionsList = ref([])
 const patientOrders = ref([])
 const loading = ref(true)
 
-onMounted(async () => {
-  if (!registrationId) {
+let detailRequest = 0
+watch(registrationId, async (id) => {
+  const request = ++detailRequest
+  loading.value = true
+  patient.value = null
+  registration.value = null
+  triageResult.value = null
+  visitActions.value = null
+  medicalRecords.value = []
+  prescriptionsList.value = []
+  patientOrders.value = []
+  if (!id) {
     loading.value = false
     return
   }
   try {
-    const detail = await fetchDoctorPatientDetail(registrationId)
+    const detail = await fetchDoctorPatientDetail(id)
+    if (request !== detailRequest) return
     if (!detail) {
       loading.value = false
       return
@@ -160,15 +173,17 @@ onMounted(async () => {
     prescriptionsList.value = (detail.prescriptions || [])
 
     // Fetch medical records
-    const records = await fetchDoctorMedicalRecords(detail.patient.patientId)
+    const records = await fetchDoctorMedicalRecords(detail.patient.patientId, detail.registration.registrationId)
+    if (request !== detailRequest) return
     medicalRecords.value = records || (detail.medicalRecords || [])
 
     // Fetch exam + lab results
     const [examResults, labResults] = await Promise.all([
-      fetchDoctorExamResults({ patientId: detail.patient.patientId }),
-      fetchDoctorLabResults({ patientId: detail.patient.patientId }),
+      fetchDoctorExamResults({ patientId: detail.patient.patientId, registrationId: detail.registration.registrationId }),
+      fetchDoctorLabResults({ patientId: detail.patient.patientId, registrationId: detail.registration.registrationId }),
     ])
 
+    if (request !== detailRequest) return
     const combined = []
     if (examResults && examResults.length) {
       examResults.forEach(r => {
@@ -202,9 +217,9 @@ onMounted(async () => {
   } catch (err) {
     console.error('Failed to load patient detail:', err)
   } finally {
-    loading.value = false
+    if (request === detailRequest) loading.value = false
   }
-})
+}, { immediate: true })
 
 const genderText = computed(() => {
   if (!patient.value) return ''

@@ -1,0 +1,70 @@
+# Optional LOCAL DICOM gateway. AutoDL uses Miniconda scripts, not this image.
+services:
+  lesion-gateway:
+    image: cloudbrain-lesion-gateway:latest
+    build:
+      context: ../services/lesion-imaging
+      dockerfile: Dockerfile.gateway
+    container_name: cloudbrain-lesion-gateway
+    restart: unless-stopped
+    environment:
+      LESION_ROLE: gateway
+      LESION_DATA_DIR: /data
+      LESION_SERVICE_TOKEN: ${LESION_SERVICE_TOKEN:-}
+      LESION_GPU_TOKEN: ${LESION_GPU_TOKEN:-}
+      LESION_GPU_URL: http://127.0.0.1:18097
+    volumes:
+      - lesion-data:/data
+    networks:
+      - cloudbrain-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8096), timeout=2).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    # No published port. Run the SSH tunnel inside this container.
+  lesion-tunnel:
+    image: cloudbrain-lesion-gateway:latest
+    container_name: cloudbrain-lesion-tunnel
+    profiles: [remote-gpu]
+    restart: unless-stopped
+    depends_on: [lesion-gateway]
+    network_mode: service:lesion-gateway
+    volumes:
+      - ./lesion-secrets:/run/lesion-ssh:ro
+    # Windows bind mounts may expose mode 0777; OpenSSH requires a private copy.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - 'umask 077; cp /run/lesion-ssh/id_ed25519 /tmp/lesion-key; chmod 600 /tmp/lesion-key; exec ssh "$$@"'
+      - lesion-tunnel
+    command:
+      - -N
+      - -o
+      - BatchMode=yes
+      - -o
+      - StrictHostKeyChecking=yes
+      - -o
+      - UserKnownHostsFile=/run/lesion-ssh/known_hosts
+      - -o
+      - ExitOnForwardFailure=yes
+      - -o
+      - ServerAliveInterval=20
+      - -o
+      - ServerAliveCountMax=3
+      - -i
+      - /tmp/lesion-key
+      - -L
+      - 127.0.0.1:18097:127.0.0.1:8097
+      - -p
+      - ${LESION_SSH_PORT:-22}
+      - ${LESION_SSH_USER:-root}@${LESION_SSH_HOST:-localhost}
+  inspection-service:
+    environment:
+      LESION_ENABLED: ${LESION_ENABLED:-false}
+      LESION_GATEWAY_URL: http://lesion-gateway:8096
+      LESION_SERVICE_TOKEN: ${LESION_SERVICE_TOKEN:-}
+volumes:
+  lesion-data:
+    name: cloudbrain-lesion-data

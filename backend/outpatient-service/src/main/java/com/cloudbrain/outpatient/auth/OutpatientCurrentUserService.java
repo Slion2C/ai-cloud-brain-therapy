@@ -56,6 +56,10 @@ public class OutpatientCurrentUserService {
         );
     }
 
+    public String role(String authorization) {
+        return jwtTokenService.parseAnyToken(extractToken(authorization)).get("role",String.class);
+    }
+
     private String extractToken(String authorization) {
         if (authorization == null || !authorization.startsWith(BEARER_PREFIX)) {
             throw new BusinessException(401, "未登录或 Token 缺失");

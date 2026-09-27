@@ -8,7 +8,13 @@ import java.util.List;
 
 public interface MedicalDeviceUsageRecordRepository extends JpaRepository<MedicalDeviceUsageRecord, Long> {
 
+    java.util.Optional<MedicalDeviceUsageRecord> findByExamOrderIdAndSource(Long orderId, String source);
+    boolean existsByDeviceIdAndSourceAndResultStatus(Long deviceId, String source, String resultStatus);
+    long countByDeviceIdAndSource(Long deviceId, String source);
+
     long countByDeviceId(Long deviceId);
+
+    boolean existsByExamOrderId(Long examOrderId);
 
     long countByUsedAtBetween(LocalDateTime start, LocalDateTime end);
 

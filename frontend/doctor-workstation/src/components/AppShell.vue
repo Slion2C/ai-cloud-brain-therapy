@@ -108,10 +108,10 @@ const ROLE_NAV = {
   doctor: {
     label: '门诊工作',
     items: [
-      { id: 'dashboard', label: '仪表盘', to: '/dashboard', badge: 0, icon: ICONS.dashboard },
-      { id: 'workbench', label: '门诊工作台', to: '/workbench', badge: 0, icon: ICONS.dashboard },
+      { id: 'workbench', label: '今日接诊', to: '/workbench', badge: 0, icon: ICONS.dashboard },
       { id: 'patient-list', label: '候诊', to: '/patient-list', badge: 0, icon: ICONS.queue },
       { id: 'medical-records', label: '病历', to: '/medical-records', badge: 0, icon: ICONS.records },
+      { id: 'orders', label: '检查 / 检验', to: '/orders', badge: 0, icon: ICONS.orders },
       { id: 'prescription', label: '处方', to: '/prescription', badge: 0, icon: ICONS.prescription },
     ],
   },
@@ -125,18 +125,16 @@ const ROLE_NAV = {
   lab: {
     label: '检验工作',
     items: [
-      { id: 'lab-orders', label: '检验申请', to: '/lab-orders', badge: 0, icon: ICONS.orders },
-      { id: 'lab-test-manage', label: '检验管理', to: '/lab-test-manage', badge: 0, icon: ICONS.manage },
-      { id: 'lab-result-entry', label: '结果录入', to: '/lab-result-entry', badge: 0, icon: ICONS.entry },
+      { id: 'lab-workbench', label: '检验工作台', to: '/lab-workbench', badge: 0, icon: ICONS.orders },
+      { id: 'lab-patient-archive', label: '患者检验档案', to: '/lab-patient-archive', badge: 0, icon: ICONS.archive },
     ],
   },
   pharmacy: {
     label: '药房工作',
     items: [
-      { id: 'pharmacy-dispense', label: '药房发药', to: '/pharmacy-dispense', badge: 0, icon: ICONS.dispense },
-      { id: 'pharmacy-return', label: '药房退药', to: '/pharmacy-return', badge: 0, icon: ICONS.return },
-      { id: 'pharmacy-inventory', label: '药库管理', to: '/pharmacy-inventory', badge: 0, icon: ICONS.inventory },
-      { id: 'pharmacy-transactions', label: '交易记录', to: '/pharmacy-transactions', badge: 0, icon: ICONS.transactions },
+      { id: 'pharmacy-workbench', label: '药房工作台', to: '/pharmacy-workbench', badge: 0, icon: ICONS.dispense },
+      { id: 'pharmacy-inventory', label: '库存与批次', to: '/pharmacy-workbench?view=inventory', badge: 0, icon: ICONS.inventory },
+      { id: 'pharmacy-transactions', label: '交易记录', to: '/pharmacy-workbench?view=transactions', badge: 0, icon: ICONS.transactions },
     ],
   },
 }

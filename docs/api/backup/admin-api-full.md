@@ -694,12 +694,12 @@
 
 ### POST /api/admin/rag-documents/upload
 
-- **用途**：上传 TXT / MD 文档并切片、向量化。
+- **用途**：上传 TXT、Markdown、HTML、PDF、Word、Excel、CSV 或 RTF 文档，抽取正文后切片并向量化。单文件不超过 20MB；扫描版 PDF、图片和加密文档需先 OCR／解密。
 - **Token**：`adminToken`。
 - **请求字段**：`multipart/form-data`
 
 ```text
-file: 必填，txt / md
+file: 必填，.txt / .md / .markdown / .html / .htm / .pdf / .doc / .docx / .xls / .xlsx / .csv / .rtf
 title: 可选
 docType: 可选
 scene: 可选

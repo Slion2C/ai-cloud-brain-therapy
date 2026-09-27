@@ -5,17 +5,18 @@
       <p>管理医学知识库文档及分类</p>
     </div>
 
+    <KnowledgeUpdates :documents="items" @published="fetch" />
     <div class="section-card">
-      <details class="upload-panel"><summary>导入检查知识（已核对的规范／术语／模板）</summary>
-        <p>仅上传可核对来源的 TXT／Markdown，正文说明适用范围。相同标题将替换版本；不同标题的旧版需要停用。</p>
+      <details class="upload-panel"><summary>导入检查／检验知识（已核对的规范／术语／模板）</summary>
+        <p>支持 TXT、Markdown、HTML、PDF、Word、Excel、CSV、JSON、XML 和 RTF，单文件不超过 20MB。系统会先抽取可识别文字，再切片并同步向量；扫描版 PDF、图片和加密文档请先 OCR／解密。请只导入已核对来源，并填写来源、版本和适用范围。</p>
         <form @submit.prevent="uploadDocument" class="knowledge-form">
           <label>标题<input v-model="upload.title" required maxlength="128" /></label>
-          <label>检查<select v-model="upload.scene"><option v-for="p in profiles" :key="p.value" :value="p.value">{{ p.label }}</option></select></label>
+          <label>检查／检验项目<select v-model="upload.scene"><option v-for="p in profiles" :key="p.value" :value="p.value">{{ p.label }}</option></select></label>
           <label>类型<select v-model="upload.docType"><option value="GUIDELINE">判读规范</option><option value="TERMINOLOGY">标准术语</option><option value="SUFFICIENCY">资料充分性</option><option value="REPORT_TEMPLATE">报告模板</option><option value="WORKFLOW_POLICY">项目工作流约束</option></select></label>
           <label>来源 URL／文档出处<input v-model="upload.source" required maxlength="255" /></label>
           <label>版本<input v-model="upload.version" required maxlength="32" /></label>
           <label>关键词（超声须含 organ:肝 等标签，通用为 organ:GENERAL）<input v-model="upload.keywords" maxlength="500" /></label>
-          <label>文件<input type="file" accept=".md,.txt" required @change="selectFile" /></label>
+          <label>文件<input type="file" accept=".md,.markdown,.txt,.html,.htm,.pdf,.doc,.docx,.xls,.xlsx,.csv,.json,.ndjson,.xml,.rtf" required @change="selectFile" /></label>
           <button type="submit" :disabled="busy">{{ busy ? '处理中…' : '上传并同步向量' }}</button>
         </form>
       </details>
@@ -61,6 +62,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import KnowledgeUpdates from '@/components/KnowledgeUpdates.vue'
 import { useDocuments } from '@/composables/useKnowledgeBase'
 import { apiRequest } from '@/api/client'
 import { ElMessage } from 'element-plus'
@@ -83,9 +85,19 @@ const filteredDocs = computed(() => {
 })
 
 const busy = ref(false), file = ref<File>()
-const profiles = [{ value: 'EXAM_HEAD_CT', label: '头颅 CT' }, { value: 'EXAM_CHEST_CT', label: '胸部 CT' }, { value: 'EXAM_ECG_12LEAD', label: '十二导联心电图' }, { value: 'EXAM_ABDOMINAL_US', label: '腹部超声' }]
+const profiles = [{ value: 'EXAM_HEAD_CT', label: '头颅 CT' }, { value: 'EXAM_CHEST_CT', label: '胸部 CT' }, { value: 'EXAM_ECG_12LEAD', label: '十二导联心电图' }, { value: 'EXAM_ABDOMINAL_US', label: '腹部超声' },{value:'LAB_CBC',label:'血常规'},{value:'LAB_URINALYSIS',label:'尿常规'},{value:'LAB_LIVER_FUNCTION',label:'肝功能'},{value:'LAB_RENAL_FUNCTION',label:'肾功能'},{value:'LAB_GLUCOSE',label:'血糖'}]
 const upload = reactive({ title: '', scene: 'EXAM_HEAD_CT', docType: 'GUIDELINE', source: '', version: '', keywords: '' })
-function selectFile(event: Event) { file.value = (event.target as HTMLInputElement).files?.[0] }
+function selectFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const selected = input.files?.[0]
+  if (selected && selected.size > 20 * 1024 * 1024) {
+    file.value = undefined
+    input.value = ''
+    ElMessage.error('单个知识库文件不能超过 20MB')
+    return
+  }
+  file.value = selected
+}
 async function send(path: string, body: Record<string, unknown> | FormData) {
   busy.value = true
   try { const r = await apiRequest('POST', path, body); if (r.code !== 200) throw new Error(r.message || '操作失败'); await fetch(); ElMessage.success('知识库已更新') }

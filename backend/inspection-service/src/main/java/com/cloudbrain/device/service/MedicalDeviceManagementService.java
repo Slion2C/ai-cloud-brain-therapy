@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 @Service
 public class MedicalDeviceManagementService {
 
-    private static final List<String> DEVICE_STATUSES = List.of("ENABLED", "STOPPED", "MAINTENANCE", "ABNORMAL");
+    private static final List<String> DEVICE_STATUSES = List.of("ENABLED", "STOPPED", "USING", "MAINTENANCE", "ABNORMAL");
 
     private final MedicalDeviceCategoryRepository categoryRepository;
     private final MedicalDeviceRepository deviceRepository;
@@ -170,8 +170,14 @@ public class MedicalDeviceManagementService {
 
     @Transactional(readOnly = true)
     public MaintenanceListResponse maintenanceList() {
+        return maintenanceList(null);
+    }
+
+    @Transactional(readOnly = true)
+    public MaintenanceListResponse maintenanceList(Long deviceId) {
         List<MaintenanceItemResponse> items = maintenanceRepository.findAll(Sort.by(Sort.Direction.DESC, "maintenanceTime"))
                 .stream()
+                .filter(m -> deviceId == null || m.getDevice().getId().equals(deviceId))
                 .map(m -> new MaintenanceItemResponse(
                         m.getId(), m.getDevice().getId(), m.getDevice().getDeviceName(),
                         m.getMaintenanceType(), m.getDescription(), m.getResult(),
@@ -200,6 +206,33 @@ public class MedicalDeviceManagementService {
                 saved.getMaintenanceType(), saved.getResult(), saved.getMaintenanceTime(), device.getStatus());
     }
 
+    /**
+     * Records the physical device used by a completed exam. Device selection is
+     * derived from the exam item category because the legacy exam workflow has
+     * no device selector. The operation is idempotent per exam order.
+     */
+    @Transactional
+    public void recordExamUsage(Long examOrderId, String examOrderNo, String patientName,
+                                String doctorName, String itemName, String itemCategory,
+                                LocalDateTime usedAt) {
+        if (examOrderId == null || usageRecordRepository.existsByExamOrderId(examOrderId)) {
+            return;
+        }
+        String categoryCode = deviceCategoryCode(itemName, itemCategory);
+        if (categoryCode == null) {
+            return;
+        }
+        MedicalDevice device = deviceRepository
+                .findFirstByStatusAndCategory_CategoryCodeOrderByIdAsc("ENABLED", categoryCode)
+                .orElse(null);
+        if (device == null) {
+            return;
+        }
+        usageRecordRepository.save(new MedicalDeviceUsageRecord(
+                device, examOrderId, examOrderNo, patientName, doctorName,
+                usedAt == null ? LocalDateTime.now() : usedAt, "COMPLETED"));
+    }
+
     @Transactional(readOnly = true)
     public UsageRecordPageResponse usageRecords(Long deviceId, LocalDate startDate, LocalDate endDate,
                                                 String patientName, Integer page, Integer pageSize) {
@@ -213,7 +246,7 @@ public class MedicalDeviceManagementService {
                 .filter(record -> start == null || !record.getUsedAt().isBefore(start))
                 .filter(record -> end == null || !record.getUsedAt().isAfter(end))
                 .filter(record -> normalizedPatient == null || contains(record.getPatientName(), normalizedPatient))
-                .map(this::toUsageResponse)
+                .map(MedicalDeviceManagementService::toUsageResponse)
                 .toList();
         int total = all.size();
         int from = Math.min((currentPage - 1) * size, total);
@@ -235,6 +268,7 @@ public class MedicalDeviceManagementService {
         long maintenance = filtered.stream().filter(device -> "MAINTENANCE".equals(device.getStatus())).count();
         long abnormal = filtered.stream().filter(device -> "ABNORMAL".equals(device.getStatus())).count();
         long usageCount = usageRecordRepository.findAll().stream()
+                .filter(record -> "DOCTOR_WORKFLOW".equals(record.getSource()))
                 .filter(record -> deviceIds.contains(record.getDevice().getId()))
                 .filter(record -> !record.getUsedAt().isBefore(start) && !record.getUsedAt().isAfter(end))
                 .count();
@@ -242,10 +276,16 @@ public class MedicalDeviceManagementService {
                 .filter(record -> deviceIds.contains(record.getDevice().getId()))
                 .filter(record -> !record.getMaintenanceTime().isBefore(start) && !record.getMaintenanceTime().isAfter(end))
                 .count();
-        double usageRate = total == 0 ? 0 : Math.round((usageCount / (double) Math.max(total, 1)) * 100.0) / 100.0;
+        long usedDevices = usageRecordRepository.findAll().stream()
+                .filter(record -> "DOCTOR_WORKFLOW".equals(record.getSource()))
+                .filter(record -> deviceIds.contains(record.getDevice().getId()))
+                .filter(record -> !record.getUsedAt().isBefore(start) && !record.getUsedAt().isAfter(end))
+                .map(record -> record.getDevice().getId()).distinct().count();
+        double usageRate = total == 0 ? 0 : Math.round(usedDevices * 100.0 / total) / 100.0;
         List<TopDeviceResponse> topDevices = filtered.stream()
                 .map(device -> new TopDeviceResponse(device.getId(), device.getDeviceName(),
                         usageRecordRepository.findAll().stream()
+                .filter(record -> "DOCTOR_WORKFLOW".equals(record.getSource()))
                                 .filter(record -> device.getId().equals(record.getDevice().getId()))
                                 .filter(record -> !record.getUsedAt().isBefore(start) && !record.getUsedAt().isAfter(end))
                                 .count()))
@@ -266,7 +306,7 @@ public class MedicalDeviceManagementService {
                 device.getCategory().getId(), device.getCategory().getCategoryName(), device.getDepartmentId(),
                 device.getDepartmentName(), device.getManufacturer(), device.getModel(), device.getLocation(),
                 device.getStatus(), device.getPurchaseDate(), lastMaintenanceAt(device.getId()),
-                usageRecordRepository.countByDeviceId(device.getId()), maintenanceRepository.countByDeviceId(device.getId()),
+                usageRecordRepository.countByDeviceIdAndSource(device.getId(), "DOCTOR_WORKFLOW"), maintenanceRepository.countByDeviceId(device.getId()),
                 "ABNORMAL".equals(device.getStatus()) ? 1 : 0);
     }
 
@@ -279,10 +319,12 @@ public class MedicalDeviceManagementService {
                 device.getUpdatedAt());
     }
 
-    private UsageRecordResponse toUsageResponse(MedicalDeviceUsageRecord record) {
+    public static UsageRecordResponse toUsageResponse(MedicalDeviceUsageRecord record) {
         return new UsageRecordResponse(record.getId(), record.getDevice().getId(), record.getDevice().getDeviceName(),
                 record.getExamOrderId(), record.getExamOrderNo(), record.getPatientName(), record.getDoctorName(),
-                record.getUsedAt(), record.getResultStatus());
+                record.getUsedAt(), record.getResultStatus(), record.getSource(), record.getDoctorId(),
+                record.getOperatorAccountId(), record.getOperatorName(), record.getCompletedByAccountId(),
+                record.getCompletedByName(), record.getCompletedAt(), record.getDuration());
     }
 
     private LocalDateTime lastMaintenanceAt(Long deviceId) {
@@ -311,6 +353,20 @@ public class MedicalDeviceManagementService {
             throw new BusinessException(400, "Invalid device status");
         }
         return status;
+    }
+
+    private String deviceCategoryCode(String itemName, String itemCategory) {
+        String text = ((itemName == null ? "" : itemName) + " "
+                + (itemCategory == null ? "" : itemCategory)).toLowerCase(Locale.ROOT);
+        if (text.contains("ecg") || text.contains("心电") || text.contains("肺功能")
+                || text.contains("electrocardio")) {
+            return "FUNCTION";
+        }
+        if (text.contains("ct") || text.contains("mri") || text.contains("超声")
+                || text.contains("x光") || text.contains("影像") || text.contains("imaging")) {
+            return "IMG";
+        }
+        return null;
     }
 
     private Long requiredId(Long value, String message) {
@@ -423,7 +479,9 @@ public class MedicalDeviceManagementService {
 
     public record UsageRecordResponse(Long usageId, Long deviceId, String deviceName, Long examOrderId,
                                       String examOrderNo, String patientName, String doctorName,
-                                      LocalDateTime usedAt, String resultStatus) {
+                                      LocalDateTime usedAt, String resultStatus, String source, Long doctorId, Long operatorAccountId,
+                                      String operatorName, Long completedByAccountId, String completedByName,
+                                      LocalDateTime completedAt, Long duration) {
     }
 
     public record DeviceStatisticsResponse(long totalDevices, long usageCount, long enabledDevices, long maintenanceDevices,

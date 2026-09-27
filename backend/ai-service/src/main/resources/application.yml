@@ -4,6 +4,15 @@
 spring:
   application:
     name: ai-service
+  mvc:
+    # The streaming endpoint sends start before the potentially slow model call.
+    # Keep the servlet async request alive long enough for the configured LLM timeout.
+    async:
+      request-timeout: ${AI_ASYNC_REQUEST_TIMEOUT:180s}
+  servlet:
+    multipart:
+      max-file-size: ${RAG_MAX_FILE_SIZE:20MB}
+      max-request-size: ${RAG_MAX_REQUEST_SIZE:22MB}
   config:
     import: ${CONFIG_IMPORT:optional:configserver:http://localhost:8888}
   datasource:
@@ -29,6 +38,8 @@ eureka:
     prefer-ip-address: true
 
 cloudbrain:
+  management:
+    knowledge-sources: ${KNOWLEDGE_UPDATE_SOURCES:}
   vision:
     base-url: ${VISION_BASE_URL:https://api.siliconflow.cn/v1}
     model: ${VISION_MODEL:Qwen/Qwen3-VL-32B-Instruct}

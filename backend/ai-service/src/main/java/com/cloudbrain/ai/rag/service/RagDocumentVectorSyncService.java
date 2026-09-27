@@ -44,7 +44,7 @@ public class RagDocumentVectorSyncService {
             return markFailed(document, chunks, "Chroma 服务不可用");
         }
         try {
-            if (!document.getScene().startsWith("EXAM_")) chromaClient.ensureCollection();
+            if (!document.getScene().startsWith("EXAM_")&&!document.getScene().startsWith("LAB_")&&!"MANAGEMENT".equals(document.getScene())) chromaClient.ensureCollection();
             for (RagChunk chunk : chunks) {
                 if (!Boolean.TRUE.equals(chunk.getEnabled())) {
                     continue;
@@ -58,7 +58,9 @@ public class RagDocumentVectorSyncService {
                         "title", document.getTitle(),
                         "docType", document.getDocType()
                 );
-                if (document.getScene().startsWith("EXAM_")) {
+                if ("MANAGEMENT".equals(document.getScene())) {
+                    chromaClient.upsertManagement(vectorId, embedding, chunk.getContent(), metadata);
+                } else if (document.getScene().startsWith("EXAM_")||document.getScene().startsWith("LAB_")) {
                     chromaClient.upsertExam(vectorId, embedding, chunk.getContent(), metadata);
                 } else {
                     chromaClient.upsert(vectorId, embedding, chunk.getContent(), metadata);

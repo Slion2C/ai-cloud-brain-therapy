@@ -18,15 +18,17 @@ export interface LoginResponse {
 // ===== 患者资料 =====
 
 export interface PatientInfo {
-  id: number
+  id?: number
+  patientId?: number
   username: string
   name: string
-  gender: string
-  age: number
+  gender?: string | null
+  age?: number | null
   phone: string
-  allergyHistory: string
-  pastHistory: string
-  currentMedication: string
+  allergyHistory?: string | null
+  pastHistory?: string | null
+  currentMedication?: string | null
+  updatedAt?: string | null
 }
 
 export interface PatientInfoUpdate {
@@ -72,13 +74,20 @@ export interface HealthTrendItem {
   metricValue: string
   unit: string
   status: 'NORMAL' | 'ABNORMAL' | string
+  metricKey?: string
+  measuredAt?: string
+  valueNumeric?: number | null
+  valueText?: string | null
+  referenceRange?: { low?: number | null; high?: number | null; text?: string | null } | null
+  source?: string | null
+  recordedBy?: string | null
 }
 
 // ===== AI 分诊 =====
 
 /** SSE 流式事件 */
 export interface SseEvent {
-  event: 'start' | 'delta' | 'final' | 'error'
+  event: 'start' | 'delta' | 'final' | 'error' | 'done'
   data: string
 }
 
@@ -123,7 +132,9 @@ export interface TriageConsultResponse {
   doctorName: string
   riskLevel: string
   chiefComplaint: string
-  confirmed: boolean
+  confirmed?: boolean
+  status?: string
+  doctorConfirmed?: boolean
 }
 
 export interface TriageResult {
@@ -134,6 +145,12 @@ export interface TriageResult {
   riskLevel: string
   basis: string
   attention: string
+  evidence?: string | null
+  emergency?: boolean
+  safetyMessage?: string | null
+  generatedAt?: string | null
+  modelUsed?: boolean
+  doctorConfirmed?: boolean
 }
 
 // ===== 挂号 =====
@@ -191,6 +208,7 @@ export interface Schedule {
 
 export interface QueueEstimate {
   doctorId: number
+  queueCount?: number
   queueAheadCount: number
   estimatedWaitMinutes: number
   estimatedStartTime: string
@@ -224,6 +242,15 @@ export interface RegistrationInfo {
 }
 
 export interface RegistrationDetail {
+  patientName?: string
+  doctorTitle?: string
+  symptomDescription?: string
+  queueAheadCount?: number | null
+  estimatedWaitMinutes?: number | null
+  estimatedStartTime?: string | null
+  feeAmount?: number | null
+  paymentMethod?: string
+  createdAt?: string
   registrationId: number
   registrationNo: string
   departmentName: string
@@ -234,6 +261,10 @@ export interface RegistrationDetail {
   visitDate: string
   visitTime: string
   clinicRoom: string
+  paymentStatus?: string | null
+  checkInAt?: string | null
+  visitReminder?: string | null
+  cancelDeadline?: string | null
 }
 
 export interface CancelRegistrationResponse {
@@ -258,7 +289,7 @@ export interface MedicalRecordSummary {
 
 export interface MedicalRecordDetail {
   recordId: number
-  registrationId: number
+  registrationId: number | null
   chiefComplaint: string
   presentIllness: string
   pastHistory: string
@@ -280,6 +311,10 @@ export interface PrescriptionItem {
   frequency: string
   usageMethod: string
   quantity: string
+  notes?: string | null
+  startAt?: string | null
+  endAt?: string | null
+  reminderEnabled?: boolean
 }
 
 export interface PrescriptionSummary {
@@ -306,6 +341,7 @@ export interface PrescriptionDetail {
 // ===== 检查/检验结果（对齐后端 inspection-service DTO）=====
 
 export interface ExamResultSummary {
+  resultId?: number
   examId: number
   examNo: string
   examItem: string
@@ -320,11 +356,71 @@ export interface ExamResultSummary {
   departmentName: string
   doctorName: string
   createdAt: string
+  reportStatus?: 'DRAFT' | 'PUBLISHED' | 'REVISED' | string
+  reportVersion?: number
+  publishedAt?: string | null
+  reviewedAt?: string | null
+  reviewedBy?: string | null
+  criticalFlag?: boolean
+  criticalMessage?: string | null
+  attachments?: ReportAttachment[]
+  lesionViewStatus?: LesionVisualizationStatus | null
 }
 
 export type ExamResultDetail = ExamResultSummary
 
+export interface ReportAttachment {
+  id: number | string
+  originalName: string
+  mimeType?: string
+  sizeBytes?: number
+  downloadUrl?: string
+  status?: string
+}
+
+export interface LabMetric {
+  analyteName: string
+  valueNumeric?: number | null
+  valueText: string
+  unit?: string | null
+  referenceLow?: number | null
+  referenceHigh?: number | null
+  referenceText?: string | null
+  abnormalFlag?: string | null
+  criticalFlag?: boolean
+}
+
+export type LesionVisualizationStatus = 'READY' | 'EMPTY' | 'UNSUPPORTED' | 'UNAVAILABLE'
+
+export interface LesionMarkerCoordinates {
+  x: number
+  y: number
+  z: number
+}
+
+export interface LesionMarker {
+  lesionId: string
+  organ: string
+  side: string
+  positionLabel: string
+  coordinates: LesionMarkerCoordinates
+  measurementText?: string | null
+  description?: string | null
+  doctorNote?: string | null
+  source: 'DOCTOR_CONFIRMED' | string
+  status: 'CONFIRMED' | string
+}
+
+export interface LesionVisualization {
+  status: LesionVisualizationStatus
+  modelKey?: string | null
+  coordinateSystem?: string | null
+  lesions: LesionMarker[]
+  message?: string | null
+}
+
 export interface LabResultSummary {
+  resultId?: number
   labId: number
   labNo: string
   labItemName: string
@@ -339,6 +435,15 @@ export interface LabResultSummary {
   departmentName: string
   doctorName: string
   createdAt: string
+  reportStatus?: 'DRAFT' | 'PUBLISHED' | 'REVISED' | string
+  reportVersion?: number
+  publishedAt?: string | null
+  reviewedAt?: string | null
+  reviewedBy?: string | null
+  criticalFlag?: boolean
+  criticalMessage?: string | null
+  metrics?: LabMetric[]
+  attachments?: ReportAttachment[]
 }
 
 export type LabResultDetail = LabResultSummary
@@ -352,6 +457,44 @@ export interface HealthAdvice {
   followUpReminder: string
   modelUsed: boolean
   mockUsed: boolean
+}
+
+// ===== AI 健康副驾 =====
+
+/** 将 AI 建议拆成患者今天可以完成的最小行动单元。 */
+export interface CompanionAction {
+  id: string
+  title: string
+  description: string
+  duration: string
+  type: 'observe' | 'act' | 'care'
+}
+
+export interface CompanionEvidence {
+  label: string
+  value: string
+  source: string
+}
+
+export interface CompanionPlan {
+  greeting: string
+  summary: string
+  focus: string
+  confidence: number
+  generatedAt: string
+  actions: CompanionAction[]
+  signals: string[]
+  questions: string[]
+  evidence: CompanionEvidence[]
+  safetyNote: string
+  modelUsed: boolean
+  mockUsed: boolean
+}
+
+export interface CompanionPlanRequest {
+  feeling?: string
+  focus?: string
+  completedActionIds?: string[]
 }
 
 // ===== 通知 =====
@@ -370,6 +513,12 @@ export interface NotificationItem {
   readAt?: string | null
   deliveryStatus: string
   createdAt: string
+  priority?: 'NORMAL' | 'HIGH' | 'CRITICAL' | string
+  targetType?: string | null
+  targetId?: string | number | null
+  targetPath?: string | null
+  requiresAck?: boolean
+  expiresAt?: string | null
 }
 
 export interface NotificationListResponse {

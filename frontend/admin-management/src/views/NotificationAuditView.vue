@@ -43,10 +43,15 @@
               <el-tag :type="statusType[row.deliveryStatus]" size="small">{{ statusLabels[row.deliveryStatus] }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="createdAt" label="发送时间" width="160" />
+          <el-table-column prop="createdAt" label="创建时间" width="160" />
+          <el-table-column prop="deliveredAt" label="实际投递时间" width="160">
+            <template #default="{ row }">{{ row.deliveredAt || '-' }}</template>
+          </el-table-column>
+          <el-table-column prop="retryCount" label="重试次数" width="90" />
           <el-table-column label="错误信息" min-width="180">
             <template #default="{ row }">
-              <span v-if="row.deliveryStatus === 'FAILED'" style="color:var(--el-color-danger);font-size:12px;">查看详情</span>
+              <span v-if="row.lastError" style="color:var(--el-color-danger);font-size:12px;">{{ row.lastError }}</span>
+              <span v-else-if="row.deliveryStatus === 'PENDING'" style="color:var(--el-color-warning);font-size:12px;">等待通知通道确认</span>
               <span v-else style="color:var(--el-text-color-secondary);font-size:12px;">-</span>
             </template>
           </el-table-column>

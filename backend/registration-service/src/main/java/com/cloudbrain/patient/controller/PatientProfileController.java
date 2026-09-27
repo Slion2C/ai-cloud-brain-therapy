@@ -13,6 +13,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Comparator;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 患者首页概要接口
@@ -32,6 +36,7 @@ public class PatientProfileController {
     }
 
     @GetMapping("/summary")
+    @Transactional(readOnly = true)
     public Result<HomeSummaryResponse> getHomeSummary(HttpServletRequest request) {
         // 从 JwtAuthenticationFilter 注入的请求属性获取患者 ID
         String subject = (String) request.getAttribute("tokenSubject");
@@ -56,11 +61,13 @@ public class PatientProfileController {
 
         long pendingCount = registrations.stream()
                 .filter(r -> "PENDING".equals(r.getStatus()))
+                .filter(r -> !r.getVisitDate().isBefore(LocalDate.now(ZoneId.of("Asia/Shanghai"))))
                 .count();
 
         Registration latest = registrations.stream()
-                .filter(r -> "PENDING".equals(r.getStatus()) || "COMPLETED".equals(r.getStatus()))
-                .findFirst()
+                .filter(r -> "PENDING".equals(r.getStatus()) || "IN_PROGRESS".equals(r.getStatus()))
+                .filter(r -> !r.getVisitDate().isBefore(LocalDate.now(ZoneId.of("Asia/Shanghai"))))
+                .min(Comparator.comparing(Registration::getVisitDate).thenComparing(Registration::getTimeSlot))
                 .orElse(null);
 
         RegistrationResponse latestReg = latest != null ? RegistrationResponse.of(latest) : null;

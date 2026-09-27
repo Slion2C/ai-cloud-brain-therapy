@@ -55,26 +55,15 @@
       </div>
     </div>
 
-    <!-- 未开始：展示开始按钮 -->
-    <div v-if="detail?.status === 'PENDING'" class="section-card pending-card">
-      <div class="section-body" style="text-align:center;padding:40px 20px;">
-        <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="var(--muted)" stroke-width="1.2" style="margin:0 auto 16px;">
-          <circle cx="12" cy="12" r="9"/>
-          <path d="M10 8l6 4-6 4V8z"/>
-        </svg>
-        <h3 style="font:600 16px/1.4 var(--font-display);margin-bottom:6px;">准备{{ isLabMode ? '检验' : '检查' }}</h3>
-        <p style="font:400 13px/1.5 var(--font-body);color:var(--muted);margin-bottom:20px;">
-          点击下方按钮开始{{ isLabMode ? '检验' : '检查' }}，然后录入结果
-        </p>
-        <button class="btn btn-primary btn-lg" :disabled="starting" @click="handleStart">
-          <span v-if="starting" class="spinner spinner-sm" aria-hidden="true"></span>
-          {{ starting ? '启动中…' : (isLabMode ? '开始检验' : '开始检查') }}
-        </button>
-      </div>
-    </div>
+    <ExamDevicePanel v-if="detail" :order-id="detail.orderId" :status="detail.status" @started="loadDetail" />
 
+    <div v-if="detail?.examProfileCode==='CHEST_CT' && ['PROCESSING','COMPLETED'].includes(detail.status)" class="ct-mode-tabs">
+      <button class="btn" :class="dicomMode?'btn-secondary':'btn-primary'" @click="dicomMode=false">普通图片／PDF</button>
+      <button class="btn" :class="dicomMode?'btn-primary':'btn-secondary'" @click="dicomMode=true">DICOM 肺结节工作区</button>
+    </div>
+    <ExamLesionWorkspace v-if="dicomMode && detail?.examProfileCode==='CHEST_CT'" :order-id="detail.orderId" :patient-name="detail.patientName" :readonly="detail.status==='COMPLETED'" @adopted="onDraftAdopted" @invalidated="onDraftInvalidated" />
     <!-- 附件上传（仅检查医生 · 进行中） -->
-    <div v-if="showAttachments" class="section-card attachment-card">
+    <div v-if="showAttachments && !dicomMode" class="section-card attachment-card">
       <div class="section-title">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/></svg>
         影像工作区
@@ -99,7 +88,7 @@
         <span class="section-caption">{{ isLabMode ? '检验结果录入' : '检查结果录入' }}</span>
       </div>
       <div class="section-body">
-        <ExamAiWorkspace v-if="orderType === 'exam' && detail" :order-id="detail.orderId"
+        <ExamAiWorkspace v-if="orderType === 'exam' && detail && !dicomMode" :order-id="detail.orderId"
           :profile="(detail as ExamDoctorOrderDetail).examProfileCode" :attachments="attachments"
           @adopted="onDraftAdopted" @invalidated="onDraftInvalidated" />
         <!-- 检查/检验结果 -->
@@ -144,51 +133,7 @@
         </div>
 
         <!-- AI 辅助解读 -->
-        <div v-if="orderType === 'lab'" class="form-group ai-block">
-          <div class="ai-field-header">
-            <label>
-              <el-tag size="small" type="primary" effect="light" class="ai-tag">AI 辅助</el-tag>
-              辅助解读
-            </label>
-            <button
-              type="button"
-              class="btn btn-sm btn-outline"
-              :disabled="aiLoading || !form.summary.trim()"
-              @click="requestAiInterpret"
-            >
-              <span v-if="aiLoading" class="spinner spinner-sm" aria-hidden="true"></span>
-              <svg v-else viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14"><path d="M10 2l1.5 4.5L16 8l-4.5 1.5L10 14l-1.5-4.5L4 8l4.5-1.5L10 2z"/><path d="M4 16l3-1.5M16 16l-3-1.5"/></svg>
-              {{ aiLoading ? '解读中…' : (form.aiInterpretation ? '重新解读' : 'AI 解读') }}
-            </button>
-          </div>
 
-          <div v-if="form.aiInterpretation" class="ai-result-box" :class="{ 'confirmed': aiConfirmed }">
-            <div class="ai-result-text">{{ form.aiInterpretation }}</div>
-            <div class="ai-actions">
-              <el-button
-                size="small"
-                type="primary"
-                :disabled="aiConfirmed"
-                @click="applyAiToDoctor"
-              >
-                {{ aiConfirmed ? '已应用到医生解读' : '应用到医生解读' }}
-              </el-button>
-              <el-button size="small" plain @click="discardAi">忽略</el-button>
-              <el-tag
-                v-if="!aiConfirmed"
-                type="warning"
-                size="small"
-                effect="plain"
-                class="unconfirmed-badge"
-              >AI 建议未确认使用</el-tag>
-            </div>
-          </div>
-          <div v-else class="ai-empty">
-            <p>点击「AI 解读」由 AI 结合结果摘要与已上传影像生成候选解读，供医生审查后使用</p>
-          </div>
-
-          <p v-if="aiModelInfo" class="ai-model-hint">{{ aiModelInfo }}</p>
-        </div>
       </div>
 
       <!-- 底部操作栏 -->
@@ -239,6 +184,14 @@
           <div class="result-field-label">AI 辅助解读</div>
           <div class="result-field-value ai-text">{{ resultData.aiInterpretation }}</div>
         </div>
+        <div class="result-field" v-if="resultData?.sources?.length">
+          <div class="result-field-label">参考资料</div>
+          <div class="result-field-value source-list">
+            <span v-for="source in resultData.sources" :key="`${source.title}-${source.version}`" class="source-item">
+              {{ source.title }}<small>{{ source.source }} · {{ source.version }}</small>
+            </span>
+          </div>
+        </div>
       </div>
       <div class="result-completed-footer">
         <svg viewBox="0 0 20 20" fill="none" stroke="var(--success)" stroke-width="1.5" width="14" height="14"><circle cx="10" cy="10" r="7"/><path d="M7 10l2 2 4-4"/></svg>
@@ -250,6 +203,7 @@
 </template>
 
 <script setup lang="ts">
+import ExamDevicePanel from '@/components/exam/ExamDevicePanel.vue'
 import { ref, reactive, computed, onMounted, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -257,40 +211,35 @@ import { useDoctorOrder } from '@/composables/useDoctorOrder'
 import { getDoctorInfo } from '@/api/client'
 import ExamAttachmentUploader from '@/components/exam/ExamAttachmentUploader.vue'
 import ExamAiWorkspace from '@/components/exam/ExamAiWorkspace.vue'
+import ExamLesionWorkspace from '@/components/exam/ExamLesionWorkspace.vue'
 import ArchiveComparisonEntry from '@/components/exam/ArchiveComparisonEntry.vue'
 import { archiveApi } from '@/api/examArchive'
 import type { ReportData } from '@/types/examAi'
 import { inferExamType } from '@/utils/examType'
 import type {
-  ExamDoctorOrderDetail, LabDoctorOrderDetail,
-  ExamDoctorCompleteRequest, LabDoctorCompleteRequest,
-  LabAiInterpretRequest,
+  ExamDoctorOrderDetail,
+  ExamDoctorCompleteRequest,
   ExamAttachmentItem,
 } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
 const {
-  fetchExamDoctorOrderDetail, fetchLabDoctorOrderDetail,
-  startExamOrder, startLabOrder,
-  completeExamOrder, completeLabOrder,
-  interpretLabResult,
+  fetchExamDoctorOrderDetail,
+  completeExamOrder,
 } = useDoctorOrder()
 
 // ── 角色判断 ──
 const doctorInfo = getDoctorInfo()
-const isLabMode = computed(() => doctorInfo?.roleId === 'lab')
+const isLabMode = computed(() => false)
 
 const orderId = route.params.id as string
-const detail = ref<ExamDoctorOrderDetail | LabDoctorOrderDetail | null>(null)
+const detail = ref<ExamDoctorOrderDetail | null>(null)
 const orderType = ref<'exam' | 'lab'>('exam')
 const resultData = ref<any>(null)
 
-const starting = ref(false)
 const submitting = ref(false)
-const aiLoading = ref(false)
-const aiModelInfo = ref('')
-const aiConfirmed = ref(false)
+const dicomMode = ref(false)
 const attachments = ref<ExamAttachmentItem[]>([])
 const acceptedDraftId = ref<number>()
 const acceptedComparisonId=ref<number>(),comparisonVersion=ref<number>(),comparisonText=ref(''),comparisonError=ref('')
@@ -298,7 +247,7 @@ const draftKey=`exam-record-draft:${doctorInfo?.id || doctorInfo?.username || 'c
 let restoring=true
 function saveRecordDraft(){
   if(restoring||orderType.value!=='exam'||detail.value?.status!=='PROCESSING')return
-  try{sessionStorage.setItem(draftKey,JSON.stringify({form:{...form},acceptedDraftId:acceptedDraftId.value,beforeAdoption,acceptedComparisonId:acceptedComparisonId.value,comparisonVersion:comparisonVersion.value,comparisonText:comparisonText.value}))}catch{comparisonError.value='浏览器无法保留草稿，请先复制手工报告再离开页面'}
+  try{sessionStorage.setItem(draftKey,JSON.stringify({dicomMode:dicomMode.value,form:{...form},acceptedDraftId:acceptedDraftId.value,beforeAdoption,acceptedComparisonId:acceptedComparisonId.value,comparisonVersion:comparisonVersion.value,comparisonText:comparisonText.value}))}catch{comparisonError.value='浏览器无法保留草稿，请先复制手工报告再离开页面'}
 }
 function openComparison(previousId:number){saveRecordDraft();if(comparisonError.value)return;void router.push({path:'/exam-comparison',query:{previous:previousId,current:orderId,from:'record'}})}
 function removeComparison(){
@@ -309,7 +258,7 @@ function removeComparison(){
 }
 async function restoreRecordDraft(){
   if(orderType.value!=='exam'||detail.value?.status!=='PROCESSING'){restoring=false;return}
-  try{const raw=sessionStorage.getItem(draftKey);if(raw){const saved=JSON.parse(raw);Object.assign(form,saved.form);acceptedDraftId.value=saved.acceptedDraftId;beforeAdoption=saved.beforeAdoption;acceptedComparisonId.value=saved.acceptedComparisonId;comparisonVersion.value=saved.comparisonVersion;comparisonText.value=saved.comparisonText||''}
+  try{const raw=sessionStorage.getItem(draftKey);if(raw){const saved=JSON.parse(raw);dicomMode.value=!!saved.dicomMode;Object.assign(form,saved.form);acceptedDraftId.value=saved.acceptedDraftId;beforeAdoption=saved.beforeAdoption;acceptedComparisonId.value=saved.acceptedComparisonId;comparisonVersion.value=saved.comparisonVersion;comparisonText.value=saved.comparisonText||''}
     const incoming=Number(route.query.comparisonTask)
     if(Number.isSafeInteger(incoming)&&incoming>0){const task=await archiveApi.task(incoming);if(task.currentOrderId!==Number(orderId)||!['CONFIRMED','APPLIED'].includes(task.status))throw new Error('对比结果已过期或不属于本次检查，请重新核对')
       const applied=await archiveApi.apply(task.id,task.version)
@@ -350,6 +299,7 @@ const form = reactive({
   aiInterpretation: '',
 })
 watch(form,saveRecordDraft,{deep:true,flush:'sync'})
+watch(dicomMode,saveRecordDraft)
 onBeforeUnmount(saveRecordDraft)
 
 // 检查进行中展示影像与报告双栏工作区。
@@ -370,22 +320,6 @@ function onAttachmentChange(items: ExamAttachmentItem[]) {
   attachments.value = items
 }
 
-function applyAiToDoctor() {
-  if (!form.aiInterpretation.trim()) return
-  const existing = form.doctorInterpretation.trim()
-  const separator = existing ? '\n\n' : ''
-  form.doctorInterpretation = existing + separator + form.aiInterpretation.trim()
-  aiConfirmed.value = true
-  ElMessage.success('AI 建议已应用到医生解读')
-}
-
-function discardAi() {
-  form.aiInterpretation = ''
-  aiConfirmed.value = false
-  aiModelInfo.value = ''
-}
-
-// ── 异常标记风险色 ──
 const abnormalRiskClass = computed(() => {
   return form.abnormalFlags ? 'abnormal-yes' : 'abnormal-no'
 })
@@ -426,101 +360,21 @@ function goBack() {
 async function loadDetail() {
   try {
     const examDetail = await fetchExamDoctorOrderDetail(orderId)
-    if (examDetail && (examDetail as any).orderId) {
-      detail.value = examDetail as ExamDoctorOrderDetail
-      orderType.value = 'exam'
-      return
-    }
-  } catch { /* fall through */ }
-  try {
-    const labDetail = await fetchLabDoctorOrderDetail(orderId)
-    if (labDetail && (labDetail as any).orderId) {
-      detail.value = labDetail as LabDoctorOrderDetail
-      orderType.value = 'lab'
-    }
-  } catch { /* ignore */ }
+    if (examDetail?.orderId) { detail.value = examDetail; orderType.value = 'exam' }
+  } catch (e: any) {
+    // 无权限或申请单不存在时提示，避免 mounted 钩子抛出未处理异常
+    ElMessage.error(e?.message || '加载检查申请失败')
+  }
 }
 
 onMounted(async()=>{await loadDetail();await restoreRecordDraft()})
 
-// ── 开始检查/检验 ──
-async function handleStart() {
-  if (!detail.value) return
-  starting.value = true
-  try {
-    if (orderType.value === 'lab') {
-      await startLabOrder(detail.value.orderId)
-    } else {
-      await startExamOrder(detail.value.orderId)
-    }
-    ElMessage.success(isLabMode.value ? '已开始检验，请录入结果' : '已开始检查，请录入结果')
-    detail.value.status = 'PROCESSING'
-  } catch (e: any) {
-    ElMessage.error(e.message || '启动失败')
-  } finally {
-    starting.value = false
-  }
-}
-
 // ── AI 解读 ──
-async function requestAiInterpret() {
-  if (!form.summary.trim() || !detail.value) return
-  aiLoading.value = true
-  aiModelInfo.value = ''
-  aiConfirmed.value = false
-  try {
-    let res: any
-    if (orderType.value === 'lab') {
-      const payload: LabAiInterpretRequest = {
-        orderId: detail.value.orderId,
-        resultSummary: form.summary,
-        abnormalFlags: form.abnormalFlags,
-        doctorInterpretation: form.doctorInterpretation,
-      }
-      res = await interpretLabResult(payload)
-    }
-    if (res?.aiInterpretation) {
-      form.aiInterpretation = res.aiInterpretation
-      aiModelInfo.value = res.modelUsed ? 'AI 模型生成' : '规则匹配生成'
-    } else {
-      useLocalFallback()
-    }
-  } catch {
-    useLocalFallback()
-  } finally {
-    aiLoading.value = false
-  }
-}
-
-function useLocalFallback() {
-  const s = form.summary.trim()
-  if (/异常|偏高|偏低|升高|降低|阳性|阴影|斑片|结节|肿大/i.test(s)) {
-    form.aiInterpretation = '根据提供的检查结果描述，存在异常指标，建议结合临床症状综合评估，必要时进一步检查明确诊断。'
-  } else {
-    form.aiInterpretation = '根据提供的检查结果描述，未见明显异常指标，建议定期随访观察。'
-  }
-  aiModelInfo.value = '本地模拟生成'
-}
-
-// ── 提交结果 ──
 async function submitResult() {
   if (!form.summary.trim() || !detail.value) return
   submitting.value = true
   try {
     const oid = detail.value.orderId
-    if (orderType.value === 'lab') {
-      const payload: LabDoctorCompleteRequest = {
-        orderId: oid,
-        resultSummary: form.summary,
-        abnormalFlags: form.abnormalFlags,
-        doctorInterpretation: form.doctorInterpretation,
-        aiInterpretation: form.aiInterpretation,
-      }
-      const res = await completeLabOrder(payload)
-      resultData.value = { ...form, completedAt: new Date().toISOString(), resultSummary: form.summary }
-      detail.value.status = 'COMPLETED'
-      ElMessage.success('检验结果已提交完成')
-    } else {
       const payload: ExamDoctorCompleteRequest = {
         orderId: oid,
         summary: form.summary,
@@ -536,7 +390,6 @@ async function submitResult() {
       detail.value.status = 'COMPLETED'
       ElMessage.success('检查结果已提交完成')
       sessionStorage.removeItem(draftKey)
-    }
   } catch (e: any) {
     ElMessage.error(e.message || '提交失败')
   } finally {
@@ -546,6 +399,7 @@ async function submitResult() {
 </script>
 
 <style scoped>
+.ct-mode-tabs{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}.record-layout:has(.lesion-workspace)>.processing-card{grid-column:1/-1}
 .comparison-adoption{padding:12px 16px;background:#eaf5ef;border:1px solid #c5e0ce;border-radius:8px;margin-bottom:12px;font-size:12px;display:flex;justify-content:space-between;gap:12px}.comparison-error{padding:12px 16px;color:#9c5e2b;background:#fff5e5;border-radius:8px;margin-bottom:12px;font-size:12px}
 .record-page {
   min-height: calc(100dvh - 98px);
@@ -769,7 +623,10 @@ async function submitResult() {
   color: var(--success);
 }
 
-/* 摘要横跨页面，左右工作区各自确定高度，避免长报告拉伸影像。 */
+/*
+ * 检查结果工作台：订单上下文横跨顶部，左侧承载证据资料，右侧承载报告编辑。
+ * 报告区不再跟随影像卡片落到下一行，医生可以在同一视口内对照资料完成录入。
+ */
 .record-layout {
   display: grid;
   gap: 16px;
@@ -778,6 +635,18 @@ async function submitResult() {
 }
 .record-layout > .section-card {
   margin-bottom: 0;
+  min-width: 0;
+}
+.source-list { display: flex; flex-direction: column; gap: 6px; }
+.source-item { display: flex; flex-direction: column; gap: 2px; color: var(--fg); }
+.source-item small { color: var(--muted); font-size: 11px; }
+.record-layout > :deep(.device-panel) {
+  margin: 0;
+  min-width: 0;
+}
+.attachment-card,
+.processing-card,
+.completed-card {
   min-width: 0;
 }
 .attachment-card { align-self: start; }
@@ -827,16 +696,77 @@ async function submitResult() {
 }
 @media (min-width: 1200px) {
   .record-layout.has-attachments {
-    flex: 1;
-    grid-template-columns: minmax(0, 1.1fr) minmax(380px, 0.9fr);
-    grid-template-rows: auto auto;
+    grid-template-columns: minmax(360px, .88fr) minmax(520px, 1.12fr);
+    grid-template-areas:
+      "order order"
+      "device report"
+      "attachment report";
+    grid-template-rows: auto minmax(0, auto) minmax(360px, 1fr);
     align-items: start;
     align-content: start;
   }
-  .record-layout.has-attachments > .order-card { grid-column: 1 / -1; }
+  .record-layout.has-attachments > .order-card { grid-area: order; }
+  .record-layout.has-attachments > :deep(.device-panel) { grid-area: device; }
+  .record-layout.has-attachments > .attachment-card { grid-area: attachment; }
+  .record-layout.has-attachments > .processing-card,
+  .record-layout.has-attachments > .completed-card {
+    grid-area: report;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 150px);
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+  .record-layout.has-attachments > .processing-card > .form-footer {
+    position: sticky;
+    bottom: -1px;
+  }
+  .record-layout:has(.ct-mode-tabs).has-attachments {
+    grid-template-areas:
+      "order order"
+      "tabs tabs"
+      "device report"
+      "attachment report";
+    grid-template-rows: auto auto minmax(0, auto) minmax(360px, 1fr);
+  }
+  .record-layout.has-attachments > .ct-mode-tabs { grid-area: tabs; }
+
+  /* DICOM 模式需要更宽的阅片画布，报告区恢复全宽，避免被双栏压缩。 */
+  .record-layout:has(.lesion-workspace).has-attachments {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "order"
+      "tabs"
+      "device"
+      "lesion"
+      "report";
+    grid-template-rows: auto auto auto auto auto;
+  }
+  .record-layout:has(.lesion-workspace).has-attachments > .ct-mode-tabs { grid-area: tabs; }
+  .record-layout:has(.lesion-workspace).has-attachments > :deep(.device-panel) { grid-area: device; }
+  .record-layout:has(.lesion-workspace).has-attachments > :deep(.lesion-workspace) {
+    grid-area: lesion;
+    min-width: 0;
+  }
+  .record-layout:has(.lesion-workspace).has-attachments > .processing-card,
+  .record-layout:has(.lesion-workspace).has-attachments > .completed-card {
+    grid-area: report;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
 }
 @media (max-width: 1199px) {
   .record-page { min-height: 0; }
+  .record-layout.has-attachments {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .record-layout.has-attachments > .processing-card,
+  .record-layout.has-attachments > .completed-card {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
 }
 @media (max-width: 640px) {
   .order-header { padding: 16px; flex-wrap: wrap; }

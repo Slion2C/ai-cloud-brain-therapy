@@ -61,9 +61,12 @@ public record RegistrationResponse(
     private static String statusLabel(String status) {
         return switch (status) {
             case "PENDING" -> "待就诊";
+            case "CHECKED_IN" -> "已签到";
             case "IN_PROGRESS" -> "就诊中";
             case "COMPLETED" -> "已完成";
             case "CANCELLED" -> "已取消";
+            case "NO_SHOW" -> "爽约";
+            case "SKIPPED" -> "已跳过";
             default -> status;
         };
     }

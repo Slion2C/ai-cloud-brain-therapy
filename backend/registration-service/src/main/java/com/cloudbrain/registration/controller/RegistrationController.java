@@ -13,6 +13,7 @@ import com.cloudbrain.registration.dto.QueueEstimateResponse;
 import com.cloudbrain.registration.dto.RegistrationCancelRequest;
 import com.cloudbrain.registration.dto.RegistrationCreateRequest;
 import com.cloudbrain.registration.dto.RegistrationResponse;
+import com.cloudbrain.registration.dto.RegistrationRescheduleRequest;
 import com.cloudbrain.registration.service.DoctorPatientQueueService;
 import com.cloudbrain.registration.service.RegistrationService;
 import jakarta.validation.Valid;
@@ -79,7 +80,7 @@ public class RegistrationController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody DoctorRegistrationCompleteRequest request) {
         DoctorAccount account = currentDoctorService.requireDoctor(authorization);
-        return Result.success(doctorPatientQueueService.completeVisit(account, request == null ? null : request.registrationId()));
+        return Result.success(doctorPatientQueueService.completeVisit(account, request));
     }
 
     @PostMapping("/create")
@@ -94,6 +95,31 @@ public class RegistrationController {
                                                @PathVariable Long registrationId) {
         Patient patient = currentPatientService.requirePatient(authorization);
         return Result.success(registrationService.detail(patient, registrationId));
+    }
+
+    @GetMapping("/{registrationId}/queue")
+    public Result<RegistrationResponse> queue(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable Long registrationId) {
+        Patient patient = currentPatientService.requirePatient(authorization);
+        return Result.success(registrationService.detail(patient, registrationId));
+    }
+
+    @PostMapping("/{registrationId}/check-in")
+    public Result<RegistrationResponse> checkIn(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable Long registrationId) {
+        Patient patient = currentPatientService.requirePatient(authorization);
+        return Result.success(registrationService.checkIn(patient, registrationId));
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/{registrationId}/reschedule")
+    public Result<RegistrationResponse> reschedule(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable Long registrationId,
+            @Valid @RequestBody RegistrationRescheduleRequest request) {
+        Patient patient = currentPatientService.requirePatient(authorization);
+        return Result.success(registrationService.reschedule(patient, registrationId, request));
     }
 
     @GetMapping("/list")

@@ -82,7 +82,7 @@ describe('useDoctorOrder()', () => {
   })
 
   it('delegates completeExamOrder with payload', () => {
-    const p = { orderId: 1, summary: '正常', abnormalFlags: '', doctorInterpretation: '无异常' }
+    const p = { orderId: 1, aiInterpretation: '', summary: '正常', abnormalFlags: '', doctorInterpretation: '无异常' }
     useDoctorOrder().completeExamOrder(p)
     expect(client.completeExamOrder).toHaveBeenCalledWith(p)
   })

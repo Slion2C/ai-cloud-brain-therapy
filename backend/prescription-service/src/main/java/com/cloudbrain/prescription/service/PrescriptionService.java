@@ -23,6 +23,7 @@ import com.cloudbrain.prescription.dto.PrescriptionItemRequest;
 import com.cloudbrain.prescription.dto.PrescriptionResponse;
 import com.cloudbrain.prescription.repository.PrescriptionRepository;
 import com.cloudbrain.registration.domain.Registration;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +47,7 @@ public class PrescriptionService {
     private final AiInternalClient aiInternalClient;
     private final NotificationInternalClient notificationInternalClient;
     private final EntityManager entityManager;
+    private final ObjectMapper objectMapper;
 
     public PrescriptionService(PrescriptionRepository prescriptionRepository,
                                PrescriptionReviewService prescriptionReviewService,
@@ -55,7 +57,8 @@ public class PrescriptionService {
                                AuthInternalClient authInternalClient,
                                AiInternalClient aiInternalClient,
                                NotificationInternalClient notificationInternalClient,
-                               EntityManager entityManager) {
+                               EntityManager entityManager,
+                               ObjectMapper objectMapper) {
         this.prescriptionRepository = prescriptionRepository;
         this.prescriptionReviewService = prescriptionReviewService;
         this.pharmacyInventoryRepository = pharmacyInventoryRepository;
@@ -65,6 +68,7 @@ public class PrescriptionService {
         this.aiInternalClient = aiInternalClient;
         this.notificationInternalClient = notificationInternalClient;
         this.entityManager = entityManager;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional(readOnly = true)
@@ -208,6 +212,12 @@ public class PrescriptionService {
                 "PENDING_DISPENSE",
                 LocalDateTime.now()
         );
+        prescription.setReviewDetails(
+                writeJson(review.interactions()),
+                writeJson(review.allergyRisks()),
+                review.modelUsed(),
+                review.mockUsed()
+        );
         for (PrescriptionItemRequest item : request.items()) {
             prescription.addItem(new PrescriptionItem(
                     item.drugName().trim(),
@@ -224,6 +234,14 @@ public class PrescriptionService {
         return PrescriptionResponse.of(saved);
     }
 
+    private String writeJson(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value == null ? List.of() : value);
+        } catch (Exception exception) {
+            throw new BusinessException(500, "处方审核明细保存失败");
+        }
+    }
+
     @Transactional(readOnly = true)
     public PrescriptionResponse doctorDetail(DoctorAccount account, Long prescriptionId) {
         requireOutpatientDoctor(account);
@@ -235,6 +253,7 @@ public class PrescriptionService {
 
     public PrescriptionResponse byRegistration(DoctorAccount account, Long registrationId) {
         requireOutpatientDoctor(account);
+        requireDoctorOwnsRegistration(account, registrationId);
         Prescription prescription = prescriptionRepository
                 .findTopByRegistrationIdOrderByCreatedAtDesc(registrationId)
                 .orElse(null);
@@ -260,6 +279,15 @@ public class PrescriptionService {
             throw new BusinessException(400, "患者与挂号记录不匹配");
         }
         return registrationInternalClient.registration(registrationId);
+    }
+
+    private void requireDoctorOwnsRegistration(DoctorAccount account, Long registrationId) {
+        RegistrationInternalClient.DoctorRegistrationAccess access =
+                registrationInternalClient.doctorAccess(registrationId, account.getId());
+        if (access == null || !access.allowed()) {
+            throw new BusinessException(403, access == null || isBlank(access.reason())
+                    ? "无权访问该挂号记录" : access.reason());
+        }
     }
 
     private AuthInternalClient.PatientSummary requirePatientSummary(Long patientId) {

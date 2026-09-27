@@ -14,6 +14,18 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public class AiInternalClient extends AbstractInternalClient {
+    public com.cloudbrain.common.examai.LesionContracts.ComparisonOutput organizeLesion(com.cloudbrain.common.examai.LesionContracts.ComparisonOutput request) {
+        return post("/internal/ai/exam/lesion-organize", request,
+            new ParameterizedTypeReference<Result<com.cloudbrain.common.examai.LesionContracts.ComparisonOutput>>() {});
+    }
+    public com.cloudbrain.common.examai.LesionContracts.ComparisonOutput compareLesion(com.cloudbrain.common.examai.LesionContracts.Comparison request) {
+        return post("/internal/ai/exam/lesion-compare", request,
+            new ParameterizedTypeReference<Result<com.cloudbrain.common.examai.LesionContracts.ComparisonOutput>>() {});
+    }
+
+    public com.cloudbrain.common.lab.LabContracts.Analysis analyzeLab(com.cloudbrain.common.lab.LabContracts.AnalysisRequest request){return post("/internal/ai/lab/analyze",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.lab.LabContracts.Analysis>>(){});}
+    public com.cloudbrain.common.lab.LabContracts.Report reportLab(com.cloudbrain.common.lab.LabContracts.ReportRequest request){return post("/internal/ai/lab/report",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.lab.LabContracts.Report>>(){});}
+    public com.cloudbrain.common.lab.LabContracts.Comparison compareLab(com.cloudbrain.common.lab.LabContracts.ComparisonRequest request){return post("/internal/ai/lab/compare",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.lab.LabContracts.Comparison>>(){});}
     public com.cloudbrain.common.examai.ExamComparisonContracts.Response compareExams(com.cloudbrain.common.examai.ExamComparisonContracts.Request request) {
         return post("/internal/ai/exam/comparison", request, new ParameterizedTypeReference<Result<com.cloudbrain.common.examai.ExamComparisonContracts.Response>>() {});
     }
@@ -125,7 +137,7 @@ public class AiInternalClient extends AbstractInternalClient {
         return get("/internal/admin/asr-config", new ParameterizedTypeReference<Result<AsrConfigDetail>>() {});
     }
 
-    public record AsrConfigDetail(String baseUrl, String model, String apiKey) {
+    public record AsrConfigDetail(String baseUrl, String model, Boolean apiKeyConfigured, String sessionToken) {
     }
 
     public List<RagDocumentSummary> adminRagDocuments() {
@@ -231,7 +243,8 @@ public class AiInternalClient extends AbstractInternalClient {
                                            String examType) {
     }
 
-    public record ClinicalInterpretation(String aiInterpretation, boolean modelUsed, boolean mockUsed) {
+    public record ClinicalInterpretation(String aiInterpretation, boolean modelUsed, boolean mockUsed,
+                                        List<java.util.Map<String, String>> sources) {
     }
 
     public record HealthAdviceRequest(String chiefComplaint, String diagnosis, String treatmentAdvice,

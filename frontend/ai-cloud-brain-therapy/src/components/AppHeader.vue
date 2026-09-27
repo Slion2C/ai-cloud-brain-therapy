@@ -28,14 +28,15 @@
       </router-link>
 
       <!-- 桌面端 nav：>640px 显示 -->
-      <nav aria-label="主导航">
+      <nav class="desktop-sidebar" aria-label="主导航">
         <router-link
           v-for="item in navItems"
           :key="item.id"
           :to="item.to"
           :class="{ active: isActive(item.id) }"
-        >{{ item.label }}</router-link>
+        ><span class="portal-nav-icon" v-html="item.icon" aria-hidden="true"></span>{{ item.label }}</router-link>
       </nav>
+      <div class="portal-location">患者服务 <span>/</span> <strong>{{ route.meta.title || '就诊首页' }}</strong></div>
 
       <!-- 桌面端用户区：>640px 显示 -->
       <div v-if="isLoggedIn" class="user-actions">
@@ -52,6 +53,7 @@
               v-for="message in unreadNotifications"
               :key="message.id"
               class="notification-item"
+              :class="{ 'notification-critical': message.priority === 'CRITICAL' }"
               role="button"
               tabindex="0"
               @click="openNotification(message)"
@@ -59,7 +61,7 @@
               @keydown.space.prevent="openNotification(message)"
             >
               <div class="notification-item-body">
-                <strong>{{ message.title }}</strong>
+                <strong><span v-if="message.priority === 'CRITICAL'" class="critical-tag">危急值</span>{{ message.title }}</strong>
                 <span>{{ message.content }}</span>
               </div>
               <button
@@ -75,6 +77,14 @@
                   <path d="M4 10l4 4 8-8" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </button>
+              <button
+                v-if="message.requiresAck && message.status !== 'ACKED'"
+                type="button"
+                class="notification-ack"
+                aria-label="确认已知晓危急通知"
+                title="确认已知晓"
+                @click.stop="acknowledge(message)"
+              >确认</button>
             </div>
             <div v-if="unreadNotifications.length === 0" class="notification-empty">暂无未读通知</div>
           </div>
@@ -164,7 +174,7 @@ const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
 const { isLoggedIn, currentUser, unreadCount } = storeToRefs(appStore)
-const { logout, getPatientToken, fetchNotifications, markNotificationRead } = useAuth()
+const { logout, getPatientToken, fetchNotifications, markNotificationRead, acknowledgeNotification } = useAuth()
 const notifications = ref<NotificationItem[]>([])
 const notificationsOpen = ref(false)
 /** 面板仅展示未读通知（后端原生格式：readAt 为空 + status 不是已读状态 = 未读） */
@@ -191,7 +201,7 @@ const drawerOpen = ref(false)
 const navItems = [
   {
     id: 'home',
-    label: '首页',
+    label: '就诊首页',
     to: '/',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10l7-6 7 6v7a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1v-7z" stroke-linejoin="round" stroke-linecap="round" /></svg>',
   },
@@ -202,20 +212,30 @@ const navItems = [
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 3v3M10 14v3M3 10h3M14 10h3M5.5 5.5l2 2M12.5 12.5l2 2M5.5 14.5l2-2M12.5 7.5l2-2" stroke-linecap="round" /></svg>',
   },
   {
+    id: 'companion',
+    label: '健康副驾',
+    to: '/profile/companion',
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 17s-6-3.8-6-8.8A3.2 3.2 0 0 1 10 6a3.2 3.2 0 0 1 6 2.2C16 13.2 10 17 10 17Z" stroke-linejoin="round" /><path d="M7.2 10.5h5.6M10 7.7v5.6" stroke-linecap="round" /></svg>',
+  },
+  {
     id: 'registration',
-    label: '在线挂号',
+    label: '预约挂号',
     to: '/registration',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="14" height="12" rx="1.5" /><path d="M3 9h14M7 3v4M13 3v4" stroke-linecap="round" /></svg>',
   },
   {
     id: 'records',
-    label: '挂号记录',
+    label: '诊疗记录',
     to: '/records',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h7l3 3v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" stroke-linejoin="round" /><path d="M7 8h6M7 11h6M7 14h4" stroke-linecap="round" /></svg>',
   },
   {
+    id: 'health', label: '健康管理', to: '/profile/health-trends',
+    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 10h4l2-5 4 10 2-5h4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  },
+  {
     id: 'profile',
-    label: '个人中心',
+    label: '个人资料',
     to: '/profile',
     icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="7" r="3" /><path d="M3.5 17c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5" stroke-linecap="round" /></svg>',
   },
@@ -267,12 +287,12 @@ async function loadNotifications() {
   }
 }
 
-function handleNotificationEvent(event: { type?: string; unreadCount?: number; id?: number; readAt?: string; title?: string; content?: string }) {
+function handleNotificationEvent(event: { type?: string; unreadCount?: number; id?: number; readAt?: string; title?: string; content?: string; priority?: string; targetPath?: string; targetType?: string; targetId?: string | number; requiresAck?: boolean; expiresAt?: string }) {
   if (!event || event.type === 'CONNECTED' || event.type === 'PONG' || event.type === 'ACK') return
   if (typeof event.unreadCount === 'number') appStore.setUnreadCount(event.unreadCount)
   if (event.type === 'READ') {
     notifications.value = notifications.value.map((item) =>
-      item.id === event.id ? { ...item, read: true } as NotificationItem : item
+      item.id === event.id ? { ...item, readAt: event.readAt || new Date().toISOString(), status: 'READ' } : item
     )
     return
   }
@@ -289,6 +309,12 @@ function handleNotificationEvent(event: { type?: string; unreadCount?: number; i
       readAt: event.readAt || null,
       deliveryStatus: (event as any).deliveryStatus || 'DELIVERED',
       createdAt: (event as any).createdAt || new Date().toISOString(),
+      priority: event.priority || 'NORMAL',
+      targetPath: event.targetPath || null,
+      targetType: event.targetType || null,
+      targetId: event.targetId || null,
+      requiresAck: Boolean(event.requiresAck),
+      expiresAt: event.expiresAt || null,
     }
     notifications.value = [newItem, ...notifications.value.filter((item) => item.id !== newItem.id)].slice(0, 50)
     return
@@ -327,10 +353,10 @@ async function markAsReadCore(message: { id: number }) {
 }
 
 /** 点卡片：标已读 + 关面板 + 跳转 */
-async function openNotification(message: { id: number; messageType?: string }) {
+async function openNotification(message: { id: number; messageType?: string; targetPath?: string | null }) {
   await markAsReadCore(message)
   notificationsOpen.value = false
-  const path = notificationRouteMap[message.messageType || ''] || ''
+  const path = message.targetPath || notificationRouteMap[message.messageType || ''] || ''
   if (path) router.push(path)
 }
 
@@ -339,8 +365,19 @@ async function markAsReadOnly(message: { id: number }) {
   await markAsReadCore(message)
 }
 
+async function acknowledge(message: NotificationItem) {
+  try {
+    await acknowledgeNotification(message.id)
+    notifications.value = notifications.value.map(item => item.id === message.id ? { ...item, status: 'ACKED', readAt: item.readAt || new Date().toISOString() } : item)
+    if (!message.readAt) appStore.setUnreadCount(Math.max(0, unreadCount.value - 1))
+  } catch {
+    /* 后端失败时保留未确认状态，避免给患者虚假的成功反馈 */
+  }
+}
+
 function handleLogout() {
   notificationSocket?.disconnect()
+  for (const key of ['latestRegistrationId', 'latestTriageId', 'latestTriageResult', 'triageDept', 'triageDoctor']) sessionStorage.removeItem(key)
   logout()
   router.push('/login')
 }
@@ -379,12 +416,16 @@ onBeforeUnmount(() => {
 .notification-title-count { font-weight: 400; font-size: 12px; color: var(--muted); }
 .notification-item { width: 100%; border-bottom: 1px solid var(--border); background: transparent; padding: 10px 14px; text-align: left; display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .notification-item:hover { background: rgba(10, 132, 92, .04); }
+.notification-critical { border-left: 3px solid var(--danger); background: rgba(190, 46, 46, .06); }
+.critical-tag { display: inline-block; margin-right: 5px; padding: 2px 5px; border-radius: 3px; background: var(--danger); color: #fff; font-size: 10px; font-weight: 700; }
 .notification-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .notification-item-body { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
 .notification-item-body strong { font-size: 13px; color: var(--fg); }
 .notification-item-body span { font-size: 12px; color: var(--muted); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .notification-mark-read { flex: 0 0 auto; display: inline-grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); cursor: pointer; padding: 0; }
 .notification-mark-read:hover { color: var(--accent); border-color: var(--accent); background: rgba(10, 132, 92, .08); }
+.notification-ack { flex: 0 0 auto; border: 1px solid var(--danger); border-radius: 4px; background: transparent; color: var(--danger); cursor: pointer; padding: 4px 6px; font-size: 11px; }
+.notification-ack:hover { background: var(--danger); color: #fff; }
 .notification-mark-read:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .notification-empty { padding: 18px; color: var(--muted); text-align: center; font-size: 13px; }
 .auth-actions { display: flex; align-items: center; }

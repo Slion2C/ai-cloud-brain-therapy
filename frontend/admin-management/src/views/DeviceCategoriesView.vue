@@ -74,7 +74,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useDeviceCategories } from '@/composables/useDevices'
 import type { DeviceCategory } from '@/types'
 
@@ -105,9 +105,21 @@ function openEditModal(item: DeviceCategory) {
   modalOpen.value = true
 }
 
-function saveItem() {
-  saveCategory(form.value)
-  modalOpen.value = false
+async function saveItem() {
+  try {
+    await saveCategory({
+      categoryId: editingItem.value?.categoryId,
+      categoryName: form.value.categoryName,
+      categoryCode: form.value.categoryCode,
+      enabled: form.value.enabled,
+      remark: form.value.remark || '',
+    })
+    await fetchCategories()
+    modalOpen.value = false
+    ElMessage.success(editingItem.value ? '分类已更新' : '分类已创建')
+  } catch (error: any) {
+    ElMessage.error(error?.message || '分类保存失败')
+  }
 }
 
 function confirmToggleStatus(item: DeviceCategory) {
@@ -117,7 +129,10 @@ function confirmToggleStatus(item: DeviceCategory) {
     cancelButtonText: '取消',
     type: 'warning',
   }).then(() => {
-    toggleStatus(item)
+    toggleStatus({ categoryId: item.categoryId, enabled: !item.enabled })
+      .then(() => fetchCategories())
+      .then(() => ElMessage.success('分类状态已更新'))
+      .catch((error: any) => ElMessage.error(error?.message || '分类状态更新失败'))
   }).catch(() => {
     // cancelled
   })

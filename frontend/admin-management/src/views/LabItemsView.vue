@@ -39,6 +39,28 @@
           <span v-else>{{ row.sampleType }}</span>
         </template>
       </el-table-column>
+      <el-table-column label="分类" width="120">
+        <template #default="{ row }">
+          <el-select
+            v-if="editingId === row.itemId"
+            v-model="editForm.category"
+            size="small"
+            style="width:100px"
+          >
+            <el-option value="血液" label="血液" />
+            <el-option value="生化" label="生化" />
+            <el-option value="免疫" label="免疫" />
+            <el-option value="炎症" label="炎症" />
+            <el-option value="肿瘤标志物" label="肿瘤标志物" />
+            <el-option value="尿液" label="尿液" />
+            <el-option value="粪便" label="粪便" />
+            <el-option value="微生物" label="微生物" />
+            <el-option value="病理" label="病理" />
+            <el-option value="其他" label="其他" />
+          </el-select>
+          <span v-else>{{ row.category || '—' }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="价格" width="120">
         <template #default="{ row }">
           <el-input
@@ -84,10 +106,10 @@ const { items, fetch } = useLabItems()
 onMounted(() => fetch())
 
 const editingId = ref<number | null>(null)
-const editForm = ref({ name: '', sampleType: '', price: '' })
+const editForm = ref({ name: '', sampleType: '', category: '血液', price: '' })
 
 function resetForm() {
-  editForm.value = { name: '', sampleType: '', price: '' }
+  editForm.value = { name: '', sampleType: '', category: '血液', price: '' }
 }
 
 const filteredItems = computed(() =>
@@ -103,7 +125,7 @@ function startAdd() {
   const newId = Math.max(...items.value.map((a: any) => a.itemId), 0) + 1
   items.value.unshift({ itemId: newId, name: '', sampleType: '', price: 0, enabled: true })
   editingId.value = newId
-  editForm.value = { name: '', sampleType: '', price: '' }
+  editForm.value = { name: '', sampleType: '', category: '血液', price: '' }
 }
 
 function startEdit(row: any) {
@@ -111,6 +133,7 @@ function startEdit(row: any) {
   editForm.value = {
     name: row.name,
     sampleType: row.sampleType,
+    category: row.category || '血液',
     price: String(row.price ?? ''),
   }
 }
@@ -119,6 +142,7 @@ function saveEdit(row: any) {
   if (!editForm.value.name.trim()) return
   row.name = editForm.value.name
   row.sampleType = editForm.value.sampleType
+  row.category = editForm.value.category
   row.price = Number(editForm.value.price) || 0
   editingId.value = null
 }

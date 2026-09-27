@@ -29,4 +29,7 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
     long countByPatientIdAndStatusIn(Long patientId, Collection<String> statuses);
 
     List<Registration> findByDoctorIdAndVisitDateOrderByQueueNoAsc(Long doctorId, LocalDate visitDate);
+
+    @EntityGraph(attributePaths = {"patient", "department", "doctor", "schedule", "slot"})
+    List<Registration> findByVisitDateBetweenOrderByVisitDateAscQueueNoAsc(LocalDate dateFrom, LocalDate dateTo);
 }

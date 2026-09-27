@@ -5,5 +5,7 @@ function envStr(key: string, fallback: string): string {
 
 export const config = {
   useMock: import.meta.env.VITE_USE_MOCK === 'true',
-  apiBaseUrl: envStr('VITE_API_BASE_URL', 'http://localhost:8080'),
+  // Production pages are served by Nginx, which proxies the /api paths.
+  // Keep the browser request same-origin when no explicit API host is supplied.
+  apiBaseUrl: envStr('VITE_API_BASE_URL', ''),
 }

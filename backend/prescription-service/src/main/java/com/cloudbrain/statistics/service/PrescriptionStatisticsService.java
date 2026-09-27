@@ -51,7 +51,7 @@ public class PrescriptionStatisticsService {
     public PrescriptionStatistics prescriptions(LocalDate startDate, LocalDate endDate, Long departmentId,
                                                 Long doctorId) {
         List<Prescription> prescriptions = filteredPrescriptions(startDate, endDate, departmentId, doctorId);
-        long approved = prescriptions.stream().filter(item -> !rejected(item)).count();
+        long approved = prescriptions.stream().filter(item -> java.util.Set.of("APPROVED", "PENDING_DISPENSE", "DISPENSED", "RETURNED", "RETURNED_PARTIAL").contains(item.getStatus() == null ? "" : item.getStatus())).count();
         long rejected = prescriptions.stream().filter(this::rejected).count();
         long highRisk = prescriptions.stream().filter(this::highRisk).count();
         List<TopDrugStatistics> topDrugs = prescriptions.stream()
@@ -106,15 +106,16 @@ public class PrescriptionStatisticsService {
         List<Prescription> prescriptions = filteredPrescriptions(startDate, endDate, departmentId, doctorId);
         long high = prescriptions.stream().filter(this::highRisk).count();
         long medium = prescriptions.stream()
-                .filter(prescription -> riskContains(prescription, "MEDIUM", "中"))
+                .filter(prescription -> !highRisk(prescription) && riskContains(prescription, "MEDIUM", "中"))
                 .count();
-        long low = Math.max(0, prescriptions.size() - high - medium);
+        long low = prescriptions.stream().filter(p -> !highRisk(p) && !riskContains(p, "MEDIUM", "中") && riskContains(p, "LOW", "低")).count();
+        long unknown = prescriptions.size() - high - medium - low;
         List<String> labels = prescriptions.isEmpty()
                 ? List.of()
-                : List.of("低风险", "中风险", "高风险");
+                : List.of("低风险", "中风险", "高风险", "未评估 / 未分类");
         List<ChartSeries> series = prescriptions.isEmpty()
                 ? List.of()
-                : List.of(new ChartSeries("处方数量", List.of(low, medium, high)));
+                : List.of(new ChartSeries("处方数量", List.of(low, medium, high, unknown)));
         return new ChartResponse("处方风险分布", "PIE", "张", labels, series);
     }
 

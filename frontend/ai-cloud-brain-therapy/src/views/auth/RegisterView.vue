@@ -480,6 +480,12 @@ async function handleRegister() {
 }
 .form-input::placeholder { color: var(--muted); opacity: 0.6; }
 
+/* Edge adds its own password reveal button; the form already provides one. */
+.form-input[type='password']::-ms-reveal,
+.form-input[type='password']::-ms-clear {
+  display: none;
+}
+
 .form-select {
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 12' fill='none' stroke='%23666' stroke-width='1.5'%3E%3Cpath d='M3 5l3 3 3-3'/%3E%3C/svg%3E");

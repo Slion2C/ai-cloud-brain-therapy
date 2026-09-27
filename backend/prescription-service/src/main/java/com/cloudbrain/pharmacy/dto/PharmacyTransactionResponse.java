@@ -26,6 +26,7 @@ public record PharmacyTransactionResponse(
         String minUnit,
         Integer conversionRate,
         Integer minUnitQuantity,
+        Long reviewSnapshotId,
         String remark,
         LocalDateTime createdAt
 ) {
@@ -51,6 +52,7 @@ public record PharmacyTransactionResponse(
                 transaction.getMinUnit(),
                 transaction.getConversionRate(),
                 transaction.getMinUnitQuantity(),
+                transaction.getReviewSnapshotId(),
                 transaction.getRemark(),
                 transaction.getCreatedAt()
         );

@@ -281,6 +281,16 @@ const handlers: Record<string, Handler> = {
       enabled: a.status === 'active',
     })))
   },
+  'GET /api/admin/admin-accounts': () => list(mapItems(mockAdminAccounts, (a: any) => ({
+    adminAccountId: a.id,
+    username: a.account,
+    name: a.name,
+    roleId: a.role,
+    roleName: a.role,
+    enabled: a.status === 'active',
+  }))),
+  'POST /api/admin/admin-accounts/save': (p) => ({ data: p }),
+  'POST /api/admin/admin-accounts/status': (p) => ({ data: p }),
 
   // ================================================================
   // 科室管理

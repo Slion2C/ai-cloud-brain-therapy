@@ -58,10 +58,19 @@ def main():
             (directory/'Dockerfile').write_text(f'FROM cloudbrain-{service}:before-exam-workflow\nCOPY service.jar /app/services/{service}-service.jar\n',encoding='utf-8')
             run(['docker','build','--pull=false','-t','cloudbrain-'+service+':latest',tmp])
         run(compose+['up','-d','--no-deps','--no-build','--force-recreate',service+'-service'])
+        # A recreated container is not yet a ready Spring application.
+        started = f'Started {service.title()}ServiceApplication'.encode()
+        for _ in range(60):
+            logs = subprocess.run(['docker','logs','cloudbrain-'+service],capture_output=True)
+            if started in logs.stdout + logs.stderr:
+                break
+            time.sleep(2)
+        else:
+            raise RuntimeError(service+' application did not become ready; check container logs')
         if service=='admin':
             for _ in range(24):
-                if sql("SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('23','24','25') AND success=1;").strip()=='3':
-                    print('V23/V24/V25 applied successfully',flush=True)
+                if sql("SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('23','24','25','26','27','28') AND success=1;").strip()=='6':
+                    print('V23–V28 applied successfully',flush=True)
                     break
                 time.sleep(2)
             else:

@@ -4,6 +4,22 @@ import type { SseEvent } from '@/types'
 
 const API_BASE_URL = config.apiBaseUrl
 
+export type StreamErrorKind = 'network' | 'http' | 'protocol' | 'business'
+
+export class StreamRequestError extends Error {
+  readonly kind: StreamErrorKind
+  readonly status?: number
+  readonly cause?: unknown
+
+  constructor(kind: StreamErrorKind, message: string, status?: number, cause?: unknown) {
+    super(message)
+    this.name = 'StreamRequestError'
+    this.kind = kind
+    this.status = status
+    this.cause = cause
+  }
+}
+
 // ===== Token / Session 管理 =====
 
 export function getPatientToken(): string | null {
@@ -19,6 +35,7 @@ export function savePatientSession(loginData: Record<string, any>): void {
 export function clearPatientSession(): void {
   localStorage.removeItem('patientToken')
   localStorage.removeItem('patientInfo')
+  for (const key of ['latestRegistrationId', 'latestTriageId', 'latestTriageResult', 'triageDept', 'triageDoctor']) sessionStorage.removeItem(key)
   window.dispatchEvent(new Event('patient-session-changed'))
 }
 
@@ -103,29 +120,32 @@ export async function streamJson(
   onError?: (err: Error) => void,
 ): Promise<void> {
   if (config.useMock) {
-    // Mock 模式：从 streamingMocks 找处理器
-    const handler = getStreamingMockHandler(path)
-    if (handler) {
-      await handler(body, onEvent)
-      return
-    }
-    console.warn(`[Mock] 未注册流式处理器: POST ${path}，退化为同步调用`)
-    // 退化：模拟一次 final 事件
     try {
+      // Mock 模式：从 streamingMocks 找处理器
+      const handler = getStreamingMockHandler(path)
+      if (handler) {
+        await handler(body, onEvent)
+        return
+      }
+      console.warn(`[Mock] 未注册流式处理器: POST ${path}，退化为同步调用`)
       const data = await apiRequest(path, { method: 'POST', body: JSON.stringify(body) })
       onEvent({ event: 'final', data: JSON.stringify({ code: 200, data }) })
-    } catch (e: any) {
-      onEvent({ event: 'error', data: e.message || 'Mock 错误' })
-      onError?.(e)
+    } catch (error) {
+      const err = toStreamError(error, 'network', 'Mock 流式请求失败')
+      notifyStreamError(onError, err)
+      throw err
     }
-    return
   }
 
   // 真实 HTTP 模式
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream',
+  }
   const token = getPatientToken()
   if (token) headers.Authorization = `Bearer ${token}`
 
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
@@ -133,45 +153,124 @@ export async function streamJson(
       body: JSON.stringify(body),
     })
 
-    if (!response.ok) {
-      throw new Error(`流式请求失败 (${response.status})`)
+    if (response.status === 401) {
+      clearPatientSession()
+      if (window.location.pathname !== '/login') window.location.href = '/login'
+      throw new StreamRequestError('http', '登录已过期，请重新登录', 401)
     }
 
-    const reader = response.body?.getReader()
+    if (!response.ok) {
+      let message = `流式请求失败 (${response.status})`
+      if (typeof response.text === 'function') {
+        try {
+          const text = await response.text()
+          if (text) {
+            try {
+              const payload = JSON.parse(text)
+              if (payload?.message) message = payload.message
+            } catch {
+              // 非 JSON 错误体保留 HTTP 状态信息，避免把 HTML 当成业务消息。
+            }
+          }
+        } catch {
+          // 读取错误体失败不影响原始 HTTP 错误。
+        }
+      }
+      throw new StreamRequestError('http', message, response.status)
+    }
+
+    reader = response.body?.getReader()
     if (!reader) throw new Error('响应体不可读')
 
     const decoder = new TextDecoder()
     let buffer = ''
+    let currentEvent = ''
+    let dataLines: string[] = []
+
+    const dispatchEvent = () => {
+      if (!currentEvent && dataLines.length === 0) return
+      if (!currentEvent) {
+        throw new StreamRequestError('protocol', '流式响应协议异常：事件缺少 event 字段')
+      }
+      if (!isSseEventName(currentEvent)) {
+        throw new StreamRequestError('protocol', `流式响应协议异常：不支持的事件 ${currentEvent}`)
+      }
+      onEvent({ event: currentEvent, data: dataLines.join('\n') })
+      currentEvent = ''
+      dataLines = []
+    }
+
+    const processLine = (rawLine: string) => {
+      const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine
+      if (line === '') {
+        dispatchEvent()
+        return
+      }
+      if (line.startsWith(':')) return
+
+      const separator = line.indexOf(':')
+      const field = separator >= 0 ? line.slice(0, separator) : line
+      let value = separator >= 0 ? line.slice(separator + 1) : ''
+      if (value.startsWith(' ')) value = value.slice(1)
+
+      if (field === 'event') currentEvent = value.trim()
+      if (field === 'data') dataLines.push(value)
+      // id/retry 以及未知字段不影响本次业务事件。
+    }
+
+    const processText = (text: string) => {
+      buffer += text
+      let lineEnd = buffer.indexOf('\n')
+      while (lineEnd >= 0) {
+        processLine(buffer.slice(0, lineEnd))
+        buffer = buffer.slice(lineEnd + 1)
+        lineEnd = buffer.indexOf('\n')
+      }
+    }
 
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
-
-      buffer += decoder.decode(value, { stream: true })
-      const lines = buffer.split('\n')
-      buffer = lines.pop() || '' // 保留未完成的行
-
-      let currentEvent = ''
-      for (const line of lines) {
-        if (line.startsWith('event: ')) {
-          currentEvent = line.slice(7).trim()
-        } else if (line.startsWith('data: ')) {
-          const data = line.slice(6).trim()
-          if (currentEvent && data) {
-            onEvent({ event: currentEvent as SseEvent['event'], data })
-          }
-        }
-      }
+      processText(decoder.decode(value, { stream: true }))
     }
-    // 处理 buffer 中残留的最后一个 data
-    if (buffer.startsWith('data: ')) {
-      const data = buffer.slice(6).trim()
-      if (data) onEvent({ event: 'final', data })
+
+    processText(decoder.decode())
+    // SSE 通常以空行结束；若服务端在最后一个空行前关闭连接，只分发
+    // 已经完整收到的实际 event，不把残留 data 伪造成 final。
+    if (buffer) {
+      processLine(buffer)
+      buffer = ''
     }
+    dispatchEvent()
   } catch (e: any) {
-    onEvent({ event: 'error', data: e.message || '流式请求异常' })
-    onError?.(e)
+    if (reader) {
+      try { await reader.cancel() } catch { /* 连接已经关闭 */ }
+    }
+    const err = toStreamError(e, 'network', '流式请求连接失败')
+    notifyStreamError(onError, err)
+    throw err
+  } finally {
+    reader?.releaseLock()
   }
+}
+
+function isSseEventName(value: string): value is SseEvent['event'] {
+  return value === 'start' || value === 'delta' || value === 'final' || value === 'error' || value === 'done'
+}
+
+function toStreamError(error: unknown, fallbackKind: StreamErrorKind, fallbackMessage: string): StreamRequestError {
+  if (error instanceof StreamRequestError) return error
+  const causeMessage = error instanceof Error ? error.message : String(error || '')
+  return new StreamRequestError(
+    fallbackKind,
+    causeMessage ? `${fallbackMessage}: ${causeMessage}` : fallbackMessage,
+    undefined,
+    error,
+  )
+}
+
+function notifyStreamError(onError: ((err: Error) => void) | undefined, error: StreamRequestError) {
+  try { onError?.(error) } catch { /* 错误回调不能覆盖原始请求错误 */ }
 }
 
 // ===== Mock 流式处理器注册表 =====

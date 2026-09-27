@@ -51,7 +51,7 @@ describe('router', () => {
     const resolved = router.resolve('/')
     expect(resolved.name).toBe('Home')
     expect(resolved.meta.navId).toBe('home')
-    expect(resolved.meta.title).toBe('首页')
+    expect(resolved.meta.title).toBe('就诊首页')
   })
 
   it('resolves /triage route', async () => {

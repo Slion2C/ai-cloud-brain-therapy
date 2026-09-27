@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 public record MedicalRecordResponse(
         Long recordId,
+        Long registrationId,
         String chiefComplaint,
         String presentIllness,
         String pastHistory,
@@ -25,6 +26,7 @@ public record MedicalRecordResponse(
     public static MedicalRecordResponse of(MedicalRecord record) {
         return new MedicalRecordResponse(
                 record.getId(),
+                record.getRegistration() == null ? null : record.getRegistration().getId(),
                 record.getChiefComplaint(),
                 record.getPresentIllness(),
                 record.getPastHistory(),

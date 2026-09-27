@@ -226,10 +226,12 @@ public class InternalAdminAiController {
     public Result<AsrConfigDetailResponse> asrConfig() {
         var config = aiProviderConfigService.effectiveConfig();
         return Result.success(new AsrConfigDetailResponse(
-                config.asrBaseUrl(), config.asrModel(), config.asrApiKey()));
+                config.asrBaseUrl(), config.asrModel(),
+                config.asrApiKey() != null && !config.asrApiKey().isBlank(), null));
     }
 
-    public record AsrConfigDetailResponse(String baseUrl, String model, String apiKey) {
+    public record AsrConfigDetailResponse(String baseUrl, String model,
+                                          Boolean apiKeyConfigured, String sessionToken) {
     }
 
     @GetMapping("/rag-documents")

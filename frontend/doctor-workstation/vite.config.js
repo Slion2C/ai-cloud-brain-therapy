@@ -11,15 +11,18 @@ const dashscopeAgent = new https.Agent({
   ALPNProtocols: ['http/1.1'],
 })
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [vue()],
+  base: '/doctor/',
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
   server: {
+    host: '0.0.0.0',
     port: 5174,
+    strictPort: true,
     open: true,
     proxy: {
       '/api': {
@@ -66,4 +69,4 @@ export default defineConfig({
       exclude: ['src/**/*.d.ts', 'src/**/*.test.ts', 'src/main.ts', 'src/main.js', 'src/env.d.ts']
     }
   }
-})
+}))

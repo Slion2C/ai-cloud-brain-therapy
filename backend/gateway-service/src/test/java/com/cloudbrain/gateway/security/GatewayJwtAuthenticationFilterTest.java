@@ -38,6 +38,34 @@ class GatewayJwtAuthenticationFilterTest {
         filter = new GatewayJwtAuthenticationFilter(properties);
     }
 
+    @Test
+    void bodyMarkersAllowPatientsAndResponsibleDoctorRoleButNotAdminsOrExamAccounts() {
+        for (String path : List.of("/api/body-anatomy/catalog", "/api/body-markers/registration/1")) {
+            for (String[] role : new String[][]{{"PATIENT","patient"},{"DOCTOR_USER","doctor"},{"DOCTOR_USER","exam"},{"ADMIN_USER","admin"}}) {
+                MockServerWebExchange exchange = exchange(MockServerHttpRequest.get(path)
+                        .header(HttpHeaders.AUTHORIZATION,bearer(token("1",role[0],role[1],"test"))).build());
+                CapturingChain chain = new CapturingChain();
+                filter.filter(exchange,chain).block();
+                boolean allowed = role[1].equals("patient") || role[1].equals("doctor");
+                assertThat(chain.called.get()).isEqualTo(allowed);
+                if (!allowed) assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            }
+        }
+    }
+
+    @Test
+    void patientCompanionAllowsPatientsButNotDoctors() {
+        for (String[] role : new String[][]{{"PATIENT","patient"},{"DOCTOR_USER","doctor"}}) {
+            MockServerWebExchange exchange = exchange(MockServerHttpRequest.post("/api/ai/patient/companion/plan")
+                    .header(HttpHeaders.AUTHORIZATION,bearer(token("1",role[0],role[1],"test"))).build());
+            CapturingChain chain = new CapturingChain();
+            filter.filter(exchange,chain).block();
+            boolean allowed = role[1].equals("patient");
+            assertThat(chain.called.get()).isEqualTo(allowed);
+            if (!allowed) assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        }
+    }
+
     // ========================================================================
     // PASS-THROUGH SCENARIOS
     // ========================================================================
@@ -622,6 +650,23 @@ class GatewayJwtAuthenticationFilterTest {
         }
 
         @Test
+        void doctorAccountsShouldAccessDoctorProfileReadablePath() {
+            for (String roleId : List.of("doctor", "exam", "lab", "pharmacy")) {
+                MockServerWebExchange exchange = exchange(
+                        MockServerHttpRequest.get("/api/doctor/42")
+                                .header(HttpHeaders.AUTHORIZATION,
+                                        bearer(token("2", "DOCTOR_USER", roleId, roleId + "001")))
+                                .build());
+                CapturingChain chain = new CapturingChain();
+
+                filter.filter(exchange, chain).block();
+
+                assertThat(chain.called.get()).as(roleId).isTrue();
+                assertThat(exchange.getResponse().getStatusCode()).as(roleId).isNull();
+            }
+        }
+
+        @Test
         void examResultMockSyncShouldBeAccessibleByPatient() {
             MockServerWebExchange exchange = exchange(
                     MockServerHttpRequest.post("/api/exam-result/mock-sync")
@@ -698,6 +743,19 @@ class GatewayJwtAuthenticationFilterTest {
         void patientTokenShouldAccessExamResultList() {
             MockServerWebExchange exchange = exchange(
                     MockServerHttpRequest.get("/api/exam-result/list")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(token("1", "PATIENT", null, "patient001")))
+                            .build());
+            CapturingChain chain = new CapturingChain();
+
+            filter.filter(exchange, chain).block();
+
+            assertThat(chain.called.get()).isTrue();
+        }
+
+        @Test
+        void patientTokenShouldAccessExamLesionView() {
+            MockServerWebExchange exchange = exchange(
+                    MockServerHttpRequest.get("/api/exam-result/detail/100/lesion-view")
                             .header(HttpHeaders.AUTHORIZATION, bearer(token("1", "PATIENT", null, "patient001")))
                             .build());
             CapturingChain chain = new CapturingChain();

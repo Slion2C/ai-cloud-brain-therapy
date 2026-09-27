@@ -222,6 +222,7 @@ export interface ExamItem {
 export interface LabItem {
   itemId: number
   name: string
+  category?: string
   sampleType: string
   price: number
   enabled: boolean
@@ -255,6 +256,8 @@ export interface NotificationAuditLog {
   deliveryStatus: 'DELIVERED' | 'FAILED' | 'PENDING' | 'ACKED'
   retryCount: number
   createdAt: string
+  deliveredAt?: string | null
+  lastError?: string | null
 }
 
 // Prompt 模板
@@ -316,7 +319,7 @@ export interface Device {
   manufacturer: string
   model: string
   location: string
-  status: 'ENABLED' | 'STOPPED' | 'MAINTENANCE' | 'ABNORMAL'
+  status: 'ENABLED' | 'STOPPED' | 'USING' | 'MAINTENANCE' | 'ABNORMAL'
   purchaseDate: string
   lastMaintenanceAt: string
   usageCount: number
@@ -332,12 +335,15 @@ export interface DeviceMaintenanceRecord {
   maintenanceId: number
   deviceId: number
   deviceName: string
-  maintenanceType: 'MAINTENANCE' | 'REPAIR' | 'INSPECTION'
+  maintenanceType: 'ROUTINE' | 'MAINTENANCE' | 'REPAIR' | 'INSPECTION'
   description: string
+  result?: string | null
   operatorName: string
-  cost: number
   maintenanceTime: string
-  createdAt: string
+  nextMaintenanceDate?: string
+  remark?: string
+  deviceStatus?: Device['status']
+  createdAt?: string
 }
 
 // 设备使用记录
@@ -351,7 +357,11 @@ export interface DeviceUsageRecord {
   doctorName: string
   resultStatus: string
   usedAt: string
-  duration: number
+  duration?: number
+  source?: string
+  operatorName?: string
+  completedByName?: string
+  completedAt?: string
 }
 
 // 设备统计

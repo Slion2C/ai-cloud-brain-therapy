@@ -1,0 +1,7 @@
+{
+  "encounterOwnershipAndResponsibleDoctor": true,
+  "draftPrivacyPublicationAndImmutableAudit": true,
+  "symptomReviewReturnResubmitAndValidation": true,
+  "deleteDraftRetainsAudit": true,
+  "medicalRecordCarriesEncounter": true
+}

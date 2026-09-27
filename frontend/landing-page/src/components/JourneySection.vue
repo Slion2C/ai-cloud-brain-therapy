@@ -13,7 +13,7 @@
 
     <div class="journey-sticky">
       <div class="journey-stage-wrapper">
-        <div class="journey-slider" :class="{ snapping }" :style="sliderStyle">
+        <div class="journey-slider" :class="{ snapping: isSnapping }" :style="sliderStyle">
 
           <!-- ═══ 01 智能问诊 ═══ -->
           <div class="stage" :class="{ active: currentIndex === 0, prev: currentIndex - 1 === 0, next: currentIndex + 1 === 0 }">

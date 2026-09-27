@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -25,6 +28,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -32,11 +36,14 @@ public class AdminManagementController {
 
     private final CurrentAdminService currentAdminService;
     private final AdminFacadeService adminFacadeService;
+    private final com.cloudbrain.admin.service.AdminOperationAuditStore auditStore;
 
     public AdminManagementController(CurrentAdminService currentAdminService,
-                                     AdminFacadeService adminFacadeService) {
+                                     AdminFacadeService adminFacadeService,
+                                     com.cloudbrain.admin.service.AdminOperationAuditStore auditStore) {
         this.currentAdminService = currentAdminService;
         this.adminFacadeService = adminFacadeService;
+        this.auditStore = auditStore;
     }
 
     @GetMapping("/users/patients")
@@ -147,6 +154,58 @@ public class AdminManagementController {
         return Result.success(adminFacadeService.adminAccounts().stream().map(AdminAccountResponse::from).toList());
     }
 
+    @GetMapping("/admin-accounts")
+    public Result<List<AdminAccountResponse>> managedAdminAccounts(@RequestHeader("Authorization") String authorization) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.adminAccounts().stream().map(AdminAccountResponse::from).toList());
+    }
+
+    @PostMapping("/admin-accounts/save")
+    public Result<AdminAccountResponse> saveAdminAccount(@RequestHeader("Authorization") String authorization,
+                                                         @RequestBody AdminAccountSaveRequest request) {
+        AuthInternalClient.AdminAccountSummary current = requireAdmin(authorization);
+        rejectProtectedSuperAdminEdit(current, request.adminAccountId());
+        rejectRoleAssignmentByLowPrivilege(current, request.adminAccountId(), request.roleCode());
+        return Result.success(AdminAccountResponse.from(adminFacadeService.saveAdminAccount(request.toInternal())));
+    }
+
+    @PostMapping("/admin-accounts/status")
+    public Result<AdminAccountResponse> updateAdminAccountStatus(
+            @RequestHeader("Authorization") String authorization,
+            @RequestBody AdminAccountStatusRequest request) {
+        AuthInternalClient.AdminAccountSummary current = requireAdmin(authorization);
+        rejectProtectedSuperAdminEdit(current, request.adminAccountId());
+        return Result.success(AdminAccountResponse.from(
+                adminFacadeService.updateAdminAccountStatus(request.toInternal())));
+    }
+
+    private void rejectProtectedSuperAdminEdit(AuthInternalClient.AdminAccountSummary current, Long targetId) {
+        if (targetId == null || "SUPER_ADMIN".equalsIgnoreCase(current.roleId())) {
+            return;
+        }
+        boolean targetIsSuperAdmin = adminFacadeService.adminAccounts().stream()
+                .anyMatch(account -> targetId.equals(account.adminAccountId())
+                        && "SUPER_ADMIN".equalsIgnoreCase(account.roleId()));
+        if (targetIsSuperAdmin) {
+            throw new com.cloudbrain.common.BusinessException(403, "低权限管理员不能修改超级管理员账号");
+        }
+    }
+
+    private void rejectRoleAssignmentByLowPrivilege(AuthInternalClient.AdminAccountSummary current,
+                                                    Long targetId, String requestedRole) {
+        if ("SUPER_ADMIN".equalsIgnoreCase(current.roleId()) || requestedRole == null
+                || requestedRole.isBlank()) {
+            return;
+        }
+        String existingRole = targetId == null ? null : adminFacadeService.adminAccounts().stream()
+                .filter(account -> targetId.equals(account.adminAccountId()))
+                .map(AuthInternalClient.AdminAccountSummary::roleId)
+                .findFirst().orElse(null);
+        if (existingRole == null || !existingRole.equalsIgnoreCase(requestedRole)) {
+            throw new com.cloudbrain.common.BusinessException(403, "只有超级管理员可以分配管理员角色");
+        }
+    }
+
     @GetMapping("/departments")
     public Result<List<DepartmentResponse>> departments(@RequestHeader("Authorization") String authorization) {
         requireAdmin(authorization);
@@ -213,6 +272,140 @@ public class AdminManagementController {
         return Result.success(adminFacadeService.generateSchedules(request.toInternal()).stream()
                 .map(ScheduleResponse::from)
                 .toList());
+    }
+
+    @GetMapping("/registrations")
+    public Result<RegistrationPageResponse> registrations(@RequestHeader("Authorization") String authorization,
+                                                           @RequestParam(required = false) LocalDate dateFrom,
+                                                           @RequestParam(required = false) LocalDate dateTo,
+                                                           @RequestParam(required = false) Long departmentId,
+                                                           @RequestParam(required = false) Long doctorId,
+                                                           @RequestParam(required = false) String status,
+                                                           @RequestParam(required = false) String keyword,
+                                                           @RequestParam(required = false, defaultValue = "1") Integer page,
+                                                           @RequestParam(required = false, defaultValue = "20") Integer pageSize) {
+        requireAdmin(authorization);
+        List<RegistrationInternalClient.InternalRegistrationSummary> all = adminFacadeService.registrations(
+                dateFrom, dateTo, departmentId, doctorId, status, keyword);
+        int safePage = Math.max(1, page == null ? 1 : page);
+        int safeSize = Math.min(100, Math.max(1, pageSize == null ? 20 : pageSize));
+        int from = Math.min((safePage - 1) * safeSize, all.size());
+        int to = Math.min(from + safeSize, all.size());
+        return Result.success(new RegistrationPageResponse(all.size(), all.subList(from, to).stream()
+                .map(RegistrationResponse::from).toList()));
+    }
+
+    @GetMapping("/registrations/queue-summary")
+    public Result<RegistrationQueueSummary> registrationQueueSummary(@RequestHeader("Authorization") String authorization,
+                                                                      @RequestParam(required = false) LocalDate dateFrom,
+                                                                      @RequestParam(required = false) LocalDate dateTo,
+                                                                      @RequestParam(required = false) Long departmentId,
+                                                                      @RequestParam(required = false) Long doctorId,
+                                                                      @RequestParam(required = false) String keyword) {
+        requireAdmin(authorization);
+        List<RegistrationInternalClient.InternalRegistrationSummary> all = adminFacadeService.registrations(
+                dateFrom, dateTo, departmentId, doctorId, null, keyword);
+        return Result.success(RegistrationQueueSummary.from(all));
+    }
+
+    @GetMapping("/quality/outpatient")
+    public Result<List<OutpatientQualityResponse>> outpatientQuality(@RequestHeader("Authorization") String authorization,
+                                                                     @RequestParam(required = false) LocalDate dateFrom,
+                                                                     @RequestParam(required = false) LocalDate dateTo,
+                                                                     @RequestParam(required = false) Long departmentId,
+                                                                     @RequestParam(required = false) Long doctorId,
+                                                                     @RequestParam(required = false) String status,
+                                                                     @RequestParam(required = false) String keyword) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.outpatientQuality(dateFrom, dateTo, departmentId, doctorId, status, keyword)
+                .stream().map(item -> OutpatientQualityResponse.from(item,
+                        auditStore.latest("quality", String.valueOf(item.registrationId())).orElse(null))).toList());
+    }
+
+    @PostMapping("/quality/outpatient/{registrationId}/action")
+    public Result<OutpatientQualityResponse> outpatientQualityAction(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long registrationId,
+            @RequestBody RegistrationActionRequest request) {
+        AuthInternalClient.AdminAccountSummary admin = requireAdmin(authorization);
+        String action = request == null || request.action() == null ? "" : request.action().trim().toUpperCase();
+        if (!List.of("MARK_REVIEW", "RETURN_SUPPLEMENT").contains(action)) {
+            throw new com.cloudbrain.common.BusinessException(400, "不支持的质控操作");
+        }
+        String reason = request == null ? null : request.reason();
+        if (reason == null || reason.isBlank()) {
+            throw new com.cloudbrain.common.BusinessException(400, "质控操作必须填写原因");
+        }
+        var current = adminFacadeService.outpatientQuality(null, null, null, null, null, null).stream()
+                .filter(item -> registrationId.equals(item.registrationId())).findFirst()
+                .orElseThrow(() -> new com.cloudbrain.common.BusinessException(404, "挂号记录不存在"));
+        auditStore.record(admin.adminAccountId(), "quality", String.valueOf(registrationId), action,
+                null, "OPEN", reason.trim());
+        return Result.success(OutpatientQualityResponse.from(current,
+                auditStore.latest("quality", String.valueOf(registrationId)).orElse(null)));
+    }
+
+    @PostMapping("/registrations/{registrationId}/action")
+    public Result<RegistrationResponse> registrationAction(@RequestHeader("Authorization") String authorization,
+                                                            @PathVariable Long registrationId,
+                                                            @RequestBody RegistrationActionRequest request) {
+        AuthInternalClient.AdminAccountSummary admin = requireAdmin(authorization);
+        String action = request == null || request.action() == null ? "" : request.action().trim().toUpperCase();
+        RegistrationInternalClient.InternalRegistrationSummary before = adminFacadeService.registrations(
+                null, null, null, null, null, null).stream()
+                .filter(item -> registrationId.equals(item.registrationId())).findFirst().orElse(null);
+        RegistrationInternalClient.InternalRegistrationSummary after = adminFacadeService.registrationAction(
+                registrationId, action, request == null ? null : request.reason());
+        auditStore.record(admin.adminAccountId(), "registrations", String.valueOf(registrationId), action,
+                before == null ? null : before.status(), after.status(), request == null ? null : request.reason());
+        return Result.success(RegistrationResponse.from(after));
+    }
+
+    @GetMapping("/analytics/export")
+    public ResponseEntity<byte[]> exportAnalytics(@RequestHeader("Authorization") String authorization,
+                                                   @RequestParam String module,
+                                                   @RequestParam(defaultValue = "csv") String format,
+                                                   @RequestParam(required = false) LocalDate dateFrom,
+                                                   @RequestParam(required = false) LocalDate dateTo,
+                                                   @RequestParam(required = false) Long departmentId,
+                                                   @RequestParam(required = false) Long doctorId,
+                                                   @RequestParam(required = false) String status,
+                                                   @RequestParam(required = false) String keyword) {
+        AuthInternalClient.AdminAccountSummary admin = requireAdmin(authorization);
+        if (!"csv".equalsIgnoreCase(format)) {
+            throw new com.cloudbrain.common.BusinessException(400, "当前仅支持 CSV 导出");
+        }
+        StringBuilder csv = new StringBuilder("\ufeff");
+        if ("registrations".equalsIgnoreCase(module)) {
+            csv.append("队列号,挂号号,患者,科室,医生,预约日期,预约时段,状态\n");
+            adminFacadeService.registrations(dateFrom, dateTo, departmentId, doctorId, status, keyword).forEach(row -> csv.append(csv(row.queueNo())).append(',').append(csv(row.registrationNo())).append(',')
+                    .append(csv(row.patientName())).append(',').append(csv(row.departmentName())).append(',')
+                    .append(csv(row.doctorName())).append(',').append(csv(row.visitDate())).append(',')
+                    .append(csv(row.timeSlot())).append(',').append(csv(row.status())).append('\n'));
+        } else if ("pharmacy".equalsIgnoreCase(module)) {
+            csv.append("时间,类型,药品,批号,数量,变更前,变更后,原因\n");
+            adminFacadeService.pharmacyTransactions(null).forEach(row -> csv.append(csv(row.get("createdAt"))).append(',').append(csv(row.get("transactionType"))).append(',')
+                    .append(csv(row.get("drugName"))).append(',').append(csv(row.get("batchNo"))).append(',')
+                    .append(csv(row.get("quantity"))).append(',').append(csv(row.get("beforeStock"))).append(',')
+                    .append(csv(row.get("afterStock"))).append(',').append(csv(row.get("remark"))).append('\n'));
+        } else if ("inspection".equalsIgnoreCase(module)) {
+            csv.append("工作单号,患者,项目,科室,状态,开单时间,完成时间,异常\n");
+            adminFacadeService.inspectionOrders(status == null ? "ALL" : status, 500).forEach(row -> csv.append(csv(row.orderNo())).append(',').append(csv(row.patientName())).append(',')
+                    .append(csv(row.itemName())).append(',').append(csv(row.departmentName())).append(',').append(csv(row.status())).append(',')
+                    .append(csv(row.createdAt())).append(',').append(csv(row.completedAt())).append(',').append(csv(row.abnormal())).append('\n'));
+        } else {
+            throw new com.cloudbrain.common.BusinessException(400, "不支持的导出模块");
+        }
+        auditStore.record(admin.adminAccountId(), "analytics", "registrations", "EXPORT", null, null,
+                "CSV export");
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=registrations.csv")
+                .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String csv(Object value) {
+        String text = value == null ? "" : String.valueOf(value);
+        return "\"" + text.replace("\"", "\"\"") + "\"";
     }
 
     @GetMapping("/exam-items")
@@ -288,9 +481,10 @@ public class AdminManagementController {
     }
 
     @GetMapping("/devices/maintenance/list")
-    public Result<MaintenanceListResponse> maintenanceList(@RequestHeader("Authorization") String authorization) {
+    public Result<MaintenanceListResponse> maintenanceList(@RequestHeader("Authorization") String authorization,
+                                                            @RequestParam(required = false) Long deviceId) {
         requireAdmin(authorization);
-        return Result.success(MaintenanceListResponse.from(adminFacadeService.maintenanceList()));
+        return Result.success(MaintenanceListResponse.from(adminFacadeService.maintenanceList(deviceId)));
     }
 
     @PostMapping("/devices/maintenance/save")
@@ -419,6 +613,40 @@ public class AdminManagementController {
                 adminFacadeService.deviceSimpleStatistics(startDate, endDate, departmentId, doctorId)));
     }
 
+    @GetMapping("/analytics/registration-funnel")
+    public Result<Map<String, Object>> registrationFunnel(@RequestHeader("Authorization") String authorization,
+                                                          @RequestParam(required = false) LocalDate startDate,
+                                                          @RequestParam(required = false) LocalDate endDate,
+                                                          @RequestParam(required = false) Long departmentId,
+                                                          @RequestParam(required = false) Long doctorId,
+                                                          @RequestParam(required = false) String granularity) {
+        requireAdmin(authorization);
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("overview", adminFacadeService.statisticsOverview(startDate, endDate, departmentId, doctorId));
+        payload.put("trend", adminFacadeService.visitTrend(startDate, endDate, departmentId, doctorId, granularity));
+        return Result.success(payload);
+    }
+
+    @GetMapping("/analytics/pharmacy")
+    public Result<PharmacyStatisticsResponse> pharmacyAnalytics(@RequestHeader("Authorization") String authorization,
+                                                                 @RequestParam(required = false) LocalDate startDate,
+                                                                 @RequestParam(required = false) LocalDate endDate,
+                                                                 @RequestParam(required = false) Long departmentId,
+                                                                 @RequestParam(required = false) Long doctorId) {
+        requireAdmin(authorization);
+        return Result.success(PharmacyStatisticsResponse.from(adminFacadeService.pharmacyStatistics(startDate, endDate, departmentId, doctorId)));
+    }
+
+    @GetMapping("/analytics/inspection")
+    public Result<InspectionStatisticsResponse> inspectionAnalytics(@RequestHeader("Authorization") String authorization,
+                                                                     @RequestParam(required = false) LocalDate startDate,
+                                                                     @RequestParam(required = false) LocalDate endDate,
+                                                                     @RequestParam(required = false) Long departmentId,
+                                                                     @RequestParam(required = false) Long doctorId) {
+        requireAdmin(authorization);
+        return Result.success(InspectionStatisticsResponse.from(adminFacadeService.inspectionStatistics(startDate, endDate, departmentId, doctorId)));
+    }
+
     @GetMapping("/statistics/charts/visit-trend")
     public Result<ChartResponse> visitTrendChart(@RequestHeader("Authorization") String authorization,
                                                  @RequestParam(required = false) LocalDate startDate,
@@ -489,6 +717,166 @@ public class AdminManagementController {
                                                  @RequestBody DrugStatusRequest request) {
         requireAdmin(authorization);
         return Result.success(DrugResponse.from(adminFacadeService.updateDrugStatus(request.toInternal())));
+    }
+
+    @GetMapping("/pharmacy/dispense")
+    public Result<List<Map<String, Object>>> pharmacyDispense(@RequestHeader("Authorization") String authorization,
+                                                              @RequestParam(required = false, defaultValue = "100") Integer limit) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.pharmacyDispense(null).stream()
+                .limit(Math.min(200, Math.max(1, limit == null ? 100 : limit))).toList());
+    }
+
+    @GetMapping("/pharmacy/inventory")
+    public Result<PharmacyInventoryResponse> pharmacyInventory(@RequestHeader("Authorization") String authorization) {
+        requireAdmin(authorization);
+        return Result.success(PharmacyInventoryResponse.from(adminFacadeService.pharmacyInventoryStats()));
+    }
+
+    @GetMapping("/pharmacy/inventory/batches")
+    public Result<Map<String, Object>> pharmacyBatches(@RequestHeader("Authorization") String authorization,
+                                                       @RequestParam(required = false) String keyword,
+                                                       @RequestParam(required = false) Long drugId,
+                                                       @RequestParam(required = false) String expireStatus,
+                                                       @RequestParam(required = false) Boolean enabled,
+                                                       @RequestParam(required = false) Integer page,
+                                                       @RequestParam(required = false) Integer pageSize) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.pharmacyBatches(keyword, drugId, expireStatus, enabled, page, pageSize));
+    }
+
+    @GetMapping("/pharmacy/inventory/list")
+    public Result<List<Map<String, Object>>> pharmacyInventoryList(@RequestHeader("Authorization") String authorization) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.pharmacyInventory());
+    }
+
+    @GetMapping("/pharmacy/transactions")
+    public Result<List<Map<String, Object>>> pharmacyTransactions(@RequestHeader("Authorization") String authorization,
+                                                                  @RequestParam(required = false) String type) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.pharmacyTransactions(type));
+    }
+
+    @GetMapping("/pharmacy/return")
+    public Result<List<Map<String, Object>>> pharmacyReturns(@RequestHeader("Authorization") String authorization,
+                                                             @RequestParam(required = false) String keyword) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.pharmacyReturns(keyword));
+    }
+
+    @PostMapping("/pharmacy/inventory/batch/save")
+    public Result<Map<String, Object>> savePharmacyBatch(@RequestHeader("Authorization") String authorization,
+                                                         @RequestBody Map<String, Object> request) {
+        AuthInternalClient.AdminAccountSummary admin = requireAdmin(authorization);
+        Map<String, Object> result = adminFacadeService.savePharmacyBatch(request);
+        auditStore.record(admin.adminAccountId(), "pharmacy", String.valueOf(request == null ? "" : request.get("batchId")), "BATCH_SAVE", null, "COMPLETED", "");
+        return Result.success(result);
+    }
+
+    @PostMapping("/pharmacy/inventory/batch/status")
+    public Result<Map<String, Object>> updatePharmacyBatchStatus(@RequestHeader("Authorization") String authorization,
+                                                                 @RequestBody Map<String, Object> request) {
+        AuthInternalClient.AdminAccountSummary admin = requireAdmin(authorization);
+        Map<String, Object> result = adminFacadeService.updatePharmacyBatchStatus(request);
+        auditStore.record(admin.adminAccountId(), "pharmacy", String.valueOf(request == null ? "" : request.get("batchId")), "BATCH_STATUS", null, "COMPLETED", "");
+        return Result.success(result);
+    }
+
+    @PostMapping("/pharmacy/inventory/batch/adjust")
+    public Result<Map<String, Object>> adjustPharmacyBatch(@RequestHeader("Authorization") String authorization,
+                                                           @RequestBody Map<String, Object> request) {
+        AuthInternalClient.AdminAccountSummary admin = requireAdmin(authorization);
+        Map<String, Object> result = adminFacadeService.adjustPharmacyBatch(request);
+        auditStore.record(admin.adminAccountId(), "pharmacy", String.valueOf(request == null ? "" : request.get("batchId")), "BATCH_ADJUST", null, "COMPLETED", String.valueOf(request == null ? "" : request.get("reason")));
+        return Result.success(result);
+    }
+
+    @PostMapping("/pharmacy/inventory/update")
+    public Result<Map<String, Object>> updatePharmacyInventory(@RequestHeader("Authorization") String authorization,
+                                                               @RequestBody Map<String, Object> request) {
+        AuthInternalClient.AdminAccountSummary admin = requireAdmin(authorization);
+        Map<String, Object> result = adminFacadeService.updatePharmacyInventory(request);
+        auditStore.record(admin.adminAccountId(), "pharmacy", String.valueOf(request == null ? "" : request.get("inventoryId")), "INVENTORY_UPDATE", null, "COMPLETED", String.valueOf(request == null ? "" : request.get("remark")));
+        return Result.success(result);
+    }
+
+    @PostMapping("/pharmacy/dispense/{prescriptionId}/confirm")
+    public Result<Map<String, Object>> confirmPharmacyDispense(@RequestHeader("Authorization") String authorization,
+                                                               @PathVariable Long prescriptionId,
+                                                               @RequestBody Map<String, Object> request) {
+        AuthInternalClient.AdminAccountSummary admin = requireAdmin(authorization);
+        Map<String, Object> result = adminFacadeService.confirmDispense(prescriptionId, request);
+        auditStore.record(admin.adminAccountId(), "pharmacy", String.valueOf(prescriptionId), "DISPENSE", null,
+                "COMPLETED", String.valueOf(request == null ? "" : request.getOrDefault("remark", "")));
+        return Result.success(result);
+    }
+
+    @PostMapping("/pharmacy/return/{prescriptionId}/confirm")
+    public Result<Map<String, Object>> confirmPharmacyReturn(@RequestHeader("Authorization") String authorization,
+                                                             @PathVariable Long prescriptionId,
+                                                             @RequestBody Map<String, Object> request) {
+        AuthInternalClient.AdminAccountSummary admin = requireAdmin(authorization);
+        Map<String, Object> result = adminFacadeService.confirmReturn(prescriptionId, request);
+        auditStore.record(admin.adminAccountId(), "pharmacy", String.valueOf(prescriptionId), "RETURN", null,
+                "COMPLETED", String.valueOf(request == null ? "" : request.getOrDefault("reason", "")));
+        return Result.success(result);
+    }
+
+    @GetMapping("/inspection/work-orders")
+    public Result<InspectionWorkQueueResponse> inspectionWorkOrders(@RequestHeader("Authorization") String authorization,
+                                                                    @RequestParam(required = false, defaultValue = "100") Integer limit) {
+        requireAdmin(authorization);
+        int safeLimit = Math.min(200, Math.max(1, limit == null ? 100 : limit));
+        return Result.success(new InspectionWorkQueueResponse(
+                adminFacadeService.activeExamOrders(safeLimit).stream()
+                        .map(item -> InspectionWorkItem.from(item,
+                                auditStore.latest("inspection", String.valueOf(item.orderId())).orElse(null))).toList(),
+                adminFacadeService.activeLabOrders(safeLimit).stream()
+                        .map(item -> InspectionWorkItem.from(item,
+                                auditStore.latest("inspection", String.valueOf(item.orderId())).orElse(null))).toList()));
+    }
+
+    @GetMapping("/inspection/orders")
+    public Result<List<InspectionWorkItem>> inspectionOrders(@RequestHeader("Authorization") String authorization,
+                                                             @RequestParam(required = false, defaultValue = "ACTIVE") String status,
+                                                             @RequestParam(required = false, defaultValue = "200") Integer limit) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.inspectionOrders(status, Math.min(500, Math.max(1, limit == null ? 200 : limit)))
+                .stream().map(item -> InspectionWorkItem.from(item,
+                        auditStore.latest("inspection", String.valueOf(item.orderId())).orElse(null))).toList());
+    }
+
+    @PostMapping("/inspection/orders/{orderId}/action")
+    public Result<InspectionWorkItem> inspectionAction(@RequestHeader("Authorization") String authorization,
+                                                       @PathVariable Long orderId,
+                                                       @RequestBody RegistrationActionRequest request) {
+        AuthInternalClient.AdminAccountSummary admin = requireAdmin(authorization);
+        String action = request == null || request.action() == null ? "" : request.action().trim().toUpperCase();
+        if (!List.of("MARK_ABNORMAL", "ACK_CRITICAL").contains(action)) {
+            throw new com.cloudbrain.common.BusinessException(400, "不支持的检查检验操作");
+        }
+        var orders = adminFacadeService.inspectionOrders("ALL", 500);
+        var current = orders.stream().filter(item -> orderId.equals(item.orderId())).findFirst()
+                .orElseThrow(() -> new com.cloudbrain.common.BusinessException(404, "检查检验工作单不存在"));
+        if ("ACK_CRITICAL".equals(action) && !current.abnormal()) {
+            throw new com.cloudbrain.common.BusinessException(409, "只有异常结果可以确认危急值");
+        }
+        String reason = request == null ? null : request.reason();
+        if (reason == null || reason.isBlank()) {
+            throw new com.cloudbrain.common.BusinessException(400, "检查检验操作必须填写原因");
+        }
+        auditStore.record(admin.adminAccountId(), "inspection", String.valueOf(orderId), action,
+                current.abnormal() ? "ABNORMAL" : "NORMAL", "CLOSED", reason.trim());
+        return Result.success(InspectionWorkItem.from(current,
+                auditStore.latest("inspection", String.valueOf(orderId)).orElse(null)));
+    }
+
+    @GetMapping("/inspection/attachments")
+    public Result<List<Map<String, Object>>> inspectionAttachments(@RequestHeader("Authorization") String authorization,
+                                                                    @RequestParam(required = false, defaultValue = "200") Integer limit) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.inspectionAttachments(Math.min(500, Math.max(1, limit == null ? 200 : limit))));
     }
 
     @GetMapping("/ai-logs")
@@ -578,8 +966,89 @@ public class AdminManagementController {
         return Result.success(AiConfigResponse.from(adminFacadeService.saveAiConfig(request.toInternal())));
     }
 
-    private void requireAdmin(String authorization) {
-        currentAdminService.requireAdmin(authorization);
+    private AuthInternalClient.AdminAccountSummary requireAdmin(String authorization) {
+        return currentAdminService.requireAdmin(authorization);
+    }
+
+    public record RegistrationActionRequest(String action, String reason) {
+    }
+
+    public record RegistrationPageResponse(int total, List<RegistrationResponse> items) {
+    }
+
+    public record RegistrationResponse(Long registrationId, String registrationNo, Long patientId,
+                                      String patientName, Long doctorId, String doctorName, Long departmentId,
+                                      String departmentName, LocalDate visitDate, String timeSlot, String status,
+                                      String symptomDescription, String queueNo, BigDecimal feeAmount,
+                                      String paymentMethod, LocalDateTime createdAt, LocalDateTime calledAt,
+                                      LocalDateTime completedAt) {
+        static RegistrationResponse from(RegistrationInternalClient.InternalRegistrationSummary item) {
+            return new RegistrationResponse(item.registrationId(), item.registrationNo(), item.patientId(),
+                    item.patientName(), item.doctorId(), item.doctorName(), item.departmentId(), item.departmentName(),
+                    item.visitDate(), item.timeSlot(), item.status(), item.symptomDescription(), item.queueNo(),
+                    item.feeAmount(), item.paymentMethod(), item.createdAt(), item.calledAt(), item.completedAt());
+        }
+    }
+
+    public record RegistrationQueueSummary(long total, long pending, long checkedIn, long inProgress,
+                                           long completed, long cancelled, long noShow, long skipped) {
+        static RegistrationQueueSummary from(List<RegistrationInternalClient.InternalRegistrationSummary> items) {
+            return new RegistrationQueueSummary(items.size(), count(items, "PENDING"), count(items, "CHECKED_IN"),
+                    count(items, "IN_PROGRESS"), count(items, "COMPLETED"), count(items, "CANCELLED"),
+                    count(items, "NO_SHOW"), count(items, "SKIPPED"));
+        }
+
+        private static long count(List<RegistrationInternalClient.InternalRegistrationSummary> items, String status) {
+            return items.stream().filter(item -> status.equalsIgnoreCase(item.status())).count();
+        }
+    }
+
+    public record OutpatientQualityResponse(Long registrationId, String registrationNo, Long patientId,
+                                            String patientName, String departmentName, String doctorName,
+                                            LocalDate visitDate, String visitStatus, boolean incompleteVisit,
+                                            boolean missingMedicalRecord, boolean prescriptionPending,
+                                            boolean hasMedicalRecord, boolean hasPrescription,
+                                            String qualityAction, String qualityReason, LocalDateTime qualityAt) {
+        static OutpatientQualityResponse from(AdminFacadeService.OutpatientQualityItem item,
+                                              com.cloudbrain.admin.service.AdminOperationAuditStore.AuditEntry audit) {
+            return new OutpatientQualityResponse(item.registrationId(), item.registrationNo(), item.patientId(),
+                    item.patientName(), item.departmentName(), item.doctorName(), item.visitDate(), item.visitStatus(),
+                    item.incompleteVisit(), item.missingMedicalRecord(), item.prescriptionPending(),
+                    item.hasMedicalRecord(), item.hasPrescription(), audit == null ? null : audit.action(),
+                    audit == null ? null : audit.reason(), audit == null ? null : audit.createdAt());
+        }
+    }
+
+    public record PharmacyQueueItem(Long prescriptionId, Long patientId, String patientName,
+                                    String prescriptionNo, String diagnosis, String status,
+                                    String firstDrugName, String firstDrugSpecification, LocalDateTime createdAt) {
+        static PharmacyQueueItem from(PrescriptionInternalClient.PrescriptionTaskSummary item) {
+            return new PharmacyQueueItem(item.prescriptionId(), item.patientId(), item.patientName(),
+                    item.prescriptionNo(), item.diagnosis(), item.status(), item.firstDrugName(),
+                    item.firstDrugSpecification(), item.createdAt());
+        }
+    }
+
+    public record PharmacyInventoryResponse(long lowStockCount) {
+        static PharmacyInventoryResponse from(PrescriptionInternalClient.PharmacyInventoryStats item) {
+            return new PharmacyInventoryResponse(item.lowStockCount());
+        }
+    }
+
+    public record InspectionWorkQueueResponse(List<InspectionWorkItem> exams, List<InspectionWorkItem> labs) {
+    }
+
+    public record InspectionWorkItem(Long orderId, String orderNo, Long patientId, String patientName,
+                                    String itemName, String departmentName, String status,
+                                    LocalDateTime createdAt, LocalDateTime completedAt, boolean abnormal,
+                                    String adminAction, String adminReason, LocalDateTime adminActionAt) {
+        static InspectionWorkItem from(InspectionInternalClient.OrderSummary item,
+                                       com.cloudbrain.admin.service.AdminOperationAuditStore.AuditEntry audit) {
+            return new InspectionWorkItem(item.orderId(), item.orderNo(), item.patientId(), item.patientName(),
+                    item.itemName(), item.departmentName(), item.status(), item.createdAt(), item.completedAt(), item.abnormal(),
+                    audit == null ? null : audit.action(), audit == null ? null : audit.reason(),
+                    audit == null ? null : audit.createdAt());
+        }
     }
 
     public record PatientSaveRequest(Long patientId, String username, String password, String name, String phone,
@@ -857,11 +1326,25 @@ public class AdminManagementController {
         }
     }
 
-    public record AdminAccountResponse(Long adminAccountId, String username, String name, String roleName,
-                                       String phone, Boolean enabled) {
+    public record AdminAccountResponse(Long adminAccountId, String username, String name, String roleId,
+                                       String roleName, String phone, Boolean enabled) {
         static AdminAccountResponse from(AuthInternalClient.AdminAccountSummary account) {
             return new AdminAccountResponse(account.adminAccountId(), account.username(), account.name(),
-                    account.roleName(), null, account.enabled());
+                    account.roleId(), account.roleName(), account.phone(), account.enabled());
+        }
+    }
+
+    public record AdminAccountSaveRequest(Long adminAccountId, String username, String password, String name,
+                                          String roleCode, String phone) {
+        AuthInternalClient.AdminAccountSaveRequest toInternal() {
+            return new AuthInternalClient.AdminAccountSaveRequest(adminAccountId, username, password, name,
+                    roleCode, phone);
+        }
+    }
+
+    public record AdminAccountStatusRequest(Long adminAccountId, Boolean enabled) {
+        AuthInternalClient.AdminAccountStatusRequest toInternal() {
+            return new AuthInternalClient.AdminAccountStatusRequest(adminAccountId, enabled);
         }
     }
 
@@ -1035,11 +1518,15 @@ public class AdminManagementController {
 
     public record UsageRecordResponse(Long usageId, Long deviceId, String deviceName, Long examOrderId,
                                       String examOrderNo, String patientName, String doctorName,
-                                      LocalDateTime usedAt, String resultStatus) {
+                                      LocalDateTime usedAt, String resultStatus, String source, Long doctorId, Long operatorAccountId,
+                                      String operatorName, Long completedByAccountId, String completedByName,
+                                      LocalDateTime completedAt, Long duration) {
         static UsageRecordResponse from(InspectionInternalClient.UsageRecordSummary record) {
             return new UsageRecordResponse(record.usageId(), record.deviceId(), record.deviceName(),
                     record.examOrderId(), record.examOrderNo(), record.patientName(), record.doctorName(),
-                    record.usedAt(), record.resultStatus());
+                    record.usedAt(), record.resultStatus(), record.source(), record.doctorId(), record.operatorAccountId(),
+                    record.operatorName(), record.completedByAccountId(), record.completedByName(),
+                    record.completedAt(), record.duration());
         }
     }
 
@@ -1212,10 +1699,10 @@ public class AdminManagementController {
     public Result<AsrDoctorConfigResponse> asrConfig() {
         AiInternalClient.AsrConfigDetail config = adminFacadeService.asrConfig();
         return Result.success(new AsrDoctorConfigResponse(
-                config.baseUrl(), config.model(), config.apiKey()));
+                config.baseUrl(), config.model(), Boolean.TRUE.equals(config.apiKeyConfigured()), config.sessionToken()));
     }
 
-    public record AsrDoctorConfigResponse(String baseUrl, String model, String apiKey) {
+    public record AsrDoctorConfigResponse(String baseUrl, String model, Boolean apiKeyConfigured, String sessionToken) {
     }
 
     public record AiConfigSaveRequest(AiRagConfigRequest rag, AiLlmConfigRequest llm,

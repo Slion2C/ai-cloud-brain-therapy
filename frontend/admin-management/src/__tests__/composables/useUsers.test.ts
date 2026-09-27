@@ -96,7 +96,7 @@ describe('useAdminAccounts', () => {
     expect(a.loading.value).toBe(false)
   })
 
-  it('fetchAccounts() calls GET /api/admin/users/admins', async () => {
+  it('fetchAccounts() calls GET /api/admin/admin-accounts', async () => {
     vi.resetModules()
     const { get } = await import('@/api/client')
     const { useAdminAccounts } = await import('@/composables/useUsers')
@@ -105,7 +105,7 @@ describe('useAdminAccounts', () => {
 
     const a = useAdminAccounts()
     await a.fetchAccounts()
-    expect(get).toHaveBeenCalledWith('/api/admin/users/admins')
+    expect(get).toHaveBeenCalledWith('/api/admin/admin-accounts')
     expect(a.accounts.value).toEqual(mockItems)
     expect(a.loading.value).toBe(false)
   })

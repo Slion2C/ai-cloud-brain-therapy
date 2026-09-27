@@ -253,6 +253,15 @@
       "scope": "inspection-service + ai-service + common-service-lib + admin-service migrations + doctor-workstation + admin-management"
     },
     {
+      "id": "feat-patient-lesion-3d-view",
+      "name": "患者端胸部 CT 病灶 3D 可视化首版",
+      "description": "在患者检查详情中展示本地许可的人体模型、医生确认的胸部 CT 病灶标记、可旋转缩放视图、病灶列表与信息卡片；通过最终报告发布快照和患者只读接口提供数据。",
+      "dependencies": ["feat-exam-rag-review-workflow"],
+      "status": "in-progress",
+      "evidence": "实现患者端 Lesion3DView、检查详情联动、Three.js/GLTFLoader/OrbitControls、本地 human-neutral-v1.glb 与 Draco 解码器、医生端三维字段录入、exam_lesion 快照和患者接口；患者端 npm test 20 文件 187 项通过，vue-tsc 与 npm run build 通过。当前环境未安装 Java/Maven，inspection-service 与 gateway-service 尚未实际编译。",
+      "scope": "patient frontend + doctor-workstation + inspection-service + common-service-lib + gateway tests + patient API docs"
+    },
+    {
       "id": "feat-exam-report-pdf",
       "name": "检查模块重构 · PR-4 医院标准报告 PDF 生成与下载",
       "description": "按检查类型（CT / ECG / 超声 / MRI）预置模板，OpenPDF 生成三甲标准检查报告单（含 logo 占位、患者/所见/印象/建议/签名占位），落 MinIO exam-reports bucket，前端 presign-download 下载。",

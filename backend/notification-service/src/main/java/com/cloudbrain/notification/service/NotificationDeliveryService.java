@@ -45,10 +45,10 @@ public class NotificationDeliveryService {
         runAfterCommit(() -> {
             NotificationBroadcastEvent event = NotificationBroadcastEvent.notification(
                     message.getId(), message.getEventId(), message.getReceiverType(), message.getReceiverId());
-            boolean published = notificationRedisPublisher.publish(event);
-            if (!published) {
-                deliverLocalNotification(message.getId());
-            }
+            notificationRedisPublisher.publish(event);
+            // Redis publish only confirms broker acceptance. Deliver on this instance as a
+            // fallback when its subscriber is down; the event timestamp makes this idempotent.
+            deliverLocalNotification(message.getId(), event.publishedAt());
         });
     }
 
@@ -72,13 +72,22 @@ public class NotificationDeliveryService {
             deliverLocalRead(event.notificationId());
             return;
         }
-        deliverLocalNotification(event.notificationId());
+        deliverLocalNotification(event.notificationId(), event.publishedAt());
     }
 
     @Transactional
     public void deliverLocalNotification(Long notificationId) {
+        deliverLocalNotification(notificationId, null);
+    }
+
+    @Transactional
+    public void deliverLocalNotification(Long notificationId, LocalDateTime eventPublishedAt) {
         NotificationMessage message = notificationMessageRepository.findById(notificationId).orElse(null);
         if (message == null || "ACKED".equals(message.getDeliveryStatus())) {
+            return;
+        }
+        if (eventPublishedAt != null && message.getLastAttemptAt() != null
+                && !message.getLastAttemptAt().isBefore(eventPublishedAt)) {
             return;
         }
         try {
@@ -134,13 +143,12 @@ public class NotificationDeliveryService {
         List<NotificationMessage> dueMessages = notificationMessageRepository.findDueForRetry(
                 LocalDateTime.now(), notificationProperties.getRetry().getMaxAttempts());
         for (NotificationMessage message : dueMessages) {
-            boolean published = notificationRedisPublisher.publish(NotificationBroadcastEvent.notification(
-                    message.getId(), message.getEventId(), message.getReceiverType(), message.getReceiverId()));
-            if (!published) {
-                message.recordDeliveryFailure("Redis 广播不可用，等待下次重试",
-                        notificationProperties.getRetry().getMaxAttempts());
-                notificationMessageRepository.save(message);
-            }
+            NotificationBroadcastEvent event = NotificationBroadcastEvent.notification(
+                    message.getId(), message.getEventId(), message.getReceiverType(), message.getReceiverId());
+            notificationRedisPublisher.publish(event);
+            // A successful Redis publish is not proof that a subscriber consumed it.
+            // Local delivery either completes the notification or records its own retry state.
+            deliverLocalNotification(message.getId(), event.publishedAt());
         }
     }
 

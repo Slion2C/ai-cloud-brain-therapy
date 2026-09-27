@@ -1,0 +1,70 @@
+import copy
+
+import pytest
+
+from scripts.evaluate_froc import evaluate
+from scripts.freeze_evaluation import freeze
+from scripts.validate_review_labels import validate
+
+
+def test_froc_true_positive_false_positive_and_duplicate():
+    scans = [
+        {"scanId": "s1", "references": [{"referenceId": "r1", "center": [0, 0, 0], "diameterMm": 10}],
+         "candidates": [{"center": [5, 0, 0], "probability": .9},
+                        {"center": [0, 0, 0], "probability": .8},
+                        {"center": [20, 0, 0], "probability": .7}]},
+        {"scanId": "s2", "references": [], "candidates": []},
+    ]
+    report = evaluate(scans, bootstrap_samples=40, seed=2)
+    assert report["points"][1]["truePositives"] == 1
+    assert report["points"][-1]["falsePositives"] == 2
+    assert report["points"][-1]["falsePositivesPerScan"] == 1
+    assert report["confidenceInterval"]["samples"] == 40
+
+
+def test_froc_rejects_invalid_geometry_and_ids():
+    scan = {"scanId": "s", "references": [{"center": [0, 0, 0], "diameterMm": 0}], "candidates": []}
+    with pytest.raises(ValueError, match="positive"):
+        evaluate([scan])
+    scan["references"][0]["diameterMm"] = 4
+    with pytest.raises(ValueError, match="unique"):
+        evaluate([scan, copy.deepcopy(scan)])
+
+
+def test_froc_ignored_candidate_is_not_false_positive():
+    report = evaluate([{"scanId": "s", "references": [{
+        "center": [0, 0, 0], "diameterMm": 10, "ignored": True,
+    }], "candidates": [
+        {"center": [1, 0, 0], "probability": .9},
+    ]}])
+    assert report["points"][-1]["falsePositives"] == 0
+
+
+def test_review_queue_stays_unscorable_until_all_pairs_adjudicated():
+    queue = {"schema": "lidc-relevance-review-queue-v1", "pairs": [
+        {"pairId": "a", "labelStatus": "PENDING_CLINICAL_ADJUDICATION", "relevance": None},
+        {"pairId": "b", "labelStatus": "ADJUDICATED", "relevance": 1,
+         "adjudicatedBy": "reader-3", "rationale": "matched morphology"},
+    ]}
+    assert validate(queue)["metricsMayRun"] is False
+    queue["pairs"][0].update(labelStatus="ADJUDICATED", relevance=0,
+                             adjudicatedBy="reader-3", rationale="different morphology")
+    assert validate(queue)["metricsMayRun"] is True
+
+
+def test_disputed_review_requires_arbitration():
+    queue = {"schema": "lidc-relevance-review-queue-v1", "pairs": [
+        {"pairId": "a", "labelStatus": "DISPUTED", "relevance": None, "reviewerA": 0, "reviewerB": 2},
+    ]}
+    assert validate(queue)["disagreements"] == 1
+    assert not validate(queue)["metricsMayRun"]
+    queue["pairs"][0]["relevance"] = 2
+    with pytest.raises(ValueError, match="must not contain final"):
+        validate(queue)
+
+
+def test_freeze_rejects_patient_split_leakage():
+    manifest = [{"caseId": "a", "subjectId": "p", "partition": "gallery"},
+                {"caseId": "b", "subjectId": "p", "partition": "test"}]
+    with pytest.raises(ValueError, match="Patient leakage"):
+        freeze(manifest, {}, {}, {}, training_overlap="UNKNOWN")

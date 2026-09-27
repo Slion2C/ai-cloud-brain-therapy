@@ -78,6 +78,7 @@
   }
 }
 
+:root {
   /* ═══ 分诊对话色 ═══ */
   --chat-ai-bg:   oklch(95% 0.008 160);
   --chat-user-bg: var(--accent-soft);

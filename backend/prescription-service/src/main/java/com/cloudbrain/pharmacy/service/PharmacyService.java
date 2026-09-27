@@ -26,6 +26,7 @@ import com.cloudbrain.pharmacy.repository.PharmacyInventoryRepository;
 import com.cloudbrain.pharmacy.repository.PharmacyTransactionRepository;
 import com.cloudbrain.prescription.domain.Prescription;
 import com.cloudbrain.prescription.domain.PrescriptionItem;
+import com.cloudbrain.prescription.domain.PrescriptionReviewSnapshot;
 import com.cloudbrain.prescription.repository.PrescriptionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,17 +55,20 @@ public class PharmacyService {
     private final PharmacyInventoryBatchRepository batchRepository;
     private final PharmacyTransactionRepository transactionRepository;
     private final NotificationInternalClient notificationInternalClient;
+    private final PharmacyReviewService pharmacyReviewService;
 
     public PharmacyService(PrescriptionRepository prescriptionRepository,
                            PharmacyInventoryRepository inventoryRepository,
                            PharmacyInventoryBatchRepository batchRepository,
                            PharmacyTransactionRepository transactionRepository,
-                           NotificationInternalClient notificationInternalClient) {
+                           NotificationInternalClient notificationInternalClient,
+                           PharmacyReviewService pharmacyReviewService) {
         this.prescriptionRepository = prescriptionRepository;
         this.inventoryRepository = inventoryRepository;
         this.batchRepository = batchRepository;
         this.transactionRepository = transactionRepository;
         this.notificationInternalClient = notificationInternalClient;
+        this.pharmacyReviewService = pharmacyReviewService;
     }
 
     @Transactional(readOnly = true)
@@ -82,6 +86,13 @@ public class PharmacyService {
         if (!"PENDING_DISPENSE".equals(prescription.getStatus())) {
             throw new BusinessException(400, "只有待发药处方可以确认发药");
         }
+        PrescriptionReviewSnapshot reviewSnapshot = pharmacyReviewService.acknowledgeForDispense(
+                account,
+                request == null ? null : request.reviewSnapshotId(),
+                prescription.getId(),
+                request == null ? null : request.reviewAcknowledged(),
+                request == null ? null : request.reviewNote()
+        );
 
         List<DispensePlan> plans = buildDispensePlans(prescription, request);
         if (plans.isEmpty()) {
@@ -112,7 +123,8 @@ public class PharmacyService {
                     batch.getMinUnitQuantity(),
                     remark,
                     batch,
-                    plan.minUnitQuantity()
+                    plan.minUnitQuantity(),
+                    reviewSnapshot.getId()
             ));
             transactionIds.add(transaction.getId());
             responseItems.add(new PharmacyBatchDispenseResponse.Item(

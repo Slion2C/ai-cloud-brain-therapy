@@ -15,8 +15,24 @@ backend/*/target/
 
 # 环境变量（包含敏感 API 密钥，使用 .env.example 作为模板）
 deploy/.env
+deploy/lesion-secrets/
 scripts/backend/.env
 
 # Python tooling cache
 __pycache__/
 *.py[cod]
+
+# Public lesion demo data and generated GPU/index artifacts are migrated separately.
+# Keep raw CT/SEG/SR, arrays, snapshots, tokens and service-local state out of Git.
+services/lesion-imaging/artifacts/
+services/lesion-imaging/.env
+
+# Vite 临时文件与自定义缓存目录
+*.timestamp-*.mjs
+.vite-cache/
+
+# 历史打包产物与本地备份包
+*.tgz
+
+# lesion 服务内误嵌套的产物目录
+services/lesion-imaging/**/artifacts/

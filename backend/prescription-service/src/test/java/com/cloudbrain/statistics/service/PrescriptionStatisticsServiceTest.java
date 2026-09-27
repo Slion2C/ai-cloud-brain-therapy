@@ -43,4 +43,21 @@ class PrescriptionStatisticsServiceTest {
         var overview = service.overview(LocalDate.now(), LocalDate.now(), null, null);
         assertThat(overview.prescriptionCount()).isZero();
     }
+
+    @Test
+    void missingRiskIsNotClassifiedAsLowAndPendingReviewIsNotApproved() {
+        var prescriptions = java.util.Arrays.asList(
+            prescription(null,"PENDING_REVIEW"), prescription("LOW","PENDING_DISPENSE"),
+            prescription("MEDIUM","DISPENSED"), prescription("HIGH","BLOCKED"));
+        when(prescriptionRepository.findAll()).thenReturn(prescriptions);
+        var chart=service.prescriptionRiskChart(LocalDate.now(),LocalDate.now(),null,null);
+        assertThat(chart.labels()).containsExactly("低风险","中风险","高风险","未评估 / 未分类");
+        assertThat(chart.series().get(0).data()).containsExactly(1L,1L,1L,1L);
+        var statistics=service.prescriptions(LocalDate.now(),LocalDate.now(),null,null);
+        assertThat(statistics.approvedCount()).isEqualTo(2);
+        assertThat(statistics.rejectedCount()).isEqualTo(1);
+    }
+    private com.cloudbrain.prescription.domain.Prescription prescription(String risk,String status) {
+        return new com.cloudbrain.prescription.domain.Prescription(null,null,null,null,"test","",risk,"","",status,java.time.LocalDateTime.now());
+    }
 }

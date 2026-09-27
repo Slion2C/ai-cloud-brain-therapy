@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "lab_item")
 public class LabItem {
+    private String labProfileCode;
+    public String getLabProfileCode(){return labProfileCode;}
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

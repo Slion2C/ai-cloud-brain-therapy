@@ -1,42 +1,73 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
-
 import '@/types/router'
+import { getAdminToken, clearAdminSession } from '@/api/client'
+import { firstAccessiblePath, hasAdminPermission, permissionForPath } from '@/auth/access'
+
+const pageMeta = (navId: string, title: string, domain: 'workbench' | 'people' | 'clinical' | 'devices' | 'governance', tab: string, extra: Record<string, unknown> = {}) => ({ navId, title, domain, tab, ...extra })
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'Login', component: () => import('@/views/LoginView.vue'), meta: { layout: 'blank', title: '管理员登录' } },
-  { path: '/', name: 'Home', component: () => import('@/views/HomeView.vue'), meta: { navId: 'home', title: '首页概览' } },
-  { path: '/users', name: 'UserManagement', component: () => import('@/views/UserManagementView.vue'), meta: { navId: 'users', title: '患者管理' } },
-  { path: '/doctors', name: 'DoctorManagement', component: () => import('@/views/DoctorManagementView.vue'), meta: { navId: 'doctors', title: '医生管理' } },
-  { path: '/departments', name: 'DepartmentManagement', component: () => import('@/views/DepartmentManagementView.vue'), meta: { navId: 'depts', title: '科室管理' } },
-  { path: '/schedules', name: 'ScheduleManagement', component: () => import('@/views/ScheduleManagementView.vue'), meta: { navId: 'schedules', title: '排班管理' } },
-  { path: '/drugs', name: 'DrugManagement', component: () => import('@/views/DrugManagementView.vue'), meta: { navId: 'drugs', title: '药品管理' } },
-  { path: '/knowledge-base', name: 'KnowledgeBase', component: () => import('@/views/KnowledgeBaseView.vue'), meta: { navId: 'knowledge', title: '知识库管理' } },
-  { path: '/ai-logs', name: 'AiLogs', component: () => import('@/views/AiLogsView.vue'), meta: { navId: 'ai-logs', title: 'AI 调用日志' } },
-  { path: '/admin-accounts', name: 'AdminAccounts', component: () => import('@/views/AdminAccountsView.vue'), meta: { navId: 'admin-accounts', title: '管理员账号' } },
-  { path: '/exam-items', name: 'ExamItems', component: () => import('@/views/ExamItemsView.vue'), meta: { navId: 'exam-items', title: '检查项目管理' } },
-  { path: '/lab-items', name: 'LabItems', component: () => import('@/views/LabItemsView.vue'), meta: { navId: 'lab-items', title: '检验项目管理' } },
-  { path: '/notification-templates', name: 'NotificationTemplates', component: () => import('@/views/NotificationTemplatesView.vue'), meta: { navId: 'notification-templates', title: '通知模板' } },
-  { path: '/notification-audit', name: 'NotificationAudit', component: () => import('@/views/NotificationAuditView.vue'), meta: { navId: 'notification-audit', title: '通知审计' } },
-  { path: '/system-config', name: 'SystemConfig', component: () => import('@/views/SystemConfigView.vue'), meta: { navId: 'system-config', title: '系统配置' } },
-  { path: '/devices', name: 'Devices', component: () => import('@/views/DevicesView.vue'), meta: { navId: 'devices', title: '设备管理' } },
-  { path: '/device-maintenance', name: 'DeviceMaintenance', component: () => import('@/views/DeviceMaintenanceView.vue'), meta: { navId: 'device-maintenance', title: '维保记录' } },
-  { path: '/device-usage', name: 'DeviceUsage', component: () => import('@/views/DeviceUsageView.vue'), meta: { navId: 'device-usage', title: '使用记录' } },
-  { path: '/device-categories', name: 'DeviceCategories', component: () => import('@/views/DeviceCategoriesView.vue'), meta: { navId: 'device-categories', title: '设备分类' } },
-  { path: '/statistics/visits', name: 'StatisticsVisits', component: () => import('@/views/StatisticsVisitsView.vue'), meta: { navId: 'stat-visits', title: '门诊量趋势' } },
-  { path: '/statistics/departments', name: 'StatisticsDepartments', component: () => import('@/views/StatisticsDepartmentsView.vue'), meta: { navId: 'stat-depts', title: '科室分布' } },
-  { path: '/statistics/doctors', name: 'StatisticsDoctors', component: () => import('@/views/StatisticsDoctorsView.vue'), meta: { navId: 'stat-doctors', title: '医生排行' } },
-  { path: '/statistics/prescriptions', name: 'StatisticsPrescriptions', component: () => import('@/views/StatisticsPrescriptionsView.vue'), meta: { navId: 'stat-prescriptions', title: '处方风险' } },
-  { path: '/rbac/roles', name: 'RbacRoles', component: () => import('@/views/RbacRolesView.vue'), meta: { navId: 'rbac-roles', title: '角色管理' } },
-  { path: '/rbac/menus', name: 'RbacMenus', component: () => import('@/views/RbacMenusView.vue'), meta: { navId: 'rbac-menus', title: '菜单管理' } },
-  { path: '/rbac/permissions', name: 'RbacPermissions', component: () => import('@/views/RbacPermissionsView.vue'), meta: { navId: 'rbac-permissions', title: '权限点管理' } },
-  { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/NotFoundView.vue') },
+  { path: '/forbidden', name: 'Forbidden', component: () => import('@/views/ForbiddenView.vue'), meta: { title: '无访问权限' } },
+  { path: '/', name: 'Home', component: () => import('@/views/HomeView.vue'), meta: pageMeta('home', '运营总览', 'workbench', 'overview') },
+  { path: '/ai', name: 'AiCenter', component: () => import('@/views/ManagementAiCenterView.vue'), meta: pageMeta('ai-center', 'AI 管理中心', 'workbench', 'ai', { tabGroup: 'ai' }) },
+  { path: '/ai/tasks', name: 'AiTasks', component: () => import('@/views/ManagementTasksView.vue'), meta: pageMeta('ai-tasks', '建议与任务', 'workbench', 'ai-tasks', { tabGroup: 'ai' }) },
+  { path: '/ai/config', name: 'AiConfig', component: () => import('@/views/ManagementAiConfigView.vue'), meta: pageMeta('ai-config', '应用配置', 'workbench', 'ai-config', { tabGroup: 'ai' }) },
+  { path: '/ai/monitoring', name: 'AiMonitoring', component: () => import('@/views/ManagementMonitoringView.vue'), meta: pageMeta('ai-monitoring', '运行监控', 'workbench', 'ai-monitoring', { tabGroup: 'ai' }) },
+  { path: '/ai/outcomes', name: 'AiOutcomes', component: () => import('@/views/ManagementTasksView.vue'), meta: pageMeta('ai-tasks', '行动闭环', 'workbench', 'ai-tasks', { tabGroup: 'ai', legacyView: 'outcomes' }) },
+  { path: '/statistics/visits', name: 'StatisticsVisits', component: () => import('@/views/OperationsAnalyticsView.vue'), meta: pageMeta('stat-visits', '门诊量', 'workbench', 'statistics', { tabGroup: 'statistics' }) },
+  { path: '/statistics/departments', name: 'StatisticsDepartments', component: () => import('@/views/StatisticsDepartmentsView.vue'), meta: pageMeta('stat-depts', '科室分布', 'workbench', 'statistics', { tabGroup: 'statistics' }) },
+  { path: '/statistics/doctors', name: 'StatisticsDoctors', component: () => import('@/views/StatisticsDoctorsView.vue'), meta: pageMeta('stat-doctors', '医生排行', 'workbench', 'statistics', { tabGroup: 'statistics' }) },
+  { path: '/statistics/prescriptions', name: 'StatisticsPrescriptions', component: () => import('@/views/StatisticsPrescriptionsView.vue'), meta: pageMeta('stat-prescriptions', '处方风险', 'workbench', 'statistics', { tabGroup: 'statistics' }) },
+  { path: '/users', name: 'UserManagement', component: () => import('@/views/UserManagementView.vue'), meta: pageMeta('users', '患者', 'people', 'users') },
+  { path: '/doctors', name: 'DoctorManagement', component: () => import('@/views/DoctorManagementView.vue'), meta: pageMeta('doctors', '医生', 'people', 'doctors') },
+  { path: '/departments', name: 'DepartmentManagement', component: () => import('@/views/DepartmentManagementView.vue'), meta: pageMeta('depts', '科室', 'people', 'departments') },
+  { path: '/admin-accounts', name: 'AdminAccounts', component: () => import('@/views/AdminAccountsView.vue'), meta: pageMeta('admin-accounts', '管理员', 'people', 'admins') },
+  { path: '/schedules', name: 'ScheduleManagement', component: () => import('@/views/ScheduleManagementView.vue'), meta: pageMeta('schedules', '排班', 'clinical', 'schedules') },
+  { path: '/registrations', name: 'RegistrationManagement', component: () => import('@/views/RegistrationManagementView.vue'), meta: pageMeta('registrations', '挂号与候诊', 'clinical', 'registrations') },
+  { path: '/pharmacy', name: 'PharmacyManagement', component: () => import('@/views/PharmacyManagementView.vue'), meta: pageMeta('pharmacy', '药房工作区', 'clinical', 'pharmacy') },
+  { path: '/quality', name: 'OutpatientQuality', component: () => import('@/views/OutpatientQualityView.vue'), meta: pageMeta('quality', '门诊质控', 'clinical', 'quality') },
+  { path: '/exam-items', name: 'ExamItems', component: () => import('@/views/ExamItemsView.vue'), meta: pageMeta('exam-items', '检查项目', 'clinical', 'exam-items') },
+  { path: '/lab-items', name: 'LabItems', component: () => import('@/views/LabItemsView.vue'), meta: pageMeta('lab-items', '检验项目', 'clinical', 'lab-items') },
+  { path: '/drugs', name: 'DrugManagement', component: () => import('@/views/DrugManagementView.vue'), meta: pageMeta('drugs', '药品', 'clinical', 'drugs') },
+  { path: '/devices', name: 'Devices', component: () => import('@/views/DevicesView.vue'), meta: pageMeta('devices', '设备总览', 'devices', 'device-overview') },
+  { path: '/device-categories', name: 'DeviceCategories', component: () => import('@/views/DeviceCategoriesView.vue'), meta: pageMeta('device-categories', '设备分类', 'devices', 'device-categories') },
+  { path: '/device-maintenance', name: 'DeviceMaintenance', component: () => import('@/views/DeviceMaintenanceView.vue'), meta: pageMeta('device-maintenance', '维保记录', 'devices', 'device-maintenance') },
+  { path: '/device-usage', name: 'DeviceUsage', component: () => import('@/views/DeviceUsageView.vue'), meta: pageMeta('device-usage', '使用记录', 'devices', 'device-usage') },
+  { path: '/inspection', name: 'InspectionManagement', component: () => import('@/views/InspectionManagementView.vue'), meta: pageMeta('inspection', '检查检验工作区', 'devices', 'inspection') },
+  { path: '/knowledge-base', name: 'KnowledgeBase', component: () => import('@/views/KnowledgeBaseView.vue'), meta: pageMeta('knowledge', '知识库', 'governance', 'knowledge') },
+  { path: '/notification-templates', name: 'NotificationTemplates', component: () => import('@/views/NotificationTemplatesView.vue'), meta: pageMeta('notification-templates', '通知模板', 'governance', 'notification-templates') },
+  { path: '/notification-audit', name: 'NotificationAudit', component: () => import('@/views/NotificationAuditView.vue'), meta: pageMeta('notification-audit', '通知审计', 'governance', 'notification-audit') },
+  { path: '/ai-logs', name: 'AiLogs', component: () => import('@/views/AiLogsView.vue'), meta: pageMeta('ai-logs', 'AI 调用日志', 'governance', 'ai-logs') },
+  { path: '/system-config', name: 'SystemConfig', component: () => import('@/views/SystemConfigView.vue'), meta: pageMeta('system-config', '系统配置', 'governance', 'system-config') },
+  { path: '/rbac/roles', name: 'RbacRoles', component: () => import('@/views/RbacRolesView.vue'), meta: pageMeta('rbac-roles', '角色管理', 'governance', 'rbac') },
+  { path: '/rbac/menus', name: 'RbacMenus', component: () => import('@/views/RbacMenusView.vue'), meta: pageMeta('rbac-menus', '菜单管理', 'governance', 'rbac') },
+  { path: '/rbac/permissions', name: 'RbacPermissions', component: () => import('@/views/RbacPermissionsView.vue'), meta: pageMeta('rbac-permissions', '权限点管理', 'governance', 'rbac') },
+  { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/NotFoundView.vue'), meta: { title: '页面未找到' } },
 ]
 
-const router = createRouter({
-  history: createWebHistory(),
-  routes,
-  scrollBehavior() { return { top: 0 } },
+routes.forEach(route => {
+  if (route.path !== '/login' && route.path !== '/forbidden' && !route.path.includes(':pathMatch')) {
+    route.meta = { ...route.meta, permission: permissionForPath(route.path) }
+  }
+})
+
+const router = createRouter({ history: createWebHistory(import.meta.env.BASE_URL), routes, scrollBehavior: () => ({ top: 0 }) })
+
+router.beforeEach((to) => {
+  const token = getAdminToken()
+  if (to.path === '/login') {
+    return token ? firstAccessiblePath() : true
+  }
+  if (!token) {
+    clearAdminSession()
+    return { name: 'Login', query: { redirect: to.fullPath } }
+  }
+  const permission = (to.meta.permission as string | undefined) || permissionForPath(to.path)
+  if (permission && !hasAdminPermission(permission)) {
+    return { name: 'Forbidden', query: { from: to.fullPath } }
+  }
+  return true
 })
 
 export default router

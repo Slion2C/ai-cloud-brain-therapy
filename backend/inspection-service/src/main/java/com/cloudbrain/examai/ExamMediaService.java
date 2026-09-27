@@ -20,15 +20,18 @@ public class ExamMediaService {
     public ExamMediaService(AttachmentStorageService storage) { this.storage=storage; }
     public record Preview(int pageCount, int page, String dataUrl, String extractedText) {}
     public Preview preview(ExamAttachment attachment, int page) {
-        byte[] data=storage.readObject(attachment.getBucketName(),attachment.getObjectKey());
-        if ("application/pdf".equals(attachment.getMimeType())) {
+        return preview(attachment.getBucketName(),attachment.getObjectKey(),attachment.getMimeType(),page);
+    }
+    public Preview preview(String bucket,String key,String mime,int page) {
+        byte[] data=storage.readObject(bucket,key);
+        if ("application/pdf".equals(mime)) {
             try (PDDocument pdf=Loader.loadPDF(data)) {
                 checkPdf(pdf); checkPage(page,pdf.getNumberOfPages());
                 return new Preview(pdf.getNumberOfPages(),page,render(pdf,page),text(pdf,page));
             } catch(BusinessException e) { throw e; } catch(Exception e) { throw new BusinessException("PDF无法读取，请检查加密或文件损坏"); }
         }
         checkPage(page,1);
-        return new Preview(1,1,image(data,attachment.getMimeType()),"");
+        return new Preview(1,1,image(data,mime),"");
     }
     public List<ImageInput> prepare(ExamAttachment attachment, Selection selection, int remaining) {
         byte[] data=storage.readObject(attachment.getBucketName(),attachment.getObjectKey());

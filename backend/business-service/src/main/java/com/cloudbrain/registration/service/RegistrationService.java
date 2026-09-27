@@ -26,7 +26,7 @@ import java.util.Set;
 public class RegistrationService {
 
     private static final int DEFAULT_INTERVAL_MINUTES = 8;
-    private static final Set<String> ACTIVE_STATUSES = Set.of("PENDING", "IN_PROGRESS");
+    private static final Set<String> ACTIVE_STATUSES = Set.of("PENDING", "CHECKED_IN", "IN_PROGRESS");
 
     private final RegistrationRepository registrationRepository;
     private final DepartmentRepository departmentRepository;

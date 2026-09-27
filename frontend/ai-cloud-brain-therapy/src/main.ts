@@ -10,6 +10,7 @@ import './assets/styles/base.css'
 import './assets/styles/components.css'
 import './assets/styles/transitions.css'
 import './assets/styles/element-overrides.scss'
+import './assets/styles/patient-portal.css'
 
 const app = createApp(App)
 app.use(createPinia())

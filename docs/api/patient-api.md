@@ -688,6 +688,36 @@ timeSlot: 就诊时间段，如 09:30
 }
 ```
 
+### GET /api/exam-result/detail/{examId}/lesion-view
+
+- **用途**：患者端查看当前胸部 CT 中已由医生确认并随最终报告发布的病灶三维定位。
+- **Token**：`patientToken`。
+- **路径参数**：`examId` — 检查结果 ID。
+- **说明**：不支持患者写入；坐标为标准人体模型的归一化坐标。`x` 为解剖学右侧到左侧，`y` 为足侧到头侧，`z` 为背侧到前侧，范围均为 `[-1, 1]`。
+- **状态**：`READY`、`EMPTY`、`UNSUPPORTED`、`UNAVAILABLE`。
+
+```json
+{
+  "status": "READY",
+  "modelKey": "human-neutral-v1",
+  "coordinateSystem": "ANATOMICAL_NORMALIZED_V1",
+  "lesions": [
+    {
+      "lesionId": "L1",
+      "organ": "LUNG",
+      "side": "LEFT",
+      "positionLabel": "左肺上叶",
+      "coordinates": { "x": 0.24, "y": 0.54, "z": 0.12 },
+      "measurementText": "最大径约 7 mm",
+      "description": "左肺上叶结节样高密度影",
+      "doctorNote": "建议结合临床情况随访",
+      "source": "DOCTOR_CONFIRMED",
+      "status": "CONFIRMED"
+    }
+  ]
+}
+```
+
 ### GET /api/lab-result/list
 
 - **用途**：患者端检验结果列表。
@@ -775,6 +805,49 @@ timeSlot: 就诊时间段，如 09:30
 
 - **响应字段 `data`**：同 `GET /api/health-advice/latest`。
 
+### POST /api/ai/patient/companion/plan
+
+- **用途**：患者端健康副驾。将近期就诊信息与患者当下感受整理为带依据、置信度和安全边界的今日行动计划。
+- **Token**：`patientToken`。
+- **请求字段**：
+
+```json
+{
+  "feeling": "昨晚睡得不太好，下午有一点胸闷，休息后缓解。",
+  "focus": "症状观察",
+  "completedActionIds": ["medication"]
+}
+```
+
+- **响应字段 `data`**：
+
+```json
+{
+  "greeting": "我注意到你提到了不适，先把今天的状态照顾好。",
+  "summary": "建议先观察变化，再决定是否需要提前联系医生。",
+  "focus": "症状观察",
+  "confidence": 82,
+  "generatedAt": "2026-06-24T09:30:00Z",
+  "actions": [
+    {
+      "id": "check-in",
+      "title": "完成一次状态记录",
+      "description": "用 30 秒记录症状强度和出现时间。",
+      "duration": "30 秒",
+      "type": "observe"
+    }
+  ],
+  "signals": ["症状是否在休息后缓解"],
+  "questions": ["这次不适从什么时候开始？"],
+  "evidence": [
+    { "label": "近期检查", "value": "胸部 CT 未见明显异常", "source": "检查结果 · 2026-06-23" }
+  ],
+  "safetyNote": "若出现持续胸痛、呼吸困难等情况，请立即前往急诊。",
+  "modelUsed": true,
+  "mockUsed": false
+}
+```
+
 ### GET /api/notifications
 
 - **用途**：患者端通知列表与未读数。
@@ -827,6 +900,7 @@ timeSlot: 就诊时间段，如 09:30
 | 处方 | `GET /api/prescription/list`、`GET /api/prescription/detail/{prescriptionId}` |
 | 检查/检验结果 | `GET /api/exam-result/list`、`GET /api/exam-result/detail/{examId}`、`GET /api/lab-result/list`、`GET /api/lab-result/detail/{labId}` |
 | 健康建议 | `GET /api/health-advice/latest`、`POST /api/ai/health-advice/generate/stream` |
+| 健康副驾 | `POST /api/ai/patient/companion/plan` |
 | 通知 | `GET /api/notifications`、`POST /api/notifications/{id}/read`、`ws://localhost:8080/ws/notifications` |
 
 <!-- five-extension-patient:start -->

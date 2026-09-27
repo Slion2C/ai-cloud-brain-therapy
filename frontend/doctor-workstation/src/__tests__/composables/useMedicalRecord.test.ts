@@ -89,8 +89,8 @@ describe('useMedicalRecord()', () => {
   it('syncFromApi fetches and merges records into cache', async () => {
     const { fetchDoctorMedicalRecords } = await import('@/api/client')
     vi.mocked(fetchDoctorMedicalRecords).mockResolvedValue([
-      { recordId: 1, chiefComplaint: '发烧', diagnosis: '感冒', doctorName: '王医生', visitTime: '2025-01-01T00:00:00Z' },
-      { recordId: 2, chiefComplaint: '咳嗽', diagnosis: '支气管炎', doctorName: '李医生', visitTime: '2025-01-02T00:00:00Z' },
+      { recordId: 1, registrationId: 1, departmentName: '', chiefComplaint: '发烧', diagnosis: '感冒', doctorName: '王医生', visitTime: '2025-01-01T00:00:00Z' },
+      { recordId: 2, registrationId: 1, departmentName: '', chiefComplaint: '咳嗽', diagnosis: '支气管炎', doctorName: '李医生', visitTime: '2025-01-02T00:00:00Z' },
     ])
 
     vi.resetModules()
@@ -107,7 +107,7 @@ describe('useMedicalRecord()', () => {
   it('syncFromApi merges without duplicating existing records', async () => {
     const { fetchDoctorMedicalRecords } = await import('@/api/client')
     vi.mocked(fetchDoctorMedicalRecords).mockResolvedValue([
-      { recordId: 1, chiefComplaint: '发烧', diagnosis: '感冒', doctorName: '王医生', visitTime: '2025-01-01T00:00:00Z' },
+      { recordId: 1, registrationId: 1, departmentName: '', chiefComplaint: '发烧', diagnosis: '感冒', doctorName: '王医生', visitTime: '2025-01-01T00:00:00Z' },
     ])
 
     vi.resetModules()
@@ -142,7 +142,7 @@ describe('useMedicalRecord()', () => {
   it('syncFromApi handles records belonging to different patients', async () => {
     const { fetchDoctorMedicalRecords } = await import('@/api/client')
     vi.mocked(fetchDoctorMedicalRecords).mockResolvedValue([
-      { recordId: 10, chiefComplaint: '背痛', diagnosis: '肌肉拉伤', doctorName: '赵医生', visitTime: '2025-03-01T00:00:00Z' },
+      { recordId: 10, registrationId: 1, departmentName: '', chiefComplaint: '背痛', diagnosis: '肌肉拉伤', doctorName: '赵医生', visitTime: '2025-03-01T00:00:00Z' },
     ])
 
     vi.resetModules()
@@ -184,7 +184,7 @@ describe('useMedicalRecord()', () => {
   it('syncFromApi preserves existing cache on API failure', async () => {
     const { fetchDoctorMedicalRecords } = await import('@/api/client')
     vi.mocked(fetchDoctorMedicalRecords).mockResolvedValue([
-      { recordId: 1, chiefComplaint: 'A', diagnosis: 'B', doctorName: 'D', visitTime: '2025-01-01T00:00:00Z' },
+      { recordId: 1, registrationId: 1, departmentName: '', chiefComplaint: 'A', diagnosis: 'B', doctorName: 'D', visitTime: '2025-01-01T00:00:00Z' },
     ])
 
     vi.resetModules()

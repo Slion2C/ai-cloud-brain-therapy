@@ -1,0 +1,32 @@
+{
+  "projectUrl": "https://stitch.withgoogle.com/projects/2190449355989424516",
+  "verified": 5,
+  "pending": 29,
+  "pages": [
+    {
+      "pageId": "01",
+      "screenId": "dfefdbe848bb4a6ebd646c5587c8e15a",
+      "title": "01【运营概览】"
+    },
+    {
+      "pageId": "02",
+      "screenId": "bcfc1054e93b4bb385b5d6953389501d",
+      "title": "02【排班管理】"
+    },
+    {
+      "pageId": "03",
+      "screenId": "23abcf4888504ad09c6762801f72a0db",
+      "title": "03【药品管理】"
+    },
+    {
+      "pageId": "04",
+      "screenId": "64092c125fa949b897d05ca17134068c",
+      "title": "04【处方风险】"
+    },
+    {
+      "pageId": "05",
+      "screenId": "a23e4ecf59f34dc9bd71087aa15c29d4",
+      "title": "05【门诊量趋势】"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ export interface DoctorLoginRequest {
 
 export interface DoctorInfo {
   id: number
+  doctorAccountId?: number
   username: string
   name: string
   roleId: string
@@ -27,6 +28,27 @@ export interface DoctorInfo {
   phone?: string
   email?: string
   consultingRoom?: string
+}
+
+export interface DoctorProfessionalProfile {
+  doctorId: number
+  name: string
+  departmentId: number | null
+  departmentName: string | null
+  title: string | null
+  specialty: string | null
+  available: boolean
+  queueCount: number
+  estimatedWaitMinutes: number
+  timeSlots: Array<{
+    scheduleId: number | null
+    slotId: number
+    timeSlot: string
+    slotStartTime: string
+    slotEndTime: string
+    leftCount: number
+    status: string
+  }>
 }
 
 export interface DoctorLoginResponse {
@@ -247,7 +269,7 @@ export interface MedicalRecordItem {
 
 export interface MedicalRecordDetail {
   recordId: number
-  registrationId: number
+  registrationId: number | null
   chiefComplaint: string
   presentIllness: string
   pastHistory: string
@@ -449,6 +471,9 @@ export interface LabResultItem {
 
 export interface CompleteVisitRequest {
   registrationId: number
+  copilotSessionId?: string
+  confirmedDraftId?: string
+  highRiskAlertIds?: string[]
 }
 
 export interface CompleteVisitResponse {
@@ -509,6 +534,14 @@ export interface ExamAiInterpretResponse {
   aiInterpretation: string
   modelUsed: boolean
   mockUsed: boolean
+  sources?: ClinicalKnowledgeSource[]
+}
+
+export interface ClinicalKnowledgeSource {
+  title: string
+  source: string
+  version: string
+  scene: string
 }
 
 export interface ExamDoctorCompleteRequest {
@@ -548,6 +581,8 @@ export interface LabDoctorOrder {
 }
 
 export interface LabDoctorOrderDetail {
+  patientId?: number
+  createdAt?: string
   orderId: number
   orderNo: string
   patientName: string
@@ -578,6 +613,7 @@ export interface LabAiInterpretResponse {
   aiInterpretation: string
   modelUsed: boolean
   mockUsed: boolean
+  sources?: ClinicalKnowledgeSource[]
 }
 
 export interface LabDoctorCompleteRequest {
@@ -599,39 +635,203 @@ export interface LabDoctorCompleteResponse {
 // ===== 药房 =====
 
 export interface PharmacyDispenseItem {
+  itemId: number
   drugName: string
   specification: string
+  dosage: string
+  frequency: string
+  usageMethod: string
   quantity: string
-  stockEnough: boolean
+  notes?: string
+  stockQuantity?: number
+  stockEnough?: boolean
 }
 
-export interface PharmacyDispensePrescription {
+export interface PharmacyPrescriptionContext {
   prescriptionId: number
   prescriptionNo: string
+  outpatientNo: string
+  patientId: number
   patientName: string
   diagnosis: string
   doctorName?: string
+  departmentName?: string
   status: string
+  statusLabel?: string
+  createdAt?: string
   items: PharmacyDispenseItem[]
 }
 
-export interface PharmacyReturnPrescription {
-  prescriptionId: number
-  prescriptionNo: string
-  patientName: string
-  status: string
-  items: any[]
+export interface PharmacyDispensePrescription extends PharmacyPrescriptionContext {}
+export interface PharmacyReturnPrescription extends PharmacyPrescriptionContext {}
+
+export interface PharmacyBatchAllocation {
+  batchId: number
+  quantity: number
+  unit?: string
+}
+
+export interface PharmacyBatchReturn {
+  batchId: number
+  quantity: number
+  unit?: string
+}
+
+export interface PharmacyConfirmItemRequest {
+  prescriptionItemId?: number
+  drugId?: number
+  quantity?: number
+  unit?: string
+  batchAllocations?: PharmacyBatchAllocation[]
+  batchReturns?: PharmacyBatchReturn[]
 }
 
 export interface PharmacyConfirmRequest {
   prescriptionId: number
   reason?: string
+  allocationMode?: 'AUTO' | 'MANUAL'
+  items?: PharmacyConfirmItemRequest[]
+  remark?: string
+  returnMode?: 'FULL' | 'PARTIAL'
+  reviewSnapshotId?: number
+  reviewAcknowledged?: boolean
+  reviewNote?: string
+}
+
+export type PharmacyReviewStatus = 'READY' | 'WARNING' | 'BLOCKED' | string
+
+export interface PharmacyReviewInteraction {
+  level?: string
+  text: string
+}
+
+export interface PharmacyReviewAllergyRisk {
+  drugName?: string
+  allergen?: string
+  description: string
+}
+
+export interface PharmacyReviewRuleFinding {
+  level?: string
+  code?: string
+  message: string
+  hardBlocked?: boolean
+}
+
+export interface PharmacyReviewResponse {
+  snapshotId: number
+  prescriptionId: number
+  stage: 'OUTPATIENT' | 'PHARMACY' | string
+  sourceType: string
+  sourceLabel?: string
+  riskLevel?: string
+  reviewResult?: string
+  reviewSuggestion?: string
+  interactions: PharmacyReviewInteraction[]
+  allergyRisks: PharmacyReviewAllergyRisk[]
+  ruleFindings: PharmacyReviewRuleFinding[]
+  status: PharmacyReviewStatus
+  hardBlocked: boolean
+  requiresAcknowledgement: boolean
+  acknowledged?: boolean
+  reviewNote?: string
+  structuredDetailAvailable?: boolean
+  sourceLabels?: string[]
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface PharmacyBatch {
+  batchId: number
+  drugId: number
+  drugName: string
+  specification: string
+  batchNo: string
+  manufacturer?: string
+  productionDate?: string
+  expireDate?: string
+  packageUnit?: string
+  minUnit?: string
+  conversionRate?: number
+  packageQuantity?: number
+  minUnitQuantity: number
+  lockedMinUnitQuantity: number
+  enabled: boolean
+  expireStatus: 'NORMAL' | 'EXPIRING' | 'EXPIRED' | string
+  location?: string
+  updatedAt?: string
+}
+
+export interface PharmacyBatchListResponse {
+  total: number
+  items: PharmacyBatch[]
+}
+
+export interface PharmacyBatchSaveRequest {
+  batchId?: number
+  drugId: number
+  batchNo: string
+  manufacturer?: string
+  productionDate?: string
+  expireDate?: string
+  packageUnit?: string
+  minUnit?: string
+  conversionRate?: number
+  packageQuantity?: number
+  location?: string
+  enabled?: boolean
+  remark?: string
+}
+
+export interface PharmacyBatchStatusRequest {
+  batchId: number
+  enabled: boolean
+  remark?: string
+}
+
+export interface PharmacyBatchStatusResponse {
+  batchId: number
+  enabled: boolean
+  updatedAt?: string
+}
+
+export interface PharmacyBatchAdjustRequest {
+  batchId: number
+  adjustType: 'IN' | 'OUT' | 'SET' | string
+  quantity: number
+  unit?: string
+  reason: string
+  operatorName?: string
+}
+
+export interface PharmacyBatchAdjustResponse {
+  batchId: number
+  beforeMinUnitQuantity: number
+  afterMinUnitQuantity: number
+  transactionId: number
+  transactionType: string
+  updatedAt?: string
+}
+
+export interface PharmacyConfirmItemResponse {
+  drugId: number
+  drugName: string
+  batchId: number
+  batchNo: string
+  deductedMinUnitQuantity?: number
+  returnedMinUnitQuantity?: number
+  leftMinUnitQuantity: number
 }
 
 export interface PharmacyConfirmResponse {
   prescriptionId: number
-  status: string
-  statusText: string
+  prescriptionStatus?: string
+  status?: string
+  statusText?: string
+  transactionIds?: number[]
+  items?: PharmacyConfirmItemResponse[]
+  dispensedAt?: string
+  returnedAt?: string
 }
 
 export interface PharmacyInventoryItem {
@@ -641,7 +841,8 @@ export interface PharmacyInventoryItem {
   stockQuantity: number
   warningThreshold: number
   enabled: boolean
-  warning: boolean
+  warning?: boolean
+  stockStatus?: 'NORMAL' | 'WARNING' | 'LOW' | string
 }
 
 export interface PharmacyInventoryUpdateRequest {
@@ -664,6 +865,8 @@ export interface PharmacyTransaction {
   transactionId: number
   transactionType: string
   prescriptionId: number
+  prescriptionNo?: string
+  patientId?: number
   patientName: string
   drugName: string
   specification: string
@@ -671,6 +874,12 @@ export interface PharmacyTransaction {
   beforeStock: number
   afterStock: number
   operatorName: string
+  batchId?: number
+  batchNo?: string
+  manufacturer?: string
+  expireDate?: string
+  remark?: string
+  reviewSnapshotId?: number
   createdAt: string
 }
 
@@ -728,7 +937,8 @@ export interface MarkNotificationReadResponse {
 export interface AsrConfigResponse {
   baseUrl: string
   model: string
-  apiKey: string
+  apiKeyConfigured?: boolean
+  sessionToken?: string
 }
 
 

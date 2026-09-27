@@ -31,7 +31,7 @@ public class ExamWorkflowService {
     public record AnalysisData(List<Source> sources, AnalysisResult analysis) {}
     public record TaskView(Long id, Long orderId, String kind, String profile, String status, Long parentId,
             int confirmedVersion, List<Selection> selections, String scope, String clinicalContext,
-            Object result, List<Finding> confirmedFindings, String error) {}
+            Object result, List<Finding> confirmedFindings, String error, String sourceType) {}
     private final ExamAiTaskRepository tasks;
     private final ExamOrderRepository orders;
     private final ExamAttachmentRepository attachments;
@@ -40,6 +40,8 @@ public class ExamWorkflowService {
     private final AiInternalClient ai;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.beans.factory.ObjectProvider<com.cloudbrain.examlesion.ExamLesionWorkflow> lesionWorkflow;
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(8), r -> { Thread t=new Thread(r,"exam-ai"); t.setDaemon(true); return t; }, new ThreadPoolExecutor.AbortPolicy());
     public ExamWorkflowService(ExamAiTaskRepository tasks, ExamOrderRepository orders, ExamAttachmentRepository attachments,
@@ -72,10 +74,11 @@ public class ExamWorkflowService {
         authorize(doctor);
         return tx.execute(s -> {
             editable(orderId); ExamAiTask task=task(orderId,id); requireKind(task,"ANALYSIS"); validSources(task);
+            if(task.getSourceHash().startsWith("DICOM-")) throw new BusinessException("DICOM所见请在病灶工作区核对，避免绕过ROI版本校验");
             if(!"SUCCEEDED".equals(task.getStatus()) || review==null || review.version()!=task.getConfirmedVersion())
                 throw new BusinessException("所见版本已变更或分析未成功，请刷新后核对");
             AnalysisData data=decode(task.getResultJson(),AnalysisData.class);
-            validateReview(review.findings(),data.sources());
+            validateReview(review.findings(),data.sources(),task.getProfile());
             tasks.findByParentId(id).forEach(t -> t.state("STALE"));
             task.confirm(encode(review.findings()),doctor.getId());
             List<Object> history=new ArrayList<>(Arrays.asList(decode(task.getReviewHistoryJson(),Object[].class)));
@@ -99,7 +102,19 @@ public class ExamWorkflowService {
     public TaskView editReview(DoctorAccount doctor,Long orderId,Long id) {
         authorize(doctor);
         return tx.execute(s -> { editable(orderId); ExamAiTask t=task(orderId,id); requireKind(t,"ANALYSIS");
+            if(t.getSourceHash().startsWith("DICOM-")) throw new BusinessException("DICOM所见请在病灶工作区修改");
             t.unconfirm(); tasks.findByParentId(id).forEach(child -> child.state("STALE")); return view(t); });
+    }
+
+    /** Registers already confirmed ROI findings as the report workflow parent. */
+    public Long registerLesionAnalysis(DoctorAccount doctor,Long orderId,List<Finding> findings,String scope,List<String> limits,String hash) {
+        authorize(doctor);
+        ExamOrder order=editable(orderId);
+        ExamAiTask analysis=new ExamAiTask(orderId,doctor.getId(),"ANALYSIS","CHEST_CT",null,0,hash,"[]",scope,
+            Objects.toString(order.getClinicalDiagnosis(),"")+"；"+Objects.toString(order.getPurpose(),""));
+        analysis.succeed(encode(new AnalysisData(List.of(),new AnalysisResult(findings,limits,List.of()))));
+        analysis.confirm(encode(findings),doctor.getId());
+        return tasks.saveAndFlush(analysis).getId();
     }
     public TaskView adopt(DoctorAccount doctor,Long orderId,Long id) {
         authorize(doctor);
@@ -134,6 +149,7 @@ public class ExamWorkflowService {
         catch(RejectedExecutionException e) { tx.executeWithoutResult(s -> tasks.findById(id).orElseThrow().fail("分析队列已满，请稍后重试")); }
     }
     private void run(Long id) {
+        long jobStarted=System.nanoTime();
         try {
             ExamAiTask snapshot=tx.execute(s -> {
                 editable(tasks.orderId(id)); ExamAiTask seed=tasks.findById(id).orElseThrow();
@@ -166,7 +182,22 @@ public class ExamWorkflowService {
                     List<String> limits=new ArrayList<>(data.analysis().qualityIssues()); limits.addAll(data.analysis().missingInformation()); limits.add("资料范围："+p.getScopeText());
                     return new ReportRequest(p.getProfile(),p.getClinicalContext(),p.getScopeText(),findings(p),limits);
                 });
-                result=ai.generateExamReport(request);
+                if(snapshot.getSourceHash().startsWith("DICOM-")) {
+                    var input=tx.execute(s -> lesionWorkflow.getObject().reportInput(snapshot.getOrderId(),snapshot.getParentId(),request));
+                    ReportResult base=ai.generateExamReport(request);
+                    List<Citation> cited=new ArrayList<>(base.citations());List<String> comparisonTexts=new ArrayList<>();
+                    for(var comparison:input.comparisons()) {
+                        if(System.nanoTime()-jobStarted>java.util.concurrent.TimeUnit.MINUTES.toNanos(30))throw new BusinessException("病灶报告生成超过30分钟，已确认资料保留，请减少单次比较范围或手工处理");
+                        if(comparison.cases().isEmpty())continue;
+                        boolean active=tx.execute(s -> "RUNNING".equals(task(snapshot.getOrderId(),id).getStatus()));
+                        if(!active)return;
+                        var compared=ai.organizeLesion(ai.compareLesion(comparison));
+                        comparisonTexts.add(compared.text());
+                        for(Citation c:compared.citations())if(cited.stream().noneMatch(old->Objects.equals(c.evidenceId(),old.evidenceId())))cited.add(c);
+                    }
+                    result=new ReportResult(base.findings(),base.impression()+(comparisonTexts.isEmpty()?"":"\n\n"+String.join("\n",comparisonTexts)),
+                        base.recommendations(),base.limitations()+"；病例相似性不是确诊；候选框尺寸不是临床长径。",cited,base.ragStatus());
+                } else result=ai.generateExamReport(request);
             }
             tx.executeWithoutResult(s -> {
                 editable(snapshot.getOrderId()); ExamAiTask live=task(snapshot.getOrderId(),id);
@@ -196,6 +227,10 @@ public class ExamWorkflowService {
         }
     }
     private void validSources(ExamAiTask t) {
+        if(t.getSourceHash().startsWith("DICOM-")) {
+            lesionWorkflow.getObject().validateAnalysis(t.getOrderId(),"ANALYSIS".equals(t.getKind())?t.getId():t.getParentId());
+            return;
+        }
         if(!t.getSourceHash().equals(hash(t.getOrderId(),selections(t)))) throw new BusinessException("附件已变更，需重新识别并确认");
     }
     private String hash(Long orderId,List<Selection> selections) {
@@ -245,6 +280,9 @@ public class ExamWorkflowService {
         }
     }
     static void validateReview(List<Finding> findings,List<Source> sources) {
+        validateReview(findings, sources, null);
+    }
+    static void validateReview(List<Finding> findings,List<Source> sources,String profile) {
         if(findings==null || findings.isEmpty() || findings.size()>240) throw new BusinessException("请填写1–240条确认所见");
         Map<String,Source> refs=new HashMap<>(); sources.forEach(s -> refs.put(s.ref(),s));
         for(Finding f:findings) {
@@ -256,10 +294,28 @@ public class ExamWorkflowService {
                 throw new BusinessException("所见字段或附件来源不合法");
             if(!"DOCTOR".equals(f.origin()) && f.sourceRefs().stream().anyMatch(r -> "EXISTING_REPORT".equals(refs.get(r).purpose())) && !"EXISTING_REPORT".equals(f.origin()))
                 throw new BusinessException("已有报告必须标记为报告文字引用");
+            validateLesion3d(f.lesion3d(), profile);
         }
     }
+    private static void validateLesion3d(Lesion3d lesion, String profile) {
+        if (lesion == null) return;
+        if (profile != null && !"CHEST_CT".equals(profile))
+            throw new BusinessException("三维病灶定位首版仅支持胸部 CT");
+        Coordinates c = lesion.coordinates();
+        if (blank(lesion.lesionId()) || blank(lesion.organ()) || blank(lesion.side())
+                || blank(lesion.positionLabel()) || c == null
+                || !validCoordinate(c.x()) || !validCoordinate(c.y()) || !validCoordinate(c.z())
+                || !"DOCTOR_CONFIRMED".equals(lesion.source()) || !"CONFIRMED".equals(lesion.status())
+                || Objects.toString(lesion.measurementText(), "").length() > 500
+                || Objects.toString(lesion.doctorNote(), "").length() > 2000)
+            throw new BusinessException("三维病灶定位字段无效");
+    }
+    private static boolean validCoordinate(Double value) {
+        return value != null && Double.isFinite(value) && value >= -1d && value <= 1d;
+    }
+    private static boolean blank(String value) { return value == null || value.isBlank(); }
     private TaskView view(ExamAiTask t) { return new TaskView(t.getId(),t.getOrderId(),t.getKind(),t.getProfile(),t.getStatus(),t.getParentId(),t.getConfirmedVersion(),selections(t),t.getScopeText(),t.getClinicalContext(),
-            t.getResultJson()==null?null:decode(t.getResultJson(),Object.class), t.getConfirmedJson()==null?List.of():findings(t),t.getErrorMessage()); }
+            t.getResultJson()==null?null:decode(t.getResultJson(),Object.class), t.getConfirmedJson()==null?List.of():findings(t),t.getErrorMessage(),t.getSourceHash().startsWith("DICOM-")?"DICOM":"ATTACHMENTS"); }
     private List<Selection> selections(ExamAiTask t){ try { return json.readValue(t.getSelectionsJson(),new TypeReference<List<Selection>>(){}); } catch(Exception e){throw new IllegalStateException(e);} }
     private List<Finding> findings(ExamAiTask t){ try { return json.readValue(t.getConfirmedJson(),new TypeReference<List<Finding>>(){}); } catch(Exception e){throw new IllegalStateException(e);} }
     private String encode(Object o){try{return json.writeValueAsString(o);}catch(Exception e){throw new IllegalStateException(e);}}

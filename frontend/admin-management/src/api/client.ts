@@ -8,12 +8,27 @@ export function getAdminToken(): string | null {
 
 export function saveAdminSession(loginData: Record<string, any>): void {
   localStorage.setItem('adminToken', loginData.token)
-  localStorage.setItem('adminInfo', JSON.stringify(loginData.admin))
+  const userInfo = loginData.userInfo || {}
+  localStorage.setItem('adminInfo', JSON.stringify({
+    ...(loginData.admin || {}),
+    accountId: userInfo.accountId ?? loginData.admin?.adminAccountId,
+    username: userInfo.username || loginData.admin?.username,
+    displayName: userInfo.displayName || loginData.admin?.name,
+    roleId: userInfo.roleId || loginData.admin?.roleId,
+    roleCodes: userInfo.roleCodes || [],
+    permissions: userInfo.permissions || [],
+    menus: userInfo.menus || [],
+  }))
 }
 
 export function clearAdminSession(): void {
   localStorage.removeItem('adminToken')
   localStorage.removeItem('adminInfo')
+  localStorage.removeItem('adminUserInfo')
+}
+
+export function getAdminInfo(): Record<string, any> {
+  try { return JSON.parse(localStorage.getItem('adminInfo') || '{}') } catch { return {} }
 }
 
 // ================================================================
@@ -54,6 +69,7 @@ export async function apiRequest<T = any>(
   method: string,
   path: string,
   body?: Record<string, any> | FormData,
+  timeoutMs = requestTimeout,
 ): Promise<ApiResponse<T>> {
   const id = ++requestId
   const ts = new Date().toLocaleTimeString()
@@ -97,14 +113,14 @@ export async function apiRequest<T = any>(
     if (token) headers['Authorization'] = `Bearer ${token}`
 
     const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), requestTimeout)
+    const timeout = setTimeout(() => controller.abort(), timeoutMs)
 
     const res = await fetch(`${apiBaseUrl}${path}`, {
       method,
       headers,
       body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
-    })
+    }).finally(() => clearTimeout(timeout))
     clearTimeout(timeout)
 
     // 401 → 登录过期跳转

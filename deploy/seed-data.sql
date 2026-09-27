@@ -549,6 +549,20 @@ VALUES (2, 2, 1, 4, @eo1, @ct_y2, '胸部CT', 'CT平扫', DATE_SUB(@now, INTERVA
   '影像表现符合肺部炎性改变，建议临床结合症状进一步评估。',
   DATE_SUB(@now, INTERVAL 33 HOUR));
 
+-- 10.2.1 王小明 - 胸部CT确认病灶定位（演示数据）
+INSERT IGNORE INTO exam_lesion (
+  exam_result_id, exam_order_id, lesion_id, organ, side, position_label,
+  x, y, z, measurement_text, description, doctor_note, source, status,
+  source_task_id, source_version, doctor_id, created_at
+)
+VALUES (
+  2, @eo1, 'L-DEMO-2-RLL', 'LUNG', 'RIGHT', '右肺下叶',
+  -0.24, -0.18, 0.18, '右肺下叶斑片状高密度影',
+  '右肺下叶可见斑片状高密度影，边缘模糊。',
+  '建议结合临床情况随访复查。', 'DOCTOR_CONFIRMED', 'CONFIRMED',
+  NULL, NULL, 1, DATE_SUB(@now, INTERVAL 33 HOUR)
+);
+
 -- 10.3 王小明 - 血常规（正常）
 SET @lo1 = (SELECT id FROM lab_order WHERE order_no = @lo_y1);
 INSERT IGNORE INTO lab_result (id, patient_id, doctor_id, department_id, lab_order_id, lab_no, lab_item_name, sample_type, lab_time, result_summary, abnormal_flags, doctor_interpretation, created_at)

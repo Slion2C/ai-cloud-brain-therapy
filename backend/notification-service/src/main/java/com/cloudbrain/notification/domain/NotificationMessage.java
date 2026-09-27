@@ -160,13 +160,8 @@ public class NotificationMessage {
             this.deliveredAt = now;
         }
         this.lastError = null;
-        if (retryCount >= maxAttempts) {
-            this.deliveryStatus = "FAILED";
-            this.nextRetryAt = null;
-        } else {
-            this.deliveryStatus = "DELIVERED";
-            this.nextRetryAt = now.plusSeconds(nextRetryDelaySeconds(retryCount));
-        }
+        this.deliveryStatus = "DELIVERED";
+        this.nextRetryAt = null;
     }
 
     public void recordDeliveryFailure(String error, int maxAttempts) {

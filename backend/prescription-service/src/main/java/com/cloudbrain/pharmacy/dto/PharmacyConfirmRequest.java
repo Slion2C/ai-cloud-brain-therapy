@@ -8,7 +8,10 @@ public record PharmacyConfirmRequest(
         String allocationMode,
         List<ItemRequest> items,
         String remark,
-        String returnMode
+        String returnMode,
+        Long reviewSnapshotId,
+        Boolean reviewAcknowledged,
+        String reviewNote
 ) {
     public record ItemRequest(
             Long prescriptionItemId,

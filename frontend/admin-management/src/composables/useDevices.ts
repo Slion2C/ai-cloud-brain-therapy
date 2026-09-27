@@ -2,6 +2,13 @@ import { ref } from 'vue'
 import { get, post } from '@/api/client'
 import type { DeviceCategory, Device, DeviceMaintenanceRecord, DeviceUsageRecord } from '@/types'
 
+function responseItems<T>(response: any): T[] {
+  if (Array.isArray(response?.data)) return response.data
+  if (Array.isArray(response?.items)) return response.items
+  if (Array.isArray(response?.data?.items)) return response.data.items
+  return []
+}
+
 export function useDeviceCategories() {
   const items = ref<DeviceCategory[]>([])
   const loading = ref(false)
@@ -10,7 +17,7 @@ export function useDeviceCategories() {
     loading.value = true
     try {
       const res = await get<any>('/api/admin/devices/categories')
-      items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
+      items.value = responseItems<DeviceCategory>(res)
     } finally { loading.value = false }
   }
 
@@ -29,19 +36,19 @@ export function useDevices() {
   const items = ref<Device[]>([])
   const loading = ref(false)
 
-  async function fetch(params?: { keyword?: string; categoryId?: number; departmentId?: string; status?: string; page?: number; pageSize?: number }) {
+  async function fetch(params?: { keyword?: string; categoryId?: number; departmentId?: number | string; status?: string; page?: number; pageSize?: number }) {
     loading.value = true
     try {
       const query = new URLSearchParams()
       if (params?.keyword) query.set('keyword', params.keyword)
       if (params?.categoryId) query.set('categoryId', String(params.categoryId))
-      if (params?.departmentId) query.set('departmentId', params.departmentId)
+      if (params?.departmentId) query.set('departmentId', String(params.departmentId))
       if (params?.status) query.set('status', params.status)
       if (params?.page) query.set('page', String(params.page))
       if (params?.pageSize) query.set('pageSize', String(params.pageSize))
       const qs = query.toString()
       const res = await get<any>('/api/admin/devices' + (qs ? '?' + qs : ''))
-      items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
+      items.value = responseItems<Device>(res)
     } finally { loading.value = false }
   }
 
@@ -57,11 +64,16 @@ export function useDevices() {
 }
 
 export function useDeviceMaintenance() {
-  const items = ref<any[]>([])
+  const items = ref<DeviceMaintenanceRecord[]>([])
 
-  async function fetch() {
-    const res = await get<any>('/api/admin/devices/maintenance/list')
-    items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
+  async function fetch(params?: { deviceId?: number; page?: number; pageSize?: number }) {
+    const query = new URLSearchParams()
+    if (params?.deviceId) query.set('deviceId', String(params.deviceId))
+    if (params?.page) query.set('page', String(params.page))
+    if (params?.pageSize) query.set('pageSize', String(params.pageSize))
+    const suffix = query.toString() ? `?${query}` : ''
+    const res = await get<any>('/api/admin/devices/maintenance/list' + suffix)
+    items.value = responseItems<DeviceMaintenanceRecord>(res)
   }
 
   async function save(data: any) {
@@ -72,12 +84,31 @@ export function useDeviceMaintenance() {
 }
 
 export function useDeviceUsage() {
-  const items = ref<any[]>([])
+  const items = ref<DeviceUsageRecord[]>([])
+  const total = ref(0)
+  const loading = ref(false)
+  const error = ref('')
+  let requestVersion = 0
 
-  async function fetch() {
-    const res = await get<any>('/api/admin/devices/usage-records')
-    items.value = (Array.isArray(res.data) ? res.data : res.items) ?? []
+  async function fetch(params?: { deviceId?: number; patientName?: string; startDate?: string; endDate?: string; page?: number; pageSize?: number }) {
+    const version = ++requestVersion
+    loading.value = true
+    error.value = ''
+    try {
+      const query = new URLSearchParams()
+      Object.entries(params || {}).forEach(([key, value]) => { if (value !== undefined && value !== '') query.set(key, String(value)) })
+      const res = await get<any>('/api/admin/devices/usage-records' + (query.size ? '?' + query : ''))
+      if (res.code !== undefined && res.code !== 200) throw new Error(res.message || '设备使用记录加载失败')
+      if (version !== requestVersion) return
+      items.value = (Array.isArray(res.data) ? res.data : res.data?.items ?? res.items) ?? []
+      total.value = res.data?.total ?? res.total ?? items.value.length
+    } catch (e: any) {
+      if (version !== requestVersion) return
+      items.value = []
+      total.value = 0
+      error.value = e.message || '设备使用记录加载失败，请重试'
+    } finally { if (version === requestVersion) loading.value = false }
   }
 
-  return { items, fetch }
+  return { items, total, loading, error, fetch }
 }

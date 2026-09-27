@@ -7,7 +7,7 @@
 
 # ─── 共享配置锚点 ────────────────────────────
 x-common-service: &common-service
-  env_file: .env
+  env_file: ${CLOUDBRAIN_ENV_FILE:-.env}
   restart: unless-stopped
   networks:
     - cloudbrain-net
@@ -25,6 +25,23 @@ x-internal-endpoints: &internal-endpoints
 
 # ─── 基础设施 ─────────────────────────────────
 services:
+  admin-web:
+    image: cloudbrain-admin-web:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/admin-web.Dockerfile
+    container_name: cloudbrain-admin-web
+    ports:
+      - "${ADMIN_WEB_PORT:-4000}:80"
+    networks:
+      - cloudbrain-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
   mysql:
     image: mysql:8.0
     container_name: cloudbrain-mysql
@@ -114,6 +131,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: registry-service
+      args:
+        BUILD_MODULE: registry-service
     <<: *common-service
     container_name: cloudbrain-registry
     ports:
@@ -128,6 +147,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: config-service
+      args:
+        BUILD_MODULE: config-service
     <<: *common-service
     container_name: cloudbrain-config
     ports:
@@ -147,6 +168,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: gateway-service
+      args:
+        BUILD_MODULE: gateway-service
     <<: *common-service
     container_name: cloudbrain-gateway
     ports:
@@ -156,6 +179,10 @@ services:
         condition: service_started
       config-service:
         condition: service_started
+      registration-service:
+        condition: service_healthy
+      admin-service:
+        condition: service_healthy
     environment:
       SERVICE_NAME: gateway-service
       GATEWAY_PORT: 8080
@@ -185,6 +212,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: auth-service
+      args:
+        BUILD_MODULE: auth-service
     <<: *common-service
     container_name: cloudbrain-auth
     ports:
@@ -207,6 +236,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: ai-service
+      args:
+        BUILD_MODULE: ai-service
     <<: *common-service
     container_name: cloudbrain-ai
     ports:
@@ -236,6 +267,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: notification-service
+      args:
+        BUILD_MODULE: notification-service
     <<: *common-service
     container_name: cloudbrain-notification
     ports:
@@ -260,6 +293,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: registration-service
+      args:
+        BUILD_MODULE: registration-service
     <<: *common-service
     container_name: cloudbrain-registration
     ports:
@@ -271,10 +306,20 @@ services:
         condition: service_started
       mysql:
         condition: service_healthy
+      # admin-service owns the shared Flyway migrations.  Wait for its
+      # row_version migration before Hibernate validates registration.
+      admin-service:
+        condition: service_healthy
     environment:
       SERVICE_NAME: registration-service
       REGISTRATION_SERVICE_PORT: 8085
       <<: *internal-endpoints
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8085"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
 
   outpatient-service:
     image: cloudbrain-outpatient:${TAG:-latest}
@@ -282,6 +327,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: outpatient-service
+      args:
+        BUILD_MODULE: outpatient-service
     <<: *common-service
     container_name: cloudbrain-outpatient
     ports:
@@ -304,6 +351,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: prescription-service
+      args:
+        BUILD_MODULE: prescription-service
     <<: *common-service
     container_name: cloudbrain-prescription
     ports:
@@ -317,6 +366,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      admin-service:
+        condition: service_healthy
     environment:
       SERVICE_NAME: prescription-service
       PRESCRIPTION_SERVICE_PORT: 8087
@@ -328,6 +379,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: inspection-service
+      args:
+        BUILD_MODULE: inspection-service
     <<: *common-service
     container_name: cloudbrain-inspection
     ports:
@@ -358,6 +411,8 @@ services:
       context: ../
       dockerfile: deploy/Dockerfile
       target: admin-service
+      args:
+        BUILD_MODULE: admin-service
     <<: *common-service
     container_name: cloudbrain-admin
     ports:
@@ -375,6 +430,12 @@ services:
       SERVICE_NAME: admin-service
       ADMIN_SERVICE_PORT: 8089
       <<: *internal-endpoints
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8089"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
 
 # ─── 命名卷 ──────────────────────────────────
 volumes:

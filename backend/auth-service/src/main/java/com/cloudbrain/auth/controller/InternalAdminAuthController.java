@@ -12,8 +12,13 @@ import com.cloudbrain.doctor.repository.DoctorAccountRepository;
 import com.cloudbrain.doctor.repository.DoctorRepository;
 import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.patient.repository.PatientRepository;
+import com.cloudbrain.admin.domain.AdminAccount;
+import com.cloudbrain.rbac.domain.RbacRole;
+import com.cloudbrain.rbac.repository.RbacRoleRepository;
+import com.cloudbrain.rbac.service.RbacService;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,17 +44,23 @@ public class InternalAdminAuthController {
     private final DoctorRepository doctorRepository;
     private final AdminAccountRepository adminAccountRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RbacService rbacService;
+    private final RbacRoleRepository rbacRoleRepository;
 
     public InternalAdminAuthController(PatientRepository patientRepository,
                                        DoctorAccountRepository doctorAccountRepository,
                                        DoctorRepository doctorRepository,
                                        AdminAccountRepository adminAccountRepository,
-                                       PasswordEncoder passwordEncoder) {
+                                       PasswordEncoder passwordEncoder,
+                                       RbacService rbacService,
+                                       RbacRoleRepository rbacRoleRepository) {
         this.patientRepository = patientRepository;
         this.doctorAccountRepository = doctorAccountRepository;
         this.doctorRepository = doctorRepository;
         this.adminAccountRepository = adminAccountRepository;
         this.passwordEncoder = passwordEncoder;
+        this.rbacService = rbacService;
+        this.rbacRoleRepository = rbacRoleRepository;
     }
 
     @GetMapping("/patients")
@@ -183,6 +194,64 @@ public class InternalAdminAuthController {
                 .toList());
     }
 
+    @PostMapping("/admin-accounts/save")
+    @Transactional
+    public Result<InternalAdminAccountSummary> saveAdminAccount(@RequestBody AdminAccountSaveRequest request) {
+        String username = normalizeRequired(request.username(), "管理员账号不能为空");
+        String name = normalizeRequired(request.name(), "管理员姓名不能为空");
+        String roleCode = normalizeOptional(request.roleCode());
+        if (roleCode == null || roleCode.isBlank()) {
+            roleCode = "SYSTEM_ADMIN";
+        }
+        RbacRole role = enabledRole(roleCode);
+        AdminAccount account;
+        if (request.adminAccountId() == null) {
+            if (adminAccountRepository.existsByUsername(username)) {
+                throw new BusinessException(400, "管理员账号已存在");
+            }
+            String password = normalizeRequired(request.password(), "新建管理员必须填写密码");
+            account = new AdminAccount(username, passwordEncoder.encode(password), name, role.getRoleCode(),
+                    role.getRoleName(), normalizeOptional(request.phone()));
+        } else {
+            account = adminAccountRepository.findById(request.adminAccountId())
+                    .orElseThrow(() -> new BusinessException(404, "管理员账号不存在"));
+            if (!account.getUsername().equals(username)) {
+                throw new BusinessException(400, "管理员账号用户名不允许修改");
+            }
+            if ("admin".equalsIgnoreCase(username) && !"SUPER_ADMIN".equalsIgnoreCase(roleCode)) {
+                throw new BusinessException(403, "默认超级管理员角色不可修改");
+            }
+            account.updateProfile(name, role.getRoleCode(), role.getRoleName(), normalizeOptional(request.phone()));
+            String password = normalizeOptional(request.password());
+            if (password != null && !password.isBlank()) {
+                account.updatePassword(passwordEncoder.encode(password));
+            }
+        }
+        AdminAccount saved = adminAccountRepository.save(account);
+        rbacService.replaceAdminRole(saved.getId(), role.getRoleCode());
+        return Result.success(InternalAdminAccountSummary.from(saved));
+    }
+
+    @PostMapping("/admin-accounts/status")
+    public Result<InternalAdminAccountSummary> updateAdminAccountStatus(@RequestBody AdminAccountStatusRequest request) {
+        if (request.adminAccountId() == null || request.enabled() == null) {
+            throw new BusinessException(400, "管理员账号 ID 和启用状态不能为空");
+        }
+        AdminAccount account = adminAccountRepository.findById(request.adminAccountId())
+                .orElseThrow(() -> new BusinessException(404, "管理员账号不存在"));
+        if (!request.enabled() && "admin".equalsIgnoreCase(account.getUsername())) {
+            throw new BusinessException(403, "默认超级管理员账号不可禁用");
+        }
+        account.setEnabled(request.enabled());
+        return Result.success(InternalAdminAccountSummary.from(adminAccountRepository.save(account)));
+    }
+
+    private RbacRole enabledRole(String roleCode) {
+        return rbacRoleRepository.findByRoleCode(roleCode.trim().toUpperCase())
+                .filter(role -> Boolean.TRUE.equals(role.getEnabled()))
+                .orElseThrow(() -> new BusinessException(400, "管理员角色不存在或已禁用"));
+    }
+
     private Doctor linkedDoctor(Long linkedDoctorId) {
         if (linkedDoctorId == null) {
             return null;
@@ -230,5 +299,12 @@ public class InternalAdminAuthController {
     }
 
     public record DoctorAccountStatusRequest(Long doctorAccountId, Boolean enabled) {
+    }
+
+    public record AdminAccountSaveRequest(Long adminAccountId, String username, String password, String name,
+                                         String roleCode, String phone) {
+    }
+
+    public record AdminAccountStatusRequest(Long adminAccountId, Boolean enabled) {
     }
 }

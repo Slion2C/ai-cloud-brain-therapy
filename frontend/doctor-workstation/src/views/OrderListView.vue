@@ -53,10 +53,15 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRole } from '@/composables/useRole'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
-import type { ExamDoctorOrder, LabDoctorOrder } from '@/types'
+import type { ExamDoctorOrder, ExamOrderItem, LabDoctorOrder, LabOrderItem } from '@/types'
 
 const { isRole } = useRole()
-const { fetchExamDoctorOrders, fetchLabDoctorOrders } = useDoctorOrder()
+const {
+  fetchDoctorExamOrders,
+  fetchDoctorLabOrders,
+  fetchExamDoctorOrders,
+  fetchLabDoctorOrders,
+} = useDoctorOrder()
 
 interface OrderItem {
   id: number
@@ -107,12 +112,27 @@ function normalizeStatus(s: string): string {
 async function loadOrders() {
   loading.value = true
   try {
-    const [examOrders, labOrders] = await Promise.all([
-      fetchExamDoctorOrders().catch(() => [] as ExamDoctorOrder[]),
-      fetchLabDoctorOrders().catch(() => [] as LabDoctorOrder[]),
-    ])
+    // The gateway intentionally protects the exam/lab-doctor endpoints from
+    // outpatient doctors. Select the list API that belongs to the active role
+    // so opening this shared route never creates expected 403 requests.
+    let examOrders: Array<ExamDoctorOrder | ExamOrderItem> = []
+    let labOrders: Array<LabDoctorOrder | LabOrderItem> = []
+
+    if (isRole('doctor')) {
+      const [doctorExamOrders, doctorLabOrders] = await Promise.all([
+        fetchDoctorExamOrders().catch(() => [] as ExamOrderItem[]),
+        fetchDoctorLabOrders().catch(() => [] as LabOrderItem[]),
+      ])
+      examOrders = doctorExamOrders
+      labOrders = doctorLabOrders
+    } else if (isRole('exam')) {
+      examOrders = await fetchExamDoctorOrders().catch(() => [] as ExamDoctorOrder[])
+    } else if (isRole('lab')) {
+      labOrders = await fetchLabDoctorOrders().catch(() => [] as LabDoctorOrder[])
+    }
+
     orders.value = [
-      ...(examOrders || []).map((o: ExamDoctorOrder) => ({
+      ...(examOrders || []).map((o) => ({
         id: o.orderId,
         patientName: o.patientName,
         category: o.itemName,
@@ -120,7 +140,7 @@ async function loadOrders() {
         status: normalizeStatus(o.status),
         createdAt: o.createdAt,
       })),
-      ...(labOrders || []).map((o: LabDoctorOrder) => ({
+      ...(labOrders || []).map((o) => ({
         id: o.orderId,
         patientName: o.patientName,
         category: o.itemName,

@@ -33,6 +33,11 @@ public record RegistrationResponse(
         LocalDateTime createdAt
 ) {
     public static RegistrationResponse of(Registration registration) {
+        return of(registration, registration.getQueueAheadCount(), registration.getEstimatedWaitMinutes(), registration.getEstimatedStartTime());
+    }
+
+    public static RegistrationResponse of(Registration registration, Integer queueAheadCount,
+                                          Integer estimatedWaitMinutes, LocalDateTime estimatedStartTime) {
         return new RegistrationResponse(
                 registration.getId(),
                 registration.getRegistrationNo(),
@@ -48,9 +53,9 @@ public record RegistrationResponse(
                 registration.getTimeSlot(),
                 registration.getSymptomDescription(),
                 registration.getQueueNo(),
-                registration.getQueueAheadCount(),
-                registration.getEstimatedWaitMinutes(),
-                registration.getEstimatedStartTime(),
+                queueAheadCount,
+                estimatedWaitMinutes,
+                estimatedStartTime,
                 registration.getStatus(),
                 statusLabel(registration.getStatus()),
                 registration.getPaymentMethod(),
@@ -65,9 +70,12 @@ public record RegistrationResponse(
     private static String statusLabel(String status) {
         return switch (status) {
             case "PENDING" -> "待就诊";
+            case "CHECKED_IN" -> "已签到";
             case "IN_PROGRESS" -> "就诊中";
             case "COMPLETED" -> "已完成";
             case "CANCELLED" -> "已取消";
+            case "SKIPPED" -> "已跳过";
+            case "NO_SHOW" -> "爽约";
             default -> status;
         };
     }

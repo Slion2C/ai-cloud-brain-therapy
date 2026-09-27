@@ -39,7 +39,7 @@ describe('useAiConfig', () => {
     vi.resetModules()
     const { post } = await import('@/api/client')
     const { useAiConfig } = await import('@/composables/useAiConfig')
-    const payload = { llm: { enabled: false } }
+    const payload = { rag: { enabled: false, topK: 5 }, llm: { enabled: false, baseUrl: '', model: '', timeoutSeconds: 60 }, embedding: { baseUrl: '', model: '', timeoutSeconds: 60 }, chroma: { baseUrl: '', collectionName: '' }, asr: {} }
     vi.mocked(post).mockResolvedValueOnce({ code: 200 })
 
     const c = useAiConfig()

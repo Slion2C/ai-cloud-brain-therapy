@@ -7,6 +7,7 @@ import type {
   ExamResultDetail,
   LabResultSummary,
   LabResultDetail,
+  LesionVisualization,
 } from '@/types'
 import { getJson } from '@/api/client'
 
@@ -35,6 +36,10 @@ export function useRecords() {
     return getJson(`/api/exam-result/detail/${examId}`)
   }
 
+  async function getExamLesionView(examId: string | number): Promise<LesionVisualization> {
+    return getJson(`/api/exam-result/detail/${examId}/lesion-view`)
+  }
+
   async function getLabResultList(): Promise<LabResultSummary[]> {
     return getJson('/api/lab-result/list')
   }
@@ -46,7 +51,7 @@ export function useRecords() {
   return {
     getMedicalRecordList, getMedicalRecordDetail,
     getPrescriptionList, getPrescriptionDetail,
-    getExamResultList, getExamResultDetail,
+    getExamResultList, getExamResultDetail, getExamLesionView,
     getLabResultList, getLabResultDetail,
   }
 }

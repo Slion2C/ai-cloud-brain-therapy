@@ -89,7 +89,8 @@ public class InternalAiController {
         return Result.success(new InternalAiClinicalInterpretResponse(
                 response.aiInterpretation(),
                 response.modelUsed(),
-                response.mockUsed()
+                response.mockUsed(),
+                response.sources()
         ));
     }
 

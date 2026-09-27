@@ -21,6 +21,7 @@ import com.cloudbrain.rbac.repository.RbacRoleRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.AntPathMatcher;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -37,6 +38,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class RbacService {
+
+    private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
 
     private static final String ACCOUNT_PATIENT = "PATIENT";
     private static final String ACCOUNT_DOCTOR = "DOCTOR";
@@ -253,10 +256,21 @@ public class RbacService {
         ensureAccountExists(accountType, accountId);
         List<Long> roleIds = distinctIds(request.roleIds());
         ensureRoleIds(roleIds);
+        if (ACCOUNT_ADMIN.equals(accountType)) {
+            AdminAccount account = adminAccountRepository.findById(accountId).orElseThrow();
+            if ("admin".equalsIgnoreCase(account.getUsername())
+                    && roleRepository.findByIdIn(roleIds).stream()
+                    .noneMatch(role -> "SUPER_ADMIN".equals(role.getRoleCode()))) {
+                throw new BusinessException(403, "默认超级管理员角色不可移除");
+            }
+        }
         accountRoleRepository.deleteByAccountTypeAndAccountId(accountType, accountId);
         accountRoleRepository.saveAll(roleIds.stream()
                 .map(roleId -> new RbacAccountRole(accountType, accountId, roleId))
                 .toList());
+        if (ACCOUNT_ADMIN.equals(accountType)) {
+            syncAdminAccountPrimaryRole(accountId, roleIds);
+        }
         return new RbacDtos.AccountAssignRolesResponse(accountType, accountId, roleIds, LocalDateTime.now());
     }
 
@@ -271,8 +285,50 @@ public class RbacService {
                 .distinct()
                 .toList();
         List<RbacDtos.MenuResponse> menus = buildMenuTree(enabledMenus(roles.stream().map(RbacRole::getId).toList()));
-        return new RbacDtos.LoginUserInfo(accountId, username, displayName, roleId, roleCodes, permissions, menus);
+        String effectiveRoleId = ACCOUNT_ADMIN.equals(normalizedAccountType) && !roleCodes.isEmpty()
+                ? roleCodes.get(0)
+                : roleId;
+        return new RbacDtos.LoginUserInfo(accountId, username, displayName, effectiveRoleId,
+                roleCodes, permissions, menus);
     }
+
+    @Transactional(readOnly = true)
+    public boolean canAccessAdminApi(Long accountId, String method, String path) {
+        if (accountId == null || method == null || path == null || !path.startsWith("/api/admin/")) {
+            return false;
+        }
+        AdminAccount account = adminAccountRepository.findById(accountId).orElse(null);
+        if (account == null || !Boolean.TRUE.equals(account.getEnabled())) {
+            return false;
+        }
+        List<RbacRole> roles = enabledRolesForAccount(ACCOUNT_ADMIN, accountId);
+        List<RbacPermission> permissions = enabledPermissions(roles.stream().map(RbacRole::getId).toList());
+        return permissions.stream().anyMatch(permission ->
+                ("*".equals(permission.getMethod()) || method.equalsIgnoreCase(permission.getMethod()))
+                        && matchesApiPattern(permission.getApiPattern(), path));
+    }
+
+    @Transactional
+    public void replaceAdminRole(Long accountId, String roleCode) {
+        RbacRole role = roleRepository.findByRoleCode(normalizeRequiredUpper(roleCode, "管理员角色不能为空"))
+                .filter(item -> Boolean.TRUE.equals(item.getEnabled()))
+                .orElseThrow(() -> new BusinessException(400, "管理员角色不存在或已禁用"));
+        ensureAccountExists(ACCOUNT_ADMIN, accountId);
+        accountRoleRepository.deleteByAccountTypeAndAccountId(ACCOUNT_ADMIN, accountId);
+        accountRoleRepository.save(new RbacAccountRole(ACCOUNT_ADMIN, accountId, role.getId()));
+        syncAdminAccountPrimaryRole(accountId, List.of(role.getId()));
+    }
+
+    private boolean matchesApiPattern(String pattern, String path) {
+        if (pattern == null) {
+            return false;
+        }
+        if (pattern.startsWith("regex:")) {
+            return path.matches(pattern.substring("regex:".length()));
+        }
+        return PATH_MATCHER.match(pattern, path);
+    }
+
 
     private Map<Long, List<String>> menuCodesByRole(List<Long> roleIds) {
         if (roleIds.isEmpty()) {
@@ -311,7 +367,7 @@ public class RbacService {
                 .map(RbacAccountRole::getRoleId)
                 .distinct()
                 .toList();
-        if (roleIds.isEmpty()) {
+        if (roleIds.isEmpty() && !ACCOUNT_ADMIN.equals(accountType)) {
             return fallbackRole(accountType);
         }
         return roleRepository.findByIdIn(roleIds).stream()
@@ -368,6 +424,22 @@ public class RbacService {
                 .filter(menu -> Boolean.TRUE.equals(menu.getEnabled()))
                 .sorted(Comparator.comparing(RbacMenu::getSortOrder).thenComparing(RbacMenu::getId))
                 .toList();
+    }
+
+    private void syncAdminAccountPrimaryRole(Long accountId, List<Long> roleIds) {
+        AdminAccount account = adminAccountRepository.findById(accountId).orElseThrow();
+        RbacRole primaryRole = roleRepository.findByIdIn(roleIds).stream()
+                .filter(role -> Boolean.TRUE.equals(role.getEnabled()))
+                .sorted(Comparator.comparing(RbacRole::getId))
+                .findFirst()
+                .orElse(null);
+        if (primaryRole == null) {
+            account.updateProfile(account.getName(), null, "无业务权限", account.getPhone());
+        } else {
+            account.updateProfile(account.getName(), primaryRole.getRoleCode(), primaryRole.getRoleName(),
+                    account.getPhone());
+        }
+        adminAccountRepository.save(account);
     }
 
     private List<RbacDtos.MenuResponse> buildMenuTree(List<RbacMenu> menus) {

@@ -16,6 +16,11 @@
     <description>Cloud brain therapy business service</description>
 
     <dependencies>
+        <dependency>
+            <groupId>com.cloudbrain</groupId>
+            <artifactId>common-service-lib</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         
         <dependency>
             <groupId>org.springframework.cloud</groupId>

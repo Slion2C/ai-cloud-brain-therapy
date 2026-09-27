@@ -8,6 +8,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public class PrescriptionInternalClient extends AbstractInternalClient {
 
@@ -40,6 +41,68 @@ public class PrescriptionInternalClient extends AbstractInternalClient {
         return get("/internal/prescriptions/pharmacy/inventory-stats",
                 new ParameterizedTypeReference<Result<PharmacyInventoryStats>>() {});
     }
+
+    public Map<String, Object> adminInventoryBatches(String keyword, Long drugId, String expireStatus,
+                                                     Boolean enabled, Integer page, Integer pageSize) {
+        String uri = "/internal/admin/pharmacy/inventory/batches?keyword=" + encode(keyword)
+                + "&drugId=" + (drugId == null ? "" : drugId)
+                + "&expireStatus=" + encode(expireStatus)
+                + "&enabled=" + (enabled == null ? "" : enabled)
+                + "&page=" + (page == null ? 1 : page) + "&pageSize=" + (pageSize == null ? 50 : pageSize);
+        return get(uri, new ParameterizedTypeReference<Result<Map<String, Object>>>() {});
+    }
+
+    public List<Map<String, Object>> adminInventoryList() {
+        return get("/internal/admin/pharmacy/inventory/list",
+                new ParameterizedTypeReference<Result<List<Map<String, Object>>>>() {});
+    }
+
+    public List<Map<String, Object>> adminTransactions(String type) {
+        return get("/internal/admin/pharmacy/transactions?type=" + encode(type),
+                new ParameterizedTypeReference<Result<List<Map<String, Object>>>>() {});
+    }
+
+    public List<Map<String, Object>> adminReturnQueue(String keyword) {
+        return get("/internal/admin/pharmacy/return?keyword=" + encode(keyword),
+                new ParameterizedTypeReference<Result<List<Map<String, Object>>>>() {});
+    }
+
+    public Map<String, Object> adminSaveBatch(Map<String, Object> request) {
+        return post("/internal/admin/pharmacy/inventory/batch/save", request,
+                new ParameterizedTypeReference<Result<Map<String, Object>>>() {});
+    }
+
+    public Map<String, Object> adminBatchStatus(Map<String, Object> request) {
+        return post("/internal/admin/pharmacy/inventory/batch/status", request,
+                new ParameterizedTypeReference<Result<Map<String, Object>>>() {});
+    }
+
+    public Map<String, Object> adminAdjustBatch(Map<String, Object> request) {
+        return post("/internal/admin/pharmacy/inventory/batch/adjust", request,
+                new ParameterizedTypeReference<Result<Map<String, Object>>>() {});
+    }
+
+    public Map<String, Object> adminUpdateInventory(Map<String, Object> request) {
+        return post("/internal/admin/pharmacy/inventory/update", request,
+                new ParameterizedTypeReference<Result<Map<String, Object>>>() {});
+    }
+
+    public Map<String, Object> adminConfirmDispense(Long prescriptionId, Map<String, Object> request) {
+        return post("/internal/admin/pharmacy/dispense/" + prescriptionId + "/confirm", request,
+                new ParameterizedTypeReference<Result<Map<String, Object>>>() {});
+    }
+
+    public Map<String, Object> adminConfirmReturn(Long prescriptionId, Map<String, Object> request) {
+        return post("/internal/admin/pharmacy/return/" + prescriptionId + "/confirm", request,
+                new ParameterizedTypeReference<Result<Map<String, Object>>>() {});
+    }
+
+    public List<Map<String, Object>> adminDispenseList(String keyword) {
+        String suffix = keyword == null || keyword.isBlank() ? "" : "?keyword=" + encode(keyword);
+        return get("/internal/admin/pharmacy/dispense" + suffix,
+                new ParameterizedTypeReference<Result<List<Map<String, Object>>>>() {});
+    }
+
 
     public List<DrugSummary> adminDrugs() {
         return get("/internal/admin/drugs", new ParameterizedTypeReference<Result<List<DrugSummary>>>() {});

@@ -162,9 +162,9 @@ public class InternalRegistrationController {
                 .orElseThrow(() -> new BusinessException(404, "医生不存在"));
         LocalDate today = LocalDate.now();
         long activeCount = registrationRepository.countByDoctorIdAndVisitDateAndTimeSlotAndStatusIn(
-                doctorId, today, "上午", List.of("PENDING", "IN_PROGRESS"))
+                doctorId, today, "上午", List.of("PENDING", "CHECKED_IN", "IN_PROGRESS"))
                 + registrationRepository.countByDoctorIdAndVisitDateAndTimeSlotAndStatusIn(
-                doctorId, today, "下午", List.of("PENDING", "IN_PROGRESS"));
+                doctorId, today, "下午", List.of("PENDING", "CHECKED_IN", "IN_PROGRESS"));
         long todayTotal = registrationRepository.countByDoctorIdAndVisitDateAndTimeSlot(doctorId, today, "上午")
                 + registrationRepository.countByDoctorIdAndVisitDateAndTimeSlot(doctorId, today, "下午");
         return Result.success(new DoctorQueueEstimateResponse(

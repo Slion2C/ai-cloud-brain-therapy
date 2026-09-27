@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "lab_order")
+@org.hibernate.annotations.DynamicUpdate
 public class LabOrder {
 
     public static final String STATUS_PENDING = "PENDING";
@@ -38,6 +39,9 @@ public class LabOrder {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "doctor_id", nullable = false)
+    // Legacy imported rows may reference a removed doctor. Keep the order visible;
+    // workflow completion rejects the missing association. DynamicUpdate preserves its original FK.
+    @org.hibernate.annotations.NotFound(action = org.hibernate.annotations.NotFoundAction.IGNORE)
     private Doctor doctor;
 
     @ManyToOne(fetch = FetchType.LAZY)

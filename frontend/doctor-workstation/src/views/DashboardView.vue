@@ -1,239 +1,138 @@
 <template>
-  <div>
-    <!-- Stat cards -->
-    <div class="stat-grid" role="group" aria-label="今日概览">
-      <div v-for="(stat, i) in filteredStats" :key="i" class="stat-card fade-in" :style="{ animationDelay: i * 0.06 + 's' }">
-        <div class="stat-icon" :class="stat.color" aria-hidden="true" v-html="stat.icon"></div>
-        <div class="stat-number" role="status">{{ stat.value }}</div>
-        <div class="stat-label">{{ stat.label }}</div>
-        <div v-if="stat.progress" class="stat-progress" role="progressbar" :aria-valuenow="stat.progress" aria-valuemin="0" aria-valuemax="100">
-          <div class="stat-progress-fill" :class="stat.color" :style="{ width: stat.progress + '%' }"></div>
-        </div>
-        <div class="stat-trend" :class="stat.trendClass || ''" v-else>{{ stat.trend }}</div>
+  <div class="today-page">
+    <header class="today-header">
+      <div>
+        <span class="eyebrow">CLINICAL OVERVIEW</span>
+        <h1>今日接诊概览</h1>
+        <p>{{ dateLabel }} · {{ roleLabel }}</p>
       </div>
+      <router-link class="btn btn-primary" to="/workbench">进入接诊工作台</router-link>
+    </header>
+
+    <section class="overview-strip" aria-label="今日接诊统计">
+      <div><span>待接诊</span><strong>{{ stats.pendingCount }}</strong><small>位患者</small></div>
+      <div><span>接诊中</span><strong>{{ stats.inProgressCount }}</strong><small>位患者</small></div>
+      <div><span>已完成</span><strong>{{ stats.completedCount }}</strong><small>位患者</small></div>
+      <div class="danger-stat"><span>高风险</span><strong>{{ stats.highRiskCount }}</strong><small>需优先关注</small></div>
+    </section>
+
+    <div class="overview-grid">
+      <section class="overview-section">
+        <div class="section-heading"><div><span class="eyebrow">QUEUE</span><h2>接诊队列</h2></div><router-link to="/patient-list" class="section-link">完整队列 →</router-link></div>
+        <div class="patient-list">
+          <router-link v-for="patient in queuePreview" :key="patient.registrationId" class="overview-patient" :to="'/workbench?registrationId=' + patient.registrationId">
+            <span class="overview-avatar" :class="riskClass(patient.riskLevel)">{{ patient.patientName.slice(0, 1) }}</span>
+            <span class="overview-patient-main"><strong>{{ patient.patientName }}</strong><span>{{ patient.queueNo }} · {{ patient.chiefComplaint }}</span></span>
+            <span class="status-tag" :class="statusClass(patient.status)">{{ patient.statusText }}</span>
+          </router-link>
+          <div v-if="!queuePreview.length" class="overview-empty">今天暂无候诊患者</div>
+        </div>
+      </section>
+
+      <section class="overview-section">
+        <div class="section-heading"><div><span class="eyebrow">AI REVIEW</span><h2>待确认事项</h2></div><span class="section-count">{{ aiReviewCount }}</span></div>
+        <div class="review-list">
+          <div class="review-row"><span class="review-icon accent">✦</span><div><strong>AI 病历草稿</strong><p>{{ aiReviewCount }} 个会话等待医生确认</p></div><router-link to="/workbench">处理</router-link></div>
+          <div class="review-row"><span class="review-icon warning">!</span><div><strong>高风险提醒</strong><p>{{ stats.highRiskCount }} 位患者需要优先核对</p></div><router-link to="/workbench?risk=high">查看</router-link></div>
+          <div class="review-row"><span class="review-icon info">↗</span><div><strong>检查 / 检验结果</strong><p>结果摘要会在接诊副驾中自动更新</p></div><router-link to="/orders">查看</router-link></div>
+        </div>
+      </section>
     </div>
 
-    <div class="grid-2-1">
-      <!-- Left Column -->
-      <div class="left-col-stack">
-        <!-- Recent patients -->
-        <div class="section-card">
-          <div class="section-title">最近患者</div>
-          <div class="section-body card-list-body">
-            <div v-for="(p, i) in recentPatients" :key="i" class="list-row" :class="{ 'no-border': i === recentPatients.length - 1 }">
-              <div class="list-row-avatar">{{ p.name[0] }}</div>
-              <div class="list-row-info">
-                <div class="list-row-title">
-                  {{ p.name }}
-                  <span v-if="p.badge" :class="['badge', p.badgeClass]">{{ p.badge }}</span>
-                </div>
-                <div class="list-row-detail">{{ p.detail }}</div>
-              </div>
-              <router-link :to="p.to" class="btn btn-sm btn-secondary" :aria-label="'查看 ' + p.name + ' 详情'">查看</router-link>
-            </div>
-          </div>
-          <div class="card-footer">
-            <router-link to="/patient-list" class="btn btn-ghost btn-sm">查看全部患者 →</router-link>
-          </div>
-        </div>
-
-        <!-- Pending RX -->
-        <div class="section-card">
-          <div class="section-title">待处理处方审核</div>
-          <div class="section-body">
-            <div v-for="(rx, i) in pendingRx" :key="i" class="rx-item">
-              <div class="rx-item-info">
-                <div class="rx-item-name">{{ rx.drug }}</div>
-                <div class="rx-item-meta">患者: {{ rx.patient }} · {{ rx.duration }}</div>
-              </div>
-              <span class="badge" :class="rx.badgeClass">{{ rx.badge }}</span>
-            </div>
-          </div>
-        </div>
+    <section class="attention-section">
+      <div class="section-heading"><div><span class="eyebrow">ATTENTION</span><h2>优先关注</h2></div><span class="muted">根据当前候诊和 AI 提醒排序</span></div>
+      <div class="attention-grid">
+        <article v-for="patient in highRiskPatients" :key="patient.registrationId" class="attention-row">
+          <span class="attention-mark">!</span>
+          <div><strong>{{ patient.patientName }} · {{ patient.chiefComplaint }}</strong><p>{{ patient.statusText }} · 建议进入接诊工作台核对风险提醒</p></div>
+          <router-link class="btn btn-secondary btn-sm" :to="'/workbench?registrationId=' + patient.registrationId">立即处理</router-link>
+        </article>
+        <div v-if="!highRiskPatients.length" class="overview-empty">当前没有需要优先处理的患者</div>
       </div>
-
-      <!-- Right Column -->
-      <div class="right-col-stack">
-        <div class="section-card">
-          <div class="section-title">系统通知</div>
-          <div class="section-body card-list-body">
-            <div v-for="(n, i) in notices" :key="i" class="notice-row" :class="{ 'no-border': i === notices.length - 1 }">
-              <span class="notice-dot" :class="n.unread ? 'unread' : 'read'" aria-hidden="true"></span>
-              <div class="notice-content">
-                <div class="notice-text">{{ n.title }}</div>
-                <div class="notice-time">{{ n.time }}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="section-card">
-          <div class="section-title">快捷操作</div>
-          <div class="section-body quick-actions">
-            <router-link to="/patient-list" class="btn btn-secondary action-btn">查看待诊患者列表</router-link>
-            <router-link to="/consultation-record" class="btn btn-secondary action-btn">新建问诊记录</router-link>
-            <router-link to="/medical-history" class="btn btn-secondary action-btn">查阅历史病历</router-link>
-          </div>
-        </div>
-      </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import type { QueuePatient, TodayStatistics } from '@/types'
 import { useRole } from '@/composables/useRole'
+import { useDoctorPatient } from '@/composables/useDoctorPatient'
 import { useDoctorAuth } from '@/composables/useDoctorAuth'
-import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
-import { fetchNotifications } from '@/api/client'
-import type { WorkbenchResponse, NotificationListResponse } from '@/types'
+import { useConsultationCopilot } from '@/composables/useConsultationCopilot'
 
-const { currentRole, isRole } = useRole()
+const { roleLabel } = useRole()
+const { fetchDoctorPatientQueue } = useDoctorPatient()
 const { fetchDoctorTodayStatistics } = useDoctorAuth()
-const { fetchDoctorWorkbench } = useDoctorConsultation()
-
-const loading = ref(true)
-const workbenchData = ref<WorkbenchResponse | null>(null)
-const todayStats = ref<any>(null)
-const notifications = ref<NotificationListResponse | null>(null)
-
-// Role-filtered stats
-const filteredStats = computed(() => {
-  if (isRole('lab')) {
-    return [
-      { value: String(todayStats.value?.pendingCount ?? 0), label: '待处理检验申请', trend: '', color: 'accent',
-        icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
-    ]
-  }
-  if (isRole('exam')) {
-    return [
-      { value: String(todayStats.value?.pendingCount ?? 0), label: '待处理检查申请', trend: '', color: 'accent',
-        icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
-    ]
-  }
-  if (isRole('pharmacy')) {
-    return [
-      { value: String(todayStats.value?.pendingCount ?? 0), label: '待发药处方', trend: '', color: 'warning',
-        icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>' },
-    ]
-  }
-  // doctor role
-  const s = workbenchData.value?.stats as any
-  return [
-    { value: String(s?.pendingCount ?? 0), label: '今日待诊人数', trend: s?.pendingCount ? `待诊 ${s.pendingCount} 人` : '', trendClass: s?.pendingCount ? 'up' : '', color: 'accent',
-      icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6"/><path d="M7 11h6"/><path d="M7 15h3"/></svg>' },
-    { value: String(s?.completedCount ?? 0), label: '已完成就诊', trend: '', color: 'success', progress: s?.completedCount ? 70 : 0,
-      icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M4 10l4 4 8-8"/></svg>' },
-    { value: String(s?.highRiskCount ?? 0), label: '高风险提醒', trend: s?.highRiskCount ? '需立即关注' : '', trendClass: s?.highRiskCount ? 'down' : '', color: 'danger',
-      icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M10 2L2 18h16L10 2z"/><path d="M10 8v4"/><path d="M10 14v.5"/></svg>' },
-    { value: String(s?.pendingPrescriptionReviewCount ?? 0), label: '待处理处方审核', trend: s?.pendingPrescriptionReviewCount ? '等待 AI 审核' : '', color: 'warning',
-      icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 8h10"/></svg>' },
-  ]
-})
-
-const recentPatients = computed(() => {
-  const raw = workbenchData.value?.recentPatients
-  if (!raw || !Array.isArray(raw)) return []
-  return raw.map((p: any) => {
-    // 兼容 mock 格式（patientName）和后端真实格式（title）
-    const name = p.patientName || p.title || '未知患者'
-    const gender = p.gender || ''
-    const age = p.age ?? ''
-    const complaint = p.chiefComplaint || ''
-    const riskLevel = p.riskLevel || p.level || ''
-    const regId = p.registrationId || (p.targetPath ? p.targetPath.match(/registrationId=(\d+)/)?.[1] : null)
-    const detail = p.description || (gender && age ? `${gender} · ${age}岁 · ${complaint}` : complaint) || ''
-    return {
-      name,
-      badge: riskLevel === '高风险' ? '高风险' : riskLevel === '中风险' ? '中风险' : '',
-      badgeClass: riskLevel === '高风险' ? 'badge-danger' : riskLevel === '中风险' ? 'badge-warning' : '',
-      detail,
-      to: `/patient-detail?registrationId=${regId || ''}`,
-    }
-  })
-})
-
-const pendingRx = computed(() => {
-  const count = workbenchData.value?.stats?.pendingPrescriptionReviewCount ?? 0
-  if (count === 0) return []
-  return [
-    { drug: '待审核处方', patient: `${count} 张处方待处理`, duration: '', badge: '待审核', badgeClass: 'badge-warning' },
-  ]
-})
-
-const notices = computed(() => {
-  if (!notifications.value?.items) return []
-  return notifications.value.items.slice(0, 5).map((n: any) => ({
-    title: `${n.title}: ${n.content}`,
-    time: n.createdAt ? formatTimeAgo(n.createdAt) : '',
-    unread: !n.read,
-  }))
-})
-
-function formatTimeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const minutes = Math.floor(diff / 60000)
-  if (minutes < 1) return '刚刚'
-  if (minutes < 60) return `${minutes} 分钟前`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} 小时前`
-  return `${Math.floor(hours / 24)} 天前`
-}
-
+const copilot = useConsultationCopilot()
+const queue = ref<QueuePatient[]>([])
+const stats = ref<TodayStatistics>({ pendingCount: 0, inProgressCount: 0, completedCount: 0, highRiskCount: 0 })
+const dateLabel = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(new Date())
+const queuePreview = computed(() => queue.value.filter(patient => patient.status !== 'COMPLETED').slice(0, 6))
+const highRiskPatients = computed(() => queue.value.filter(patient => patient.riskLevel.includes('高') && patient.status !== 'COMPLETED'))
+const aiReviewCount = computed(() => queue.value.filter(patient => !!copilot.sessions[patient.patientId]?.draft && copilot.sessions[patient.patientId].draft?.status !== 'CONFIRMED').length || queue.value.filter(patient => patient.status !== 'COMPLETED').length)
+function riskClass(value: string) { return value.includes('高') ? 'high' : value.includes('中') ? 'mid' : 'low' }
+function statusClass(value: string) { return value.includes('IN_PROGRESS') || value.includes('就诊') ? 'treating' : value.includes('COMPLETED') || value.includes('完成') ? 'done' : 'wait' }
 onMounted(async () => {
-  try {
-    const roleId = currentRole.value as string
-    workbenchData.value = await fetchDoctorWorkbench(roleId)
-  } catch { /* workbench 失败不影响页面 */ }
-  try {
-    todayStats.value = await fetchDoctorTodayStatistics()
-  } catch { /* 统计失败不影响页面 */ }
-  try {
-    notifications.value = await fetchNotifications()
-  } catch { /* 通知失败不影响页面 */ }
-  loading.value = false
+  const [queueResult, statsResult] = await Promise.allSettled([fetchDoctorPatientQueue(), fetchDoctorTodayStatistics()])
+  if (queueResult.status === 'fulfilled') queue.value = queueResult.value
+  if (statsResult.status === 'fulfilled') stats.value = statsResult.value
 })
 </script>
 
 <style scoped>
-.left-col-stack, .right-col-stack { display: flex; flex-direction: column; gap: 20px; }
-
-/* Stat progress bar */
-.stat-progress { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 2px; }
-.stat-progress-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
-.stat-progress-fill.accent { background: var(--accent); }
-.stat-progress-fill.success { background: var(--success); }
-.stat-progress-fill.warning { background: var(--warning); }
-.stat-progress-fill.danger { background: var(--danger); }
-
-/* List row pattern */
-.card-list-body { padding: 0 20px; }
-.list-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.list-row.no-border { border-bottom: 0; }
-.list-row-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font: 600 13px/1 var(--font-display); flex-shrink: 0; }
-.list-row-info { flex: 1; min-width: 0; }
-.list-row-title { font: 500 13px/1 var(--font-body); display: flex; align-items: center; gap: 6px; }
-.list-row-detail { font: 400 12px/1 var(--font-body); color: var(--muted); margin-top: 2px; }
-
-.card-footer { padding: 10px 20px; border-top: 1px solid var(--border); text-align: center; }
-
-/* RX items */
-.rx-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--accent-bg); border-radius: 8px; margin-bottom: 6px; }
-.rx-item:last-child { margin-bottom: 0; }
-.rx-item-info { flex: 1; }
-.rx-item-name { font: 500 13px/1 var(--font-body); }
-.rx-item-meta { font: 400 12px/1 var(--font-body); color: var(--muted); margin-top: 2px; }
-
-/* Notices */
-.notice-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.notice-row.no-border { border-bottom: 0; }
-.notice-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
-.notice-dot.unread { background: var(--accent); }
-.notice-dot.read { background: var(--border); }
-.notice-content { flex: 1; }
-.notice-text { font: 500 13px/1.4 var(--font-body); }
-.notice-time { font: 400 11px/1 var(--font-body); color: var(--muted); margin-top: 3px; }
-
-/* Quick actions */
-.quick-actions { display: flex; flex-direction: column; gap: 8px; }
-.action-btn { justify-content: center; width: 100%; }
+.today-page { max-width: 1180px; margin: 0 auto; }
+.today-header,.section-heading,.review-row,.overview-patient,.attention-row { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.today-header { align-items:flex-end; margin-bottom:20px; }
+.eyebrow { color:var(--muted); font:600 10px/1.2 var(--font-mono); letter-spacing:.08em; }
+.today-header h1 { margin-top:7px; font:700 24px/1.2 var(--font-display); }
+.today-header p { margin-top:6px; color:var(--muted); font-size:12px; }
+.overview-strip { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; margin-bottom:20px; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--border); }
+.overview-strip div { display:grid; gap:6px; padding:16px 18px; background:var(--surface); }
+.overview-strip span,.overview-strip small { color:var(--muted); font-size:11px; }
+.overview-strip strong { font:700 28px/1 var(--font-mono); }
+.overview-strip .danger-stat strong { color:var(--danger); }
+.overview-grid { display:grid; grid-template-columns:1.35fr 1fr; gap:20px; }
+.overview-section,.attention-section { border:1px solid var(--border); border-radius:12px; background:var(--surface); overflow:hidden; }
+.section-heading { align-items:flex-start; padding:16px 18px 12px; border-bottom:1px solid var(--border); }
+.section-heading h2 { margin-top:6px; font:700 15px/1.2 var(--font-display); }
+.section-link { color:var(--accent); font-size:11px; }
+.section-count { min-width:24px; height:24px; display:grid; place-items:center; border-radius:50%; background:var(--accent-soft); color:var(--accent); font:700 11px/1 var(--font-mono); }
+.patient-list,.review-list,.attention-grid { padding:4px 18px 10px; }
+.overview-patient { padding:11px 0; justify-content:flex-start; border-bottom:1px solid var(--border); }
+.overview-patient:last-child { border-bottom:0; }
+.overview-avatar { width:31px; height:31px; display:grid; place-items:center; flex:0 0 auto; border-radius:50%; font-weight:700; font-size:12px; }
+.overview-avatar.high { background:var(--danger-soft); color:var(--danger); }
+.overview-avatar.mid { background:var(--warning-soft); color:var(--warning); }
+.overview-avatar.low { background:var(--success-soft); color:var(--success); }
+.overview-patient-main { display:grid; min-width:0; flex:1; gap:3px; }
+.overview-patient-main strong { font-size:12px; }
+.overview-patient-main span { overflow:hidden; color:var(--muted); font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.status-tag { padding:3px 7px; border-radius:999px; font-size:10px; white-space:nowrap; }
+.status-tag.wait { background:var(--warning-soft); color:var(--warning); }
+.status-tag.treating { background:var(--info-soft); color:var(--info); }
+.status-tag.done { background:var(--success-soft); color:var(--success); }
+.review-list { display:grid; gap:0; }
+.review-row { justify-content:flex-start; padding:13px 0; border-bottom:1px solid var(--border); }
+.review-row:last-child { border-bottom:0; }
+.review-row > div { min-width:0; flex:1; }
+.review-row strong { font-size:12px; }
+.review-row p { margin-top:3px; color:var(--muted); font-size:11px; }
+.review-row a { color:var(--accent); font-size:11px; }
+.review-icon { width:27px; height:27px; display:grid; place-items:center; flex:0 0 auto; border-radius:8px; font-weight:700; }
+.review-icon.accent { background:var(--accent-soft); color:var(--accent); }
+.review-icon.warning { background:var(--warning-soft); color:var(--warning); }
+.review-icon.info { background:var(--info-soft); color:var(--info); }
+.attention-section { margin-top:20px; }
+.attention-section .section-heading { align-items:center; }
+.muted { color:var(--muted); font-size:11px; }
+.attention-grid { display:grid; gap:0; }
+.attention-row { justify-content:flex-start; padding:13px 0; border-bottom:1px solid var(--border); }
+.attention-row:last-child { border-bottom:0; }
+.attention-row > div { min-width:0; flex:1; }
+.attention-row strong { font-size:12px; }
+.attention-row p { margin-top:3px; color:var(--muted); font-size:11px; }
+.attention-mark { width:24px; height:24px; display:grid; place-items:center; flex:0 0 auto; border-radius:50%; background:var(--danger-soft); color:var(--danger); font-weight:700; }
+.overview-empty { padding:24px 0; color:var(--muted); text-align:center; font-size:12px; }
+@media (max-width:820px) { .today-header { align-items:flex-start; flex-direction:column; } .overview-strip { grid-template-columns:repeat(2,1fr); } .overview-grid { grid-template-columns:1fr; } }
 </style>

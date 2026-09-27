@@ -54,12 +54,12 @@ public class ExamAttachmentController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(required = false) Long orderId,
             @RequestParam(required = false) Long patientId) {
-        currentDoctorService.requireDoctor(authorization);
+        DoctorAccount doctor = currentDoctorService.requireDoctor(authorization);
         if (orderId != null) {
-            return Result.success(attachmentService.listByOrder(orderId));
+            return Result.success(attachmentService.listByOrder(doctor, orderId));
         }
         if (patientId != null) {
-            return Result.success(attachmentService.listByPatient(patientId));
+            return Result.success(attachmentService.listByPatient(doctor, patientId));
         }
         return Result.success(List.of());
     }

@@ -107,14 +107,25 @@ public class GatewayJwtAuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPathAllowed(String path, String tokenRole, String roleId) {
+        if (pathMatcher.match("/api/body-markers/**", path) || pathMatcher.match("/api/body-anatomy/**", path)) {
+            return ROLE_PATIENT.equals(tokenRole) || hasDoctorRole(tokenRole, roleId, "doctor");
+        }
         if (pathMatcher.match("/api/admin/asr-config", path)) {
-            return true;  // 医生和管理员都可读 ASR 配置
+            return ROLE_ADMIN.equals(tokenRole) || hasDoctorRole(tokenRole, roleId, "doctor");
         }
         if (pathMatcher.match("/api/admin/**", path)) {
             return ROLE_ADMIN.equals(tokenRole);
         }
         if (pathMatcher.match("/api/pharmacy/inventory/list", path)) {
             return ROLE_DOCTOR.equals(tokenRole) || hasDoctorRole(tokenRole, roleId, "pharmacy");
+        }
+        // 医生详情是预约页和各类工作台个人资料共用的专业资料读取接口。
+        // 不能把 /api/doctor/{id} 限制成患者专用，否则医生、检查、检验和药房账号
+        // 在个人中心加载关联医生资料时会被网关直接返回 403。
+        if (isPatientReadableDoctorPath(path)) {
+            return ROLE_PATIENT.equals(tokenRole)
+                    || ROLE_ADMIN.equals(tokenRole)
+                    || ROLE_DOCTOR.equals(tokenRole);
         }
         if (pathMatcher.match("/api/pharmacy/**", path)) {
             return hasDoctorRole(tokenRole, roleId, "pharmacy");
@@ -149,6 +160,7 @@ public class GatewayJwtAuthenticationFilter implements GlobalFilter, Ordered {
     private boolean isOutpatientDoctorPath(String path) {
         return pathMatcher.match("/api/registration/doctor/**", path)
                 || pathMatcher.match("/api/consultation/**", path)
+                || pathMatcher.match("/api/doctor/copilot/**", path)
                 || pathMatcher.match("/api/exam-order/create", path)
                 || pathMatcher.match("/api/exam-order/doctor/**", path)
                 || pathMatcher.match("/api/lab-order/create", path)
@@ -190,11 +202,15 @@ public class GatewayJwtAuthenticationFilter implements GlobalFilter, Ordered {
                 || pathMatcher.match("/api/registration/queue-estimate", path)
                 || pathMatcher.match("/api/registration/create", path)
                 || pathMatcher.match("/api/registration/detail/**", path)
+                || pathMatcher.match("/api/registration/*/queue", path)
+                || pathMatcher.match("/api/registration/*/check-in", path)
+                || pathMatcher.match("/api/registration/*/reschedule", path)
                 || pathMatcher.match("/api/registration/list", path)
                 || pathMatcher.match("/api/registration/cancel", path)
                 || isPatientReadableDoctorPath(path)
                 || pathMatcher.match("/api/health-advice/**", path)
                 || pathMatcher.match("/api/ai/health-advice/**", path)
+                || pathMatcher.match("/api/ai/patient/**", path)
                 || pathMatcher.match("/api/exam-result/mock-sync", path);
     }
 
@@ -205,6 +221,7 @@ public class GatewayJwtAuthenticationFilter implements GlobalFilter, Ordered {
                 || pathMatcher.match("/api/prescription/detail/**", path)
                 || pathMatcher.match("/api/exam-result/list", path)
                 || pathMatcher.match("/api/exam-result/detail/**", path)
+                || pathMatcher.match("/api/exam-result/attachments", path)
                 || pathMatcher.match("/api/lab-result/list", path)
                 || pathMatcher.match("/api/lab-result/detail/**", path);
     }

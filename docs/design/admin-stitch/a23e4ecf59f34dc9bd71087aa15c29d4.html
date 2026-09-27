@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=1440, initial-scale=1.0" name="viewport"/>
+<title>门诊量趋势 - 云脑诊疗管理工作台</title>
+<!-- Material Symbols Font -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Public Sans & Noto Sans SC Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: "#078760",
+              light: "#10b981",
+              surface: "#F3F7F5",
+              mint: "#E8F5EE",
+              mintBorder: "#CDE8DA",
+              text: "#182B24",
+              muted: "#64756C",
+              border: "#DFE8E2"
+            }
+          },
+          borderRadius: {
+            "DEFAULT": "0.5rem",
+            "lg": "1rem",
+            "xl": "1.5rem",
+            "full": "9999px"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "Noto Sans SC", "sans-serif"],
+            display: ["Public Sans", "Noto Sans SC", "sans-serif"],
+            body: ["Public Sans", "Noto Sans SC", "sans-serif"],
+            label: ["Public Sans", "Noto Sans SC", "sans-serif"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', 'Noto Sans SC', sans-serif;
+      background-color: #F3F7F5;
+      color: #182B24;
+      font-feature-settings: 'tnum' on, 'lnum' on;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    /* Custom clean scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #DFE8E2;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C4D3CB;
+    }
+  </style>
+</head>
+<body class="h-full antialiased text-[#182B24] bg-[#F3F7F5] selection:bg-[#078760]/20 selection:text-[#078760]">
+<div class="min-h-screen flex flex-row">
+<!-- ========================================================================= -->
+<!-- 1. LEFT SIDEBAR NAVIGATION (232px)                                      -->
+<!-- ========================================================================= -->
+<aside class="fixed top-0 left-0 h-full w-[232px] z-30 bg-white border-r border-[#DFE8E2] flex flex-col justify-between select-none">
+<!-- Top Branding & Navigation Items -->
+<div class="flex flex-col">
+<!-- Brand Logo / Header -->
+<div class="h-16 flex items-center px-4 gap-3 border-b border-[#DFE8E2]/60">
+<div class="w-9 h-9 rounded-lg bg-[#078760] flex items-center justify-center text-white shadow-sm font-semibold tracking-wider text-base">
+          云
+        </div>
+<div class="flex flex-col">
+<span class="font-headline text-base font-bold text-[#182B24] tracking-tight leading-tight">云脑诊疗</span>
+<span class="font-label text-xs text-[#64756C]">管理工作台</span>
+</div>
+</div>
+<!-- Nav Items List -->
+<nav class="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-130px)]">
+<!-- Group 1: 工作台 -->
+<div>
+<button class="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-[#64756C] hover:text-[#182B24] rounded-lg transition-colors" type="button">
+<span class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">dashboard</span>
+<span>工作台</span>
+</span>
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">expand_more</span>
+</button>
+</div>
+<!-- Group 2: 业务管理 -->
+<div>
+<button class="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-[#64756C] hover:text-[#182B24] rounded-lg transition-colors" type="button">
+<span class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">clinical_notes</span>
+<span>业务管理</span>
+</span>
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">expand_more</span>
+</button>
+</div>
+<!-- Group 3: 医疗资源 -->
+<div>
+<button class="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-[#64756C] hover:text-[#182B24] rounded-lg transition-colors" type="button">
+<span class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">medical_services</span>
+<span>医疗资源</span>
+</span>
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">expand_more</span>
+</button>
+</div>
+<!-- Group 4: 运营分析 (CURRENT ACTIVE GROUP) -->
+<div class="pt-1">
+<div class="flex items-center justify-between px-3 py-2 text-xs font-bold text-[#182B24] rounded-lg bg-[#F3F7F5]">
+<span class="flex items-center gap-2.5 text-[#078760]">
+<span class="material-symbols-outlined text-[18px]">analytics</span>
+<span class="font-semibold text-sm">运营分析</span>
+</span>
+<span class="material-symbols-outlined text-[16px] text-[#078760]">expand_less</span>
+</div>
+<!-- Submenu -->
+<div class="mt-1 ml-4 pl-3 border-l border-[#DFE8E2] space-y-1">
+<!-- Active Sub-item: 门诊量趋势 -->
+<a class="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#078760]/10 text-[#078760] font-semibold text-xs transition-colors" href="javascript:void(0)">
+<span class="w-1.5 h-1.5 rounded-full bg-[#078760]"></span>
+<span>门诊量趋势</span>
+</a>
+<a class="flex items-center gap-2 px-3 py-2 rounded-lg text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] text-xs transition-colors" href="javascript:void(0)">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>
+<span>科室分布</span>
+</a>
+<a class="flex items-center gap-2 px-3 py-2 rounded-lg text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] text-xs transition-colors" href="javascript:void(0)">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>
+<span>医生排行</span>
+</a>
+<a class="flex items-center gap-2 px-3 py-2 rounded-lg text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] text-xs transition-colors" href="javascript:void(0)">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>
+<span>处方风险</span>
+</a>
+</div>
+</div>
+<!-- Group 5: AI管理 -->
+<div>
+<button class="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-[#64756C] hover:text-[#182B24] rounded-lg transition-colors" type="button">
+<span class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">psychology</span>
+<span>AI管理</span>
+</span>
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">expand_more</span>
+</button>
+</div>
+<!-- Group 6: 系统管理 -->
+<div>
+<button class="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-[#64756C] hover:text-[#182B24] rounded-lg transition-colors" type="button">
+<span class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+<span>系统管理</span>
+</span>
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">expand_more</span>
+</button>
+</div>
+</nav>
+</div>
+<!-- Sidebar Bottom Action -->
+<div class="p-3 border-t border-[#DFE8E2]/60">
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] transition-colors" type="button">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">menu_open</span>
+<span>收起侧栏</span>
+</span>
+<span class="text-[10px] bg-neutral-100 text-neutral-500 px-1.5 py-0.5 rounded border border-[#DFE8E2]">Ctrl+[</span>
+</button>
+</div>
+</aside>
+<!-- ========================================================================= -->
+<!-- 2. MAIN VIEW CONTAINER (Margin left 232px)                               -->
+<!-- ========================================================================= -->
+<div class="flex-1 ml-[232px] flex flex-col min-w-[1208px]">
+<!-- Top Navigation Bar (Fixed 64px) -->
+<header class="sticky top-0 z-20 h-16 bg-white border-b border-[#DFE8E2] px-6 flex items-center justify-between">
+<!-- Breadcrumb Navigation -->
+<div class="flex items-center gap-2 text-sm">
+<span class="text-[#64756C]">运营分析</span>
+<span class="text-[#DFE8E2]">/</span>
+<span class="font-semibold text-[#182B24]">门诊量趋势</span>
+</div>
+<!-- Right Action Cluster -->
+<div class="flex items-center gap-4">
+<!-- Demo Environment Badge -->
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#F3F7F5] border border-[#DFE8E2] text-xs font-medium text-[#64756C]">
+<span class="w-2 h-2 rounded-full bg-[#10b981] animate-pulse"></span>
+<span>2026-09-21 演示环境</span>
+</div>
+<!-- AI Assistant Action Button -->
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#078760]/10 text-[#078760] hover:bg-[#078760]/15 text-xs font-semibold transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">smart_toy</span>
+<span>AI管理助手</span>
+</button>
+<div class="h-4 w-[1px] bg-[#DFE8E2]"></div>
+<!-- Notification Bell -->
+<button class="relative p-1.5 text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] rounded-md transition-colors" title="系统通知" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-amber-500 rounded-full ring-2 ring-white"></span>
+</button>
+<!-- Help Icon -->
+<button class="p-1.5 text-[#64756C] hover:text-[#182B24] hover:bg-[#F3F7F5] rounded-md transition-colors" title="操作帮助" type="button">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+</button>
+<!-- Admin Profile -->
+<div class="flex items-center gap-2.5 pl-2">
+<div class="w-8 h-8 rounded-full bg-[#182B24] text-white flex items-center justify-center text-xs font-bold ring-2 ring-[#DFE8E2]">
+            周
+          </div>
+<div class="flex flex-col text-left">
+<span class="text-xs font-bold text-[#182B24] leading-tight">周示例</span>
+<span class="text-[11px] text-[#64756C] leading-none mt-0.5">管理员</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas (24px padding) -->
+<main class="flex-1 p-6 space-y-6">
+<!-- ===================================================================== -->
+<!-- SECTION 1: FILTER BAR & SUMMARY KPI CARDS                            -->
+<!-- ===================================================================== -->
+<div class="flex flex-col gap-4">
+<!-- Filter Header -->
+<div class="bg-white border border-[#DFE8E2] rounded-xl p-4 flex items-center justify-between shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+<div class="flex items-center gap-3">
+<!-- Date Filter Selector -->
+<div class="flex items-center bg-[#F3F7F5] border border-[#DFE8E2] rounded-lg px-3 py-1.5 text-xs text-[#182B24] gap-2">
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">calendar_today</span>
+<span class="text-[#64756C]">周期:</span>
+<span class="font-medium text-[#182B24]">过去7天实测 + 未来7天预测 (2026-09-15 至 2026-09-28)</span>
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">arrow_drop_down</span>
+</div>
+<!-- Department Filter Selector -->
+<div class="flex items-center bg-white border border-[#DFE8E2] rounded-lg px-3 py-1.5 text-xs text-[#182B24] gap-2 hover:border-[#078760] transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">apartment</span>
+<span class="text-[#64756C]">科室:</span>
+<span class="font-semibold text-[#182B24]">全部科室</span>
+<span class="text-[11px] text-[#64756C] font-normal">(全科 / 呼吸 / 神经)</span>
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">arrow_drop_down</span>
+</div>
+<!-- Mode Status Display -->
+<div class="flex items-center bg-white border border-[#DFE8E2] rounded-lg px-3 py-1.5 text-xs text-[#182B24] gap-2">
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">tune</span>
+<span class="text-[#64756C]">视图:</span>
+<span class="font-medium text-[#182B24]">连续14日门诊全景</span>
+</div>
+</div>
+<!-- Secondary Actions -->
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-[#DFE8E2] hover:bg-[#F3F7F5] text-[#182B24] text-xs font-medium flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">refresh</span>
+<span>刷新数据</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-lg bg-white border border-[#DFE8E2] hover:bg-[#F3F7F5] text-[#182B24] text-xs font-medium flex items-center gap-1.5 shadow-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-[#078760]">download</span>
+<span>导出分析报表</span>
+</button>
+</div>
+</div>
+<!-- 4 Summary KPI Cards Grid -->
+<div class="grid grid-cols-4 gap-4">
+<!-- Card 1: 本周门诊总量 -->
+<div class="bg-white border border-[#DFE8E2] rounded-xl p-4 flex flex-col justify-between shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+<div class="flex items-center justify-between">
+<span class="text-xs font-medium text-[#64756C]">实测门诊总量 (09-15 至 09-21)</span>
+<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-[#E8F5EE] text-[#078760]">实测基准</span>
+</div>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="text-2xl font-bold font-headline text-[#182B24]">799</span>
+<span class="text-xs text-[#64756C]">人次</span>
+</div>
+<div class="mt-2 text-[11px] text-[#64756C] bg-[#F3F7F5] px-2 py-1 rounded">
+              数据求和: <span class="font-mono text-[#182B24]">100+108+112+98+125+136+120</span>
+</div>
+</div>
+<!-- Card 2: 日均就诊量 -->
+<div class="bg-white border border-[#DFE8E2] rounded-xl p-4 flex flex-col justify-between shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+<div class="flex items-center justify-between">
+<span class="text-xs font-medium text-[#64756C]">实测日均就诊量</span>
+<span class="material-symbols-outlined text-[16px] text-[#64756C]">query_stats</span>
+</div>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="text-2xl font-bold font-headline text-[#182B24]">114.1</span>
+<span class="text-xs text-[#64756C]">人次 / 天</span>
+</div>
+<div class="mt-2 flex items-center justify-between text-[11px] text-[#64756C]">
+<span>实测峰值：09-20 (136人次)</span>
+<span class="text-[#078760] font-medium">常规运营</span>
+</div>
+</div>
+<!-- Card 3: 预测未来7天总量 -->
+<div class="bg-white border border-[#CDE8DA] rounded-xl p-4 flex flex-col justify-between shadow-[0_1px_2px_rgba(0,0,0,0.02)] bg-gradient-to-br from-white to-[#F0FAF4]">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-[#078760] flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">auto_awesome</span>
+                预测未来7天总量 (09-22 至 09-28)
+              </span>
+<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#10b981]/15 text-[#078760] border border-[#10b981]/30">预测模型</span>
+</div>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="text-2xl font-bold font-headline text-[#078760]">919</span>
+<span class="text-xs text-[#64756C]">人次</span>
+</div>
+<div class="mt-2 text-[11px] text-[#64756C] bg-white/70 px-2 py-1 rounded border border-[#CDE8DA]">
+              数据求和: <span class="font-mono text-[#078760]">124+130+128+125+138+142+132</span>
+</div>
+</div>
+<!-- Card 4: 预测未来7天均值 -->
+<div class="bg-white border border-[#CDE8DA] rounded-xl p-4 flex flex-col justify-between shadow-[0_1px_2px_rgba(0,0,0,0.02)] bg-gradient-to-br from-white to-[#F0FAF4]">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-[#078760] flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">insights</span>
+                预测日均就诊量
+              </span>
+<span class="text-[10px] bg-white border border-[#DFE8E2] px-1.5 py-0.5 rounded text-[#64756C]">7日均值</span>
+</div>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="text-2xl font-bold font-headline text-[#078760]">131.3</span>
+<span class="text-xs text-[#64756C]">人次 / 天</span>
+</div>
+<div class="mt-2 text-[11px] text-[#64756C] flex items-center justify-between">
+<span>预测峰值：09-27 (142人次)</span>
+<span class="text-[#078760] font-medium">排班参考</span>
+</div>
+</div>
+</div>
+</div>
+<!-- ===================================================================== -->
+<!-- SECTION 2: MAIN CHART SECTION (HIGH DENSITY OPERATIONAL CANVAS)       -->
+<!-- ===================================================================== -->
+<div class="bg-white border border-[#DFE8E2] rounded-xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+<!-- Chart Header & Legends -->
+<div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#DFE8E2]/70">
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-headline text-base font-bold text-[#182B24]">门诊量历史实测与预测趋势对比图</h2>
+<span class="text-xs text-[#64756C]">(单位: 就诊人次)</span>
+</div>
+<p class="text-xs text-[#64756C] mt-0.5">实测周期 09-15 至 09-21（共799人次），预测周期 09-22 至 09-28（共919人次）</p>
+</div>
+<!-- Legends & Model Timestamp (Cleaned: strictly objective, no arbitrary confidence bands) -->
+<div class="flex items-center gap-5 text-xs">
+<!-- Legend: 实测 -->
+<div class="flex items-center gap-2">
+<span class="w-4 h-1 bg-[#078760] rounded-full inline-block"></span>
+<span class="font-medium text-[#182B24]">实测就诊量 (09-15 至 09-21)</span>
+</div>
+<!-- Legend: 预测 -->
+<div class="flex items-center gap-2">
+<span class="w-4 border-b-2 border-dashed border-[#10b981] inline-block"></span>
+<span class="font-medium text-[#078760]">预测就诊量 (09-22 至 09-28)</span>
+</div>
+<!-- Model Info Tooltip Tag -->
+<div class="relative group cursor-pointer">
+<div class="flex items-center gap-1 px-2 py-1 rounded bg-[#F3F7F5] border border-[#DFE8E2] text-[#64756C] hover:text-[#182B24]">
+<span class="material-symbols-outlined text-[15px]">info</span>
+<span>时序排班参考模型</span>
+</div>
+<!-- Floating tooltip -->
+<div class="hidden group-hover:block absolute right-0 bottom-full mb-2 w-72 p-2.5 bg-[#182B24] text-white text-xs rounded-lg shadow-lg z-30">
+<div class="font-semibold text-white mb-1">模型运算说明</div>
+<div class="text-neutral-300 space-y-0.5 text-[11px] leading-relaxed">
+<p>基准点：2026-09-21 运营执行完毕</p>
+<p>实测区间：09-15 至 09-21（7天合计 799 人次）</p>
+<p>预测区间：09-22 至 09-28（7天合计 919 人次，日均 131.3 人次）</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- SVG Trend Chart Canvas (14 Data Points, Perfectly Evenly Distributed, Strictly NO confidence shading) -->
+<div class="mt-4 relative w-full h-[290px] bg-white select-none">
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 1120 250">
+<!-- Horizontal Grid Lines (Y-range: 60 to 160. Height map: 200px span, 160->Y:20, 140->Y:60, 120->Y:100, 100->Y:140, 80->Y:180, 60->Y:220) -->
+<g stroke="#DFE8E2" stroke-dasharray="2 4" stroke-width="1">
+<line x1="50" x2="1100" y1="20" y2="20"></line>
+<line x1="50" x2="1100" y1="60" y2="60"></line>
+<line x1="50" x2="1100" y1="100" y2="100"></line>
+<line x1="50" x2="1100" y1="140" y2="140"></line>
+<line x1="50" x2="1100" y1="180" y2="180"></line>
+<line x1="50" x2="1100" y1="220" y2="220"></line>
+</g>
+<!-- Y Axis Labels -->
+<g fill="#64756C" font-family="Public Sans" font-size="11" text-anchor="end">
+<text x="40" y="24">160</text>
+<text x="40" y="64">140</text>
+<text x="40" y="104">120</text>
+<text x="40" y="144">100</text>
+<text x="40" y="184">80</text>
+<text x="40" y="224">60</text>
+</g>
+<!-- Division Line Between Historical and Predicted: X = 540 (at 09-21) -->
+<line opacity="0.4" stroke="#078760" stroke-dasharray="4 3" stroke-width="1.5" x1="540" x2="540" y1="10" y2="220"></line>
+<rect fill="#078760" height="18" opacity="0.1" rx="4" width="76" x="548" y="14"></rect>
+<text fill="#078760" font-size="10" font-weight="600" text-anchor="middle" x="586" y="27">预测起算点</text>
+<!--
+              Coordinates Calculation for 14 points (X step: 75px, from X=90 to X=1065):
+              Formula: Y = 20 + (160 - Value) * 2
+              Historical Points (09-15 to 09-21):
+              1. 09-15: 100 -> (90, 140)
+              2. 09-16: 108 -> (165, 124)
+              3. 09-17: 112 -> (240, 116)
+              4. 09-18: 98  -> (315, 144)
+              5. 09-19: 125 -> (390, 90)
+              6. 09-20: 136 -> (465, 68)
+              7. 09-21: 120 -> (540, 100)
+
+              Predicted Points (09-22 to 09-28):
+              8.  09-22: 124 -> (615, 92)
+              9.  09-23: 130 -> (690, 80)
+              10. 09-24: 128 -> (765, 84)
+              11. 09-25: 125 -> (840, 90)
+              12. 09-26: 138 -> (915, 64)
+              13. 09-27: 142 -> (990, 56)
+              14. 09-28: 132 -> (1065, 76)
+            -->
+<!-- Historical Solid Line (#078760, width 3) -->
+<polyline fill="none" points="90,140 165,124 240,116 315,144 390,90 465,68 540,100" stroke="#078760" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></polyline>
+<!-- Connection bridge from 09-21 (540, 100) to 09-22 (615, 92) -->
+<line stroke="#10b981" stroke-dasharray="4 4" stroke-width="2.5" x1="540" x2="615" y1="100" y2="92"></line>
+<!-- Predicted Dashed Line (#10b981, width 3) -->
+<polyline fill="none" points="615,92 690,80 765,84 840,90 915,64 990,56 1065,76" stroke="#10b981" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></polyline>
+<!-- Data Dots: Historical (Solid Dark Green with white border) -->
+<!-- 09-15: 100 -->
+<circle cx="90" cy="140" fill="#078760" r="4.5" stroke="#FFFFFF" stroke-width="2"></circle>
+<text fill="#182B24" font-size="11" font-weight="600" text-anchor="middle" x="90" y="132">100</text>
+<!-- 09-16: 108 -->
+<circle cx="165" cy="124" fill="#078760" r="4.5" stroke="#FFFFFF" stroke-width="2"></circle>
+<text fill="#182B24" font-size="11" font-weight="600" text-anchor="middle" x="165" y="116">108</text>
+<!-- 09-17: 112 -->
+<circle cx="240" cy="116" fill="#078760" r="4.5" stroke="#FFFFFF" stroke-width="2"></circle>
+<text fill="#182B24" font-size="11" font-weight="600" text-anchor="middle" x="240" y="108">112</text>
+<!-- 09-18: 98 -->
+<circle cx="315" cy="144" fill="#078760" r="4.5" stroke="#FFFFFF" stroke-width="2"></circle>
+<text fill="#182B24" font-size="11" font-weight="600" text-anchor="middle" x="315" y="136">98</text>
+<!-- 09-19: 125 -->
+<circle cx="390" cy="90" fill="#078760" r="4.5" stroke="#FFFFFF" stroke-width="2"></circle>
+<text fill="#182B24" font-size="11" font-weight="600" text-anchor="middle" x="390" y="82">125</text>
+<!-- 09-20: 136 -->
+<circle cx="465" cy="68" fill="#078760" r="5.5" stroke="#FFFFFF" stroke-width="2"></circle>
+<text fill="#078760" font-size="12" font-weight="700" text-anchor="middle" x="465" y="58">136</text>
+<!-- 09-21: 120 -->
+<circle cx="540" cy="100" fill="#078760" r="5" stroke="#FFFFFF" stroke-width="2"></circle>
+<text fill="#078760" font-size="11" font-weight="700" text-anchor="middle" x="540" y="90">120</text>
+<!-- Data Dots: Predicted (Emerald Green Ring with White Center) -->
+<!-- 09-22: 124 -->
+<circle cx="615" cy="92" fill="#FFFFFF" r="4" stroke="#10b981" stroke-width="2.5"></circle>
+<text fill="#078760" font-size="11" font-weight="600" text-anchor="middle" x="615" y="82">124</text>
+<!-- 09-23: 130 -->
+<circle cx="690" cy="80" fill="#FFFFFF" r="4" stroke="#10b981" stroke-width="2.5"></circle>
+<text fill="#078760" font-size="11" font-weight="600" text-anchor="middle" x="690" y="70">130</text>
+<!-- 09-24: 128 -->
+<circle cx="765" cy="84" fill="#FFFFFF" r="4" stroke="#10b981" stroke-width="2.5"></circle>
+<text fill="#078760" font-size="11" font-weight="600" text-anchor="middle" x="765" y="74">128</text>
+<!-- 09-25: 125 -->
+<circle cx="840" cy="90" fill="#FFFFFF" r="4" stroke="#10b981" stroke-width="2.5"></circle>
+<text fill="#078760" font-size="11" font-weight="600" text-anchor="middle" x="840" y="80">125</text>
+<!-- 09-26: 138 -->
+<circle cx="915" cy="64" fill="#FFFFFF" r="4" stroke="#10b981" stroke-width="2.5"></circle>
+<text fill="#078760" font-size="11" font-weight="600" text-anchor="middle" x="915" y="54">138</text>
+<!-- 09-27: 142 (Peak) -->
+<circle cx="990" cy="56" fill="#FFFFFF" r="5" stroke="#10b981" stroke-width="3"></circle>
+<text fill="#078760" font-size="12" font-weight="700" text-anchor="middle" x="990" y="46">142</text>
+<!-- 09-28: 132 -->
+<circle cx="1065" cy="76" fill="#FFFFFF" r="4" stroke="#10b981" stroke-width="2.5"></circle>
+<text fill="#078760" font-size="11" font-weight="600" text-anchor="middle" x="1065" y="66">132</text>
+<!-- X Axis Dates Labels (Neat, clean, strictly non-overlapping with ample horizontal spacing) -->
+<g fill="#64756C" font-size="11" text-anchor="middle">
+<text x="90" y="240">09-15 周一</text>
+<text x="165" y="240">09-16 周二</text>
+<text x="240" y="240">09-17 周三</text>
+<text x="315" y="240">09-18 周四</text>
+<text x="390" y="240">09-19 周五</text>
+<text x="465" y="240">09-20 周六</text>
+<text fill="#078760" font-weight="600" x="540" y="240">09-21 周日</text>
+<!-- Predictions -->
+<text fill="#078760" x="615" y="240">09-22 [预]</text>
+<text fill="#078760" x="690" y="240">09-23 [预]</text>
+<text fill="#078760" x="765" y="240">09-24 [预]</text>
+<text fill="#078760" x="840" y="240">09-25 [预]</text>
+<text fill="#078760" x="915" y="240">09-26 [预]</text>
+<text fill="#078760" x="990" y="240">09-27 [预]</text>
+<text fill="#078760" x="1065" y="240">09-28 [预]</text>
+</g>
+</svg>
+</div>
+<!-- Operational Reference Note -->
+<div class="mt-3 flex items-start gap-2 bg-[#F3F7F5] border border-[#DFE8E2] text-[#64756C] px-3.5 py-2 rounded-lg text-xs">
+<span class="material-symbols-outlined text-[17px] text-[#078760] shrink-0 mt-0.5">info</span>
+<p class="leading-relaxed">
+<span class="font-semibold text-[#182B24]">运营参考备注：</span>图表中历史实测数据（09-15 至 09-21）来源于门诊HIS系统实名接诊核销记录；未来预测走势（09-22 至 09-28）由院内时序排班参考模型测算生成，主要用于科室号源准备与药械低周转储备调度。
+          </p>
+</div>
+</div>
+<!-- ===================================================================== -->
+<!-- SECTION 3: SPLIT VIEW - TABLE (58%) & AI INSIGHT PANEL (42%)         -->
+<!-- ===================================================================== -->
+<div class="flex gap-6 items-start">
+<!-- Left Table: 每日门诊执行与预测明细表 (58%) -->
+<div class="w-[58%] bg-white border border-[#DFE8E2] rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col">
+<!-- Table Header Controls -->
+<div class="p-4 border-b border-[#DFE8E2] flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-[#078760]">table_chart</span>
+<h3 class="font-headline text-sm font-bold text-[#182B24]">每日门诊执行与预测明细表</h3>
+<span class="text-xs text-[#64756C]">(共 14 条记录 · 与折线图严格对齐)</span>
+</div>
+<div class="flex items-center gap-2 text-xs text-[#64756C]">
+<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#078760]"></span>实测数据</span>
+<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#10b981]"></span>预测数据</span>
+</div>
+</div>
+<!-- Table Container with scroll -->
+<div class="overflow-x-auto max-h-[440px] overflow-y-auto">
+<table class="w-full text-left text-xs border-collapse">
+<thead class="bg-[#F3F7F5] text-[#64756C] sticky top-0 border-b border-[#DFE8E2] z-10">
+<tr>
+<th class="py-2.5 px-3 font-semibold">日期</th>
+<th class="py-2.5 px-2 font-semibold">星期</th>
+<th class="py-2.5 px-2 font-semibold">数据类型</th>
+<th class="py-2.5 px-3 font-semibold text-right">门诊就诊人数</th>
+<th class="py-2.5 px-3 font-semibold text-left">运行说明</th>
+<th class="py-2.5 px-3 font-semibold text-center">操作</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#DFE8E2] text-[#182B24]">
+<!-- 09-15: 100 -->
+<tr class="hover:bg-[#F3F7F5]/80 transition-colors">
+<td class="py-2.5 px-3 font-mono font-medium">2026-09-15</td>
+<td class="py-2.5 px-2 text-[#64756C]">周一</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-neutral-100 text-[#182B24] border border-[#DFE8E2]">实测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#182B24]">100</td>
+<td class="py-2.5 px-3 text-[#64756C]">正常接诊</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">科室拆解</button></td>
+</tr>
+<!-- 09-16: 108 -->
+<tr class="hover:bg-[#F3F7F5]/80 transition-colors">
+<td class="py-2.5 px-3 font-mono font-medium">2026-09-16</td>
+<td class="py-2.5 px-2 text-[#64756C]">周二</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-neutral-100 text-[#182B24] border border-[#DFE8E2]">实测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#182B24]">108</td>
+<td class="py-2.5 px-3 text-[#64756C]">正常接诊</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">科室拆解</button></td>
+</tr>
+<!-- 09-17: 112 -->
+<tr class="hover:bg-[#F3F7F5]/80 transition-colors">
+<td class="py-2.5 px-3 font-mono font-medium">2026-09-17</td>
+<td class="py-2.5 px-2 text-[#64756C]">周三</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-neutral-100 text-[#182B24] border border-[#DFE8E2]">实测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#182B24]">112</td>
+<td class="py-2.5 px-3 text-[#64756C]">正常接诊</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">科室拆解</button></td>
+</tr>
+<!-- 09-18: 98 -->
+<tr class="hover:bg-[#F3F7F5]/80 transition-colors">
+<td class="py-2.5 px-3 font-mono font-medium">2026-09-18</td>
+<td class="py-2.5 px-2 text-[#64756C]">周四</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-neutral-100 text-[#182B24] border border-[#DFE8E2]">实测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#182B24]">98</td>
+<td class="py-2.5 px-3 text-[#64756C]">平稳运行</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">科室拆解</button></td>
+</tr>
+<!-- 09-19: 125 -->
+<tr class="hover:bg-[#F3F7F5]/80 transition-colors">
+<td class="py-2.5 px-3 font-mono font-medium">2026-09-19</td>
+<td class="py-2.5 px-2 text-[#64756C]">周五</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-neutral-100 text-[#182B24] border border-[#DFE8E2]">实测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#182B24]">125</td>
+<td class="py-2.5 px-3 text-[#64756C]">周末前门诊增加</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">科室拆解</button></td>
+</tr>
+<!-- 09-20: 136 -->
+<tr class="hover:bg-[#F3F7F5]/80 transition-colors">
+<td class="py-2.5 px-3 font-mono font-medium">2026-09-20</td>
+<td class="py-2.5 px-2 text-[#64756C]">周六</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-neutral-100 text-[#182B24] border border-[#DFE8E2]">实测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#078760]">136</td>
+<td class="py-2.5 px-3 text-[#078760] font-medium">实测周期峰值</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">科室拆解</button></td>
+</tr>
+<!-- 09-21: 120 -->
+<tr class="hover:bg-[#F3F7F5]/80 transition-colors">
+<td class="py-2.5 px-3 font-mono font-medium">2026-09-21</td>
+<td class="py-2.5 px-2 text-[#64756C]">周日</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-neutral-100 text-[#182B24] border border-[#DFE8E2]">实测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#182B24]">120</td>
+<td class="py-2.5 px-3 text-[#64756C]">实测周期结转</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">科室拆解</button></td>
+</tr>
+<!-- 09-22: 124 (Prediction) -->
+<tr class="bg-[#F9FCFA] hover:bg-[#F3F7F5] transition-colors">
+<td class="py-2.5 px-3 font-mono text-[#078760]">2026-09-22</td>
+<td class="py-2.5 px-2 text-[#64756C]">周一</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-[#E8F5EE] text-[#078760] font-semibold border border-[#CDE8DA]">预测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#078760]">124</td>
+<td class="py-2.5 px-3 text-[#64756C]">预测数据</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">排班模型</button></td>
+</tr>
+<!-- 09-23: 130 (Prediction) -->
+<tr class="bg-[#F9FCFA] hover:bg-[#F3F7F5] transition-colors">
+<td class="py-2.5 px-3 font-mono text-[#078760]">2026-09-23</td>
+<td class="py-2.5 px-2 text-[#64756C]">周二</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-[#E8F5EE] text-[#078760] font-semibold border border-[#CDE8DA]">预测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#078760]">130</td>
+<td class="py-2.5 px-3 text-[#64756C]">预测数据</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">排班模型</button></td>
+</tr>
+<!-- 09-24: 128 (Prediction) -->
+<tr class="bg-[#F9FCFA] hover:bg-[#F3F7F5] transition-colors">
+<td class="py-2.5 px-3 font-mono text-[#078760]">2026-09-24</td>
+<td class="py-2.5 px-2 text-[#64756C]">周三</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-[#E8F5EE] text-[#078760] font-semibold border border-[#CDE8DA]">预测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#078760]">128</td>
+<td class="py-2.5 px-3 text-[#64756C]">预测数据</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">排班模型</button></td>
+</tr>
+<!-- 09-25: 125 (Prediction) -->
+<tr class="bg-[#F9FCFA] hover:bg-[#F3F7F5] transition-colors">
+<td class="py-2.5 px-3 font-mono text-[#078760]">2026-09-25</td>
+<td class="py-2.5 px-2 text-[#64756C]">周四</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-[#E8F5EE] text-[#078760] font-semibold border border-[#CDE8DA]">预测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#078760]">125</td>
+<td class="py-2.5 px-3 text-[#64756C]">预测数据</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">排班模型</button></td>
+</tr>
+<!-- 09-26: 138 (Prediction) -->
+<tr class="bg-[#F9FCFA] hover:bg-[#F3F7F5] transition-colors">
+<td class="py-2.5 px-3 font-mono text-[#078760]">2026-09-26</td>
+<td class="py-2.5 px-2 text-[#64756C]">周五</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-[#E8F5EE] text-[#078760] font-semibold border border-[#CDE8DA]">预测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#078760]">138</td>
+<td class="py-2.5 px-3 text-[#64756C]">预测数据</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">排班模型</button></td>
+</tr>
+<!-- 09-27: 142 (Prediction Peak) -->
+<tr class="bg-[#F9FCFA] hover:bg-[#F3F7F5] transition-colors">
+<td class="py-2.5 px-3 font-mono text-[#078760]">2026-09-27</td>
+<td class="py-2.5 px-2 text-[#64756C]">周六</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-[#E8F5EE] text-[#078760] font-semibold border border-[#CDE8DA]">预测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#078760]">142</td>
+<td class="py-2.5 px-3 text-[#078760] font-medium">预测周期峰值</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">排班模型</button></td>
+</tr>
+<!-- 09-28: 132 (Prediction) -->
+<tr class="bg-[#F9FCFA] hover:bg-[#F3F7F5] transition-colors">
+<td class="py-2.5 px-3 font-mono text-[#078760]">2026-09-28</td>
+<td class="py-2.5 px-2 text-[#64756C]">周日</td>
+<td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-[#E8F5EE] text-[#078760] font-semibold border border-[#CDE8DA]">预测</span></td>
+<td class="py-2.5 px-3 font-mono text-right font-bold text-[#078760]">132</td>
+<td class="py-2.5 px-3 text-[#64756C]">预测数据</td>
+<td class="py-2.5 px-3 text-center"><button class="text-[#078760] hover:underline text-xs">排班模型</button></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer Summary -->
+<div class="p-3 border-t border-[#DFE8E2] bg-[#F3F7F5]/50 flex items-center justify-between text-xs text-[#64756C]">
+<div class="flex items-center gap-2">
+<span class="font-medium text-[#182B24]">合计核算：</span>
+<span>实测7天 799 人次</span>
+<span class="text-[#DFE8E2]">|</span>
+<span>预测7天 919 人次 (日均 131.3)</span>
+</div>
+<span class="text-[11px] text-[#64756C]">共 14 条记录</span>
+</div>
+</div>
+<!-- Right Card: 门诊趋势运营解读 (42%) -->
+<div class="w-[42%] bg-[#E8F5EE] border border-[#CDE8DA] rounded-xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between">
+<div class="space-y-4">
+<!-- Insight Header -->
+<div class="flex items-center justify-between pb-3 border-b border-[#CDE8DA]">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[#078760] text-[22px]">analytics</span>
+<div>
+<h3 class="font-headline text-sm font-bold text-[#182B24]">门诊走势与运营参考备注</h3>
+<p class="text-[11px] text-[#64756C]">统计周期: 09-15 至 09-28 · 客观数据呈现</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#078760] text-white">排班参考</span>
+</div>
+<!-- Insight Section 1: 客观趋势呈现 -->
+<div class="bg-white/80 border border-[#CDE8DA] rounded-lg p-3">
+<div class="flex items-center gap-1.5 text-xs font-bold text-[#078760] mb-1.5">
+<span class="material-symbols-outlined text-[16px]">trending_up</span>
+<span>周期数据走势</span>
+</div>
+<p class="text-xs text-[#182B24] leading-relaxed">
+                实测周期（09-15 至 09-21）日就诊量介于 <strong class="text-[#182B24]">98 至 136 人次</strong>，实测总量精准为 <strong class="text-[#182B24]">799 人次</strong>。预测周期（09-22 至 09-28）测算总量为 <strong class="text-[#078760]">919 人次</strong>，日均预测约 <strong class="text-[#078760]">131.3 人次</strong>，其中 09-27 预计达 142 人次。
+              </p>
+</div>
+<!-- Insight Section 2: 业务运营备注 (客观排班与备用支持，无主观因果定性) -->
+<div class="bg-white/80 border border-[#CDE8DA] rounded-lg p-3">
+<div class="flex items-center gap-1.5 text-xs font-bold text-[#182B24] mb-1.5">
+<span class="material-symbols-outlined text-[16px] text-[#078760]">event_note</span>
+<span>运营工作备忘</span>
+</div>
+<ul class="text-xs text-[#182B24] space-y-2 leading-relaxed">
+<li class="flex items-start gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-[#078760] mt-1.5 shrink-0"></span>
+<span><strong>排班负荷参考：</strong>依据预测曲线，全科医学科与呼吸内科在 09-26 至 09-27 处于高位区间，需提前确认出诊医师出勤排班；</span>
+</li>
+<li class="flex items-start gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-[#078760] mt-1.5 shrink-0"></span>
+<span><strong>物资储备参考：</strong>药房根据未来7天 919 人次的预计负荷，维持常规门诊消耗品与慢病常备药品库存。</span>
+</li>
+</ul>
+</div>
+<!-- Insight Section 3: 调度建议 -->
+<div class="bg-white/80 border border-[#CDE8DA] rounded-lg p-3">
+<div class="flex items-center gap-1.5 text-xs font-bold text-[#078760] mb-1">
+<span class="material-symbols-outlined text-[16px]">assignment_turned_in</span>
+<span>业务调度操作</span>
+</div>
+<p class="text-xs text-[#182B24] leading-relaxed">
+                可直接联动进入排班管理模块，基于 09-22 至 09-28 的预测人次分配号源和诊室资源。
+              </p>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="mt-4 pt-3 border-t border-[#CDE8DA] space-y-2">
+<!-- Primary Action with Context Injection -->
+<button class="w-full py-2.5 px-4 bg-[#078760] hover:bg-[#066f4f] text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">calendar_month</span>
+<span>查看排班管理模块</span>
+</button>
+<!-- Secondary Action -->
+<button class="w-full py-2 px-4 bg-white hover:bg-[#F3F7F5] border border-[#CDE8DA] text-[#182B24] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-[#078760]">download</span>
+<span>导出 14 日门诊测算明细表</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+<!-- ========================================================================= -->
+<!-- 3. MANDATORY FOOTER                                                      -->
+<!-- ========================================================================= -->
+<footer class="w-full py-4 border-t border-[#DFE8E2]/60 bg-transparent flex items-center justify-between px-6 select-none">
+<span class="font-body text-xs text-[#64756C] font-semibold">
+        设计原型 · 数据均为虚构示例
+      </span>
+<div class="flex items-center gap-4 text-xs text-[#64756C]">
+<a class="hover:text-[#078760] transition-colors" href="javascript:void(0)">医疗免责声明</a>
+<span class="text-[#DFE8E2]">|</span>
+<a class="hover:text-[#078760] transition-colors" href="javascript:void(0)">操作规范</a>
+<span class="text-[#DFE8E2]">|</span>
+<a class="hover:text-[#078760] transition-colors" href="javascript:void(0)">系统日志</a>
+</div>
+</footer>
+</div>
+</div>
+</body></html>
