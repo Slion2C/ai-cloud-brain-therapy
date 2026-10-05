@@ -1,5 +1,17 @@
 // ===== 认证 =====
 
+export type AiEvidenceGate = 'READY_FOR_REVIEW' | 'REVIEW_REQUIRED' | 'BLOCKED'
+export interface AiEvidenceSummary {
+  gate: AiEvidenceGate
+  evidenceMode: 'RULE' | 'RAG' | 'VISION' | 'MIXED' | 'NONE' | string
+  claimCount: number
+  supportedClaimCount: number | null
+  validSourceCount: number
+  conflict: boolean
+  reasonCodes: string[]
+  traceId: string
+}
+
 export interface CaptchaSendResponse {
   captchaToken: string
   expiresInSeconds: number
@@ -39,6 +51,37 @@ export interface PatientInfoUpdate {
   allergyHistory?: string
   pastHistory?: string
   currentMedication?: string
+}
+
+// ===== 实训案例患者授权 =====
+
+export type TrainingConsentScope = 'TEXT' | 'MEDIA' | 'AI_PROCESSING'
+export type TrainingConsentStatus = 'PENDING' | 'CONSENTED' | 'DECLINED' | 'EXPIRED' | 'WITHDRAWN' | 'SUPERSEDED'
+
+export interface TrainingConsentSummary {
+  id: number
+  caseId: number
+  caseCode: string | null
+  title: string | null
+  caseType: string | null
+  scopes: TrainingConsentScope[]
+  grantedScopes: TrainingConsentScope[]
+  status: TrainingConsentStatus
+  caseRevision: number
+  termsVersion: string
+  requestedAt: string
+  expiresAt: string
+  decidedAt: string | null
+  decisionReason: string | null
+}
+
+export interface TrainingConsentDetail extends TrainingConsentSummary {
+  /** The service historically called this requestedScopes; accept both shapes during rollout. */
+  requestedScopes?: TrainingConsentScope[]
+  previewText: string
+  mediaCount: number
+  termsText?: string
+  withdrawalText?: string
 }
 
 // ===== 首页 =====
@@ -119,6 +162,9 @@ export interface ConsultChatResponse {
   modelUsed?: boolean
   mockUsed?: boolean
   ragHit?: boolean
+  /** Knowledge the conclusion was built on, with its medical review state. */
+  references?: KnowledgeRef[]
+  evidenceSummary?: AiEvidenceSummary | null
 }
 
 export interface TriageConsultRequest {
@@ -151,6 +197,8 @@ export interface TriageResult {
   generatedAt?: string | null
   modelUsed?: boolean
   doctorConfirmed?: boolean
+  status?: string
+  evidenceSummary?: AiEvidenceSummary | null
 }
 
 // ===== 挂号 =====
@@ -450,6 +498,13 @@ export type LabResultDetail = LabResultSummary
 
 // ===== 健康建议 =====
 
+/** Knowledge an AI answer was built on; reviewStatus comes from the knowledge ledger. */
+export interface KnowledgeRef {
+  kind: 'DOCUMENT' | 'TRIAGE_RULE' | 'DISEASE_RULE' | 'INDICATOR_RULE' | 'CODE_RULE'
+  id: number | null; title: string; source: string | null; version: string | null
+  reviewStatus: 'REVIEWED' | 'UNREVIEWED' | 'EXPIRED'
+}
+
 export interface HealthAdvice {
   dietAdvice: string
   exerciseAdvice: string
@@ -457,6 +512,7 @@ export interface HealthAdvice {
   followUpReminder: string
   modelUsed: boolean
   mockUsed: boolean
+  references?: KnowledgeRef[]
 }
 
 // ===== AI 健康副驾 =====

@@ -1,0 +1,19 @@
+package com.cloudbrain.ai.training;
+import com.cloudbrain.common.Result;
+import com.cloudbrain.common.training.DifficultyContracts.Request;
+import com.cloudbrain.common.training.TrainingDraftContracts;
+import com.cloudbrain.common.training.TutorContracts.*;
+import org.springframework.web.bind.annotation.*;
+@RestController @RequestMapping("/internal/ai/training")
+public class TrainingDifficultyController {
+    private final TrainingDifficultyService service;
+    private final TrainingDraftService draftService;
+    private final TrainingTutorService tutor;
+    public TrainingDifficultyController(TrainingDifficultyService service,TrainingDraftService draftService,TrainingTutorService tutor){this.service=service;this.draftService=draftService;this.tutor=tutor;}
+    @PostMapping("/difficulty") public Result<com.cloudbrain.common.training.DifficultyContracts.Result> difficulty(@RequestBody Request r){return Result.success(service.rate(r));}
+    @PostMapping("/draft") public Result<TrainingDraftContracts.Result> draft(@RequestBody TrainingDraftContracts.Request r){return Result.success(draftService.draft(r));}
+    @PostMapping("/match") public Result<MatchResult> match(@RequestBody MatchRequest r){return Result.success(tutor.match(r));}
+    @PostMapping("/explain") public Result<ExplainResult> explain(@RequestBody ExplainRequest r){return Result.success(tutor.explain(r));}
+    @PostMapping("/follow-up") public Result<FollowUpResult> followUp(@RequestBody FollowUpRequest r){return Result.success(tutor.followUp(r));}
+    @PostMapping("/report") public Result<ReportResult> report(@RequestBody ReportRequest r){return Result.success(tutor.report(r));}
+}

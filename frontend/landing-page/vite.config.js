@@ -13,6 +13,14 @@ export default defineConfig({
   server: {
     port: 5175,
     open: false,
+    // Landing runs on its own dev origin; proxy the shared gateway so the
+    // auth adapter can keep using the same /api paths as the other clients.
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+    },
   },
   test: {
     environment: 'happy-dom',

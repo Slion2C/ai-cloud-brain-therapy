@@ -70,6 +70,9 @@ public class RagDocumentManagementService {
             if(source==null||source.isBlank()||version==null||version.isBlank())throw new BusinessException("检验知识必须填写真实来源、版本及正文适用范围");
             if(!java.util.Set.of("GUIDELINE","TERMINOLOGY","SUFFICIENCY","REPORT_TEMPLATE","WORKFLOW_POLICY").contains(normalizedDocType))throw new BusinessException("检验知识类型无效");
         }
+        // Teaching material for the training tutor: same provenance rule as clinical knowledge.
+        if ("TEACHING".equals(normalizedScene) && (source == null || source.isBlank() || version == null || version.isBlank()))
+            throw new BusinessException("教学资料必须填写真实来源（教材、指南或讲义名称）和版本");
         if (normalizedScene.startsWith("EXAM_")) {
             try { com.cloudbrain.common.examai.ExamProfile.valueOf(normalizedScene.substring(5)); }
             catch(IllegalArgumentException e) { throw new BusinessException("检查知识仅支持四种EXAM配置"); }

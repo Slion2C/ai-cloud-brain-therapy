@@ -5,6 +5,7 @@ import com.cloudbrain.ai.internal.dto.InternalAiMedicalRecordResponse;
 import com.cloudbrain.ai.llm.dto.LlmCallResult;
 import com.cloudbrain.ai.llm.service.LlmClientService;
 import com.cloudbrain.ai.log.service.AiCallLogService;
+import com.cloudbrain.common.ai.AiEvidenceSummary;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -52,7 +53,8 @@ public class InternalMedicalRecordDraftService {
                     blankToDefault(draft.treatmentAdvice(),
                             "结合本次问诊记录，建议完善必要检查，动态观察病情变化，最终诊疗方案由医生确认。"),
                     true,
-                    false
+                    false,
+                    evidenceSummary(request, true)
             );
             aiCallLogService.log(
                     "MEDICAL_RECORD",
@@ -63,7 +65,8 @@ public class InternalMedicalRecordDraftService {
                     requestSummary(request),
                     "LLM 病历草稿：" + truncate(response.diagnosis(), 80),
                     null,
-                    System.currentTimeMillis() - startedAt
+                    System.currentTimeMillis() - startedAt,
+                    response.evidenceSummary()
             );
             return response;
         }
@@ -79,7 +82,8 @@ public class InternalMedicalRecordDraftService {
                 requestSummary(request),
                 "降级到本地模板：" + truncate(fallback.diagnosis(), 80),
                 parsed.errorMessage(),
-                System.currentTimeMillis() - startedAt
+                System.currentTimeMillis() - startedAt,
+                fallback.evidenceSummary()
         );
         return fallback;
     }
@@ -114,7 +118,27 @@ public class InternalMedicalRecordDraftService {
                 diagnosis,
                 treatmentAdvice.toString(),
                 false,
-                true
+                true,
+                evidenceSummary(request, false)
+        );
+    }
+
+    /**
+     * Medical-record drafts combine conversation, triage and historical results.  Those
+     * inputs are not individually version-bound in this endpoint, so the safe status is
+     * always review-required until the doctor confirms the draft.
+     */
+    private AiEvidenceSummary evidenceSummary(InternalAiMedicalRecordRequest request, boolean modelUsed) {
+        boolean hasContext = hasContext(request);
+        return new AiEvidenceSummary(
+                AiEvidenceSummary.REVIEW_REQUIRED,
+                hasContext ? "MIXED" : "NONE",
+                1,
+                0,
+                0,
+                false,
+                java.util.List.of(hasContext ? "SOURCE_TRACE_UNAVAILABLE" : "NO_VERIFIABLE_SOURCE"),
+                "medical-record-" + request.consultationId()
         );
     }
 
@@ -125,7 +149,8 @@ public class InternalMedicalRecordDraftService {
     }
 
     private String requestSummary(InternalAiMedicalRecordRequest request) {
-        StringBuilder sb = new StringBuilder("患者：").append(blankToDefault(request.patientName(), "-"));
+        // The call log keeps no patient name.
+        StringBuilder sb = new StringBuilder("年龄：").append(request.age() == null ? "-" : request.age());
         sb.append("；主诉：").append(blankToDefault(request.chiefComplaint(), "-"));
         sb.append("；初步诊断：").append(blankToDefault(request.initialDiagnosis(), "-"));
         return truncate(sb.toString(), 500);

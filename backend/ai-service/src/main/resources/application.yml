@@ -42,7 +42,7 @@ cloudbrain:
     knowledge-sources: ${KNOWLEDGE_UPDATE_SOURCES:}
   vision:
     base-url: ${VISION_BASE_URL:https://api.siliconflow.cn/v1}
-    model: ${VISION_MODEL:Qwen/Qwen3-VL-32B-Instruct}
+    model: ${VISION_MODEL:Qwen/Qwen3.6-35B-A3B}
     api-key: ${VISION_API_KEY:}
     timeout-seconds: ${VISION_TIMEOUT_SECONDS:120}
   auth:

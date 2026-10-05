@@ -4,10 +4,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
+ARG INSTALL_LOCAL_RETRIEVAL=false
+
 WORKDIR /app
 COPY requirements.txt requirements.txt
+COPY requirements-local-retrieval.txt requirements-local-retrieval.txt
 RUN apt-get update && apt-get install -y --no-install-recommends openssh-client ca-certificates libgomp1 && \
-    pip install --no-cache-dir -r requirements.txt && \
+    if [ "$INSTALL_LOCAL_RETRIEVAL" = "true" ]; then pip install --no-cache-dir -r requirements-local-retrieval.txt; else pip install --no-cache-dir -r requirements.txt; fi && \
     rm -rf /var/lib/apt/lists/*
 
 COPY lesion lesion

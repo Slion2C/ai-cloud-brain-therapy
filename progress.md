@@ -1,8 +1,190 @@
 # AI 智慧云脑诊疗平台 · 迁移进度
 
-**最后更新**: 2026-09-25
+**最后更新**: 2026-10-05
 **当前分支**: `master`
-**活跃功能**: 患者端胸部 CT 病灶 3D 可视化首版 — 前后端实现完成，后端 Java/Maven 编译待补
+**活跃功能**: AIC 竞赛版 AI 辅助医疗平台补强 — 证据门控、评测协议和合规材料已落地，临床标注与外部合规待补
+
+## AIC 学科交叉项目总纲（2026-10-05）
+
+- 新增 `docs/AIC算法创新赛_学科交叉项目总纲.md`，统一整理项目定位、总体架构、端到端流程、学科交叉矩阵、五类核心创新、AIC 评测设计、五分钟演示主线、实施状态和答辩表述。
+- 对外叙事固定为“多源证据绑定—风险门控—人工确认—可追溯评测”，平台功能作为应用载体；影像算法单独强调固定物理视野、多尺度编码、结构化属性、BGE 重排和加权 RRF。
+- 文档明确区分已实现工程能力、可演示流程和待临床验证内容，临床标签缺失继续使用 `UNSCORABLE`，不把技术试算写成医学效果。
+
+## AIC 竞赛版 AI 辅助医疗平台补强（2026-10-03）
+
+- 统一引入 `AiEvidenceSummary`、`EvidenceGateService` 和 `AiEvidenceTrace`：分诊、检验、检查影像、处方审核、病历草稿和问诊响应现在携带可选证据门控状态、来源计数、原因码和追踪 ID；无来源、未审核来源、冲突、低支持度结论会进入 `REVIEW_REQUIRED` 或 `BLOCKED`。
+- `V63__ai_evidence_trace.sql` 为 `ai_call_log` 增加结构化追踪列；日志只保存来源数量、规则命中、模型版本、耗时和复核状态，不保存患者原文、原始影像、Prompt 或完整模型响应。正式病历保存继续要求医生明确确认。
+- 医生端新增统一 `EvidenceGateBadge`，显示 AI/规则来源、证据数量、审核状态和人工复核原因；患者端显示简化的 AI 标识与参考依据，学生端不返回内部证据追踪或患者身份字段。
+- 新增 AIC 评测材料：临床标注 schema、单专家标注协议、病例清单、平台评测脚本、影像患者级冻结/泄漏证明、基线与消融评测约束、复现说明、局限性、算法说明、答辩脚本和 SHA-256 清单。临床标签缺失时指标严格输出 `UNSCORABLE`；重复标注时间戳必须带时区且至少间隔 7 天。
+- 患者注册增加隐私政策与敏感个人信息处理条款版本、同意时间审计（V65），并更新隐私政策与合规评估材料。
+- 验证：后端全模块 `mvn -DskipTests package` 通过；证据/检查/检验/分诊/处方专项测试通过（129 项）；consent 生命周期、inspection-service、auth-service 和 notification-service 受影响测试通过；doctor-workstation Vitest 48 文件/291 项、类型检查和生产构建通过；患者端 Vitest 24 文件/228 项、类型检查和生产构建通过；管理端 Vitest 19 文件/153 项、类型检查和生产构建通过；影像 Python 文件 `py_compile` 和重复标注校验冒烟通过。
+- 仍待外部完成：临床标注集和独立测试数据、数据集商业许可确认、模型备案/医疗器械属性判断、隐私影响评估。当前环境没有 pytest 包，影像 Python 单元测试未执行；ai-service 全量测试仍有既有 H2 多列 ALTER 与 Windows 默认编码问题，未将其误记为本次功能通过。
+
+## 医学语料第二批：引用依据、药品知识库、标准编码、评测集、助教教学资料、题库审核、权威来源、合规评估 V57–V60 (2026-10-01)
+
+原则：只建结构和工具，不预置任何剂量、阈值、编码或指南原文，数据由对应专业人员录入并签名。
+- AI 引用依据：分诊、健康建议、检验结果解读返回 `references`（标题、出处、版本、审核状态）；患者端「参考依据」折叠区，医生端结果解读标「已经/未经医学审核」；红旗命中引用「紧急警示信号规则（待临床复核）」。
+- 药品知识库（V57）：`drug_knowledge`、`drug_interaction`，空表；管理端「药品管理 › 处方审核药品知识」录入，来源必填，标为已审核须填药师。处方审核规则引擎据此查过敏类别、禁忌、单次/日剂量（单位一致才比）和相互作用；建议首句如实写明知识库未配置或哪些药品未收录；提示词禁止模型自行给剂量数字。
+- 标准编码（V58）：`diagnosis_code` 字典由管理员在「系统配置」上传国家临床版 ICD-10 CSV（有错误整批不入库）；病历诊断旁可选编码，保存时校验在字典内；`lab_item.loinc_code`、`exam_item.standard_code` 字段已建未填。
+- 评测集：`docs/evaluation/ai-safety/cases.json` + `node scripts/eval-ai-safety.mjs`，规则可判的红旗 10 例、处方覆盖说明 1 例；科室推荐和结果解读需医生标注，标为 PENDING。
+- 助教：讲解前检索 TEACHING 场景教学资料（上传须填出处和版本），讲解附「讲解参考」；无资料时注明只依据教师答案。
+- 题库审核（V59）：`training_case_review`，教师端「题库医学审核」逐题签名（通过/需修改，需修改须写意见，不能审自己出的题）；记录内容指纹，题目内容改动后显示「待复审」；专题覆盖表按方向×专题统计已发布与已审核题量，按方向列出无题专题（目前临床思维、检验判读均缺神经）；不代表已对照考纲。
+- 权威来源（V60）：预置国家药监局药品公告、公告通告、国家医保局政策与动态、WHO Fact sheets 四个列表页来源，全部停用，启用前须确认使用条款和审核人；国家卫健委、疾控中心、器审中心对程序访问返回 412/445/202，未预置。
+- 验证：新增后端测试 16 项、前端 2 项；ai-service 265、inspection-service 159、admin-service 47、outpatient-service 35 项，仅既有失败；三端 Vitest、vue-tsc、build 通过。已部署，V57–V60 已执行；评测集 11 通过、0 失败、5 待医生标注。
+- 合规评估：`docs/compliance-assessment.md`（工程自查，非法律意见），主要缺口：患者端无隐私政策和敏感信息单独同意、AI 辅助判读的器械属性待界定、大模型备案与隐式标识、CQ500 仅限非商业。
+
+- 分诊红旗：`TriageRedFlags` 在调用模型前检查患者原话（胸痛、卒中征象、呼吸困难、意识改变、大出血、剧烈头痛/腹痛、严重过敏、中毒、孕期出血、严重外伤、≥40℃、自伤念头），带否定词处理；命中即高风险、提示 120/急诊，自伤类另给 110 和心理援助热线 12356，不调用模型。关键词清单需临床人员复核。
+- 外发脱敏：病历、处方生成、处方审核、结果解释提示词不再带患者姓名；`LlmClientService` 统一经 `PromptRedactor` 屏蔽自由文本中的手机号、座机、身份证号和邮箱；AI 调用日志不再记姓名。
+- 危急值：V55 新增 `lab_critical_rule`（不预置数值，由检验科按本院制度在管理端「检验项目 › 危急值规则」录入，须填制度依据，修改留审计）和 `lab_critical_event`；检验提交时只比对已核对、单位一致的数值指标，命中写入事件、在结果上标「危急值」并通知开单医生；门诊医生在「危急值」页填写处置说明确认闭环。
+- AI 标识：患者端新增 `AiNotice`，健康陪伴和健康建议页补「AI 生成 / 规则生成」标识与就医提示。
+- 知识台账：V56 给知识文档和规则表加出处、版本、审核状态字段，现有内容全部标为未审核、出处「团队编写」；3 篇无正文的早期种子文档停用并注明原因。
+- 验证：ai-service 新增 TriageRedFlagsTest 34 项、PromptPrivacyTest 4 项；inspection-service 新增 LabCriticalValuesTest 5 项及 LabWorkflowServiceTest 2 项；admin-service 新增规则校验 2 项；前端危急值页 3 项。三端 Vitest、vue-tsc、build 均通过。既存失败：ExamDeviceUsageServiceTest 1 项、KnowledgeUpdateServiceTest 5 项（H2 不支持 V34 多列 ALTER）、RagTextExtractorTest 6 项（测试用平台默认 GBK 编码），均与本次无关。真实接口已验证红旗、危急值权限与校验。
+
+## 实训端来源与隐私链路补齐 + 防丢作答 V54 (2026-10-01)
+
+- 单次检查题：创建时必须选数据来源类型；原图复制到 MinIO `training/`，ref 改为 `M{n}:{page}`，学生预览只读副本（旧题仍读原附件）；快照带隐私令牌，隐私扫描覆盖标题、说明、答案键、来源、AI 所见、教师所见和 PDF 文字层；发布前与分阶段、检验题一样须选来源类型并完成隐私确认（`requirePublishable`）。
+- 隐私确认只在内容真正改变时清除，重复提交相同答案键不再清掉确认；教师页发布单次检查题只发 `{ status }`，答案键有未保存修改时禁止发布；旧草稿可补选来源类型。
+- 学生端详情只返回来源类型，不再返回教师填写的来源说明；`LeaderCase` 增加 `provenanceType`，专栏卡片显示数据来源；修正临床、检验专栏说明文案。
+- 真实脱敏栏目加题型、作答状态筛选和分页（每次 6 题）；案例列表只加载一次，刷新期间不重复请求。
+- 三个作答页统一用 `guardUnsaved`：有未保存作答时，站内跳转弹窗确认，刷新、关闭由浏览器提示（覆盖检查所见、问诊判断、开单、检验判断和剧本当前步骤）。
+- V54：题库 17 道 PTB-XL / CQ500 单次检查题补 `provenance_type = PUBLIC_DATASET`；`seed-exam.mjs` 创建时带来源类型，发布前先确认隐私。
+- 验证：inspection-service 150 个测试中仅既存的 ExamDeviceUsageServiceTest 1 个错误；新增 ExamCaseFreezeTest 7 项。doctor-workstation Vitest 44 个文件 / 281 项通过，vue-tsc、build 通过；`seed-exam.mjs --dry-run` 通过。
+
+## Student profile dashboard (2026-10-01)
+
+- Replaced the student `/profile` branch with a learning dashboard: identity summary, progress metrics, continue-learning card, recent completions, inline student ID settings, and workspace links.
+- Added `useStudentDashboard` to compose the existing profile, case list, leaderboard, and study report endpoints with independent module failures.
+- Student accounts do not request doctor statistics, schedules, or professional profiles from this page.
+- Verification: doctor-workstation Vitest 42 files / 267 tests passed, `vue-tsc --noEmit` passed, and `npm run build` passed.
+
+## 实训基础题库第一批 + 专栏 V52 (2026-09-29)
+
+- 结构（V52）：training_case 增加 track、group_code、origin。
+  - 学生端分四个专栏：临床思维、影像识别、心电图判读、检验判读。专栏由题型决定。
+  - 临床题按主诉分组（发热、胸痛与心悸、腹痛、乏力、头晕、排尿与口渴异常），不再按系统分组，避免泄露诊断方向。所有题目的 topic 在本人提交前返回 null。
+  - 新题型 LAB_READING：只给检验报告，逐项判断高、低、正常。
+  - 排行榜支持 `?track=&group=`。题目标注「基础题库」或「导师新题」，导师题发布 14 天内显示为新题。
+- 基础题库脚本在 `deploy/training-library/`（见其 README）：
+  - 用 validate.mjs 离线校验，用 seed.mjs 写入虚构就诊，走教师接口建题，经 AI 初评、带教确认、隐私确认后发布。
+  - 可重复执行，已发布的题目跳过。
+- 线上共 23 道已发布题目，全部 origin=LIBRARY，隐私已确认：
+  - 临床思维 13 道：新增 10 道，各主诉组 1★、2★ 各一道；case 2 归入排尿与口渴异常，case 3 归入乏力，所以乏力组为 3 道。
+  - 检验判读 10 道：血常规、生化、内分泌、尿便、感染与炎症各 2 道，每道设 1–2 个参考范围陷阱。
+- AI 初评普遍比带教确认高 1–2 星：新题 AI 给 2–4★，确认为 1–2★。AI 的理由多是泛泛的「需要主动问诊、需要排除鉴别诊断」，没有区分题目的真实难度。星级以带教确认为准，AI 分只作参考。
+- 数据约定：双侧范围含界值；数值不能恰好落在单侧界值（如 `<0.05`）上，M() 遇到这种情况会报错。
+- 顺带修复：`--fg-soft` 是浅灰背景色（93% 亮度），实训相关 14 个页面和组件误把它用作文字颜色，说明文字、卡片副标题和未选中的标签几乎看不见。已统一改为 `--muted`。
+- 验证：见 feature_list.json 中的 `feat-training-library`。
+- 第二批（未做）：影像与心电图题，数据集用 PTB-XL（心电图）、LIDC-IDRI（胸部 CT）、Mendeley 超声数据集、CQ500（头颅 CT，仅限非商业）。答案键按数据集标签起草，由带教确认后发布。
+
+## 实训挑战榜 V51 (2026-09-29)
+
+- 学生端「实训挑战」：
+  - 题目按临床专题分组（呼吸、心血管、消化、内分泌代谢、血液、神经、影像判读、综合），组内按星级升序排列。
+  - 排行榜分总榜和专题榜，显示学生编号，自己那一行高亮。
+  - 顶部显示我的积分、名次、完成数和平均得分率。
+  - 做完题后显示「本题得分率 x%，获得 y 分（满分 z）」。
+  - 陷阱类型 category 不再展示给学生。
+- 星级由 AI 初评、教师确认：
+  - 管理页每个案例有「挑战设置」：专题、星级、说明，以及「AI 评估难度」按钮。AI 给出的星级和理由只作参考，点「采用」后才填入。
+  - 发布前必须设置专题和星级。有学生提交后星级锁定，专题和说明仍可修改。
+- 计分规则见 docs/api/doctor/training.md。得分率在提交时写入 `training_attempt.score_rate`。
+- 线上数据：case 2 SC-T2DM-01 为内分泌代谢 2★（AI 两次分别给 2 和 3），case 3 SC-IDA-01 为血液 4★（AI 两次都给 3，教师按线索隐蔽程度上调为 4）。两题仍为已发布状态，case 2 不需要下线，作为入门题。
+- 研究数据注意：挑战榜上线后采集的作答都带有排行榜条件，学生可能为了积分改变作答方式，例如为避免扣分少开单，或刻意多问。和之前采集的数据对比时要作为一个变量处理。
+- 部署注意：Flyway 只在 admin-service 执行。新迁移要先重建并重启 admin-service，再重启 inspection-service；这次曾因顺序反了，inspection-service 启动时报缺少 score_rate 列。
+- 验证：见 feature_list.json 中的 `feat-training-challenge`。
+
+## 实训：主动问诊 + 高难度案例 SC-IDA-01 (2026-09-28)
+
+- 修复：服务端未开始作答时返回 `NOT_STARTED`，前端把它当成已开始，所以不显示「开始作答」。已改为用 `attemptStarted()` 判断，并补了测试。
+- 主动问诊（阶段 1）：
+  - 教师可以为问诊阶段配置问题，分问诊和查体两类，并勾选关键问题。
+  - 学生开始时只看到年龄、性别、过敏史和主诉，逐题点击后才看到对应回答。提交后显示全文，给出关键问题命中数和漏问列表，第 4 步对照也会列出。
+  - 服务端负责屏蔽未问的回答。`asked` 只能通过 `POST /cases/{id}/stages/1/questions/{qid}` 写入，每次提问记录 `QUESTION_ASKED` 事件。CSV 中增加逐题行。
+  - 没有 questions 的旧案例不受影响。前端新增 ConsultQuestionPanel，StagedCaseEditor 可以编辑问题，mock 同步。
+- 新案例 case 3 SC-IDA-01「老年女性乏力、活动后气短」，已发布：
+  - 虚构 patient 12（enabled=0），registration 30。诊断为缺铁性贫血，需排查结直肠肿瘤。
+  - 23 个问题中有 7 个关键问题：体重、排便、用药、绝经后出血、家族史、睑结膜、腹部。
+  - 开单必开 5 项：血常规、网织红细胞、便隐血、胃镜、结肠镜。骨髓穿刺、冠脉 CTA 等列为不必要。
+  - 11 项检验中有 4 个陷阱：
+    - Hb 应套用女性参考范围。
+    - NEUT% 为 75.0，正好在上限。
+    - RET 在参考范围内，但相对贫血程度属于代偿不足。
+    - CEA 应按非吸烟者范围判断。
+  - 标题不透露诊断。
+- 验证：
+  - StagedTrainingTest 7 项通过，inspection 仍只有已知的 1 个失败。
+  - doctor-workstation vitest 217 项、vue-tsc、build 都通过，inspection 容器已重建。
+  - 用临时学生经网关走完整流程：未问的回答不返回，伪造 `asked` 被忽略，漏问的关键问题正确列出。临时数据已清理。
+- 待定：旧的 SC-T2DM-01（case 2）难度偏低，仍是已发布状态，是否下线由用户决定。
+
+## 首个可发布实训案例 SC-T2DM-01 (2026-09-28)
+
+- 只在本地库中写入了数据，没有改代码。虚构病例「新诊断 2 型糖尿病」由 SQL 写入：patient 11（`vp-train-dm01`，enabled=0，不能登录）、registration 29、病历和问诊记录，以及检验单 50/51/52（血糖、糖化血红蛋白、血脂四项），每张单都有 snapshot_json。没有检查单，所以不需要影像确认。
+- 由 doctor005（周平）通过教师 API 冻结为分阶段案例 2，数据来源为 FICTIONAL。填写了问诊初步判断；开单答案键为必开 3 项（LAB:5/36/33）、可选 5 项；6 项检验指标都有答案。privacyHits 为空，隐私确认后已发布。
+- 验证结果：学生 S01 在列表中能看到该案例，3 个阶段都是 LOCKED，没有返回 content 和 key；管理端 `/api/admin/training/cases` 显示已发布、虚构、周平确认隐私；教师视图中找不到患者姓名、电话、用户名、挂号号或单号。
+
+## 管理后台重组 + 实训教学模块 V50 (2026-09-28)
+
+- 管理后台从 5 个域改为 6 个：新增「实训教学」，包含教学总览 `/teaching`、案例、场次与邀请码、学生。「人员」下不再有学生，`/students` 重定向到 `/teaching/students`。首页在有 `admin:training:read` 时显示实训摘要卡。删除两个未挂路由的死页面 ManagementOutcomesView、StatisticsVisitsView。
+- 管理端只监督，不出题：
+  - 案例列表只含元数据和作答计数。可以下线已发布案例，下线原因必填并写入审计。
+  - 场次和邀请码可以新建（明文只显示一次，creator_type=ADMIN）、停用、延期和扩容。
+  - 学生启停改走 `/api/admin/training/students/{id}/status`，非学生账号返回 404。
+  - 支持 CSV 导出。
+- 后端：
+  - inspection-service 新增 `InternalAdminTrainingController`。教师侧的邀请码和导出逻辑抽成不依赖 DoctorAccount 的方法，教师接口行为不变。
+  - admin-service 新增 `AdminTrainingController`，移除 `/api/admin/users/students`。
+  - common-service-lib 的 AbstractInternalClient 增加 put。
+- V50：
+  - training_invite 加 creator_type 列。
+  - 新增权限点 `admin:training:read`、`admin:training:manage`。
+  - 新增角色 `TEACHING_ADMIN`，只有首页和实训教学菜单。
+  - AUDIT_ADMIN 获得只读权限。
+  - `admin:doctors:manage` 的 api_pattern 恢复为 V44 原值。
+- 验证：
+  - 后端测试：auth 125、admin 71、common 40 通过；inspection 101 个测试中只有 1 个已知失败（ExamDeviceUsageServiceTest，与本功能无关）。
+  - 前端：admin-management vitest 153、vue-tsc、build 通过。
+  - 4 个容器已重建，V50 已应用。
+  - 网关冒烟：超级管理员访问 training 各接口返回 200；学生状态接口传医生 id 返回 404；下线不带原因返回 400；CSV 返回 200。
+  - 临时 TEACHING_ADMIN 账号：training 接口返回 200，users/doctors、users/patients、rbac 返回 403；新建邀请码 creatorType=ADMIN、明文只返回一次、停用成功。测试后账号、邀请码和相关审计已清理。
+
+## 管理端：实训学生单独视图 V49 (2026-09-28)
+
+> 已被上节 V50 取代：页面移到 `/teaching/students`，接口改为 `/api/admin/training/students`。
+
+- 医生列表（`/internal/admin/doctor-accounts`，管理端和药房操作员查找都用它）排除 `role_id = student`。
+- 新增 `GET /api/admin/users/students`（auth-service `StudentAccountQuery` 以 SQL 读 doctor_account + training_invite + training_attempt），返回编号、场次、注册时间、已开始/已提交案例数。
+- 管理端「人员 › 实训学生」页 `/students`：可搜索、按场次/状态筛选，启用/禁用复用 `doctor-account/status`。V49 把 `admin:doctors:manage` 的 api_pattern 扩到 `users/students`。
+- 验证：auth/admin/prescription-service `mvn test` 通过；admin-management vitest 148、vue-tsc、build 通过；auth、admin、admin-web 容器已重建。经网关确认医生列表 9 人、不含学生，学生列表返回 S01；禁用后 S01 登录 403，冒烟后已恢复启用。
+
+## 实训模式：分阶段虚拟病人 V48 (2026-09-28)
+
+- 学生按 1 问诊 → 2 开单 → 3 结果判断的顺序作答，第 4 步与教师答案对照。每阶段提交后锁定并显示教师答案，第 3 阶段统一按教师开单给出结果。
+- 教师（doctor / exam / lab）在 `/training-manage` 输入挂号编号创建病例草稿，可编辑阶段 1 文本、三个阶段的答案键和检查所见答案键。需通过隐私扫描并勾选核对后才能发布。网关 teacher 路径放宽到这三种角色。
+- 前端：新增 `TrainingStagedCaseView`，以及 `ConsultRecordCard`、`OrderItemPicker`、`LabResultTable`、`OrderCompare`、`StagedCaseEditor` 组件；从 `TrainingCaseView` 抽出 `FindingJudgePanel`。Mock 带虚构病例 `SC-PNEU-01`。
+- 验证：
+  - StagedTrainingTest 5、TrainingServiceTest 11、gateway-service 测试通过。
+  - vitest 214、vue-tsc、build 通过。
+  - V48 已应用。经网关的虚构病例端到端冒烟通过（开单只含检验），数据已清理。
+- 仍失败：`ExamDeviceUsageServiceTest.historicalCompletionDoesNotInventDeviceUsage`（设备登记模块，与本功能无关）。
+- 管理端医生列表显示学生账号：已按「单独学生视图」处理，见上节 V49。
+
+## 实训模式 D4 后端 + D5 前端 (2026-09-28)
+
+- 按 `docs/training-mode-design.md` 实现。V47 建 training_case / attempt / answer / event / invite 五张表，doctor_account 加 `training_invite_id`。
+- 学生凭场次邀请码在 `/student-register` 自助注册（role 固定 student，统一错误提示，IP 限流 5 次/分钟）；网关对 student 先行白名单，只放行 `/api/training/**`（不含 teacher）和通知。
+- 学生端 `/training`、`/training/:id`：先看原图才能作答（服务端写 SOURCE_PREVIEWED），提交后锁定并显示教师版与答案键。教师端 `/training-manage`（exam）：邀请码、案例草稿、答案键、发布/下线、CSV 导出。
+- 验证：TrainingServiceTest 11、auth-service 71、gateway-service 92 项通过；doctor-workstation vitest 206、vue-tsc、build 通过；容器重建后 V47 已应用，网关冒烟通过，冒烟账号和测试邀请码已清理。
+- 本地演示邀请码 `DEMO1-TRAIN`（seed-data.sql，仅本地）。未做：真实案例发布（依赖 D3 影像）、D5 批量预生成。
+- 注意：Git Bash 下 curl `-d` 直接带中文会被后端判为"请求体格式错误"，用 `--data-binary @file` 发 UTF-8 即可，浏览器不受影响。
+
+## 检查影像 AI 提速：换模型、多批并行、流式进度 (2026-09-28)
+
+- 默认视觉模型改为 `Qwen/Qwen3.6-35B-A3B`；合成样图单次 1.4–2.6 秒（原 Qwen3-VL-32B 为 8–51 秒且测量误读），尚未用真实病例复核医学效果。详见 `docs/research/exam-ai-latency-analysis.md`。
+- 同一任务的 6 张一批最多 3 批并行，结果按顺序合并，任一批失败则整体失败。
+- ai-service 流式读取模型输出，并通过 NDJSON 内部接口只回传 token 计数；医生端在处理中显示“已接收 N 个 token · 已等待 X 秒”。结果仍须完整校验后才展示。
+- 验证：ai-service ExamModelClientTest 40 项、ExamAiServiceTest 26 项通过；common-service-lib 125 项通过；inspection-service ExamWorkflowServiceTest 13 项通过；doctor-workstation ExamAiWorkspace 10 项、vue-tsc 与 build 通过。
+- 未解决：inspection-service `ExamDeviceUsageServiceTest.historicalCompletionDoesNotInventDeviceUsage` 失败（设备登记模块，本次未修改）；容器需重新 build 后生效。
 
 ## 患者端胸部 CT 病灶 3D 可视化首版 (2026-09-25)
 

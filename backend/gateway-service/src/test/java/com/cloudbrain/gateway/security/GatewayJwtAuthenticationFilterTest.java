@@ -66,6 +66,70 @@ class GatewayJwtAuthenticationFilterTest {
         }
     }
 
+    @Test
+    void asrConfigUsesSeparateDoctorAndAdministratorBoundaries() {
+        for (String[] role : new String[][]{{"PATIENT", "patient"}, {"DOCTOR_USER", "student"},
+                {"DOCTOR_USER", "doctor"}, {"DOCTOR_USER", "exam"}, {"DOCTOR_USER", "lab"},
+                {"DOCTOR_USER", "pharmacy"}, {"ADMIN_USER", "admin"}}) {
+            for (String path : List.of("/api/doctor/copilot/asr-config", "/api/admin/asr-config")) {
+                MockServerWebExchange exchange = exchange(MockServerHttpRequest.get(path)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token("1", role[0], role[1], "test"))).build());
+                CapturingChain chain = new CapturingChain();
+                filter.filter(exchange, chain).block();
+                boolean allowed = path.startsWith("/api/admin/")
+                        ? role[0].equals("ADMIN_USER") : role[0].equals("DOCTOR_USER") && role[1].equals("doctor");
+                assertThat(chain.called.get()).as("%s %s", role[1], path).isEqualTo(allowed);
+                if (!allowed) assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            }
+        }
+    }
+
+    @Test
+    void patientTrainingConsentEndpointsAllowOnlyPatientTokens() {
+        for (String[] role : new String[][]{{"PATIENT", "patient"}, {"DOCTOR_USER", "student"}, {"DOCTOR_USER", "doctor"}}) {
+            MockServerWebExchange exchange = exchange(MockServerHttpRequest.get("/api/patient/training-consents")
+                    .header(HttpHeaders.AUTHORIZATION, bearer(token("1", role[0], role[1], "test"))).build());
+            CapturingChain chain = new CapturingChain();
+            filter.filter(exchange, chain).block();
+            assertThat(chain.called.get()).isEqualTo(role[1].equals("patient"));
+        }
+    }
+
+    private boolean allowedFor(String roleId, String path) {
+        MockServerWebExchange exchange = exchange(MockServerHttpRequest.get(path)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token("1", "DOCTOR_USER", roleId, "S01"))).build());
+        CapturingChain chain = new CapturingChain();
+        filter.filter(exchange, chain).block();
+        if (!chain.called.get()) assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        return chain.called.get();
+    }
+
+    @Test
+    void studentTokenOnlyReachesTrainingAndNotifications() {
+        for (String path : List.of("/api/training/cases", "/api/training/cases/3/sources/5:1/preview",
+                "/api/notifications", "/api/notifications/unread-count")) {
+            assertThat(allowedFor("student", path)).as(path).isTrue();
+        }
+        for (String path : List.of("/api/training/teacher/cases", "/api/training/teacher/export.csv",
+                "/api/medical-record/list", "/api/exam-result/detail/1", "/api/doctor/workbench",
+                "/api/exam-item/list", "/api/ai/function-call", "/api/exam-order/exam-doctor/list",
+                "/api/doctor/7", "/api/body-markers/registration/1")) {
+            assertThat(allowedFor("student", path)).as(path).isFalse();
+        }
+    }
+
+    @Test
+    void trainingTeacherPathsNeedClinicalRoleAndStudentPathsNeedStudentRole() {
+        assertThat(allowedFor("exam", "/api/training/teacher/cases")).isTrue();
+        assertThat(allowedFor("doctor", "/api/training/teacher/cases/staged")).isTrue();
+        assertThat(allowedFor("lab", "/api/training/teacher/cases/3/stages/2")).isTrue();
+        assertThat(allowedFor("pharmacy", "/api/training/teacher/cases")).isFalse();
+        assertThat(allowedFor("student", "/api/training/cases/3/stages/1/submit")).isTrue();
+        assertThat(allowedFor("student", "/api/training/teacher/cases/staged")).isFalse();
+        assertThat(allowedFor("exam", "/api/training/cases")).isFalse();
+        assertThat(allowedFor("doctor", "/api/training/cases")).isFalse();
+    }
+
     // ========================================================================
     // PASS-THROUGH SCENARIOS
     // ========================================================================

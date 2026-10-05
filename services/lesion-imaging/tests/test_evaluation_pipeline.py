@@ -68,3 +68,31 @@ def test_freeze_rejects_patient_split_leakage():
                 {"caseId": "b", "subjectId": "p", "partition": "test"}]
     with pytest.raises(ValueError, match="Patient leakage"):
         freeze(manifest, {}, {}, {}, training_overlap="UNKNOWN")
+
+
+def test_freeze_requires_provenance_for_confirmed_absent_training_overlap():
+    with pytest.raises(ValueError, match="requires source"):
+        freeze([], {"galleryLesions": 0, "outcomes": [], "queryCount": 0,
+                    "pipeline": "p", "modelRevisions": {}},
+               {"records": [], "pipeline": "p", "modelRevisions": {},
+                "clinicalUse": False, "activeIndexModified": False}, {},
+               training_overlap="CONFIRMED_ABSENT")
+
+
+def test_single_expert_repeat_annotation_requires_seven_day_gap_and_timezone():
+    payload = {
+        "schema": "aic-clinical-labels-v1",
+        "labelVersion": "labels-v1",
+        "expert": {"id": "clinician-1", "role": "radiologist"},
+        "annotations": [{"caseId": "case-1", "source": "manifest-v1", "reason": "clear finding",
+                          "labelVersion": "labels-v1", "annotatedAt": "2026-01-01T10:00:00Z",
+                          "status": "LABELED", "label": {"relevance": 2}}],
+        "repeatAnnotations": [{"caseId": "case-1", "source": "manifest-v1", "reason": "repeat read",
+                                "labelVersion": "labels-v1", "annotatedAt": "2026-01-05T10:00:00Z",
+                                "status": "LABELED", "label": {"relevance": 2}}],
+    }
+    with pytest.raises(ValueError, match="7 days"):
+        validate(payload)
+    payload["repeatAnnotations"][0]["annotatedAt"] = "2026-01-08T10:00:00Z"
+    result = validate(payload)
+    assert result["repeatExactAgreement"] == 1

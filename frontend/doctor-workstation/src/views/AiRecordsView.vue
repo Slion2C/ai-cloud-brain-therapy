@@ -17,6 +17,8 @@
         <span>以下病历由 AI 根据问诊记录自动生成，请医生确认后签名。</span>
       </div>
 
+      <EvidenceGateBadge :summary="recordData.evidenceSummary" :model-used="recordData.modelUsed" />
+
       <div class="section-card fade-in">
         <div class="section-title">病历草稿</div>
         <div class="section-body">
@@ -27,7 +29,8 @@
           <div class="detail-row"><span class="detail-label">现病史</span><span class="detail-value">{{ recordData.presentIllness }}</span></div>
           <div class="detail-row"><span class="detail-label">既往史</span><span class="detail-value">{{ recordData.pastHistory }}</span></div>
           <div class="detail-row"><span class="detail-label">体格检查</span><span class="detail-value">{{ recordData.physicalExam }}</span></div>
-          <div class="detail-row no-border"><span class="detail-label">初步诊断</span><span class="detail-value">{{ recordData.diagnosis }}</span></div>
+          <div class="detail-row"><span class="detail-label">初步诊断</span><span class="detail-value">{{ recordData.diagnosis }}</span></div>
+          <div class="detail-row no-border"><span class="detail-label">处置意见</span><span class="detail-value">{{ recordData.treatmentAdvice }}</span></div>
         </div>
       </div>
 
@@ -53,6 +56,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
+import EvidenceGateBadge from '@/components/EvidenceGateBadge.vue'
 
 const route = useRoute()
 const { generateMedicalRecord, saveMedicalRecord } = useDoctorConsultation()
@@ -111,6 +115,9 @@ onMounted(async () => {
         pastHistory: result.pastHistory || '',
         physicalExam: result.physicalExam || '',
         diagnosis: result.diagnosis || '',
+        treatmentAdvice: result.treatmentAdvice || '',
+        evidenceSummary: result.evidenceSummary || null,
+        modelUsed: result.modelUsed === true,
       }
     }
   } catch (e) {
@@ -133,7 +140,7 @@ async function confirmRecord() {
       pastHistory: recordData.value.pastHistory,
       physicalExam: recordData.value.physicalExam,
       diagnosis: recordData.value.diagnosis,
-      treatmentAdvice: '',
+      treatmentAdvice: recordData.value.treatmentAdvice,
       aiGenerated: true,
     }
     await saveMedicalRecord(savePayload)

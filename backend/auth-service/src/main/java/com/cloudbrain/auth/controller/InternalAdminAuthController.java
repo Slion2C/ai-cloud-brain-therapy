@@ -4,12 +4,14 @@ import com.cloudbrain.admin.repository.AdminAccountRepository;
 import com.cloudbrain.auth.dto.InternalAdminAccountSummary;
 import com.cloudbrain.auth.dto.InternalDoctorAccountSummary;
 import com.cloudbrain.auth.dto.InternalPatientSummary;
+import com.cloudbrain.auth.dto.InternalStudentAccountSummary;
 import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.common.Result;
 import com.cloudbrain.doctor.domain.Doctor;
 import com.cloudbrain.doctor.domain.DoctorAccount;
 import com.cloudbrain.doctor.repository.DoctorAccountRepository;
 import com.cloudbrain.doctor.repository.DoctorRepository;
+import com.cloudbrain.doctor.service.StudentAccountQuery;
 import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.patient.repository.PatientRepository;
 import com.cloudbrain.admin.domain.AdminAccount;
@@ -46,6 +48,7 @@ public class InternalAdminAuthController {
     private final PasswordEncoder passwordEncoder;
     private final RbacService rbacService;
     private final RbacRoleRepository rbacRoleRepository;
+    private final StudentAccountQuery studentAccountQuery;
 
     public InternalAdminAuthController(PatientRepository patientRepository,
                                        DoctorAccountRepository doctorAccountRepository,
@@ -53,7 +56,8 @@ public class InternalAdminAuthController {
                                        AdminAccountRepository adminAccountRepository,
                                        PasswordEncoder passwordEncoder,
                                        RbacService rbacService,
-                                       RbacRoleRepository rbacRoleRepository) {
+                                       RbacRoleRepository rbacRoleRepository,
+                                       StudentAccountQuery studentAccountQuery) {
         this.patientRepository = patientRepository;
         this.doctorAccountRepository = doctorAccountRepository;
         this.doctorRepository = doctorRepository;
@@ -61,6 +65,7 @@ public class InternalAdminAuthController {
         this.passwordEncoder = passwordEncoder;
         this.rbacService = rbacService;
         this.rbacRoleRepository = rbacRoleRepository;
+        this.studentAccountQuery = studentAccountQuery;
     }
 
     @GetMapping("/patients")
@@ -123,11 +128,18 @@ public class InternalAdminAuthController {
         return Result.success(InternalPatientSummary.from(patientRepository.save(patient)));
     }
 
+    /** Hospital staff accounts only; training students are listed by {@link #studentAccounts()}. */
     @GetMapping("/doctor-accounts")
     public Result<List<InternalDoctorAccountSummary>> doctorAccounts() {
         return Result.success(doctorAccountRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
+                .filter(account -> !StudentAccountQuery.STUDENT_ROLE.equals(account.getRoleId()))
                 .map(InternalDoctorAccountSummary::from)
                 .toList());
+    }
+
+    @GetMapping("/student-accounts")
+    public Result<List<InternalStudentAccountSummary>> studentAccounts() {
+        return Result.success(studentAccountQuery.list());
     }
 
     @PostMapping("/doctor-accounts/save")

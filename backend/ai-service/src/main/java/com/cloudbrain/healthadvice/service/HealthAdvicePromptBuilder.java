@@ -26,6 +26,11 @@ public class HealthAdvicePromptBuilder {
     }
 
     public String build(HealthAdviceContext context) {
+        return build(context, "");
+    }
+
+    /** ruleText: matched rule-library entries; the model should stay within them and say so in basisSummary. */
+    public String build(HealthAdviceContext context, String ruleText) {
         String template = promptTemplateService.getTemplateOrDefault(SCENE, DEFAULT_TEMPLATE);
         StringBuilder prompt = new StringBuilder(template.trim()).append("\n\n");
 
@@ -41,6 +46,10 @@ public class HealthAdvicePromptBuilder {
                 result -> appendClinicalResult(prompt, result),
                 () -> prompt.append("最近检查/检验结果：暂无\n")
         );
+
+        prompt.append("\n【本地规则库参考（未经医学审核，仅作参考）】\n")
+                .append(ruleText == null || ruleText.isBlank() ? "未命中规则库条目。\n" : ruleText)
+                .append("建议应与上述规则一致；规则未覆盖的内容只给通用、保守的建议，不给剂量和具体药物。\n");
 
         prompt.append("\n【JSON 输出格式】\n");
         prompt.append("{\"dietAdvice\":[\"...\"],\"lifestyleAdvice\":[\"...\"],");

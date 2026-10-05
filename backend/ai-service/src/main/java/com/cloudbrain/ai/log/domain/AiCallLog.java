@@ -42,6 +42,10 @@ public class AiCallLog {
     @Column(length = 500)
     private String errorMessage;
 
+    /** Structured evidence metadata only; never patient text, images, prompts or raw model output. */
+    @Lob
+    private String evidenceTraceJson;
+
     private Long durationMillis;
 
     @Column(nullable = false)
@@ -59,6 +63,19 @@ public class AiCallLog {
                      String responseSummary,
                      String errorMessage,
                      Long durationMillis) {
+        this(scene, model, modelUsed, mockUsed, ragUsed, requestSummary, responseSummary, errorMessage, durationMillis, null);
+    }
+
+    public AiCallLog(String scene,
+                     String model,
+                     Boolean modelUsed,
+                     Boolean mockUsed,
+                     Boolean ragUsed,
+                     String requestSummary,
+                     String responseSummary,
+                     String errorMessage,
+                     Long durationMillis,
+                     String evidenceTraceJson) {
         this.scene = scene;
         this.model = model;
         this.modelUsed = modelUsed;
@@ -68,6 +85,7 @@ public class AiCallLog {
         this.responseSummary = responseSummary;
         this.errorMessage = errorMessage;
         this.durationMillis = durationMillis;
+        this.evidenceTraceJson = evidenceTraceJson;
     }
 
     public Long getId() {
@@ -104,6 +122,10 @@ public class AiCallLog {
 
     public String getErrorMessage() {
         return errorMessage;
+    }
+
+    public String getEvidenceTraceJson() {
+        return evidenceTraceJson;
     }
 
     public Long getDurationMillis() {

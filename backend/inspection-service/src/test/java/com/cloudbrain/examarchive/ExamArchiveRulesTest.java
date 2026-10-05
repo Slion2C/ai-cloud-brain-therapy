@@ -60,4 +60,10 @@ class ExamArchiveRulesTest {
         when(doctor.getRoleId()).thenReturn("exam");when(doctor.getEnabled()).thenReturn(false);
         assertThatThrownBy(()->ExamArchiveService.authorize(doctor)).isInstanceOf(BusinessException.class);
     }
+
+    @Test void unsupportedCatalogItemsDoNotBecomeHistoryComparisonProfiles(){
+        assertThat(ExamArchiveService.archiveProfileOrEmpty(null)).isNull();
+        assertThat(ExamArchiveService.archiveProfileOrEmpty("LUMBAR_MRI")).isNull();
+        assertThat(ExamArchiveService.archiveProfileOrEmpty("HEAD_CT")).contains("HEAD_CT");
+    }
 }

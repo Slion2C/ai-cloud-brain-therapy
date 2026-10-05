@@ -26,14 +26,14 @@
 
       <ul id="nav-menu" class="nav-links" :class="{ open: mobileOpen }" @click="mobileOpen = false">
         <li><a href="#hero">产品</a></li>
-        <li><a href="#journey">旅程</a></li>
+        <li><a href="#access">入口</a></li>
         <li><a href="#capabilities">能力</a></li>
-        <li><a href="#cta">关于</a></li>
+        <li><a href="#privacy">隐私说明</a></li>
       </ul>
 
       <div class="nav-ctas">
-        <a href="http://localhost:5174" target="_blank" rel="noopener" class="cta-secondary">进入医生端</a>
-        <a href="http://localhost:5173" target="_blank" rel="noopener" class="cta-primary">进入患者端</a>
+        <a href="#access" data-role="doctor" class="cta-secondary" @click="openRole('doctor')">进入医生端</a>
+        <a href="#access" data-role="patient" class="cta-primary" @click="openRole('patient')">进入患者端</a>
       </div>
     </div>
   </nav>
@@ -47,6 +47,10 @@ const mobileOpen = ref(false)
 
 const onScroll = () => {
   scrolled.value = window.scrollY > 40
+}
+
+const openRole = (role) => {
+  window.dispatchEvent(new CustomEvent('landing:open-role', { detail: role }))
 }
 
 onMounted(() => {

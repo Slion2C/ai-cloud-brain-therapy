@@ -13,7 +13,9 @@
       "id": "feat-ts-composables",
       "name": "Composables 类型化",
       "description": "将 useRole、useAiRecord、useMedicalRecord 迁移为 .ts，定义核心领域类型到 src/types/",
-      "dependencies": ["feat-ts-setup"],
+      "dependencies": [
+        "feat-ts-setup"
+      ],
       "status": "completed",
       "evidence": "3 composables .ts 迁移 + types/index.ts 日期类型定义，vue-tsc 通过",
       "scope": "doctor-workstation"
@@ -22,7 +24,9 @@
       "id": "feat-ts-mock-data",
       "name": "Mock 数据模型类型化",
       "description": "为 mockData.js 中的所有数据结构定义 TypeScript interface，导出类型化 mock 数据工厂",
-      "dependencies": ["feat-ts-setup"],
+      "dependencies": [
+        "feat-ts-setup"
+      ],
       "status": "completed",
       "evidence": "mockData.d.ts (doctor + admin) 完整类型声明",
       "scope": "doctor-workstation / admin-management"
@@ -31,7 +35,9 @@
       "id": "feat-ts-router",
       "name": "Router 类型化",
       "description": "将 router/index.js 迁移为 .ts，定义 RouteMeta 接口增强路由类型安全",
-      "dependencies": ["feat-ts-setup"],
+      "dependencies": [
+        "feat-ts-setup"
+      ],
       "status": "completed",
       "evidence": "router/index.ts + types/router.ts RouteMeta 声明 (doctor + admin + ai-cloud)",
       "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
@@ -40,7 +46,9 @@
       "id": "feat-ep-install",
       "name": "Element Plus 引入与主题覆盖",
       "description": "安装 element-plus、@element-plus/icons-vue；创建 element-overrides.scss 将 OKLCH 色彩令牌映射到 Element Plus 变量",
-      "dependencies": ["feat-ts-setup"],
+      "dependencies": [
+        "feat-ts-setup"
+      ],
       "status": "completed",
       "evidence": "element-overrides.scss OKLCH 映射 + main.ts 注册，构建通过",
       "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
@@ -49,7 +57,9 @@
       "id": "feat-ep-tables",
       "name": "Element Plus 表格替换",
       "description": "将各视图中手写 table/th/td 替换为 ElTable/ElTableColumn",
-      "dependencies": ["feat-ep-install"],
+      "dependencies": [
+        "feat-ep-install"
+      ],
       "status": "completed",
       "evidence": "doctor 6 视图 + admin 7 视图替换为 ElTable",
       "scope": "doctor-workstation / admin-management"
@@ -58,7 +68,9 @@
       "id": "feat-ep-forms",
       "name": "Element Plus 表单控件替换",
       "description": "替换手写 form-control 为 ElInput/ElSelect/ElForm/ElButton",
-      "dependencies": ["feat-ep-install"],
+      "dependencies": [
+        "feat-ep-install"
+      ],
       "status": "completed",
       "evidence": "Login/ExamOrderCreate/LabOrderCreate/OutpatientConfirm 等表单替换",
       "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
@@ -67,7 +79,9 @@
       "id": "feat-ep-dialogs",
       "name": "Element Plus 弹窗与消息替换",
       "description": "替换手写 toast 为 ElMessage/ElNotification；手写 modal 为 ElDialog",
-      "dependencies": ["feat-ep-install"],
+      "dependencies": [
+        "feat-ep-install"
+      ],
       "status": "completed",
       "evidence": "ElMessage + ElDialog 替换多处手写弹窗",
       "scope": "doctor-workstation / admin-management"
@@ -76,7 +90,10 @@
       "id": "feat-ts-views",
       "name": "视图组件 TypeScript 化",
       "description": "逐个视图添加 <script setup lang=\"ts\">，定义 Props/Emits 类型，导入类型化 composables",
-      "dependencies": ["feat-ts-composables", "feat-ts-mock-data"],
+      "dependencies": [
+        "feat-ts-composables",
+        "feat-ts-mock-data"
+      ],
       "status": "completed",
       "evidence": "全部视图添加 lang=ts（@ts-nocheck 过渡），vue-tsc 零错误",
       "scope": "doctor-workstation / admin-management / ai-cloud-brain-therapy"
@@ -85,7 +102,10 @@
       "id": "feat-admin-migration",
       "name": "admin-management 技术迁移",
       "description": "对后台管理项目重复 TS 和 Element Plus 迁移流程",
-      "dependencies": ["feat-ep-dialogs", "feat-ts-views"],
+      "dependencies": [
+        "feat-ep-dialogs",
+        "feat-ts-views"
+      ],
       "status": "completed",
       "evidence": "类型定义 + router.ts + EP 安装 + 主题 + 全部视图 lang=ts + ElTable 替换",
       "scope": "admin-management"
@@ -94,7 +114,9 @@
       "id": "feat-js-to-ts",
       "name": "全部 .js 迁移为 .ts",
       "description": "将所有源代码中的 .js 文件重命名为 .ts，包括 api/mockData/main.js/composables",
-      "dependencies": ["feat-ts-setup"],
+      "dependencies": [
+        "feat-ts-setup"
+      ],
       "status": "completed",
       "evidence": "4 个子应用全部源文件 .ts，无 .js 源文件残留",
       "scope": "全部 4 个子应用"
@@ -103,7 +125,9 @@
       "id": "feat-api-service",
       "name": "API 服务层封装",
       "description": "创建 mockHandlers 拦截器 + 统一 api/client 入口 + composable 封装 API 调用",
-      "dependencies": ["feat-js-to-ts"],
+      "dependencies": [
+        "feat-js-to-ts"
+      ],
       "status": "completed",
       "evidence": "mockHandlers.ts + client.ts 拦截器 + composable 封装，views 不直接调用 api/client",
       "scope": "ai-cloud-brain-therapy / doctor-workstation"
@@ -112,7 +136,9 @@
       "id": "feat-env-config",
       "name": "环境变量与配置体系",
       "description": "创建 .env 文件、VITE_USE_MOCK 环境变量、config 模块、类型声明",
-      "dependencies": ["feat-api-service"],
+      "dependencies": [
+        "feat-api-service"
+      ],
       "status": "completed",
       "evidence": ".env + config/index.ts + env.d.ts 类型声明",
       "scope": "全部 4 个子应用"
@@ -121,7 +147,9 @@
       "id": "feat-workbench-redesign",
       "name": "医生工作台聊天化重构",
       "description": "将 OutpatientWorkbench 重构为现代聊天风格：左栏队列固定 + 右栏对话 + 病历表单内嵌 + 患者摘要渐进披露",
-      "dependencies": ["feat-ep-tables"],
+      "dependencies": [
+        "feat-ep-tables"
+      ],
       "status": "completed",
       "evidence": "OutpatientWorkbench.vue 重写 + ChatPanel 复用 + 默认空表单（医生可不点 AI 直接填写）；vue-tsc + build 通过",
       "scope": "doctor-workstation"
@@ -130,7 +158,9 @@
       "id": "feat-admin-schedule-week-view",
       "name": "排班管理周视图改造",
       "description": "admin 排班页从扁平 el-table 改为 7 列 × 2 时段的周视图网格 + 顶部 sticky 工具栏 + 右侧 el-drawer 编辑",
-      "dependencies": ["feat-admin-migration"],
+      "dependencies": [
+        "feat-admin-migration"
+      ],
       "status": "completed",
       "evidence": "ScheduleManagementView.vue 重写 + WeekScheduleGrid.vue + ScheduleCard.vue 子组件 + mockSchedules 扩充至 26 条；vue-tsc + build + 浏览器自验通过",
       "scope": "admin-management"
@@ -139,7 +169,9 @@
       "id": "feat-patient-header-responsive",
       "name": "患者端 header 响应式改造",
       "description": "≤640px 时切换为汉堡按钮 + el-drawer 抽屉移动端导航；桌面端完全不变；5 项 nav + 用户区进抽屉",
-      "dependencies": ["feat-ep-install"],
+      "dependencies": [
+        "feat-ep-install"
+      ],
       "status": "completed",
       "evidence": "AppHeader.vue 重写（移除 @ts-nocheck）+ components.css ≤640px 折叠规则与抽屉样式移除旧规则；vue-tsc + build + Playwright 1440/640/375 三档截图 + 抽屉交互验证通过",
       "scope": "ai-cloud-brain-therapy"
@@ -148,7 +180,10 @@
       "id": "feat-patient-api-alignment",
       "name": "患者端 API 文档对齐",
       "description": "根据 docs/api/patient-api.md 更新患者端前端代码：重写 types → mockHandlers → client → composables → views，记录原型差异",
-      "dependencies": ["feat-js-to-ts", "feat-api-service"],
+      "dependencies": [
+        "feat-js-to-ts",
+        "feat-api-service"
+      ],
       "status": "completed",
       "evidence": "types/index.ts 30+ 新类型、mockHandlers.ts 调试日志、client.ts 零 @ts-nocheck、useTriage/useRegistration/useHealth/useAuth 对齐、10 页视图动态化；docs/patient-api-alignment-notes.md 差异记录；vue-tsc + build 通过",
       "scope": "ai-cloud-brain-therapy"
@@ -157,7 +192,10 @@
       "id": "feat-doctor-api-alignment",
       "name": "医生工作站 API 文档对齐",
       "description": "根据 docs/api/doctor-api.md 更新医生工作站：重写 types（50+ 接口类型）→ mockHandlers（30+ 端点+调试日志）→ client（全类型标注）→ composables → 关键视图（Dashboard/PatientList/AppShell），记录原型差异",
-      "dependencies": ["feat-js-to-ts", "feat-api-service"],
+      "dependencies": [
+        "feat-js-to-ts",
+        "feat-api-service"
+      ],
       "status": "completed",
       "evidence": "types/index.ts 50+ API 类型、mockHandlers.ts 30+ 端点全覆盖+console.group 调试日志、client.ts 零 @ts-nocheck+全类型标注+补充缺失端点、DashboardView API 驱动、PatientListView API 队列、AppShell 动态医生信息；docs/doctor-api-alignment-notes.md 差异记录；vue-tsc 零错误 + build 通过",
       "scope": "doctor-workstation"
@@ -166,7 +204,10 @@
       "id": "feat-cleanup",
       "name": "最终整理与验证",
       "description": "统一清理 @ts-expect-error 遗留；更新 README、progress.md、文档；全面构建验证",
-      "dependencies": ["feat-patient-header-responsive", "feat-doctor-api-alignment"],
+      "dependencies": [
+        "feat-patient-header-responsive",
+        "feat-doctor-api-alignment"
+      ],
       "status": "not-started",
       "evidence": "",
       "scope": "全部 4 个子应用"
@@ -175,7 +216,9 @@
       "id": "feat-admin-account-management",
       "name": "管理员账号管理页面",
       "description": "新增 AdminAccount 类型、mock 数据、AdminAccountsView CRUD 页面、路由、导航",
-      "dependencies": ["feat-admin-migration"],
+      "dependencies": [
+        "feat-admin-migration"
+      ],
       "status": "completed",
       "evidence": "npm run build 通过，AdminAccountsView 产物确认，零 TypeScript 错误",
       "scope": "admin-management"
@@ -184,7 +227,9 @@
       "id": "feat-admin-system-config-extension",
       "name": "系统配置页面扩展（Prompt 模板 + 规则库）",
       "description": "在 SystemConfigView 中添加 3 个新卡片：Prompt 模板管理、疾病规则管理、检验/检查指标规则管理，使用 Element Plus 表格和对话框实现 CRUD",
-      "dependencies": ["feat-admin-migration"],
+      "dependencies": [
+        "feat-admin-migration"
+      ],
       "status": "completed",
       "evidence": "npm run build 通过（admin-management），SystemConfigView-BQbPM5p7.js 18.44 kB，1652 modules transformed",
       "scope": "admin-management"
@@ -193,7 +238,9 @@
       "id": "feat-admin-patient-management",
       "name": "管理端患者管理功能增强",
       "description": "将原有简单用户管理页面重构为完整患者管理系统：统计卡片行、多条件查询、列表表格、抽屉详情（基本档案/挂号信息/检查检验/处方记录），支持档案编辑",
-      "dependencies": ["feat-admin-mock-api-alignment"],
+      "dependencies": [
+        "feat-admin-mock-api-alignment"
+      ],
       "status": "completed",
       "evidence": "build 通过；统计卡片、多条件搜索、12 条丰富 mock 数据、抽屉 4 Tab；处方记录已修复数据结构对齐后端 API，药品详情弹窗可查看完整药品明细",
       "scope": "admin-management"
@@ -202,7 +249,9 @@
       "id": "feat-realtime-role-diarization",
       "name": "问诊转写实时角色划分",
       "description": "借鉴 Streaming Sortformer 的 AOSC（到达顺序说话人缓存）思路，在段落 commit 时立即调用 SpeakerAttributionService 做流式说话人分类：新段带最近 3 段上下文送 LLM，结果只写入新段；ChatPanel 显示分类中 pulsing 状态 + 未指定态可点选 + 头部实时说话人计数（医生 X / 患者 Y / 待定 Z），保留手动 flip 覆盖。",
-      "dependencies": ["feat-workbench-redesign"],
+      "dependencies": [
+        "feat-workbench-redesign"
+      ],
       "status": "completed",
       "evidence": "OutpatientWorkbench.vue 新增 classifyingIds/speakerSummary/classifyNewSegment；ChatPanel.vue 新增 chip-pending/chip-unassigned 样式与角色计数展示；vue-tsc 无新增错误（既有 __tests__ 错误未涉及）；npm run build 通过（OutpatientWorkbench chunk 49.40 kB）",
       "scope": "doctor-workstation"
@@ -211,7 +260,9 @@
       "id": "feat-exam-attachment-minio",
       "name": "检查模块重构 · PR-1 MinIO 附件基础设施",
       "description": "为后续「订单工作台 + 患者档案」两页架构与 AI 影像解读打基础：引入 MinIO 对象存储、exam_attachment 领域模型（实体/仓储/DTO/服务/控制器）、预签名直传/下载 REST 接口、前端 useExamAttachment 组合与 ExamAttachmentUploader 组件（el-upload 拖拽 + 缩略图墙 + 灯箱 + 软删）。",
-      "dependencies": ["feat-doctor-api-alignment"],
+      "dependencies": [
+        "feat-doctor-api-alignment"
+      ],
       "status": "completed",
       "evidence": "后端 mvn -pl inspection-service compile BUILD SUCCESS（92 sources 50.3s）；前端 vue-tsc 零新增错误 + npm run build 10.84s；docker-compose 新增 minio 服务；V22__add_exam_attachment.sql 建表 + 3 索引；docs/api/doctor/exam.md 补 4 端点。",
       "scope": "backend/inspection-service + admin-service/db + deploy + frontend/doctor-workstation"
@@ -220,7 +271,9 @@
       "id": "feat-exam-workbench-merge",
       "name": "检查模块重构 · PR-2 页面合并（订单工作台 + 患者档案入口）",
       "description": "合并 ExamDoctorOrdersView / LabManagementView / ResultEntryView 三页为 ExamWorkbenchView：状态驱动操作列（PENDING→开始检查 / PROCESSING→录入结果 / COMPLETED→查看报告），共享 useExamOrderList composable；新增 PatientArchiveView 空壳侧边栏入口；清理 /lab-manage 命名。",
-      "dependencies": ["feat-exam-attachment-minio"],
+      "dependencies": [
+        "feat-exam-attachment-minio"
+      ],
       "status": "completed",
       "evidence": "新增 useExamOrderList.ts / ExamWorkbenchView.vue / PatientArchiveView.vue；types 补 ExamOrderStatus；router 新增 2 路由 + 3 redirect；AppShell 菜单 3 项→2 项 + 新增 archive 图标；ExamDetailView/LoginView/OrderResultView 3 处硬编码路径清理；删除 3 个旧视图。vue-tsc 零新增错误；npm run build 8.47s，ExamWorkbenchView 产物 5.47 kB / gzip 2.63 kB。",
       "scope": "doctor-workstation"
@@ -229,7 +282,9 @@
       "id": "feat-exam-record-with-ai",
       "name": "检查模块重构 · PR-3 录入页三栏 + 影像上下文 + AI 强制确认",
       "description": "OrderResultView 改造为 CSS grid 三栏（订单 320 / 影像 flex / 录入 460，≥1200px 触发）；集成 PR-1 的 ExamAttachmentUploader；扩展 /ai-interpret 携带 attachmentIds + examType（前端自动推断 CT/ECG/US/MRI/XRAY，后端 inspection-service 兜底推断 + 附件预签名 URL 装配）；ai-service prompt 与 mock 按检查类型输出结构化模板；AI 结果需医生显式「应用到医生解读」才纳入，未确认时显示徽章。视觉 LLM 真接入未在本 PR 范围。",
-      "dependencies": ["feat-exam-workbench-merge"],
+      "dependencies": [
+        "feat-exam-workbench-merge"
+      ],
       "status": "completed",
       "evidence": "后端 mvn -pl inspection-service,ai-service compile BUILD SUCCESS（common-service-lib 3.9s + ai-service 5.8s + inspection-service 3.8s / 14.5s）；前端 vue-tsc 零新增错误 + npm run build 9.03s；OrderResultView 产物 17.05 kB / gzip 6.69 kB（+6.26 kB vs PR-2）。改动：ai-service 5 文件（Context/DTO/Controller/PromptBuilder/MockService）+ common-service-lib 1 文件（AiInternalClient.ClinicalInterpretRequest）+ inspection-service 3 文件（DTO/ExamOrderService/LabOrderService 编译对齐）+ 前端 4 文件（types/utils/mockHandlers/OrderResultView）+ docs/api/doctor/exam.md 段落更新。",
       "scope": "doctor-workstation + inspection-service + ai-service + common-service-lib"
@@ -238,7 +293,9 @@
       "id": "feat-exam-result-workspace-layout",
       "name": "检查结果页通栏摘要与双栏工作区重设计",
       "description": "临床诊断宽行、影像与报告按剩余视口扩展；附件工作台模式提供大图预览与缩略图切换；补充 Stitch 提示词。",
-      "dependencies": ["feat-exam-record-with-ai"],
+      "dependencies": [
+        "feat-exam-record-with-ai"
+      ],
       "status": "in-progress",
       "evidence": "实现完成，医生端 npm run build 通过（9.35s）；type-check 与修改前同样的 12 条既有测试类型错误，无新增；git diff --check 通过。当前无可连接浏览器，待截图与交互视觉验收。提示词：docs/design/exam-result-stitch-prompt.md。",
       "scope": "doctor-workstation + docs/design"
@@ -247,7 +304,9 @@
       "id": "feat-exam-rag-review-workflow",
       "name": "四项检查真实多模态、人工确认与独立RAG草稿",
       "description": "头颅CT、胸部CT、十二导联心电图、腹部超声；真实图片/PDF逐页输入，确认所见后检索独立检查集合、生成引用草稿、明确采用后提交；旧版AI自动生成及模拟兜底停用。",
-      "dependencies": ["feat-exam-record-with-ai"],
+      "dependencies": [
+        "feat-exam-record-with-ai"
+      ],
       "status": "in-progress",
       "evidence": "工程实现及回归完成：后端272测试通过（新增检查专项23），前端4专项测试通过，医生端和管理端构建通过，V23/V24临时数据库迁移验证4个profile与8份文档/片段。旧候选403原因为30003 Model disabled，同一Key调用Qwen/Qwen3-VL-32B-Instruct双图与六图测试通过，已更新视觉默认配置；外部临床规范全文核对及真实标注样例医学评价未完成。见docs/exam-ai-workflow.md。",
       "scope": "inspection-service + ai-service + common-service-lib + admin-service migrations + doctor-workstation + admin-management"
@@ -256,7 +315,9 @@
       "id": "feat-patient-lesion-3d-view",
       "name": "患者端胸部 CT 病灶 3D 可视化首版",
       "description": "在患者检查详情中展示本地许可的人体模型、医生确认的胸部 CT 病灶标记、可旋转缩放视图、病灶列表与信息卡片；通过最终报告发布快照和患者只读接口提供数据。",
-      "dependencies": ["feat-exam-rag-review-workflow"],
+      "dependencies": [
+        "feat-exam-rag-review-workflow"
+      ],
       "status": "in-progress",
       "evidence": "实现患者端 Lesion3DView、检查详情联动、Three.js/GLTFLoader/OrbitControls、本地 human-neutral-v1.glb 与 Draco 解码器、医生端三维字段录入、exam_lesion 快照和患者接口；患者端 npm test 20 文件 187 项通过，vue-tsc 与 npm run build 通过。当前环境未安装 Java/Maven，inspection-service 与 gateway-service 尚未实际编译。",
       "scope": "patient frontend + doctor-workstation + inspection-service + common-service-lib + gateway tests + patient API docs"
@@ -265,7 +326,9 @@
       "id": "feat-exam-report-pdf",
       "name": "检查模块重构 · PR-4 医院标准报告 PDF 生成与下载",
       "description": "按检查类型（CT / ECG / 超声 / MRI）预置模板，OpenPDF 生成三甲标准检查报告单（含 logo 占位、患者/所见/印象/建议/签名占位），落 MinIO exam-reports bucket，前端 presign-download 下载。",
-      "dependencies": ["feat-exam-record-with-ai"],
+      "dependencies": [
+        "feat-exam-record-with-ai"
+      ],
       "status": "not-started",
       "evidence": "",
       "scope": "inspection-service + doctor-workstation"
@@ -274,10 +337,122 @@
       "id": "feat-patient-exam-archive",
       "name": "检查模块重构 · PR-5 患者档案时间轴与对比",
       "description": "PatientArchiveView 完整实现：远程搜索患者 → 时间倒序卡片轴（日期/项目/摘要/附件缩略图/查看报告）；勾选 ≥2 条进对比模式（并排 + 数值趋势小图 + AI 趋势解读按钮）。",
-      "dependencies": ["feat-exam-report-pdf"],
+      "dependencies": [
+        "feat-exam-report-pdf"
+      ],
       "status": "not-started",
       "evidence": "",
       "scope": "doctor-workstation + inspection-service"
+    },
+    {
+      "id": "feat-training-mode",
+      "name": "实训模式：学生逐条判断 AI 所见",
+      "description": "V47 五张表（案例/作答/逐条答案/事件/邀请码）；学生凭场次邀请码自助注册（role=student），必须先看原图才能作答，提交后才下发教师版与答案键；教师（exam）管理邀请码、从已确认任务发布案例、编辑答案键、导出 CSV；网关对 student 白名单收紧。见 docs/training-mode-design.md、docs/api/doctor/training.md",
+      "dependencies": [],
+      "status": "completed",
+      "evidence": "2026-09-28：TrainingServiceTest 11、auth-service 71、gateway-service 92 项通过；doctor-workstation vitest 206、vue-tsc、build 通过；容器 V47 已应用，网关冒烟：注册/重复/错码、学生访问 teacher 与临床接口 403、教师建码与 CSV 导出",
+      "scope": "inspection-service + auth-service + gateway-service + admin-service(Flyway) + doctor-workstation"
+    },
+    {
+      "id": "feat-training-staged-case",
+      "name": "实训模式：分阶段虚拟病人（问诊→开单→结果判断→对照）",
+      "description": "V48：training_case_stage / training_stage_answer，training_case 增加 case_type、provenance_type、隐私确认；doctor/exam/lab 从一次挂号冻结病例，阶段顺序解锁、提交后显示教师答案、第3阶段统一按教师开单；隐私扫描+人工确认后才能发布；原图复制到 MinIO training/。见 docs/training-mode-design.md §8、docs/api/doctor/training.md",
+      "dependencies": [
+        "feat-training-mode"
+      ],
+      "status": "completed",
+      "evidence": "2026-09-28：StagedTrainingTest 5、TrainingServiceTest 11、gateway-service 通过；doctor-workstation vitest 214、vue-tsc、build 通过；V48 已应用，经网关虚构病例四阶段冒烟与 CSV 导出通过（仅检验路径），数据已清理。追加：阶段 1 主动问诊（questions/keyQuestions、服务端屏蔽未问回答、ask 接口与 QUESTION_ASKED 事件、关键问题评分）；StagedTrainingTest 7、vitest 217、vue-tsc、build 通过；已发布高难度案例 SC-IDA-01（case 3），经网关端到端验证",
+      "scope": "inspection-service + gateway-service + admin-service(Flyway) + doctor-workstation"
+    },
+    {
+      "id": "feat-admin-student-accounts",
+      "name": "管理端：实训学生单独视图",
+      "description": "医生列表排除 role_id=student；新增 GET /api/admin/users/students 与「人员 › 实训学生」页（场次、注册时间、案例进度、启用/禁用）；V49 扩展 admin:doctors:manage 权限路径。见 docs/api/admin/doctors.md",
+      "dependencies": [
+        "feat-training-mode"
+      ],
+      "status": "completed",
+      "evidence": "2026-09-28：auth/admin/prescription-service mvn test 通过；admin-management vitest 148、vue-tsc、build 通过；容器重建后经网关确认医生列表不含学生、学生列表返回 S01、禁用后学生登录 403",
+      "scope": "auth-service + common-service-lib + admin-service(Flyway V49) + admin-management"
+    },
+    {
+      "id": "feat-admin-teaching-module",
+      "name": "管理后台重组：新增「实训教学」域与教学管理员",
+      "description": "6 个域；实训教学含总览、案例（仅元数据，可带原因下线）、场次与邀请码（管理端可建，creator_type=ADMIN）、学生（专用启停接口，拒绝非学生）、CSV 导出；首页实训摘要卡；/students 重定向；V50 新增 admin:training:read/manage 与 TEACHING_ADMIN 角色，撤回 V49 对 admin:doctors:manage 的扩展；删除两个死页面。见 docs/api/admin/training.md",
+      "dependencies": [
+        "feat-admin-student-accounts",
+        "feat-training-staged-case"
+      ],
+      "status": "completed",
+      "evidence": "2026-09-28：auth 125、admin 71、common 40 通过，inspection 仅已知 1 例失败；admin-management vitest 153、vue-tsc、build 通过；V50 已应用；经网关 TEACHING_ADMIN 访问 training 200、doctors/patients/rbac 403，学生接口改医生 id 返回 404，临时数据已清理",
+      "scope": "inspection-service + common-service-lib + admin-service(Flyway V50) + admin-management + docs"
+    },
+    {
+      "id": "feat-training-challenge",
+      "name": "实训挑战榜：临床专题分类 + AI 初评难度星级 + 学生排名",
+      "description": "V51：training_case 增加 topic、difficulty、difficulty_note、difficulty_ai*，training_attempt 增加 score_rate。AI（ai-service /internal/ai/training/difficulty）初评 1–5 星，由教师确认；发布前须设专题和星级，有学生提交后星级锁定。得分率：单检查为所见一致率；分阶段按问诊 30%、开单 30%（多开一项扣 0.1）、结果 40% 合成。积分 = 得分率 × 星级 × 20。学生端「实训挑战」按专题分组，排行榜分总榜和专题榜，显示学生编号，题目满 3 人提交才显示平均得分率。见 docs/api/doctor/training.md",
+      "dependencies": [
+        "feat-training-staged-case"
+      ],
+      "status": "completed",
+      "evidence": "2026-09-29：TrainingChallengeTest 13、TrainingDifficultyServiceTest 通过，inspection/ai 只有已知的无关失败；doctor-workstation vitest 226、vue-tsc、build 通过；ai、admin（V51）、inspection 容器已重建。网关端到端：AI 评估 case 2/3 并由教师确认（ENDOCRINE 2★，HEMATOLOGY 4★）；两名临时学生完成 case 3，分别得 80 分（得分率 100%）和 18 分（22.47%），总榜与血液专题榜名次正确，内分泌专题榜为空，2 人提交时平均得分率不显示；提交后改星级返回 400，传入相同星级、修改说明仍可保存且不清除隐私确认；教师调用排行榜 403。临时数据已清理，邀请码 used_count 已回退",
+      "scope": "ai-service + common-service-lib + inspection-service + admin-service(Flyway V51) + doctor-workstation + docs"
+    },
+    {
+      "id": "feat-training-library",
+      "name": "实训基础题库第一批 + 能力专栏（临床思维 / 影像识别 / 心电图判读 / 检验判读）",
+      "description": "V52：training_case 增加 track、group_code、origin。临床题按主诉分组，topic 在学生提交前隐藏；新题型 LAB_READING（只给检验报告逐项判断）；排行榜支持 track/group；题目标注基础题库或导师新题（导师题 14 天内为新题）。deploy/training-library/ 为可重复执行的题库脚本（validate.mjs 离线校验，seed.mjs 写入虚构就诊并经 AI 初评、带教确认、隐私确认后发布）。第一批：临床 10 道 + 检验判读 10 道，全部虚构。见 docs/api/doctor/training.md 与 deploy/training-library/README.md",
+      "dependencies": [
+        "feat-training-challenge"
+      ],
+      "status": "completed",
+      "evidence": "2026-09-29：LabReadingTest 4、TrainingChallengeTest 15 通过；doctor-workstation vitest 236、vue-tsc、build 通过。线上 23 道题全部 PUBLISHED、origin=LIBRARY、隐私已确认（临床 13：各主诉组 2 道，乏力 3 道；检验 10：5 组各 2 道）；AI 初评比带教确认普遍高 1–2 星。网关端到端（临时学生）：临床题 SC-CYST-01 三阶段提交得 20 分，检验题 LR-CBC-01 故意错 1 项、得分率 0.9，得 18 分；提交前所有题 topic 为 null，提交后揭晓；总榜 38 分，临床、检验专栏榜和 LAB/CBC 分组榜正确，未作答的分组与影像榜 rank 为 null；只传 group 返回「请先选择专栏」。无头 Chrome 检查 /doctor/training 四个标签页，无控制台错误；修复 --fg-soft 被误用为文字色导致的灰字不可见。临时学生和作答已清理，邀请码 used_count 已回退",
+      "scope": "admin-service(Flyway V52) + inspection-service + doctor-workstation + deploy/training-library + docs"
+    },
+    {
+      "id": "feat-student-profile-dashboard",
+      "name": "Student learning dashboard profile",
+      "description": "Student /profile dashboard with identity, training progress, continue-learning state, recent completions, inline student ID editing, and links to the full leaderboard and study report.",
+      "dependencies": [
+        "feat-training-library"
+      ],
+      "status": "completed",
+      "evidence": "2026-10-01: doctor-workstation ProfileView student dashboard implemented; 42 Vitest files / 267 tests passed, vue-tsc passed, production build passed.",
+      "scope": "doctor-workstation"
+    },
+    {
+      "id": "feat-training-provenance-privacy",
+      "name": "Training provenance, privacy gate and unsaved-answer guard",
+      "description": "Single-exam training cases copy images to training/, carry privacy tokens and need a provenance type and privacy confirmation before publishing; students only see the provenance type; source labels and filters on the student list; leave guard on the three answer pages; V54 backfills library exam cases as PUBLIC_DATASET.",
+      "dependencies": [
+        "feat-training-library",
+        "feat-student-profile-dashboard"
+      ],
+      "status": "completed",
+      "evidence": "2026-10-01: inspection-service 150 tests (only pre-existing ExamDeviceUsageServiceTest error), new ExamCaseFreezeTest 7/7; doctor-workstation Vitest 44 files / 281 tests, vue-tsc and build passed; seed-exam.mjs --dry-run passed.",
+      "scope": "admin-service(Flyway V54) + inspection-service + doctor-workstation + deploy/training-library + docs"
+    },
+    {
+      "id": "feat-medical-safety-batch-1",
+      "name": "Medical safety batch 1: triage red flags, outbound de-identification, lab critical values, AI labels, knowledge ledger",
+      "description": "Code-side triage red flags before the model; no patient name in prompts plus PromptRedactor; lab critical-value rules (entered by the lab department, none preset), events, doctor notification and acknowledgement; AI-generated labels on patient advice pages; provenance and review columns on knowledge and rule tables (V55, V56).",
+      "dependencies": [
+        "feat-training-provenance-privacy"
+      ],
+      "status": "completed",
+      "evidence": "2026-10-01: new tests TriageRedFlagsTest 34, PromptPrivacyTest 4, LabCriticalValuesTest 5, LabWorkflowServiceTest +2, AdminLabCriticalRuleControllerTest 2, CriticalValuesView 3; doctor-workstation 284, admin-management 153, patient app 227 Vitest passed with vue-tsc and build; live API checks for red flags and critical-value access.",
+      "scope": "admin-service(Flyway V55, V56) + ai-service + inspection-service + doctor-workstation + admin-management + ai-cloud-brain-therapy"
+    },
+    {
+      "id": "feat-medical-corpus-batch-2",
+      "name": "Medical corpus batch 2: cited sources, drug knowledge base, standard codes, eval set, tutor teaching docs, question-bank review, authoritative sources, compliance assessment",
+      "description": "AI answers return references with source/version/review status; empty pharmacist-maintained drug knowledge base drives prescription-review rules and coverage disclosure (V57); ICD-10 dictionary import, medical-record diagnosis code, LOINC/standard-code columns (V58); AI safety eval harness; tutor grounded on TEACHING documents; signed medical review of training cases with content fingerprint and topic coverage (V59); four authoritative update sources preset disabled (V60); docs/compliance-assessment.md. No doses, thresholds, codes or guideline text preset.",
+      "dependencies": [
+        "feat-medical-safety-batch-1"
+      ],
+      "status": "completed",
+      "evidence": "2026-10-01: new tests KnowledgeRefTest 3, DrugKnowledgeRulesTest 6, AdminDrugKnowledgeControllerTest 2, AdminDiagnosisCodeControllerTest 3, TrainingMedicalReviewTest 2, ai TrainingTutorServiceTest +1, MedicalReviewPanel 2; full suites ai-service 265, inspection-service 159, admin-service 47, outpatient-service 35 (only the known pre-existing failures); doctor-workstation 286, admin-management 153, patient app 227 Vitest with vue-tsc and build. Deployed admin-service (V57-V60 applied), ai-service, inspection-service, outpatient-service, admin-web; node scripts/eval-ai-safety.mjs: 11 pass, 0 fail, 5 pending clinician annotation; live checks of review list/coverage gaps, review note validation, drug-KB coverage disclosure, empty diagnosis dictionary.",
+      "scope": "admin-service(Flyway V57-V60) + ai-service + inspection-service + outpatient-service + common-service-lib + doctor-workstation + admin-management + ai-cloud-brain-therapy"
     }
   ]
 }

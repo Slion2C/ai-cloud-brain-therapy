@@ -91,6 +91,41 @@ class ExamWorkflowServiceTest {
         assertThatThrownBy(() -> ExamWorkflowService.validateReview(List.of(valid),sources,"HEAD_CT"))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("胸部 CT");
     }
+    static List<ImageInput> images(int n) {
+        List<ImageInput> list=new ArrayList<>();
+        for(int i=0;i<n;i++) list.add(new ImageInput(new Source("9:"+i,9L,i,"ORIGINAL_IMAGE","",""),"data:image/png;base64,AA==",""));
+        return list;
+    }
+    @Test void batchesRunConcurrentlyButKeepImageOrderAndSumProgress() throws Exception {
+        ExamAiTask task=new ExamAiTask(1L,1L,"ANALYSIS","HEAD_CT",null,0,"hash","[]","scope","context");
+        var running=new java.util.concurrent.atomic.AtomicInteger(); var peak=new java.util.concurrent.atomic.AtomicInteger();
+        when(ai.analyzeExam(any(AnalysisRequest.class),any())).thenAnswer(inv -> {
+            AnalysisRequest r=inv.getArgument(0); java.util.function.IntConsumer p=inv.getArgument(1);
+            peak.accumulateAndGet(running.incrementAndGet(),Math::max);
+            String first=r.images().get(0).source().ref();
+            // Earlier batches finish last, so any completion-order merge would be visible.
+            Thread.sleep(first.equals("9:0")?150:first.equals("9:6")?80:10);
+            p.accept(10*r.images().size());
+            running.decrementAndGet();
+            return new AnalysisResult(List.of(new Finding("s","ABNORMAL",first,"","MODEL_OBSERVATION",List.of(first),"")),List.of(),List.of());
+        });
+        var progress=new ExamWorkflowService.LiveProgress();
+        List<AnalysisResult> results=service.analyzeBatches(task,images(13),progress);
+        assertThat(results).extracting(r -> r.findings().get(0).description()).containsExactly("9:0","9:6","9:12");
+        assertThat(peak.get()).isGreaterThan(1).isLessThanOrEqualTo(ExamWorkflowService.BATCH_PARALLELISM);
+        assertThat(progress.view().receivedTokens()).isEqualTo(130);
+        assertThat(progress.view().batchesDone()).isEqualTo(3);assertThat(progress.view().batchesTotal()).isEqualTo(3);
+    }
+    @Test void oneFailedBatchFailsTheWholeAnalysis() {
+        ExamAiTask task=new ExamAiTask(1L,1L,"ANALYSIS","HEAD_CT",null,0,"hash","[]","scope","context");
+        when(ai.analyzeExam(any(AnalysisRequest.class),any())).thenAnswer(inv -> {
+            AnalysisRequest r=inv.getArgument(0);
+            if(r.images().get(0).source().ref().equals("9:6")) throw new BusinessException("识别结果结构无效，请重试");
+            return new AnalysisResult(List.of(),List.of(),List.of());
+        });
+        assertThatThrownBy(() -> service.analyzeBatches(task,images(12),new ExamWorkflowService.LiveProgress()))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("结构无效");
+    }
     ExamAiTask parent() throws Exception {
         String hash=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest("[]".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         ExamAiTask t=new ExamAiTask(1L,1L,"ANALYSIS","HEAD_CT",null,0,hash,"[]","scope","context");t.succeed("{\"sources\":[],\"analysis\":{\"findings\":[],\"qualityIssues\":[],\"missingInformation\":[]}}");

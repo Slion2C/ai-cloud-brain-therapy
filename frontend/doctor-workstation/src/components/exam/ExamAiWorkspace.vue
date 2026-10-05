@@ -24,10 +24,11 @@
       </article>
       <button type="button" class="btn btn-outline progress-button" :disabled="!profile || !rows.some(r => r.selected) || busy" @click="analyze"><span v-if="analyzing" class="loading-spinner" aria-hidden="true" />{{ analyzing ? '正在识别资料…' : '识别选中资料' }}</button>
     </fieldset>
-    <div v-if="busy && !generating" class="processing-status" role="status" aria-live="polite"><span class="loading-spinner" aria-hidden="true" /><div><strong>{{ processingLabel }}</strong><p>请稍候，可继续手工录入报告。</p></div></div>
+    <div v-if="busy && !generating" class="processing-status" role="status" aria-live="polite"><span class="loading-spinner" aria-hidden="true" /><div><strong>{{ processingLabel }}</strong><p v-if="progressText">{{ progressText }}</p><p>结果通过完整校验后才会显示，可继续手工录入报告。</p></div></div>
     <p v-if="error" class="warning" role="alert">{{ error }}</p>
     <template v-if="analysis?.status === 'SUCCEEDED'">
       <div class="quality"><strong>资料质量与待补信息</strong><ul><li v-for="text in issues" :key="text">{{ text }}</li></ul></div>
+      <EvidenceGateBadge :summary="data?.analysis.evidenceSummary" :model-used="true" />
       <p class="muted">逐条核对部位、侧别、数值与来源。修改内容将撤销确认并使旧草稿失效。</p>
       <fieldset :disabled="busy">
         <div v-if="findings.length" class="paged-panel">
@@ -76,6 +77,7 @@
     <div v-if="generating" class="processing-status" role="status" aria-live="polite"><span class="loading-spinner" aria-hidden="true" /><div><strong>正在生成报告草稿</strong><p>正在检索依据并整理已确认所见，请稍候。可继续手工录入报告。</p></div></div>
     <div v-if="report" class="report">
       <p class="rag-status">{{ ragLabel }}</p>
+      <EvidenceGateBadge :summary="report.evidenceSummary" />
       <div class="paged-panel">
         <div :key="reportIndex" class="report-scroll" role="region" :aria-label="currentReportPage?.label" tabindex="0">
           <template v-if="currentReportPage"><strong>{{ currentReportPage.label }}</strong><p class="pre">{{ currentReportPage.text || '无' }}</p>
@@ -100,6 +102,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { examAiRequest } from '@/api/client'
+import EvidenceGateBadge from '@/components/EvidenceGateBadge.vue'
 import type { ExamAttachmentItem } from '@/types'
 import type { AnalysisData, ExamAiTask, ExamPreview, Finding, ReportData, Selection } from '@/types/examAi'
 const props = defineProps<{ orderId: number; profile?: string; attachments: ExamAttachmentItem[] }>()
@@ -115,7 +118,14 @@ const active = computed(() => [analysis.value, draft.value].find(t => t && ['PEN
 const busy = computed(() => working.value || !!active.value)
 const analyzing = computed(() => operation.value === 'ANALYSIS' || active.value?.kind === 'ANALYSIS')
 const generating = computed(() => operation.value === 'REPORT' || active.value?.kind === 'REPORT')
-const processingLabel = computed(() => analyzing.value ? '正在处理检查资料' : operation.value || '正在加载检查资料')
+const processingLabel = computed(() => analyzing.value ? (progress.value?.phase || '正在处理检查资料') : operation.value || '正在加载检查资料')
+const progress = computed(() => analyzing.value && active.value?.kind === 'ANALYSIS' ? active.value.progress : null)
+const progressText = computed(() => {
+  const p = progress.value
+  if (!p) return ''
+  const batches = p.batchesTotal > 1 ? ` · 已完成 ${p.batchesDone}/${p.batchesTotal} 批` : ''
+  return `已接收 ${p.receivedTokens} 个 token${batches} · 已等待 ${p.elapsedSeconds} 秒`
+})
 const confirmed = computed(() => analysis.value?.status === 'SUCCEEDED' && analysis.value.confirmedFindings.length > 0 && !dirty.value)
 const data = computed(() => analysis.value?.result as AnalysisData | null)
 const sources = computed(() => data.value?.sources || [])
@@ -195,8 +205,9 @@ textarea { resize: vertical; } button { cursor: pointer; } button:disabled { cur
 .processing-status { display: flex; align-items: center; gap: 12px; padding: 14px; margin: 12px 0; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-light, var(--bg)); color: var(--accent); }
 .processing-status p { margin: 4px 0 0; color: var(--muted); }
 .paged-panel { min-width: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 12px 0; }
-.finding-scroll, .report-scroll { overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior-y: contain; scrollbar-gutter: stable; box-sizing: border-box; }
-.finding-scroll { height: 470px; }
+/* 所见每页只显示一条，按内容自然撑高，由外层报告卡片统一滚动；嵌套固定高度会截断底部字段。 */
+.finding-scroll { overflow-wrap: anywhere; box-sizing: border-box; }
+.report-scroll { overflow-y: auto; overflow-wrap: anywhere; scrollbar-gutter: stable; box-sizing: border-box; }
 .finding { border: 0; margin: 0; }
 .report-scroll { height: 340px; padding: 14px; }
 .page-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; border-top: 1px solid var(--border); background: var(--bg); }

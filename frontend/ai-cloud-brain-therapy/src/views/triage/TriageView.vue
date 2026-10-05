@@ -58,6 +58,7 @@
                     <span class="ir-label">分诊依据</span>
                     <p class="ir-evidence">{{ msg.extras.evidence }}</p>
                   </div>
+                  <KnowledgeRefs :refs="msg.extras.references" />
 
                   <!-- 操作按钮 -->
                   <div class="ir-actions">
@@ -102,9 +103,10 @@
               type="button"
               class="voice-btn"
               :class="{ 'is-listening': isListening }"
-              :disabled="isWaiting || isCompleted"
-              :aria-label="isListening ? '停止语音输入' : '开始语音输入'"
+              :disabled="isWaiting || isCompleted || isRequestingMicrophone"
+              :aria-label="isRequestingMicrophone ? '正在申请麦克风权限' : isListening ? '停止语音输入' : '开始语音输入'"
               :aria-pressed="isListening"
+              :aria-busy="isRequestingMicrophone"
               title="语音输入"
               @click="toggleVoiceInput"
             >
@@ -121,7 +123,8 @@
               {{ isWaiting ? '分析中…' : '发送' }}
             </button>
           </div>
-          <p v-if="isListening" class="voice-status" role="status">正在听取，请描述您的症状...</p>
+          <p v-if="isRequestingMicrophone" class="voice-status" role="status">正在申请麦克风权限，请在浏览器提示中选择允许。</p>
+          <p v-else-if="isListening" class="voice-status" role="status">正在听取，请描述您的症状...</p>
           <p v-else-if="voiceError" class="voice-status voice-status--error" role="alert">{{ voiceError }}</p>
           <div v-if="isCompleted" class="chat-completed">本次分诊已完成，可确认建议并预约。<button class="btn btn-ghost" :disabled="!!confirmingId" @click="restart">重新分诊</button></div>
         </div>
@@ -176,95 +179,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { isPatientConfirmedTriage, useTriage } from '@/composables/useTriage'
+import { useSpeechInput } from '@/composables/useSpeechInput'
+import KnowledgeRefs from '@/components/KnowledgeRefs.vue'
 
 const { messages, consultChat, confirmTriage, draftTriageId, isWaiting, isCompleted, aiStatus, reset, error } = useTriage()
 
 const router = useRouter()
 const chatRef = ref<HTMLElement | null>(null)
 const inputText = ref('')
-const isListening = ref(false)
-const voiceError = ref('')
+const { isListening, isRequestingMicrophone, voiceError, toggleVoiceInput, cancelVoiceInput } = useSpeechInput(transcript => {
+  inputText.value = `${inputText.value.trim()}${inputText.value.trim() ? '，' : ''}${transcript}`
+})
 const confirmedTriageId = ref<number | null>(null)
 const confirmingId = ref<number | null>(null)
 const recommendation = computed(() => [...messages.value].reverse().find(message => message.extras?.recommendedDepartment)?.extras)
 
-interface SpeechRecognitionResultLike {
-  isFinal: boolean
-  [index: number]: { transcript: string }
-}
-
-interface SpeechRecognitionEventLike extends Event {
-  resultIndex: number
-  results: { length: number; [index: number]: SpeechRecognitionResultLike }
-}
-
-interface SpeechRecognitionLike {
-  lang: string
-  continuous: boolean
-  interimResults: boolean
-  start: () => void
-  stop: () => void
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null
-  onerror: ((event: { error: string }) => void) | null
-  onend: (() => void) | null
-}
-
-type SpeechRecognitionFactory = new () => SpeechRecognitionLike
-let speechRecognition: SpeechRecognitionLike | null = null
-
-function getSpeechRecognitionFactory(): SpeechRecognitionFactory | null {
-  const speechWindow = window as Window & { SpeechRecognition?: SpeechRecognitionFactory; webkitSpeechRecognition?: SpeechRecognitionFactory }
-  return speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition || null
-}
-
-function toggleVoiceInput() {
-  voiceError.value = ''
-  if (isListening.value) {
-    speechRecognition?.stop()
-    return
-  }
-  const Factory = getSpeechRecognitionFactory()
-  if (!Factory) {
-    voiceError.value = '当前浏览器不支持语音输入，请使用文字输入。'
-    return
-  }
-  speechRecognition = new Factory()
-  speechRecognition.lang = 'zh-CN'
-  speechRecognition.continuous = false
-  speechRecognition.interimResults = false
-  speechRecognition.onresult = (event) => {
-    const transcripts: string[] = []
-    for (let index = event.resultIndex; index < event.results.length; index += 1) {
-      const result = event.results[index]
-      if (result?.isFinal) transcripts.push(result[0].transcript)
-    }
-    const transcript = transcripts.join('').trim()
-    if (transcript) inputText.value = `${inputText.value.trim()}${inputText.value.trim() ? '，' : ''}${transcript}`
-  }
-  speechRecognition.onerror = (event) => {
-    const messages: Record<string, string> = {
-      'not-allowed': '麦克风权限未开启，请允许浏览器使用麦克风。',
-      'audio-capture': '未检测到可用麦克风，请检查设备后重试。',
-      'no-speech': '没有听到语音，请靠近麦克风再试一次。',
-    }
-    voiceError.value = messages[event.error] || '语音输入失败，请改用文字输入。'
-    isListening.value = false
-  }
-  speechRecognition.onend = () => { isListening.value = false }
-  try {
-    speechRecognition.start()
-    isListening.value = true
-  } catch {
-    voiceError.value = '语音输入暂时无法启动，请稍后重试。'
-    isListening.value = false
-  }
-}
 function restart() {
+  cancelVoiceInput()
   reset(); inputText.value = ''; confirmedTriageId.value = null
-  for (const key of ['triageDept', 'triageDoctor', 'latestTriageId', 'latestTriageResult']) sessionStorage.removeItem(key)
+  for (const key of ['triageDept', 'triageDoctor', 'triageBookingId', 'latestTriageId', 'latestTriageResult']) sessionStorage.removeItem(key)
 }
 
 const statusText = computed(() => {
@@ -294,6 +230,7 @@ function irRiskClass(level?: string) {
 async function sendMessage() {
   const text = inputText.value.trim()
   if (!text || isWaiting.value || isCompleted.value) return
+  cancelVoiceInput()
   inputText.value = ''
   try {
     const response = await consultChat(text)
@@ -332,6 +269,8 @@ function handleGoToRegistration() {
   if (confirmedMsg?.extras?.recommendedDoctor) {
     sessionStorage.setItem('triageDoctor', confirmedMsg.extras.recommendedDoctor)
   }
+  // The confirmed triage goes with the booking so the doctor sees what the patient reported.
+  sessionStorage.setItem('triageBookingId', String(confirmedTriageId.value))
   router.push('/registration')
 }
 
@@ -346,10 +285,6 @@ onMounted(() => {
   reset()
 })
 
-onBeforeUnmount(() => {
-  speechRecognition?.stop()
-  speechRecognition = null
-})
 </script>
 
 <style scoped>

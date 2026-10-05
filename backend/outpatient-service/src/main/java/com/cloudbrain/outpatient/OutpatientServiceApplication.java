@@ -11,14 +11,17 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @ConfigurationPropertiesScan(basePackages = "com.cloudbrain.config")
 @SpringBootApplication(scanBasePackages = {
         "com.cloudbrain.outpatient",
+       "com.cloudbrain.copilot",
        "com.cloudbrain.bodymarker",
        "com.cloudbrain.consultation",
        "com.cloudbrain.medicalrecord",
+       "com.cloudbrain.registration",
        "com.cloudbrain.auth",
        "com.cloudbrain.common",
        "com.cloudbrain.config"
 })
 @EntityScan(basePackages = {
+        "com.cloudbrain.copilot.domain",
         "com.cloudbrain.consultation.domain",
         "com.cloudbrain.medicalrecord.domain",
         "com.cloudbrain.patient.domain",
@@ -28,6 +31,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         ,"com.cloudbrain.bodymarker.domain"
 })
 @EnableJpaRepositories(basePackages = {
+        "com.cloudbrain.copilot.repository",
         "com.cloudbrain.consultation.repository",
         "com.cloudbrain.medicalrecord.repository",
        "com.cloudbrain.registration.repository"

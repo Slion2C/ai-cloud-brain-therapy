@@ -1,0 +1,22 @@
+# Enable after issuing the first certificate. Link this file to
+# docker-compose.override.yml so routine Compose operations keep HTTPS enabled.
+services:
+  admin-web:
+    ports:
+      - "443:443"
+    volumes:
+      - ./admin-web.https.conf:/etc/nginx/conf.d/default.conf:ro
+      - letsencrypt:/etc/letsencrypt:ro
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+
+  certbot:
+    image: certbot/certbot:v5.8.0
+    profiles: ["maintenance"]
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - acme-webroot:/var/www/acme
+
+volumes:
+  letsencrypt:
+    name: cloudbrain-letsencrypt

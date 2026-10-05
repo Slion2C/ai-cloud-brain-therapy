@@ -2,6 +2,7 @@ package com.cloudbrain.ai.internal.service;
 
 import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionCheckRequest;
 import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionCheckResponse;
+import com.cloudbrain.ai.llm.service.PromptRedactor;
 import com.cloudbrain.ai.prompt.service.AiPromptTemplateService;
 import org.springframework.stereotype.Service;
 
@@ -28,7 +29,8 @@ public class PrescriptionReviewPromptBuilder {
             + "6. 低风险场景（allowSubmit=true）：处方合理，无明显风险。\n"
             + "7. interactions 数组：列出每一条药物-药物相互作用，severity 取 high/mid/low，description 简明描述。\n"
             + "8. allergyRisks 数组：列出每一条药物-过敏原命中，无命中则返回空数组。\n"
-            + "9. 若下方【规则库预扫命中】存在条目，必须至少覆盖其风险等级（可以更严重但不能更轻）。\n";
+            + "9. 若下方【规则库预扫命中】存在条目，必须至少覆盖其风险等级（可以更严重但不能更轻）。\n"
+            + "10. 不要自行给出具体剂量数值、最大剂量或替代药物剂量；剂量判断只以规则库命中为准，没有命中时只提示“请按药品说明书核对剂量”。\n";
 
     private final AiPromptTemplateService promptTemplateService;
 
@@ -42,7 +44,7 @@ public class PrescriptionReviewPromptBuilder {
         StringBuilder p = new StringBuilder();
         p.append(promptTemplateService.getTemplateOrDefault("PRESCRIPTION_REVIEW", DEFAULT_SYSTEM));
         p.append("\n【患者信息】\n");
-        p.append("- 姓名：").append(orDash(request.patientName())).append("\n");
+        // The name is not sent to the external model.
         p.append("- 过敏史：").append(orNone(request.allergyHistory())).append("\n");
         p.append("- 初步诊断：").append(orDash(request.diagnosis())).append("\n");
 
@@ -92,7 +94,7 @@ public class PrescriptionReviewPromptBuilder {
         p.append("\"allergyRisks\":[{\"drugName\":\"...\",\"allergen\":\"...\",\"description\":\"...\"}],");
         p.append("\"allowSubmit\":true|false}\n");
         p.append("\n仅输出 JSON，以 { 开头。\n");
-        return p.toString();
+        return PromptRedactor.redact(p.toString(), request.patientName() == null ? List.of() : List.of(request.patientName()));
     }
 
     private String orDash(String s) {

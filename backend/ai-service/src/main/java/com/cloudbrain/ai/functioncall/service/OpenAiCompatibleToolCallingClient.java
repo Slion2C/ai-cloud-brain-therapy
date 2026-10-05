@@ -2,6 +2,7 @@ package com.cloudbrain.ai.functioncall.service;
 
 import com.cloudbrain.ai.functioncall.dto.FunctionToolDefinition;
 import com.cloudbrain.ai.functioncall.dto.RealToolCallResult;
+import com.cloudbrain.ai.llm.service.PromptRedactor;
 import com.cloudbrain.config.AiRagProperties;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -44,7 +45,7 @@ public class OpenAiCompatibleToolCallingClient {
         try {
             List<Map<String, Object>> messages = new ArrayList<>();
             messages.add(Map.of("role", "system", "content", SYSTEM_PROMPT));
-            messages.add(Map.of("role", "user", "content", userPrompt == null ? "" : userPrompt));
+            messages.add(Map.of("role", "user", "content", PromptRedactor.redact(userPrompt == null ? "" : userPrompt)));
 
             Map<String, Object> firstResponse = postChatCompletion(llm, messages, toolDefinitions);
             Map<String, Object> assistantMessage = extractAssistantMessage(firstResponse);
@@ -60,7 +61,7 @@ public class OpenAiCompatibleToolCallingClient {
                 messages.add(Map.of(
                         "role", "tool",
                         "tool_call_id", toolCall.id(),
-                        "content", result == null ? "" : result
+                        "content", PromptRedactor.redact(result == null ? "" : result)
                 ));
             }
 

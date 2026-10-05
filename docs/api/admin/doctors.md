@@ -6,7 +6,7 @@
 
 ### GET /api/admin/users/doctors
 
-- **用途**：医生账号列表。
+- **用途**：医生账号列表（院内人员）。不含实训学生（`roleId = student`），学生见 [training.md](training.md) 的 `GET /api/admin/training/students`。
 - **Token**：`adminToken`。
 - **响应字段 `data`**：
 

@@ -27,12 +27,15 @@ public class MedicalRecordService {
     private final ConsultationService consultationService;
     private final MedicalRecordAiService medicalRecordAiService;
     private final RegistrationRepository registrationRepository;
+    private final DiagnosisCodeSearch diagnosisCodes;
 
     public MedicalRecordService(MedicalRecordRepository medicalRecordRepository,
                                 ConsultationRecordRepository consultationRecordRepository,
                                 ConsultationService consultationService,
                                 MedicalRecordAiService medicalRecordAiService,
-                                RegistrationRepository registrationRepository) {
+                                RegistrationRepository registrationRepository,
+                                DiagnosisCodeSearch diagnosisCodes) {
+        this.diagnosisCodes = diagnosisCodes;
         this.medicalRecordRepository = medicalRecordRepository;
         this.consultationRecordRepository = consultationRecordRepository;
         this.consultationService = consultationService;
@@ -123,6 +126,11 @@ public class MedicalRecordService {
                 Boolean.TRUE.equals(request.aiGenerated()),
                 LocalDateTime.now()
         );
+        // A chosen code must come from the imported dictionary; leaving it empty is allowed.
+        String system = request.diagnosisCodeSystem() == null || request.diagnosisCodeSystem().isBlank()
+                ? "ICD10_CN_CLINICAL_2.0" : request.diagnosisCodeSystem().strip();
+        DiagnosisCodeSearch.Code code = diagnosisCodes.require(system, request.diagnosisCode());
+        record.code(code == null ? null : code.code(), code == null ? null : code.codeSystem());
         consultation.markRecordGenerated();
         MedicalRecordResponse response = MedicalRecordResponse.of(medicalRecordRepository.save(record));
 

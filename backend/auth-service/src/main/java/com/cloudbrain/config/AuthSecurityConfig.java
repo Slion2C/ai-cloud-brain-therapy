@@ -49,6 +49,7 @@ public class AuthSecurityConfig {
                                 "/api/patient/login",
                                 "/api/patient/register",
                                 "/api/doctor/login",
+                                "/api/doctor/student-register",
                                 "/api/admin/login",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",

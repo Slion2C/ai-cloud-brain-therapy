@@ -48,14 +48,15 @@ public class LabWorkflowService {
     private final ExamMediaService media;
     private final AiInternalClient ai;
     private final NotificationInternalClient notifications;
+    private final LabCriticalValues critical;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
     private final ThreadPoolExecutor workers=new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(8),r->{Thread t=new Thread(r,"lab-ai");t.setDaemon(true);return t;},new ThreadPoolExecutor.AbortPolicy());
     public LabWorkflowService(LabOrderRepository orders,LabResultRepository results,LabWorkspaceRepository workspaces,
         LabAttachmentRepository attachments,LabTaskRepository tasks,LabPatientRepository patients,AttachmentStorageService storage,
-        StorageProperties properties,ExamMediaService media,AiInternalClient ai,NotificationInternalClient notifications,ObjectMapper json,PlatformTransactionManager tm,LabImportRepository imports){
+        StorageProperties properties,ExamMediaService media,AiInternalClient ai,NotificationInternalClient notifications,ObjectMapper json,PlatformTransactionManager tm,LabImportRepository imports,LabCriticalValues critical){
         this.orders=orders;this.results=results;this.workspaces=workspaces;this.attachments=attachments;this.tasks=tasks;this.patients=patients;
-        this.storage=storage;this.properties=properties;this.media=media;this.ai=ai;this.notifications=notifications;this.json=json;this.tx=new TransactionTemplate(tm);this.imports=imports;
+        this.storage=storage;this.properties=properties;this.media=media;this.ai=ai;this.notifications=notifications;this.json=json;this.tx=new TransactionTemplate(tm);this.imports=imports;this.critical=critical;
     }
     @PreDestroy public void stop(){workers.shutdownNow();}
     @EventListener(ApplicationReadyEvent.class) public void recover(){tx.executeWithoutResult(s->tasks.findByStatusIn(List.of("PENDING","RUNNING")).forEach(t->fail(t,"服务重启中断任务，请重试；手工资料已保留")));}
@@ -241,7 +242,9 @@ public class LabWorkflowService {
                     var preview=media.preview(a.bucketName,a.objectKey,a.mimeType,page);bytes+=preview.dataUrl().length();if(bytes>96L*1024*1024)throw new BusinessException("报告编码超过96MB，请缩小范围");
                     images.add(new ImageInput(new Source(a.id+":"+page,a.id,page,"EXISTING_REPORT","",""),preview.dataUrl(),preview.extractedText()));
                 }
-                String[] context=tx.execute(s->{LabOrder o=order(snapshot.orderId,false);return new String[]{profileName(o),o.getPatient().getName()+"；"+o.getLabItem().getName()};});
+                // The patient's name is kept for the local post-check only. The
+                // external model receives the profile and project, never identity text.
+                String[] context=tx.execute(s->{LabOrder o=order(snapshot.orderId,false);return new String[]{profileName(o),"项目："+o.getLabItem().getName(),o.getPatient().getName()};});
                 List<Metric> metrics=new ArrayList<>();List<String> warnings=new ArrayList<>(),times=new ArrayList<>(),samples=new ArrayList<>(),names=new ArrayList<>();
                 for(int i=0;i<images.size();i+=6){if(!phase(id,"识别报告第 "+(i/6+1)+" / "+((images.size()+5)/6)+" 批"))return;
                     Analysis result=ai.analyzeLab(new AnalysisRequest(context[0],context[1],images.subList(i,Math.min(i+6,images.size()))));metrics.addAll(result.metrics());warnings.addAll(result.warnings());times.add(text(result.sampleTimeText()));samples.add(text(result.sampleTypeText()));names.add(text(result.patientLabel()));}
@@ -249,6 +252,7 @@ public class LabWorkflowService {
                 Set<String> codes=new HashSet<>();for(Metric m:metrics)if(!text(m.code()).isEmpty()&&!codes.add(m.code()))warnings.add("同一指标出现多行，请核对采样批次并删除重复项："+m.name());
                 if(times.stream().filter(t->!t.isEmpty()).distinct().count()>1)warnings.add("多批报告采样文字不一致，请核对是否为同次采样");
                 if(names.stream().filter(t->!t.isEmpty()).distinct().count()>1)warnings.add("报告患者标识不一致，请逐页核对患者身份");
+                if(names.stream().anyMatch(t->!t.isEmpty()&&!Objects.equals(t,context[2])))warnings.add("报告患者标识与订单不一致，请逐页核对患者身份");
                 if(samples.stream().filter(t->!t.isEmpty()).distinct().count()>1)warnings.add("报告标本类型不一致，请核对是否可归入同次检验");
                 output=new Analysis(metrics,warnings.stream().distinct().toList(),String.join("；",times),String.join("；",samples),String.join("；",names));
             }else if("REPORT".equals(snapshot.kind)){
@@ -289,8 +293,9 @@ public class LabWorkflowService {
         if(!Objects.equals(t.orderId,orderId)||!kind.equals(t.kind)||version==null||version!=t.revision||!"APPLIED".equals(t.status)||t.confirmedJson==null)throw new BusinessException("采用结果不属于本次检验、未确认或版本过期");
         t.status="FINALIZED";t.phase="已随最终报告归档";audit(t,"FINALIZE",d);return taskText(t);
     }
+    private record Completed(LabResultResponse result,List<LabCriticalValues.Hit> hits){}
     public LabResultResponse complete(DoctorAccount d,Long id,Complete input){
-        authorize(d);LabResultResponse result=tx.execute(s->{
+        authorize(d);Completed done=tx.execute(s->{
             if(input==null)throw new BusinessException("提交内容不能为空");
             // Lock the previous/current pair before the current order to match every comparison mutation.
             if(input.acceptedComparisonId()!=null){LabTask t=tasks.findById(input.acceptedComparisonId()).orElseThrow(()->new BusinessException("对比任务不存在"));pair(t.previousOrderId,id,true);}
@@ -300,13 +305,35 @@ public class LabWorkflowService {
             if(text(data.summary()).isEmpty()||text(data.interpretation()).isEmpty())throw new BusinessException("请填写结果摘要与医生解读");
             String report=accept(d,id,input.acceptedDraftId(),input.draftVersion(),"REPORT"),comparison=accept(d,id,input.acceptedComparisonId(),input.comparisonVersion(),"COMPARISON");
             String flags=String.join("；",data.metrics().stream().filter(m->Set.of("HIGH","LOW").contains(flag(m))).map(m->m.name()+":"+flag(m)).toList());
+            // Critical values only from the department's rule table; the "危急值" marker drives criticalFlag in the result views.
+            List<LabCriticalValues.Hit> hits=LabCriticalValues.match(critical.rules(),profileName(o),data,o.getPatient().getAge(),o.getPatient().getGender());
+            if(!hits.isEmpty())flags=(flags.isEmpty()?"":flags+"；")+"危急值："+String.join("、",hits.stream().map(LabCriticalValues.Hit::text).toList());
             LabResult r=new LabResult(o.getPatient(),o.getDoctor(),o.getDepartment(),o.getRegistration(),o,o.getOrderNo(),o.getLabItem().getName(),data.sampling().sampleType(),data.sampling().collectedAt(),data.summary(),flags,data.interpretation(),String.join("\n",report,comparison).strip(),"LAB_DOCTOR_ENTRY");
-            r.acceptWorkflow(encode(data),input.acceptedDraftId(),input.acceptedComparisonId());o.complete();return LabResultResponse.of(results.saveAndFlush(r));});
+            r.acceptWorkflow(encode(data),input.acceptedDraftId(),input.acceptedComparisonId());o.complete();
+            LabResult saved=results.saveAndFlush(r);
+            critical.record(saved.getId(),o.getId(),o.getPatient().getId(),o.getDoctor().getId(),d.getId(),hits);
+            return new Completed(LabResultResponse.of(saved),hits);});
+        LabResultResponse result=done.result();
+        if(!done.hits().isEmpty())notifyCritical(id,result,done.hits());
         try {
             Long patientId=tx.execute(s->order(id,false).getPatient().getId());
             notifications.create(new NotificationInternalClient.CreateNotificationRequest("PATIENT",patientId,"LAB_RESULT_COMPLETED","检验结果已完成","您的 "+result.labItemName()+" 检验结果已完成，请及时查看。"));
         } catch (RuntimeException ignored) { /* A notification failure must not roll back a committed report. */ }
         return result;
+    }
+    /** Sent after commit to every account of the ordering doctor; the event stays OPEN until that doctor acknowledges it. */
+    private void notifyCritical(Long orderId,LabResultResponse result,List<LabCriticalValues.Hit> hits){
+        try {
+            Long doctorId=tx.execute(s->order(orderId,false).getDoctor().getId());
+            String patient=tx.execute(s->order(orderId,false).getPatient().getName());
+            String text="患者 "+patient+" 的 "+result.labItemName()+" 出现危急值："+String.join("、",hits.stream().map(LabCriticalValues.Hit::text).toList())+"。请立即处置，并在「危急值」页确认。";
+            boolean sent=false;
+            for(Long account:critical.doctorAccounts(doctorId)) {
+                notifications.create(new NotificationInternalClient.CreateNotificationRequest("DOCTOR",account,"LAB_CRITICAL_VALUE","检验危急值",text));
+                sent=true;
+            }
+            if(sent)critical.markNotified(result.labId());
+        } catch (RuntimeException ignored) { /* The event is stored; an unsent notice stays visible as notified=0 on the critical-value page. */ }
     }
     public Page<PatientRow> patients(DoctorAccount d,String keyword,int page,int size){authorize(d);pagination(page,size);String q=text(keyword);if(q.length()>100)throw new BusinessException("搜索过长");Long number=null;try{number=Long.valueOf(q);}catch(Exception ignored){}final Long patientId=number;
         return tx.execute(s->{var found=patients.search(q,patientId,PageRequest.of(page,size));return new Page<>(found.stream().map(p->new PatientRow(p.getId(),p.getName(),p.getAge(),p.getGender(),p.getPhone(),results.countByPatientId(p.getId()))).toList(),found.getTotalElements(),page,size);});}

@@ -145,6 +145,19 @@ INSERT IGNORE INTO doctor_account (id, username, password_hash, name, role_id, r
 INSERT IGNORE INTO admin_account (id, username, password_hash, name, role_id, role_name, phone, enabled, created_at) VALUES
 (1, 'admin',    '$2b$10$qadLNrlxXj50w/YjpwIdR.px0qYDEoOTnsTP4jj4TRD3FZ/vvOeaK', '系统管理员', 'admin', '管理员', '13800000001', TRUE, @now);
 
+-- The seed script is normally run after Flyway migrations.  Reconcile the
+-- administrator link here as well so a fresh demo database can log in with
+-- its RBAC permissions immediately, without requiring a service restart.
+UPDATE admin_account
+SET role_id = 'SUPER_ADMIN', role_name = '超级管理员'
+WHERE username = 'admin';
+
+INSERT IGNORE INTO rbac_account_role (account_type, account_id, role_id)
+SELECT 'ADMIN', a.id, r.id
+FROM admin_account a
+JOIN rbac_role r ON r.role_code = 'SUPER_ADMIN'
+WHERE a.username = 'admin' AND a.enabled = TRUE;
+
 -- ══════════════════════════════════════════════
 -- 4. 排班 + 号源（5 位门诊医生 × 3 天）
 -- ══════════════════════════════════════════════
@@ -842,6 +855,13 @@ VALUES
 (5, '王小明', '李检验', DATE_SUB(@now, INTERVAL 33 HOUR), DATE_SUB(@now, INTERVAL 33 HOUR)),
 (5, '张国强', '李检验', DATE_SUB(@now, INTERVAL 25 HOUR), DATE_SUB(@now, INTERVAL 25 HOUR)),
 (4, '李秀英', '心电图室-王技师', DATE_SUB(@now, INTERVAL 30 HOUR), DATE_SUB(@now, INTERVAL 30 HOUR));
+
+-- ══════════════════════════════════════════════
+-- 实训演示邀请码（仅本地演示）：DEMO1-TRAIN，存 SHA-256(去横线大写后的码)
+-- 正式试点请在"实训管理"里按场次新建邀请码，不要沿用本码。不预置学生账号。
+-- ══════════════════════════════════════════════
+INSERT IGNORE INTO training_invite (id, code_hash, label, max_uses, used_count, expires_at, enabled, created_by, created_at) VALUES
+(1, 'bd1a2ed622f6d5c8dfe8c28fae0c0559d271c4a4fe4cb2c10a1bfc850bff5e3b', '本地演示', 50, 0, '2030-12-31 23:59:59', 1, 7, @now);
 
 -- ══════════════════════════════════════════════
 -- 验证

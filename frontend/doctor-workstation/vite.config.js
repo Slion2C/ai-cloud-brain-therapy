@@ -66,7 +66,7 @@ export default defineConfig(({ command }) => ({
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       include: ['src/**/*.{ts,vue}'],
-      exclude: ['src/**/*.d.ts', 'src/**/*.test.ts', 'src/main.ts', 'src/main.js', 'src/env.d.ts']
+      exclude: ['src/**/*.d.ts', 'src/**/*.test.ts', 'src/main.ts', 'src/env.d.ts']
     }
   }
 }))

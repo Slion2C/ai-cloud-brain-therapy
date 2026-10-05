@@ -18,13 +18,16 @@ public class MedicalRecordAiService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final InspectionInternalClient inspectionInternalClient;
     private final AiInternalClient aiInternalClient;
+    private final com.cloudbrain.registration.service.TriageForPrompt triage;
 
     public MedicalRecordAiService(MedicalRecordRepository medicalRecordRepository,
                                   InspectionInternalClient inspectionInternalClient,
-                                  AiInternalClient aiInternalClient) {
+                                  AiInternalClient aiInternalClient,
+                                  com.cloudbrain.registration.service.TriageForPrompt triage) {
         this.medicalRecordRepository = medicalRecordRepository;
         this.inspectionInternalClient = inspectionInternalClient;
         this.aiInternalClient = aiInternalClient;
+        this.triage = triage;
     }
 
     @Transactional(readOnly = true)
@@ -42,7 +45,7 @@ public class MedicalRecordAiService {
                 consultation.getPhysicalExam(),
                 consultation.getInitialDiagnosis(),
                 consultation.getNote(),
-                "",
+                triage.summary(consultation.getRegistration()),
                 historicalRecordSummary(consultation.getPatient().getId()),
                 clinicalResultSummary(consultation.getPatient().getId()),
                 transcriptSegments
@@ -64,7 +67,8 @@ public class MedicalRecordAiService {
                         draft.diagnosis(),
                         draft.treatmentAdvice(),
                         draft.modelUsed(),
-                        draft.mockUsed()
+                        draft.mockUsed(),
+                        draft.evidenceSummary()
                 );
             }
         } catch (RuntimeException ignored) {

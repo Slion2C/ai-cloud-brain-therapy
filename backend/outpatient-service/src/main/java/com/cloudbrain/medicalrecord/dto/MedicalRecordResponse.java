@@ -21,7 +21,9 @@ public record MedicalRecordResponse(
         String doctorName,
         String doctorTitle,
         LocalDateTime visitTime,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String diagnosisCode,
+        String diagnosisCodeSystem
 ) {
     public static MedicalRecordResponse of(MedicalRecord record) {
         return new MedicalRecordResponse(
@@ -41,7 +43,9 @@ public record MedicalRecordResponse(
                 record.getDoctor() == null ? null : record.getDoctor().getName(),
                 record.getDoctor() == null ? null : record.getDoctor().getTitle(),
                 record.getVisitTime(),
-                record.getCreatedAt()
+                record.getCreatedAt(),
+                record.getDiagnosisCode(),
+                record.getDiagnosisCodeSystem()
         );
     }
 }

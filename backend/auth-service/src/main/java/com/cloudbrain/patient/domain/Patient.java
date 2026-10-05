@@ -51,6 +51,14 @@ public class Patient {
 
     private LocalDateTime updatedAt;
 
+    /** Versioned audit of the registration consent; never returned in patient profile DTOs. */
+    @Column(length = 64)
+    private String privacyPolicyVersion;
+    private LocalDateTime privacyConsentAt;
+    @Column(length = 64)
+    private String sensitiveDataPolicyVersion;
+    private LocalDateTime sensitiveDataConsentAt;
+
     protected Patient() {
     }
 
@@ -135,4 +143,20 @@ public class Patient {
         this.enabled = enabled;
         this.updatedAt = LocalDateTime.now();
     }
+
+    public void recordPrivacyConsent(String policyVersion) {
+        recordPrivacyConsent(policyVersion, "sensitive-v1");
+    }
+
+    public void recordPrivacyConsent(String policyVersion, String sensitivePolicyVersion) {
+        this.privacyPolicyVersion = policyVersion;
+        this.privacyConsentAt = LocalDateTime.now();
+        this.sensitiveDataPolicyVersion = sensitivePolicyVersion;
+        this.sensitiveDataConsentAt = LocalDateTime.now();
+    }
+
+    public String getPrivacyPolicyVersion() { return privacyPolicyVersion; }
+    public LocalDateTime getPrivacyConsentAt() { return privacyConsentAt; }
+    public String getSensitiveDataPolicyVersion() { return sensitiveDataPolicyVersion; }
+    public LocalDateTime getSensitiveDataConsentAt() { return sensitiveDataConsentAt; }
 }

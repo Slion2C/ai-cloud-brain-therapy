@@ -7,6 +7,7 @@ export const ROLES: RoleDefinition[] = [
   { id: 'exam', label: '检查医生' },
   { id: 'lab', label: '检验医生' },
   { id: 'pharmacy', label: '药房管理员' },
+  { id: 'student', label: '学生' },
 ]
 
 export const ROLE_LABEL_MAP: Record<RoleId, string> = {
@@ -14,6 +15,7 @@ export const ROLE_LABEL_MAP: Record<RoleId, string> = {
   exam: '检查医生',
   lab: '检验医生',
   pharmacy: '药房管理员',
+  student: '学生',
 }
 
 export const ROLE_SHORT_LABEL: Record<string, string> = {
@@ -21,6 +23,7 @@ export const ROLE_SHORT_LABEL: Record<string, string> = {
   exam: '检查',
   lab: '检验',
   pharmacy: '药房',
+  student: '实训',
 }
 
 export const useContextStore = defineStore('context', () => {

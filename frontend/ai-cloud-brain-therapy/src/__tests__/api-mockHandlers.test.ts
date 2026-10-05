@@ -17,9 +17,15 @@ describe('getMockHandler()', () => {
     const { getMockHandler } = await import('@/api/mockHandlers')
     const handler = getMockHandler('POST', '/api/patient/register')
     expect(handler).toBeDefined()
-    const result = await handler!({ username: 'newuser', name: '测试', phone: '13800138000' })
+    const result = await handler!({ username: 'newuser', name: '测试', phone: '13800138000', privacyConsent: true, sensitiveDataConsent: true })
     expect(result.data.username).toBe('newuser')
     expect(result.data.name).toBe('测试')
+  })
+
+  it('rejects registration without explicit privacy consent', async () => {
+    const { getMockHandler } = await import('@/api/mockHandlers')
+    const handler = getMockHandler('POST', '/api/patient/register')
+    await expect(handler!({ username: 'newuser' })).rejects.toThrow('隐私与敏感个人信息处理说明')
   })
 
   it('matches exact path for POST /api/auth/captcha/send', async () => {

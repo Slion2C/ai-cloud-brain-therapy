@@ -10,6 +10,10 @@
 | 首页概览 | `GET /api/admin/users/patients`、`GET /api/admin/users/doctors`、`GET /api/admin/departments`、`GET /api/admin/drugs`、`GET /api/admin/ai-logs` |
 | 患者管理 | `GET /api/admin/users/patients`、`POST /api/admin/patient/save`、`POST /api/admin/patient/status` |
 | 医生账号管理 | `GET /api/admin/users/doctors`、`POST /api/admin/doctor-account/save`、`POST /api/admin/doctor-account/status` |
+| 教学总览 | `GET /api/admin/training/overview`、`GET /api/admin/training/export.csv` |
+| 实训案例 | `GET /api/admin/training/cases`、`POST /api/admin/training/cases/{caseId}/retire` |
+| 场次与邀请码 | `GET/POST /api/admin/training/invites`、`PUT /api/admin/training/invites/{inviteId}` |
+| 实训学生 | `GET /api/admin/training/students`、`POST /api/admin/training/students/{doctorAccountId}/status` |
 | 科室管理 | `GET /api/admin/departments`、`POST /api/admin/department/save`、`POST /api/admin/department/status` |
 | 排班管理 | `GET /api/admin/doctors`、`GET /api/admin/schedules`、`POST /api/admin/schedule/save`、`POST /api/admin/schedule/status`、`POST /api/admin/schedule/ai-generate` |
 | 药品/库存管理 | `GET /api/admin/drugs`、`POST /api/admin/drug/save`、`POST /api/admin/drug/status` |

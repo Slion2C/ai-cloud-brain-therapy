@@ -49,6 +49,9 @@
             </svg>
             <span>{{ result?.attention || 'AI 推荐仅供参考。如病情紧急请拨打 120。' }}</span>
           </div>
+          <p v-if="result?.evidenceSummary" class="evidence-note">
+            AI 证据状态：{{ result.evidenceSummary.gate === 'READY_FOR_REVIEW' ? '已提供参考依据，仍需医生确认' : '需要医生进一步核对' }}；参考来源 {{ result.evidenceSummary.validSourceCount }} 条。
+          </p>
         </div>
 
         <div v-if="result?.emergency" class="emergency-card fade-in" role="alert">
@@ -140,6 +143,7 @@ function goRegistration() {
   if (result.value?.recommendedDoctor) {
     sessionStorage.setItem('triageDoctor', result.value.recommendedDoctor)
   }
+  if (result.value?.triageId && result.value.status === 'CONFIRMED') sessionStorage.setItem('triageBookingId', String(result.value.triageId))
   router.push('/registration')
 }
 
@@ -177,6 +181,7 @@ onMounted(loadResult)
 .emergency-card p { margin: 8px 0 14px; line-height: 1.6; }
 .btn-danger { display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; border-radius: 8px; background: #b94d3d; color: #fff; font-weight: 600; }
 .result-source { margin-top: 7px; color: var(--muted); font-size: 12px; }
+.evidence-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .disclaimer svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
 .doctor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--gap-md); }
 .doctor-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }

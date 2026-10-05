@@ -99,6 +99,20 @@ class ExamAiServiceTest {
         assertThat(result.recommendations()).isEmpty();
         verify(model).text(anyString(),anyString());
     }
+
+    @Test void unreviewedKnowledgeCannotProduceReadyEvidenceGate() throws Exception {
+        when(rag.retrieve(any(),anyString(),anyList())).thenReturn(new ExamRagService.Context(
+                List.of(new Citation(3L, "unreviewed", "https://source", "v1", "quote", "GUIDELINE",
+                        null, null, null, null, "UNREVIEWED")), "outline", "KEYWORD_ONLY"));
+        when(model.text(anyString(),anyString())).thenReturn(json.readTree(
+                "{\"impression\":\"limited\",\"recommendations\":\"\",\"citationIds\":[3]}"));
+
+        ReportResult result = service.report(reportInput());
+
+        assertThat(result.evidenceSummary().gate()).isEqualTo("REVIEW_REQUIRED");
+        assertThat(result.evidenceSummary().reasonCodes()).contains("SOURCE_NOT_MEDICALLY_REVIEWED");
+        assertThat(result.evidenceSummary().validSourceCount()).isZero();
+    }
     @Test void malformedCorrectionStillCannotProduceReport() throws Exception {
         knowledge();
         when(model.text(anyString(),anyString())).thenReturn(

@@ -15,6 +15,12 @@ describe('role route guard', () => {
   it('does not carry an outpatient redirect into an exam or lab login', () => {
     expect(resolveLoginRedirect('exam', '/patient-list')).toBe('/exam-workbench')
     expect(resolveLoginRedirect('lab', '/patient-list')).toBe('/lab-workbench')
+    expect(resolveLoginRedirect('student', '/patient-list')).toBe('/training')
+  })
+
+  it('keeps students out of clinical routes', () => {
+    expect(resolveRoleGuardRedirect('student', ['doctor'])).toBe('/training')
+    expect(resolveRoleGuardRedirect('student', ['student'])).toBeUndefined()
   })
 
   it('keeps a doctor deep link after login', () => {

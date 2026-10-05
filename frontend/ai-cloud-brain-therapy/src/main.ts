@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import { consumeLandingSessionHandoff } from './api/client'
 import App from './App.vue'
 import router from './router'
 import ElementPlus from 'element-plus'
@@ -11,6 +12,9 @@ import './assets/styles/components.css'
 import './assets/styles/transitions.css'
 import './assets/styles/element-overrides.scss'
 import './assets/styles/patient-portal.css'
+
+// Run before mounting so the router guard sees a transferred patient token.
+consumeLandingSessionHandoff()
 
 const app = createApp(App)
 app.use(createPinia())

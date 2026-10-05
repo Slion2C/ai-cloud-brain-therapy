@@ -49,6 +49,9 @@ public class MedicalRecord {
     private Boolean doctorConfirmed;
     private LocalDateTime visitTime;
     private LocalDateTime createdAt;
+    /** Optional ICD-10 code from the imported dictionary (V58); the written diagnosis stays authoritative. */
+    private String diagnosisCode;
+    private String diagnosisCodeSystem;
 
     protected MedicalRecord() {
     }
@@ -100,6 +103,13 @@ public class MedicalRecord {
         this.doctorConfirmed = true;
         this.visitTime = visitTime;
     }
+
+    public void code(String code, String system) {
+        this.diagnosisCode = code;
+        this.diagnosisCodeSystem = code == null ? null : system;
+    }
+    public String getDiagnosisCode() { return diagnosisCode; }
+    public String getDiagnosisCodeSystem() { return diagnosisCodeSystem; }
 
     public Long getId() { return id; }
     public Patient getPatient() { return patient; }

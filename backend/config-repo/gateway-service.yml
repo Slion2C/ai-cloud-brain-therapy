@@ -19,6 +19,7 @@ cloudbrain:
       - /api/patient/login
       - /api/patient/register
       - /api/doctor/login
+      - /api/doctor/student-register
       - /api/doctor/list
       - /api/department/list
       - /api/admin/login
@@ -43,6 +44,8 @@ spring:
             allowedOriginPatterns:
               - "http://localhost:*"
               - "http://127.0.0.1:*"
+              - "http://20.205.126.0"
+              - "https://20.205.126.0"
             allowedMethods:
               - GET
               - POST
@@ -57,7 +60,7 @@ spring:
         - id: auth-service
           uri: ${AUTH_SERVICE_URI:http://localhost:8082}
           predicates:
-            - Path=/api/auth/**,/api/patient/login,/api/patient/register,/api/patient/info,/api/doctor/login,/api/admin/login
+            - Path=/api/auth/**,/api/patient/login,/api/patient/register,/api/patient/info,/api/doctor/login,/api/doctor/student-register,/api/admin/login
         - id: notification-websocket
           uri: ${NOTIFICATION_WS_URI:ws://localhost:8084}
           predicates:
@@ -81,7 +84,7 @@ spring:
         - id: inspection-service
           uri: ${INSPECTION_SERVICE_URI:http://localhost:8088}
           predicates:
-            - Path=/api/exam-item/**,/api/lab-item/**,/api/exam-order/**,/api/lab-order/**,/api/exam-result/**,/api/lab-result/**
+            - Path=/api/exam-item/**,/api/lab-item/**,/api/exam-order/**,/api/lab-order/**,/api/exam-result/**,/api/lab-result/**,/api/training/**,/api/patient/training-consents/**
         - id: ai-service
           uri: ${AI_SERVICE_URI:http://localhost:8083}
           predicates:

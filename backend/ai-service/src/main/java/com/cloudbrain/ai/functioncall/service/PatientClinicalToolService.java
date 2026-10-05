@@ -79,8 +79,10 @@ public class PatientClinicalToolService {
                 .map(result -> value(result.resultType()) + "/" + value(result.itemName()) + "/"
                         + value(result.summary()) + "/" + value(result.abnormalFlags()))
                 .collect(Collectors.joining("；"));
-        String summary = "患者：" + value(patient.name())
-                + "，年龄：" + value(patient.age())
+        // The model only needs clinical context; a patient's name is never useful
+        // for a tool answer and must not be sent to the external provider.
+        String summary = "患者基本信息："
+                + "年龄：" + value(patient.age())
                 + "，性别：" + value(patient.gender())
                 + "，过敏史：" + value(patient.allergyHistory())
                 + "，既往史：" + value(patient.pastHistory())

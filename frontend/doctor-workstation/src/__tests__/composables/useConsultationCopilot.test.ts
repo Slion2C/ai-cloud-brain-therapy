@@ -65,7 +65,14 @@ function remoteSession(p: QueuePatient, overrides: Partial<CopilotSession> = {})
   }
 }
 
-const flush = async () => { await Promise.resolve(); await Promise.resolve() }
+const flush = async () => { for (let turn = 0; turn < 4; turn += 1) await Promise.resolve() }
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: unknown) => void
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => { resolve = resolvePromise; reject = rejectPromise })
+  return { promise, resolve, reject }
+}
 
 describe('useConsultationCopilot', () => {
   beforeEach(() => {
@@ -126,6 +133,113 @@ describe('useConsultationCopilot', () => {
     expect(second.id).toBe('copilot-202')
     expect(first.registrationId).not.toBe(second.registrationId)
     expect(mocks.createSession).toHaveBeenCalledTimes(2)
+  })
+
+  it('shares one in-flight request across composable instances and refreshes again after success', async () => {
+    const pending = deferred<CopilotSession>()
+    mocks.createSession.mockReturnValueOnce(pending.promise)
+    const { useConsultationCopilot } = await import('@/composables/useConsultationCopilot')
+    const copilot = useConsultationCopilot()
+    const p = patient()
+    const first = copilot.ensureSession(p)
+    const second = useConsultationCopilot().ensureSession(p)
+    expect(second).toBe(first)
+    expect(mocks.createSession).toHaveBeenCalledTimes(1)
+
+    pending.resolve(remoteSession(p))
+    await flush()
+    mocks.createSession.mockResolvedValueOnce(remoteSession(p, { version: 3 }))
+    expect(copilot.ensureSession(p)).toBe(first)
+    await flush()
+    expect(mocks.createSession).toHaveBeenCalledTimes(2)
+    expect(first.version).toBe(3)
+  })
+
+  it('releases a failed request so the same session can retry', async () => {
+    mocks.createSession.mockRejectedValueOnce(new Error('会话暂不可用'))
+    const { useConsultationCopilot } = await import('@/composables/useConsultationCopilot')
+    const copilot = useConsultationCopilot()
+    const p = patient()
+    const session = copilot.ensureSession(p)
+    copilot.ensureSession(p)
+    await flush()
+    expect(mocks.createSession).toHaveBeenCalledTimes(1)
+    expect(copilot.error.value).toBe('会话暂不可用')
+
+    copilot.ensureSession(p)
+    await flush()
+    expect(mocks.createSession).toHaveBeenCalledTimes(2)
+    expect(session.id).toBe('copilot-100')
+    expect(copilot.error.value).toBe('')
+  })
+
+  it('does not merge or persist a late response after switching doctors', async () => {
+    const pending = deferred<CopilotSession>()
+    mocks.createSession.mockReturnValueOnce(pending.promise)
+    const { useConsultationCopilot } = await import('@/composables/useConsultationCopilot')
+    const copilot = useConsultationCopilot()
+    const p = patient()
+    const first = copilot.ensureSession(p)
+    mocks.getDoctorInfo.mockReturnValue({ doctorAccountId: 8, username: 'doctor008' })
+    mocks.createSession.mockResolvedValueOnce(remoteSession(p, { id: 'doctor8-session' }))
+    const second = copilot.ensureSession(p)
+    await flush()
+    pending.resolve(remoteSession(p, { id: 'doctor7-session' }))
+    await flush()
+
+    expect(mocks.createSession).toHaveBeenCalledTimes(2)
+    expect(second).not.toBe(first)
+    expect(copilot.sessions[100]?.id).toBe('doctor8-session')
+    expect(first.id).toBe('pending-100')
+    expect(localStorage.getItem('doctor-copilot-session:v2:7:100')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('doctor-copilot-session:v2:8:100') || '{}').session.id).toBe('doctor8-session')
+  })
+
+  it('discards a late response when the registration is now bound to a different patient', async () => {
+    const pending = deferred<CopilotSession>()
+    mocks.createSession.mockReturnValueOnce(pending.promise)
+    const { useConsultationCopilot } = await import('@/composables/useConsultationCopilot')
+    const copilot = useConsultationCopilot()
+    const firstPatient = patient({ patientId: 100 })
+    const nextPatient = patient({ patientId: 200 })
+    const first = copilot.ensureSession(firstPatient)
+    const second = copilot.ensureSession(nextPatient)
+    await flush()
+    pending.resolve(remoteSession(firstPatient))
+    await flush()
+
+    expect(mocks.createSession).toHaveBeenCalledTimes(2)
+    expect(second).not.toBe(first)
+    expect(copilot.sessions[100]?.patientId).toBe(200)
+    expect(first.id).toBe('pending-100')
+    expect(JSON.parse(localStorage.getItem('doctor-copilot-session:v2:7:100') || '{}').session.patientId).toBe(200)
+  })
+
+  it('rejects mismatched remote patient data before it enters the local session or cache', async () => {
+    mocks.createSession.mockResolvedValueOnce(remoteSession(patient(), { patientId: 999 }))
+    const { useConsultationCopilot } = await import('@/composables/useConsultationCopilot')
+    const copilot = useConsultationCopilot()
+    const session = copilot.ensureSession(patient())
+    await flush()
+
+    expect(session.patientId).toBe(100)
+    expect(session.id).toBe('pending-100')
+    expect(copilot.error.value).toContain('不匹配')
+    expect(localStorage.getItem('doctor-copilot-session:v2:7:100')).toBeNull()
+  })
+
+  it('does not restore a cleared session from a request that finishes later', async () => {
+    const pending = deferred<CopilotSession>()
+    mocks.createSession.mockReturnValueOnce(pending.promise)
+    const { useConsultationCopilot } = await import('@/composables/useConsultationCopilot')
+    const copilot = useConsultationCopilot()
+    copilot.ensureSession(patient())
+    copilot.clearPersistedSession(100)
+    pending.resolve(remoteSession(patient()))
+    await flush()
+
+    expect(copilot.sessions[100]).toBeUndefined()
+    expect(localStorage.getItem('doctor-copilot-session:v2:7:100')).toBeNull()
   })
 
   it('generates and confirms a server draft, while retaining failure as a failed state', async () => {

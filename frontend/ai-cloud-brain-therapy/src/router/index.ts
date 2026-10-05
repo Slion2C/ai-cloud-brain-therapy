@@ -7,6 +7,7 @@ import '@/types/router'
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'Login', component: () => import('@/views/auth/LoginView.vue'), meta: { layout: 'blank' } },
   { path: '/register', name: 'Register', component: () => import('@/views/auth/RegisterView.vue'), meta: { layout: 'blank' } },
+  { path: '/privacy', name: 'PrivacyPolicy', component: () => import('@/views/auth/PrivacyPolicyView.vue'), meta: { layout: 'blank', title: '隐私与敏感个人信息处理说明' } },
   { path: '/', name: 'Home', component: () => import('@/views/home/HomeView.vue'), meta: { navId: 'home', title: '就诊首页' } },
   { path: '/triage', name: 'Triage', component: () => import('@/views/triage/TriageView.vue'), meta: { navId: 'triage', title: '智能分诊' } },
   { path: '/triage/result', name: 'TriageResult', component: () => import('@/views/triage/TriageResultView.vue'), meta: { navId: 'triage', title: '分诊结果' } },
@@ -19,6 +20,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/records/prescriptions', name: 'Prescriptions', component: () => import('@/views/records/PrescriptionsView.vue'), meta: { navId: 'records', title: '处方记录' } },
   { path: '/records/test-results', name: 'TestResults', component: () => import('@/views/records/TestResultsView.vue'), meta: { navId: 'records', title: '检查结果' } },
   { path: '/profile', name: 'Profile', component: () => import('@/views/profile/ProfileView.vue'), meta: { navId: 'profile', title: '个人资料' } },
+  { path: '/profile/training-consents', name: 'TrainingConsents', component: () => import('@/views/profile/TrainingConsentView.vue'), meta: { navId: 'profile', title: '教学案例使用申请' } },
   { path: '/profile/health-trends', name: 'HealthTrends', component: () => import('@/views/profile/HealthTrendsView.vue'), meta: { navId: 'health', title: '健康趋势' } },
   { path: '/profile/lifestyle', name: 'Lifestyle', component: () => import('@/views/profile/LifestyleView.vue'), meta: { navId: 'health', title: '健康建议' } },
   { path: '/profile/companion', name: 'Companion', component: () => import('@/views/profile/CompanionView.vue'), meta: { navId: 'companion', title: '健康副驾' } },
@@ -26,7 +28,7 @@ const routes: RouteRecordRaw[] = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior() { return { top: 0 } },
 })

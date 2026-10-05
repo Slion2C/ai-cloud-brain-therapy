@@ -903,10 +903,6 @@ git commit -m "feat(landing): TheNav 顶部导航与滚动收缩"
 
       <div class="hero-meta">
         <div class="meta-item">
-          <div class="meta-num">6+</div>
-          <div class="meta-lbl">教学医院合作</div>
-        </div>
-        <div class="meta-item">
           <div class="meta-num">100%</div>
           <div class="meta-lbl">数据本地</div>
         </div>
@@ -1256,7 +1252,7 @@ git commit -m "feat(landing): HeroSection 主视觉 + 静态插画 + 动态光�
 - Create: `frontend/landing-page/src/components/TrustMarquee.vue`
 - Modify: `frontend/landing-page/src/views/LandingView.vue`
 
-**Consumes:** tokens.css + 6 所合作医学院校(占位)
+**Consumes:** tokens.css + 四类检查产品事实(不列任何院校)
 
 **Produces:** 滚动信任带 + 教学原型声明。
 
@@ -1264,11 +1260,11 @@ git commit -m "feat(landing): HeroSection 主视觉 + 静态插画 + 动态光�
 
 ```vue
 <template>
-  <section class="trust" aria-label="教学场景合作">
+  <section class="trust" aria-label="教学原型声明">
     <div class="wrap">
       <p class="trust-label">
         <span class="dot"></span>
-        教学原型 · 已在多所医学院校教学场景中使用
+        教学实训原型 · 不是真实医疗系统
       </p>
     </div>
     <div class="marquee">
@@ -1289,16 +1285,15 @@ git commit -m "feat(landing): HeroSection 主视觉 + 静态插画 + 动态光�
 </template>
 
 <script setup>
-const schools = [
-  '协和医学院',
-  '华西医院',
-  '北京大学医学部',
-  '复旦医学院',
-  '中山医学院',
-  '浙大医学院'
+// 仅展示可核实的产品事实;未取得真实使用与书面授权前,不列任何院校
+const items = [
+  '头颅 CT',
+  '胸部 CT',
+  '十二导联心电图',
+  '腹部超声'
 ]
 // 复制一份让 marquee 滚动连续
-const doubled = [...schools, ...schools]
+const doubled = [...items, ...items]
 </script>
 
 <style scoped>
@@ -1391,8 +1386,8 @@ import TrustMarquee from '../components/TrustMarquee.vue'
 - [ ] **Step 5.3: 启动验证**
 
 Expected:
-- 信任带显示 6 个院校占位(重复 12 个用于无缝滚动)
-- 文案"教学原型 · 已在多所医学院校教学场景中使用"
+- 信任带显示 4 项检查类型(重复 8 个用于无缝滚动),无任何院校名
+- 文案"教学实训原型 · 不是真实医疗系统"
 - 32s 循环滚动,左右渐隐,hover 暂停
 - 移动端字号略小
 
@@ -3047,7 +3042,7 @@ npm run dev
 ## 章节结构(6 段叙事)
 
 1. TheNav + HeroSection — 5 秒传达品牌温度
-2. TrustMarquee — 教学场景合作
+2. TrustMarquee — 教学原型声明
 3. JourneySection — 患者旅程(分诊→挂号→就诊→复诊)
 4. CapabilitiesSection — 3 大 AI 能力
 5. WarmthSection — 品牌温度(24h 复诊 / 用药拦截 / 隐私本地)
@@ -3085,7 +3080,7 @@ Run: `npm run dev`,逐项打勾:
 - [ ] 顶部导航锚点点击平滑跳到对应章节
 - [ ] 滚动 > 40px,导航收缩成胶囊
 - [ ] Hero "温柔以待"4 字为智慧青
-- [ ] 信任带 6 院校 marquee 滚动,hover 暂停
+- [ ] 信任带四类检查 marquee 滚动,无院校名,hover 暂停
 - [ ] JourneySection 4 阶段 zigzag 正确
 - [ ] 4 种设备样机视觉无破图
 - [ ] 03 阶段(医生工作站)左侧栏激活项为智慧青

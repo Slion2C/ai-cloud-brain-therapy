@@ -13,7 +13,8 @@ public class LlmClientService {
         this.chatClient = chatClient;
     }
 
+    /** Every text prompt passes PromptRedactor before it reaches the external model. */
     public LlmCallResult chat(String prompt) {
-        return chatClient.chat(prompt);
+        return chatClient.chat(PromptRedactor.redact(prompt));
     }
 }

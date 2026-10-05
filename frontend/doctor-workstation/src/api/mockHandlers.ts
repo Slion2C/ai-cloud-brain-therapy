@@ -3,8 +3,9 @@
  * 已覆盖 doctor-api.md 全部 30+ 端点
  */
 import { config } from '@/config'
+import { trainingMockHandlers } from './trainingMock'
 
-type MockHandler = (params?: any) => any
+type MockHandler = (params?: any, path?: string, query?: URLSearchParams) => any
 
 function delay(ms: number) {
   return new Promise(r => setTimeout(r, ms))
@@ -12,6 +13,11 @@ function delay(ms: number) {
 
 // 共享状态
 let notificationIdCounter = 0
+/** Demo critical value; the threshold text is illustrative, real ones come from the lab department's rules. */
+const mockCriticalValues = [
+  { id: 1, labResultId: 3, labOrderId: 3, patientId: 1, patientName: '王小明', itemName: '血常规', indicatorName: '血钾', value: '6.8', unit: 'mmol/L',
+    direction: 'HIGH', threshold: '≥6.5', status: 'OPEN', createdAt: new Date().toISOString(), ackedAt: null as string | null, ackNote: null as string | null },
+]
 
 /**
  * 调试日志
@@ -177,6 +183,11 @@ const handlers: Record<string, MockHandler> = {
         treatmentAdvice: '建议完善心电图检查，规律作息。',
         modelUsed: false,
         mockUsed: true,
+        evidenceSummary: {
+          gate: 'REVIEW_REQUIRED', evidenceMode: 'MIXED', claimCount: 1,
+          supportedClaimCount: 0, validSourceCount: 0, conflict: false,
+          reasonCodes: ['SOURCE_TRACE_UNAVAILABLE'], traceId: `medical-record-${params?.consultationId || 1}`,
+        },
       },
     }
   },
@@ -194,6 +205,9 @@ const handlers: Record<string, MockHandler> = {
     })
     return { data: { attributions, modelUsed: false, mockUsed: true } }
   },
+
+  // The code dictionary is imported from the official ICD-10 file; mock mode has none, so searches come back empty.
+  'GET /api/medical-record/doctor/diagnosis-codes': async () => ({ data: [] }),
 
   'POST /api/medical-record/save': async (params: any) => {
     await delay(300)
@@ -278,6 +292,11 @@ const handlers: Record<string, MockHandler> = {
         modelUsed: false,
         mockUsed: true,
         allowSubmit,
+        evidenceSummary: {
+          gate: hasIssues ? 'REVIEW_REQUIRED' : 'READY_FOR_REVIEW', evidenceMode: 'RULE', claimCount: 1,
+          supportedClaimCount: hasIssues ? 0 : 1, validSourceCount: hasIssues ? 0 : 1,
+          conflict: false, reasonCodes: hasIssues ? ['KNOWLEDGE_BASE_REVIEW'] : [], traceId: 'mock-rx-trace',
+        },
       },
     }
   },
@@ -459,8 +478,8 @@ const handlers: Record<string, MockHandler> = {
     await delay(300)
     return {
       data: [
-        { orderId: 1, orderNo: 'EXO202606230001', patientName: '王小明', itemName: '胸部 CT', clinicalDiagnosis: '胸闷待查', status: 'PENDING', statusText: '待处理', createdAt: '2026-06-23 10:30' },
-        { orderId: 2, orderNo: 'EXO202606230002', patientName: '王小明', itemName: '心电图', clinicalDiagnosis: '胸闷待查', status: 'COMPLETED', statusText: '已完成', createdAt: '2026-06-23 10:35' },
+        { orderId: 1, orderNo: 'EXO202606230001', registrationId: 1, patientId: 1, itemId: 1, patientName: '王小明', itemName: '胸部 CT', clinicalDiagnosis: '胸闷待查', status: 'PENDING', statusText: '待处理', createdAt: '2026-06-23 10:30' },
+        { orderId: 2, orderNo: 'EXO202606230002', registrationId: 1, patientId: 1, itemId: 9, patientName: '王小明', itemName: '心电图', clinicalDiagnosis: '胸闷待查', status: 'COMPLETED', statusText: '已完成', createdAt: '2026-06-23 10:35' },
       ],
     }
   },
@@ -469,7 +488,7 @@ const handlers: Record<string, MockHandler> = {
     await delay(300)
     return {
       data: [
-        { orderId: 3, orderNo: 'LABO202606230001', patientName: '王小明', itemName: '血常规', sampleType: '静脉血', clinicalDiagnosis: '胸闷待查', status: 'PENDING', statusText: '待处理', createdAt: '2026-06-23 10:35' },
+        { orderId: 3, orderNo: 'LABO202606230001', registrationId: 1, patientId: 1, itemId: 1, patientName: '王小明', itemName: '血常规', sampleType: '静脉血', clinicalDiagnosis: '胸闷待查', status: 'PENDING', statusText: '待处理', createdAt: '2026-06-23 10:35' },
       ],
     }
   },
@@ -481,6 +500,22 @@ const handlers: Record<string, MockHandler> = {
         { orderId: 2, orderNo: 'EXO202606230002', patientName: '王小明', itemName: '心电图', clinicalDiagnosis: '胸闷待查', status: 'COMPLETED', resultSummary: '心电图未见明显异常', abnormalFlags: '未见明显异常', doctorInterpretation: '建议结合临床症状随访', aiInterpretation: 'AI 辅助解释内容', completedAt: '2026-06-23 11:00' },
       ],
     }
+  },
+
+  // Demo critical value; real thresholds are maintained by the lab department in the admin console.
+  'GET /api/lab-order/doctor/critical-values': async (_p?: unknown, _path?: string, query?: URLSearchParams) => {
+    await delay(200)
+    return { data: mockCriticalValues.filter(e => query?.get('status') !== 'OPEN' || e.status === 'OPEN') }
+  },
+  'POST /api/lab-order/doctor/critical-values/*/ack': async (params?: { note?: string }, path = '') => {
+    await delay(200)
+    const parts = path.split('/')
+    const id = Number(parts[parts.length - 2])
+    const e = mockCriticalValues.find(x => x.id === id && x.status === 'OPEN')
+    if (!e) throw new Error('危急值不存在、已确认或不属于您的检验申请')
+    if (!params?.note?.trim()) throw new Error('请填写处置说明，最多500字')
+    Object.assign(e, { status: 'ACKED', ackedAt: new Date().toISOString(), ackNote: params.note.trim() })
+    return { data: e }
   },
 
   'GET /api/lab-order/doctor/result-list': async (params?: { patientId?: number; registrationId?: number }) => {
@@ -571,7 +606,7 @@ const handlers: Record<string, MockHandler> = {
       XRAY: '所见：两肺纹理清晰，肺野透亮度良好，心影不大，膈面光整。印象：两肺及心影未见明显异常。建议：结合临床症状随访。',
     }
     const body = bodyByType[examType] || 'AI 辅助解释：本次检查结果需结合临床症状、既往病史与医生综合判断解读。若出现新发不适或指标持续异常，建议按医嘱进一步随访或专科评估。'
-    return { data: { aiInterpretation: attachHint + body, modelUsed: false, mockUsed: true } }
+    return { data: { aiInterpretation: attachHint + body, modelUsed: false, mockUsed: true, evidenceSummary: { gate: 'REVIEW_REQUIRED', evidenceMode: 'RAG', claimCount: 1, supportedClaimCount: 0, validSourceCount: 0, conflict: false, reasonCodes: ['NO_RAG_SOURCE'], traceId: 'mock-exam-trace' } } }
   },
 
   'POST /api/exam-order/exam-doctor/complete': async (params: any) => {
@@ -617,7 +652,7 @@ const handlers: Record<string, MockHandler> = {
 
   'POST /api/lab-order/lab-doctor/ai-interpret': async (params: any) => {
     await delay(500)
-    return { data: { aiInterpretation: 'AI 辅助解释内容：白细胞计数轻度升高，中性粒细胞比例偏高，提示可能存在感染或炎症反应。', modelUsed: false, mockUsed: true } }
+    return { data: { aiInterpretation: 'AI 辅助解释内容：白细胞计数轻度升高，中性粒细胞比例偏高，提示可能存在感染或炎症反应。', modelUsed: false, mockUsed: true, evidenceSummary: { gate: 'REVIEW_REQUIRED', evidenceMode: 'RAG', claimCount: 1, supportedClaimCount: 0, validSourceCount: 0, conflict: false, reasonCodes: ['NO_RAG_SOURCE'], traceId: 'mock-lab-trace' } } }
   },
 
   'POST /api/lab-order/lab-doctor/complete': async (params: any) => {
@@ -749,7 +784,7 @@ const handlers: Record<string, MockHandler> = {
     return { data: { id: params?.id || 1, read: true, unreadCount: Math.max(0, 2 - notificationIdCounter) } }
   },
 
-  'GET /api/admin/asr-config': async () => {
+  'GET /api/doctor/copilot/asr-config': async () => {
     return { data: { baseUrl: 'dashscope.aliyuncs.com', model: 'qwen3-asr-flash-realtime', apiKeyConfigured: false } }
   },
 
@@ -796,11 +831,13 @@ const handlers: Record<string, MockHandler> = {
     await delay(100)
     return { data: null }
   },
+  ...trainingMockHandlers,
 }
 
 export function getMockHandler(method: string, path: string): MockHandler | undefined {
-  const cleanPath = path.split('?')[0]
+  const [cleanPath, query = ''] = path.split('?')
   const key = `${method} ${cleanPath}`
+  const wrapHandler = (m: string, p: string, h: MockHandler) => wrap(m, p, h, new URLSearchParams(query))
 
   // 精确匹配
   if (handlers[key]) return wrapHandler(method, cleanPath, handlers[key])
@@ -837,10 +874,11 @@ export function getMockHandler(method: string, path: string): MockHandler | unde
   return undefined
 }
 
-function wrapHandler(method: string, path: string, handler: MockHandler): MockHandler {
+/** The query string is not part of the match; handlers that need it get it as a third argument. */
+function wrap(method: string, path: string, handler: MockHandler, query: URLSearchParams): MockHandler {
   return async (params?: any) => {
     try {
-      const result = await handler(params)
+      const result = await handler(params, path, query)
       console.log(`[Mock] ${method} ${path}`, result?.data ?? result)
       return result
     } catch (err) {

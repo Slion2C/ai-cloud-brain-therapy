@@ -1,7 +1,0 @@
-<template>
-  <ManagementDashboardView scene="VISITS" />
-</template>
-
-<script setup lang="ts">
-import ManagementDashboardView from './ManagementDashboardView.vue'
-</script>

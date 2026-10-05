@@ -1,0 +1,17 @@
+{
+  "schema": "aic-case-manifest-v1",
+  "status": "TEMPLATE_PENDING_CLINICAL_LABELS",
+  "clinicalUse": false,
+  "expertCount": 1,
+  "requiredSets": {
+    "triage": { "minimumCases": 10, "labelFile": "clinical-labels.json" },
+    "lab": { "minimumCases": 5, "labelFile": "clinical-labels.json" },
+    "prescription": { "minimumCases": 5, "labelFile": "clinical-labels.json" },
+    "imaging": { "minimumPairs": 300, "repeatFraction": 0.1, "labelFile": "imaging-relevance-labels.json" }
+  },
+  "cases": [],
+  "notes": [
+    "不得用模板条目生成临床指标；完成脱敏、来源、版本和理由字段后再填入 cases。",
+    "当前只有单专家，不能输出观察者间一致性或专家共识。"
+  ]
+}

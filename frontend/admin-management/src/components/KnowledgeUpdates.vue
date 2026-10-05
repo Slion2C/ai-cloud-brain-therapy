@@ -96,6 +96,7 @@ const targetScenes = [
   { value: 'LAB_LIVER_FUNCTION', label: '检验 · 肝功能' },
   { value: 'LAB_RENAL_FUNCTION', label: '检验 · 肾功能' },
   { value: 'LAB_GLUCOSE', label: '检验 · 血糖' },
+  { value: 'TEACHING', label: '实训教学资料' },
   { value: 'MANAGEMENT', label: '运营管理' },
 ]
 const documentTypes = [

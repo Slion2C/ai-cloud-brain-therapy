@@ -134,9 +134,21 @@
   "diagnosis": "胸闷待查",
   "treatmentAdvice": "建议完善心电图检查，规律作息。",
   "modelUsed": false,
-  "mockUsed": true
+  "mockUsed": true,
+  "evidenceSummary": {
+    "gate": "REVIEW_REQUIRED",
+    "evidenceMode": "MIXED",
+    "claimCount": 1,
+    "supportedClaimCount": 0,
+    "validSourceCount": 0,
+    "conflict": false,
+    "reasonCodes": ["SOURCE_TRACE_UNAVAILABLE"],
+    "traceId": "medical-record-1"
+  }
 }
 ```
+
+`evidenceSummary` 只包含来源门控元数据，不包含患者原文或原始影像。病历草稿默认处于 `REVIEW_REQUIRED`，医生确认并保存后才会写入正式病历；旧服务未返回该可选字段时也必须按需人工复核处理。
 
 ### POST /api/medical-record/generate/stream
 

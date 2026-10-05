@@ -6,6 +6,8 @@ import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionCheckResponse.Allerg
 import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionCheckResponse.Interaction;
 import com.cloudbrain.ai.llm.service.LlmClientService;
 import com.cloudbrain.ai.log.service.AiCallLogService;
+import com.cloudbrain.ai.security.EvidenceGateService;
+import com.cloudbrain.common.ai.AiEvidenceSummary;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -21,15 +23,21 @@ public class InternalPrescriptionReviewService {
     private final PrescriptionReviewPromptBuilder promptBuilder;
     private final PrescriptionReviewResponseParser responseParser;
     private final AiCallLogService aiCallLogService;
+    private final DrugKnowledgeRules drugKnowledge;
+    private final EvidenceGateService evidenceGateService;
 
     public InternalPrescriptionReviewService(LlmClientService llmClientService,
                                              PrescriptionReviewPromptBuilder promptBuilder,
                                              PrescriptionReviewResponseParser responseParser,
-                                             AiCallLogService aiCallLogService) {
+                                             AiCallLogService aiCallLogService,
+                                             DrugKnowledgeRules drugKnowledge,
+                                             EvidenceGateService evidenceGateService) {
         this.llmClientService = llmClientService;
         this.promptBuilder = promptBuilder;
         this.responseParser = responseParser;
         this.aiCallLogService = aiCallLogService;
+        this.drugKnowledge = drugKnowledge;
+        this.evidenceGateService = evidenceGateService;
     }
 
     public InternalAiPrescriptionCheckResponse review(InternalAiPrescriptionCheckRequest request) {
@@ -51,7 +59,8 @@ public class InternalPrescriptionReviewService {
                     requestSummary(request),
                     "降级到规则库：" + fallback.riskLevel(),
                     parsed.errorMessage(),
-                    System.currentTimeMillis() - startedAt
+                    System.currentTimeMillis() - startedAt,
+                    fallback.evidenceSummary()
             );
             return fallback;
         }
@@ -66,7 +75,8 @@ public class InternalPrescriptionReviewService {
                 requestSummary(request),
                 "LLM 审核：" + merged.riskLevel() + "；建议：" + truncate(merged.reviewSuggestion(), 100),
                 null,
-                System.currentTimeMillis() - startedAt
+                System.currentTimeMillis() - startedAt,
+                merged.evidenceSummary()
         );
         return merged;
     }
@@ -108,13 +118,31 @@ public class InternalPrescriptionReviewService {
             interactions.add(new Interaction("mid", "甘露醇与氨甲环酸联用时建议监测肾功能和凝血风险"));
         }
 
+        // Pharmacist-maintained drug knowledge (V57): class allergy, contraindications, dose limits, interactions.
+        DrugKnowledgeRules.Result kb;
+        try { kb = drugKnowledge.check(request); }
+        catch (RuntimeException e) { kb = new DrugKnowledgeRules.Result(List.of(), List.of(), 0, false); }
+        for (DrugKnowledgeRules.Finding f : kb.findings()) {
+            String note = "UNREVIEWED".equals(f.reviewStatus()) ? "（依据：" + f.source() + "，未经药师审核）" : "（依据：" + f.source() + "）";
+            interactions.add(new Interaction(f.level(), f.message() + note));
+            if ("high".equals(f.level())) highRisk = true;
+            else if ("mid".equals(f.level())) midRisk = true;
+        }
+
         String riskLevel = highRisk ? "高风险" : (midRisk ? "中风险" : "低风险");
-        return new RuleScan(riskLevel, interactions, allergyRisks);
+        boolean medicallyReviewed = kb.findings().stream().allMatch(f -> "REVIEWED".equalsIgnoreCase(f.reviewStatus()));
+        return new RuleScan(riskLevel, interactions, allergyRisks, coverage(kb), kb.knownDrugs(), kb.configured(), kb.unknownDrugs().size(), medicallyReviewed);
+    }
+
+    /** States plainly how much of the prescription the drug knowledge base actually covered. */
+    static String coverage(DrugKnowledgeRules.Result kb) {
+        if (!kb.configured()) return "药品知识库尚未配置，剂量、禁忌和相互作用未按药品说明书核对，请人工审核。";
+        if (kb.unknownDrugs().isEmpty()) return "处方药品均已按药品知识库核对。";
+        return "以下药品不在药品知识库中，未做剂量、禁忌和相互作用核对：" + String.join("、", kb.unknownDrugs()) + "。";
     }
 
     private InternalAiPrescriptionCheckResponse buildRuleResponse(RuleScan rule) {
         String riskLevel = rule.riskLevel();
-        boolean allowSubmit = !"高风险".equals(riskLevel);
         String reviewResult;
         String suggestion;
         switch (riskLevel) {
@@ -131,15 +159,24 @@ public class InternalPrescriptionReviewService {
                 suggestion = "处方整体合理，未发现明确过敏、禁忌或严重相互作用风险，请结合患者实际情况确认。";
             }
         }
+        List<String> evidenceReasons = rule.knowledgeComplete()
+                ? (rule.medicallyReviewed() ? List.of() : List.of("SOURCE_NOT_MEDICALLY_REVIEWED"))
+                : List.of(rule.configured() ? "UNKNOWN_DRUG" : "KNOWLEDGE_BASE_UNAVAILABLE");
+        AiEvidenceSummary evidence = evidenceGateService.evaluate(
+                rule.knownDrugs() == 0 ? "NONE" : "RULE", 1,
+                rule.knowledgeComplete() ? 1 : 0,
+                rule.medicallyReviewed() ? rule.knownDrugs() : 0, false, evidenceReasons);
+        boolean allowSubmit = !"高风险".equals(riskLevel) && !evidence.requiresReview();
         return new InternalAiPrescriptionCheckResponse(
                 riskLevel,
                 reviewResult,
-                suggestion,
+                rule.coverage() + suggestion,
                 rule.interactions(),
                 rule.allergyRisks(),
                 false,
                 true,
-                allowSubmit
+                allowSubmit,
+                evidence
         );
     }
 
@@ -147,19 +184,27 @@ public class InternalPrescriptionReviewService {
         String riskLevel = higherRisk(llm.riskLevel(), rule.riskLevel());
         List<Interaction> interactions = mergeInteractions(llm.interactions(), rule.interactions());
         List<AllergyRisk> allergyRisks = mergeAllergyRisks(llm.allergyRisks(), rule.allergyRisks());
-        boolean allowSubmit = llm.allowSubmit() && !"高风险".equals(riskLevel);
         String reviewResult = "高风险".equals(riskLevel) ? "审核未通过"
                 : "中风险".equals(riskLevel) ? "审核通过，有注意事项"
                 : (llm.reviewResult() == null || llm.reviewResult().isBlank() ? "审核通过" : llm.reviewResult());
+        List<String> evidenceReasons = rule.knowledgeComplete()
+                ? (rule.medicallyReviewed() ? List.of() : List.of("SOURCE_NOT_MEDICALLY_REVIEWED"))
+                : List.of(rule.configured() ? "UNKNOWN_DRUG" : "KNOWLEDGE_BASE_UNAVAILABLE");
+        AiEvidenceSummary evidence = evidenceGateService.evaluate(
+                rule.knownDrugs() == 0 ? "NONE" : "MIXED", 1,
+                rule.knowledgeComplete() ? 1 : 0,
+                rule.medicallyReviewed() ? rule.knownDrugs() : 0, false, evidenceReasons);
+        boolean allowSubmit = llm.allowSubmit() && !"高风险".equals(riskLevel) && !evidence.requiresReview();
         return new InternalAiPrescriptionCheckResponse(
                 riskLevel,
                 reviewResult,
-                llm.reviewSuggestion(),
+                rule.coverage() + (llm.reviewSuggestion() == null ? "" : llm.reviewSuggestion()),
                 interactions,
                 allergyRisks,
                 true,
                 !rule.empty(),
-                allowSubmit
+                allowSubmit,
+                evidence
         );
     }
 
@@ -221,10 +266,14 @@ public class InternalPrescriptionReviewService {
         return value.length() <= max ? value : value.substring(0, max);
     }
 
-    private record RuleScan(String riskLevel, List<Interaction> interactions, List<AllergyRisk> allergyRisks) {
+    private record RuleScan(String riskLevel, List<Interaction> interactions, List<AllergyRisk> allergyRisks, String coverage,
+                            int knownDrugs, boolean configured, int unknownDrugCount, boolean medicallyReviewed) {
         boolean empty() {
             return (interactions == null || interactions.isEmpty())
                     && (allergyRisks == null || allergyRisks.isEmpty());
+        }
+        boolean knowledgeComplete() {
+            return configured && unknownDrugCount == 0;
         }
     }
 }

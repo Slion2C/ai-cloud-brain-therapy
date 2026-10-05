@@ -191,6 +191,15 @@
               </button>
             </div>
 
+            <label class="privacy-consent">
+              <input v-model="privacyConsent" type="checkbox" :disabled="loading" />
+              <span>我已阅读并同意 <router-link to="/privacy" target="_blank">《隐私与敏感个人信息处理说明》</router-link>。</span>
+            </label>
+            <label class="privacy-consent">
+              <input v-model="sensitiveDataConsent" type="checkbox" :disabled="loading" />
+              <span>我单独同意平台为就诊、检查检验、处方和经授权的内部教学实训处理我的敏感个人信息。</span>
+            </label>
+
             <div class="form-footer">
               已有账号？<router-link to="/login">立即登录</router-link>
             </div>
@@ -225,6 +234,8 @@ const currentMedication = ref('')
 const errorMsg = ref('')
 const loading = ref(false)
 const registered = ref(false)
+const privacyConsent = ref(false)
+const sensitiveDataConsent = ref(false)
 
 const steps = ['账号信息', '个人信息', '病史信息']
 
@@ -243,6 +254,8 @@ function nextStep() {
 
 async function handleRegister() {
   errorMsg.value = ''
+  if (!privacyConsent.value) { errorMsg.value = '请先阅读并同意隐私与敏感个人信息处理说明'; return }
+  if (!sensitiveDataConsent.value) { errorMsg.value = '请单独同意敏感个人信息处理'; return }
   loading.value = true
   try {
     await register({
@@ -255,6 +268,8 @@ async function handleRegister() {
       allergyHistory: allergyHistory.value.trim() || '无',
       pastHistory: pastHistory.value.trim() || '无',
       currentMedication: currentMedication.value.trim() || '无',
+      privacyConsent: true,
+      sensitiveDataConsent: true,
     })
     // 注册成功后提示并跳转
     registered.value = true
@@ -609,6 +624,13 @@ async function handleRegister() {
 }
 .form-footer a { color: var(--accent); font-weight: 500; text-decoration: none; }
 .form-footer a:hover { text-decoration: underline; }
+
+.privacy-consent {
+  display: flex; align-items: flex-start; gap: 8px; margin-top: 14px;
+  color: var(--muted); font-size: 12px; line-height: 1.55; cursor: pointer;
+}
+.privacy-consent input { flex: 0 0 auto; margin-top: 3px; accent-color: var(--accent); }
+.privacy-consent a { color: var(--accent); text-decoration: underline; }
 
 /* ═══ Responsive ═══ */
 

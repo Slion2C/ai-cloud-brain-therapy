@@ -192,6 +192,8 @@ const notificationRouteMap: Record<string, string> = {
   PRESCRIPTION_CREATED: '/records/prescriptions',
   PRESCRIPTION_DISPENSED: '/records/prescriptions',
   MEDICAL_RECORD_CREATED: '/records/medical',
+  TRAINING_CONSENT_REQUEST: '/profile/training-consents',
+  TRAINING_CONSENT: '/profile/training-consents',
 }
 
 // 移动端抽屉状态
@@ -377,7 +379,7 @@ async function acknowledge(message: NotificationItem) {
 
 function handleLogout() {
   notificationSocket?.disconnect()
-  for (const key of ['latestRegistrationId', 'latestTriageId', 'latestTriageResult', 'triageDept', 'triageDoctor']) sessionStorage.removeItem(key)
+  for (const key of ['latestRegistrationId', 'latestTriageId', 'latestTriageResult', 'triageDept', 'triageDoctor', 'triageBookingId']) sessionStorage.removeItem(key)
   logout()
   router.push('/login')
 }

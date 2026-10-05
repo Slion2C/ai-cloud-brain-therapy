@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 
-from lesion.algorithms import crops, fuse, normalized
+from lesion.algorithms import crops, normalized
 from lesion.models import ImageEncoder, Reranker
 
 
@@ -47,7 +47,7 @@ def main() -> None:
             volume = np.load(row["volumePath"], allow_pickle=False)
             metadata = json.loads(Path(row["metadataPath"]).read_text(encoding="utf-8"))
             images = crops(volume, row["box"], metadata["spacing"])
-            vectors.append(fuse(encoder.encode([image["tight"] for image in images]), encoder.encode([image["context"] for image in images])))
+            vectors.append(encoder.encode_lesion(images))
     matrix = normalized(vectors).astype(np.float32)
     shared_query = "肺结节，公开人工标注区域"
     text_scores: list[list[float]] = []

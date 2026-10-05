@@ -80,7 +80,7 @@ public class RagDocumentSearchService {
                 .map(chunk -> new RagDocumentHit(
                         chunk.getId(), chunk.getDocument().getId(), chunk.getScene(), chunk.getDocument().getTitle(), chunk.getContent(),
                         chunk.getDocument().getSource(), chunk.getDocument().getVersion(), chunk.getDocument().getDocType(),
-                        scores.get(chunk.getId()), Boolean.TRUE.equals(vectorMatches.get(chunk.getId()))))
+                        scores.get(chunk.getId()), Boolean.TRUE.equals(vectorMatches.get(chunk.getId())), chunk.getDocument().getReviewStatus()))
                 .toList();
     }
 

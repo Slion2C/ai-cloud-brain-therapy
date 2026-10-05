@@ -15,6 +15,7 @@
           <el-option value="OPS_ADMIN" label="运营管理员" />
           <el-option value="AUDIT_ADMIN" label="审计管理员" />
           <el-option value="DEVICE_ADMIN" label="设备管理员" />
+          <el-option value="TEACHING_ADMIN" label="教学管理员" />
         </el-select>
         <el-select v-model="statusFilter" style="width:120px">
           <el-option :value="'all'" label="全部状态" />
@@ -83,6 +84,7 @@
             <el-option value="OPS_ADMIN" label="运营管理员" />
             <el-option value="AUDIT_ADMIN" label="审计管理员" />
             <el-option value="DEVICE_ADMIN" label="设备管理员" />
+            <el-option value="TEACHING_ADMIN" label="教学管理员" />
             <el-option value="SUPER_ADMIN" label="超级管理员" />
           </el-select>
         </el-form-item>

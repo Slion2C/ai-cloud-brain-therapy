@@ -6,8 +6,10 @@ import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 @EnableDiscoveryClient
+@EnableScheduling
 @ConfigurationPropertiesScan(basePackages = "com.cloudbrain.config")
 @SpringBootApplication(scanBasePackages = {
         "com.cloudbrain.examlesion",
@@ -15,6 +17,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.cloudbrain.examarchive",
         "com.cloudbrain.inspection",
         "com.cloudbrain.examai",
+        "com.cloudbrain.training",
         "com.cloudbrain.statistics",
         "com.cloudbrain.device",
         "com.cloudbrain.examorder",
@@ -33,6 +36,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.cloudbrain.labworkflow",
         "com.cloudbrain.examarchive",
         "com.cloudbrain.examai",
+        "com.cloudbrain.training",
         "com.cloudbrain.examorder.domain",
         "com.cloudbrain.device.domain",
         "com.cloudbrain.laborder.domain",
@@ -49,6 +53,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.cloudbrain.labworkflow",
         "com.cloudbrain.examarchive",
         "com.cloudbrain.examai",
+        "com.cloudbrain.training",
         "com.cloudbrain.examorder.repository",
         "com.cloudbrain.device.repository",
         "com.cloudbrain.laborder.repository",

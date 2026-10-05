@@ -51,6 +51,10 @@ public class RagDocument {
     @Column(nullable = false, length = 32)
     private String version = "v1";
 
+    /** Medical review state from V56: UNREVIEWED, REVIEWED or EXPIRED. */
+    @Column(name = "review_status", nullable = false, length = 16)
+    private String reviewStatus = "UNREVIEWED";
+
     @Column(nullable = false)
     private Boolean enabled = true;
 
@@ -201,5 +205,8 @@ public class RagDocument {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+    public String getReviewStatus() {
+        return reviewStatus;
     }
 }

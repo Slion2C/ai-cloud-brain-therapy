@@ -8,17 +8,17 @@
           <span class="accent">温暖的诊疗</span>了吗?
         </h2>
         <p class="cta-sub">
-          3 步完成体验,无注册门槛,本落地页不收集任何信息。
+          选择你的入口，在安全的独立工作区完成登录和后续诊疗流程。
         </p>
         <div class="cta-actions">
-          <a href="http://localhost:5173" target="_blank" rel="noopener" class="cta-btn primary">
+          <a href="#access" data-role="patient" class="cta-btn primary" @click="openRole('patient')">
             进入患者端
             <svg class="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="m13 6 6 6-6 6" />
             </svg>
           </a>
-          <a href="http://localhost:5174" target="_blank" rel="noopener" class="cta-btn secondary">
+          <a href="#access" data-role="doctor" class="cta-btn secondary" @click="openRole('doctor')">
             进入医生端
             <svg class="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
@@ -27,7 +27,7 @@
           </a>
         </div>
         <p class="cta-disclaimer">
-          这是教学原型 · 临床决策请以执业医师为准
+          这是教学与辅助决策原型 · AI 建议不能替代执业医师判断
         </p>
       </div>
     </div>
@@ -35,7 +35,9 @@
 </template>
 
 <script setup>
-// 纯展示组件
+const openRole = (role) => {
+  window.dispatchEvent(new CustomEvent('landing:open-role', { detail: role }))
+}
 </script>
 
 <style scoped>

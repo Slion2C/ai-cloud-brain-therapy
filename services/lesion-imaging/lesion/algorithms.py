@@ -73,14 +73,48 @@ def crops(volume, box, spacing):
     return result
 
 
-def weighted_rrf(rankings):
+# Fixed physical field of view: every crop covers the same millimetres, so nodule size stays visible
+# to the encoder. `crops` above rescales each box to fill 512 px and loses absolute scale.
+FOV_PIPELINE_VERSION = "ct-nodule-roi-v3-axial3-lung1500-600-fov32-64mm-w06-512"
+FOV_MM = {"tight": 32.0, "context": 64.0}
+
+
+def fov_crop(full, center, spacing, side_mm, size=512):
+    # Out-of-image area is black, i.e. the lung-window floor (air); sub-pixel centre is kept.
+    half_x, half_y = side_mm/2/spacing[0], side_mm/2/spacing[1]
+    margin = math.ceil(max(half_x, half_y)) + 1
+    canvas = Image.new("RGB", (full.width+2*margin, full.height+2*margin))
+    canvas.paste(full, (margin, margin))
+    x, y = center[0]+margin, center[1]+margin
+    return canvas.resize((size, size), Image.Resampling.LANCZOS, box=(x-half_x, y-half_y, x+half_x, y+half_y))
+
+
+def fov_crops(volume, box, spacing):
+    validate_box(box, volume.shape)
+    center = ((box[0]+box[3])/2, (box[1]+box[4])/2)
+    result = []
+    for z in representative_slices(box):
+        full = Image.fromarray(window(volume[:, :, z]).T).convert("RGB")
+        row = {"slice": z, "full": png_url(full)}
+        for scale, side in FOV_MM.items():
+            row[scale] = png_url(fov_crop(full, center, spacing, side))
+        result.append(row)
+    return result
+
+
+RRF_K = 60
+
+
+def weighted_rrf(rankings, rrf_k=RRF_K):
+    if not isinstance(rrf_k, int) or rrf_k <= 0:
+        raise ValueError("rrf_k 必须是正整数")
     scores = defaultdict(float)
     for weight, rows in rankings:
         seen = set()
         for rank, row in enumerate(rows, 1):
             case = row["caseId"]
             if case not in seen:
-                scores[case] += float(weight)/(60+rank)
+                scores[case] += float(weight)/(rrf_k+rank)
                 seen.add(case)
     return [{"caseId": k, "score": v} for k, v in sorted(scores.items(), key=lambda p: (-p[1], p[0]))]
 
@@ -111,6 +145,119 @@ def retrieval_query(lesion):
     if lesion.get("origin") != "DOCTOR":
         parts.append(f"检测置信度 {float(lesion['confidence']):g}")
     return "；".join(parts) or "医生确认的肺结节 ROI，形态与位置未提供"
+
+
+DETECTOR_DESCRIPTION = "疑似肺结节，待医生核对"
+
+
+def has_query_attributes(lesion):
+    # BGE is a text channel. A diameter alone belongs to the structured channel,
+    # and the detector placeholder is deliberately not a text query.
+    description = str(lesion.get("description") or "").strip()
+    return bool(str(lesion.get("measurement") or "").strip()
+                or any((lesion.get("morphology") or {}).values())
+                or description and description != DETECTOR_DESCRIPTION)
+
+
+def size_ranking(size_mm, rows):
+    # Only historical rows with a recorded diameter take part; a missing size is never guessed from the box.
+    try:
+        query_size = float(size_mm)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("查询长径必须是有限毫米数值") from exc
+    if not math.isfinite(query_size) or query_size <= 0:
+        raise ValueError("查询长径必须是正的有限毫米数值")
+    sized = []
+    for row in rows:
+        try:
+            value = float(row.get("sizeMm"))
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(value) and value > 0:
+            sized.append((abs(value-query_size), str(row["caseId"]), row))
+    return [row for _, _, row in sorted(sized, key=lambda item: (item[0], item[1]))]
+
+
+ATTRIBUTE_FIELDS = ("margin", "density", "shape")
+
+
+def canonical_attribute(value):
+    """Return a stable comparison value without inventing a value for missing data."""
+    if value is None:
+        return None
+    if isinstance(value, (list, tuple, set)):
+        values = [canonical_attribute(item) for item in value]
+        values = sorted({item for item in values if item})
+        return "|".join(values) if values else None
+    value = " ".join(str(value).strip().casefold().split())
+    return value or None
+
+
+def anatomy_ranking(query_anatomy, rows):
+    """Rank known anatomical values, putting exact matches first.
+
+    Records without anatomy are omitted from this channel, so missing data is
+    neutral rather than a negative match.
+    """
+    query = canonical_attribute(query_anatomy)
+    if not query:
+        return []
+    known = []
+    for row in rows:
+        value = canonical_attribute(row.get("anatomy"))
+        if value:
+            known.append((0 if value == query else 1, value, str(row["caseId"]), row))
+    return [row for _, _, _, row in sorted(known, key=lambda item: item[:3])]
+
+
+def morphology_ranking(query_morphology, rows, fields=ATTRIBUTE_FIELDS):
+    """Rank records by the number of explicitly matching morphology fields."""
+    if not isinstance(query_morphology, dict):
+        return []
+    query = {field: canonical_attribute(query_morphology.get(field)) for field in fields}
+    query = {field: value for field, value in query.items() if value}
+    if not query:
+        return []
+    ranked = []
+    for row in rows:
+        morphology = row.get("morphology")
+        if not isinstance(morphology, dict):
+            continue
+        available = {field: canonical_attribute(morphology.get(field)) for field in fields}
+        available = {field: value for field, value in available.items() if value}
+        if not available:
+            continue
+        comparable = set(query).intersection(available)
+        if not comparable:
+            continue
+        matches = sum(available[field] == query[field] for field in comparable)
+        ranked.append((-matches, -len(comparable), str(row["caseId"]), row))
+    return [row for _, _, _, row in sorted(ranked, key=lambda item: item[:3])]
+
+
+def normalize_channel_weights(weights, available=None):
+    """Normalize only active channels; unavailable channels never receive mass."""
+    if not isinstance(weights, dict):
+        raise ValueError("通道权重必须是对象")
+    available = set(weights) if available is None else set(available)
+    active = {name: float(value) for name, value in weights.items()
+              if name in available and math.isfinite(float(value)) and float(value) > 0}
+    total = sum(active.values())
+    if total <= 0:
+        return {}
+    return {name: value/total for name, value in active.items()}
+
+
+def channel_agreement(rankings):
+    """Return top-rank agreement with the image channel, in [0, 1]."""
+    if not rankings:
+        return 0.0
+    image = rankings.get("image") or []
+    image_top = image[0]["caseId"] if image else None
+    if image_top is None:
+        return 0.0
+    active = [rows for rows in rankings.values() if rows]
+    return sum(bool(rows and rows[0]["caseId"] == image_top) for rows in active) / len(active) if active else 0.0
 
 
 def position_prior(cases):

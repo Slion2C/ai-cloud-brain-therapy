@@ -59,6 +59,10 @@ public class Registration {
     @Column(length = 1000)
     private String symptomDescription;
 
+    /** Confirmed AI triage the patient booked from (ai-service triage_result.id); null when booked directly. */
+    @Column(name = "triage_result_id")
+    private Long triageResultId;
+
     @Column(nullable = false, length = 20)
     private String queueNo;
 
@@ -234,6 +238,8 @@ public class Registration {
     public String getTimeSlot() { return timeSlot; }
     public String getSymptomDescription() { return symptomDescription; }
     public void setSymptomDescription(String symptomDescription) { this.symptomDescription = symptomDescription; }
+    public Long getTriageResultId() { return triageResultId; }
+    public void linkTriage(Long triageResultId) { this.triageResultId = triageResultId; }
     public String getQueueNo() { return queueNo; }
     public Integer getQueueAheadCount() { return queueAheadCount; }
     public Integer getEstimatedWaitMinutes() { return estimatedWaitMinutes; }

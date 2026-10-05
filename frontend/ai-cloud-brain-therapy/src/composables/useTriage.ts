@@ -103,6 +103,7 @@ export function useTriage() {
           recommendedDoctor: response.recommendedDoctor,
           riskLevel: response.riskLevel,
           evidence: response.evidence,
+          references: response.references || [],
           modelUsed: response.modelUsed,
           mockUsed: response.mockUsed,
           // 医生详情（来自 /api/doctor/list）

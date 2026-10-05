@@ -56,7 +56,8 @@ public class LabRagService {
         List<Citation> hits = knowledge.stream().filter(c -> scores.containsKey(c.getId()))
                 .sorted(Comparator.comparingDouble((RagChunk c) -> scores.get(c.getId())).reversed().thenComparing(RagChunk::getId))
                 .limit(5).map(c -> new Citation(c.getId(), c.getDocument().getTitle(), c.getDocument().getSource(),
-                        c.getDocument().getVersion(), c.getContent(), c.getDocument().getDocType())).toList();
+                        c.getDocument().getVersion(), c.getContent(), c.getDocument().getDocType(), null, null,
+                        null, null, c.getDocument().getReviewStatus())).toList();
         return new Context(hits, template, hits.isEmpty() ? "NO_MATCH" : vectorAvailable ? "HYBRID" : "KEYWORD_ONLY");
     }
 

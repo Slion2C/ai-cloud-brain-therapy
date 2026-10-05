@@ -160,7 +160,14 @@ public class ExamLesionWorkflow {
                     throw new BusinessException("检索位置先验与病例证据不一致");
                 prior.add(new LocationEvidence(location.path("anatomy").asText(),location.path("count").asInt(),caseIds,evidenceIds));
             }
-            comparisons.add(new Comparison(id,lesion.path("anatomy").asText()+"；"+lesion.path("description").asText()+"；"+lesion.path("measurement").asText(),image.path("full").asText(),image.path("context").asText(),evidence,prior));
+            String reviewContext = "";
+            String retrievalStatus = match.path("retrievalStatus").asText("");
+            if ("REVIEW_REQUIRED".equals(retrievalStatus)) {
+                reviewContext = "；检索状态：REVIEW_REQUIRED，需医生复核；拒答原因："
+                    + match.path("abstainReason").asText("未提供")
+                    + "；不得将相似病例作为确定性诊断";
+            }
+            comparisons.add(new Comparison(id,lesion.path("anatomy").asText()+"；"+lesion.path("description").asText()+"；"+lesion.path("measurement").asText()+reviewContext,image.path("full").asText(),image.path("context").asText(),evidence,prior));
         }
         return new ReportInput(facts,result.path("snapshot").asText(),comparisons);
     }

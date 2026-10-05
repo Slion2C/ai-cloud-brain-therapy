@@ -31,11 +31,14 @@ class LabModelServiceTest {
         when(rag.retrieve(any(),anyString(),anyList())).thenThrow(new IllegalStateException("unavailable"));
         when(model.text(anyString(),anyString())).thenReturn(json.valueToTree(output(List.of())));
         var r=service.report(request());assertThat(r.retrievalStatus()).isEqualTo("UNAVAILABLE");assertThat(r.recommendations()).isEmpty();assertThat(r.citations()).isEmpty();
+        assertThat(r.evidenceSummary().gate()).isEqualTo("REVIEW_REQUIRED");
     }
     @Test void workflowPoliciesCannotSupportMedicalRecommendations(){
         when(rag.retrieve(any(),anyString(),anyList())).thenReturn(new LabRagService.Context(List.of(new Citation(1L,"Policy","repo:workflow","v1","original","WORKFLOW_POLICY")),"","KEYWORD_ONLY"));
         when(model.text(anyString(),anyString())).thenReturn(json.valueToTree(output(List.of(1L))));
-        assertThat(service.report(request()).recommendations()).isEmpty();
+        var report=service.report(request());
+        assertThat(report.recommendations()).isEmpty();
+        assertThat(report.evidenceSummary().gate()).isEqualTo("REVIEW_REQUIRED");
     }
     @Test void insufficientEvidenceMayHaveEmptyInterpretationWithoutInventingNormality(){
         when(rag.retrieve(any(),anyString(),anyList())).thenReturn(new LabRagService.Context(List.of(),"","NO_MATCH"));

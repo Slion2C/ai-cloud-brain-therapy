@@ -49,7 +49,8 @@ def evaluate(manifest, diagnostics, *, k_values=(5, 10, 20)):
         selected_queries = [row for row in diagnostics["outcomes"] if row["partition"] == split]
         for scenario in ("shared_query", "source_attribute_query"):
             for k in k_values:
-                totals = {method: [0, 0, 0] for method in ("image", "bge", "joint")}
+                totals = {method: [0, 0, 0] for method in ("image", "bge", "joint", "v4")}
+                v4_available = 0
                 eligible_count = 0
                 excluded_count = 0
                 for row in selected_queries:
@@ -60,6 +61,10 @@ def evaluate(manifest, diagnostics, *, k_values=(5, 10, 20)):
                     orders = {"image": row["imageOrder"],
                               "bge": row["scenarios"][scenario]["bgeOrder"],
                               "joint": row["scenarios"][scenario]["jointOrder"]}
+                    v4_order = row["scenarios"][scenario].get("v4Order")
+                    if v4_order:
+                        orders["v4"] = v4_order
+                        v4_available += 1
                     pool = set(orders["image"])
                     if any(set(order) != pool for order in orders.values()):
                         raise ValueError("methods must share the same candidate pool")
@@ -85,6 +90,8 @@ def evaluate(manifest, diagnostics, *, k_values=(5, 10, 20)):
                     }
                 results[f"{split}:{scenario}:top{k}"] = {
                     "queries": eligible_count, "excludedQueries": excluded_count,
+                    "v4QueriesWithExportedRanking": v4_available,
+                    "v4Status": "AVAILABLE" if v4_available == eligible_count else "UNAVAILABLE_MISSING_STRUCTURED_RANKS",
                     "metrics": metrics,
                 }
     return {"schema": "lesion-sr-suspicion-proxy-ranking-v1", "technicalOnly": True,

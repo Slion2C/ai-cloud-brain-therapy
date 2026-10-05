@@ -4,12 +4,15 @@ import com.cloudbrain.attachment.domain.ExamAttachment;
 import com.cloudbrain.attachment.repository.ExamAttachmentRepository;
 import com.cloudbrain.attachment.service.AttachmentStorageService;
 import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.common.ai.AiEvidenceSummary;
 import com.cloudbrain.common.examai.ExamAiContracts.*;
 import com.cloudbrain.common.examai.ExamProfile;
 import com.cloudbrain.common.internal.client.AiInternalClient;
 import com.cloudbrain.doctor.domain.DoctorAccount;
 import com.cloudbrain.examorder.domain.ExamOrder;
 import com.cloudbrain.examorder.repository.ExamOrderRepository;
+import com.cloudbrain.training.StagedContracts;
+import com.cloudbrain.training.TrainingPrivacy;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
@@ -31,7 +34,11 @@ public class ExamWorkflowService {
     public record AnalysisData(List<Source> sources, AnalysisResult analysis) {}
     public record TaskView(Long id, Long orderId, String kind, String profile, String status, Long parentId,
             int confirmedVersion, List<Selection> selections, String scope, String clinicalContext,
-            Object result, List<Finding> confirmedFindings, String error, String sourceType) {}
+            Object result, List<Finding> confirmedFindings, String error, String sourceType, Progress progress) {}
+    /** Live status of a running task. Counts only; partial model output is never exposed. */
+    public record Progress(String phase, int receivedTokens, int batchesDone, int batchesTotal, long elapsedSeconds) {}
+    /** Up to this many image batches of one task are sent to the model concurrently. */
+    static final int BATCH_PARALLELISM = 3;
     private final ExamAiTaskRepository tasks;
     private final ExamOrderRepository orders;
     private final ExamAttachmentRepository attachments;
@@ -44,12 +51,25 @@ public class ExamWorkflowService {
     private org.springframework.beans.factory.ObjectProvider<com.cloudbrain.examlesion.ExamLesionWorkflow> lesionWorkflow;
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(8), r -> { Thread t=new Thread(r,"exam-ai"); t.setDaemon(true); return t; }, new ThreadPoolExecutor.AbortPolicy());
+    // Shared by the two task workers: at most 2 x BATCH_PARALLELISM upstream calls, which keeps provider 429s rare.
+    private final ExecutorService batches = Executors.newFixedThreadPool(2*BATCH_PARALLELISM,
+            r -> { Thread t=new Thread(r,"exam-ai-batch"); t.setDaemon(true); return t; });
+    /** In memory only: one inspection instance runs tasks, and recover() fails RUNNING tasks after a restart anyway. */
+    private final Map<Long,LiveProgress> live = new ConcurrentHashMap<>();
+    static final class LiveProgress {
+        final long startedAt=System.nanoTime();
+        volatile String phase="准备资料";
+        volatile int batchesDone, batchesTotal;
+        final Map<Integer,Integer> tokens=new ConcurrentHashMap<>();
+        Progress view(){ return new Progress(phase,tokens.values().stream().mapToInt(Integer::intValue).sum(),batchesDone,batchesTotal,
+                TimeUnit.NANOSECONDS.toSeconds(System.nanoTime()-startedAt)); }
+    }
     public ExamWorkflowService(ExamAiTaskRepository tasks, ExamOrderRepository orders, ExamAttachmentRepository attachments,
             ExamMediaService media, AttachmentStorageService storage, AiInternalClient ai, ObjectMapper json, PlatformTransactionManager tm) {
         this.tasks=tasks; this.orders=orders; this.attachments=attachments; this.media=media; this.storage=storage;
         this.ai=ai; this.json=json; this.tx=new TransactionTemplate(tm);
     }
-    @PreDestroy void stop(){ workers.shutdownNow(); }
+    @PreDestroy void stop(){ workers.shutdownNow(); batches.shutdownNow(); }
     @EventListener(ApplicationReadyEvent.class) public void recover() {
         tx.executeWithoutResult(s -> tasks.findByStatusIn(List.of("PENDING","RUNNING")).forEach(t -> t.fail("服务重启中断了任务，请重新发起；可继续手工录入")));
     }
@@ -131,6 +151,60 @@ public class ExamWorkflowService {
     public TaskView get(DoctorAccount doctor,Long orderId,Long id) {
         authorize(doctor); return tx.execute(s -> { requireOrder(orderId); refresh(orderId); return view(task(orderId,id)); });
     }
+    /** Confirmed analysis copied into a training case. The case keeps its own copy, so later order edits do not change it. */
+    public record TrainingSnapshot(Long orderId, Long taskId, int version, String profile, List<Source> sources,
+            List<Finding> aiFindings, List<String> qualityIssues, List<String> missingInformation, List<Finding> confirmedFindings,
+            StagedContracts.Privacy privacy, Long patientId, Long registrationId) {
+        public TrainingSnapshot(Long orderId, Long taskId, int version, String profile, List<Source> sources,
+                List<Finding> aiFindings, List<String> qualityIssues, List<String> missingInformation, List<Finding> confirmedFindings) {
+            this(orderId,taskId,version,profile,sources,aiFindings,qualityIssues,missingInformation,confirmedFindings,null,null,null);
+        }
+        public TrainingSnapshot(Long orderId, Long taskId, int version, String profile, List<Source> sources,
+                List<Finding> aiFindings, List<String> qualityIssues, List<String> missingInformation, List<Finding> confirmedFindings,
+                StagedContracts.Privacy privacy) {
+            this(orderId,taskId,version,profile,sources,aiFindings,qualityIssues,missingInformation,confirmedFindings,privacy,null,null);
+        }
+    }
+    public TrainingSnapshot trainingSnapshot(DoctorAccount doctor,Long orderId,Long id) {
+        authorize(doctor);
+        return tx.execute(s -> {
+            requireOrder(orderId); ExamAiTask t=task(orderId,id); requireKind(t,"ANALYSIS");
+            if(t.getSourceHash().startsWith("DICOM-")) throw new BusinessException("DICOM病灶任务暂不支持发布为实训案例");
+            if(!"SUCCEEDED".equals(t.getStatus()) || t.getConfirmedJson()==null) throw new BusinessException("请先确认当前版本的所见，再发布为实训案例");
+            validSources(t);
+            AnalysisData data=decode(t.getResultJson(),AnalysisData.class);
+            AnalysisResult a=data.analysis();
+            ExamOrder order=orders.findById(orderId).orElseThrow(() -> new BusinessException(404,"检查单不存在"));
+            return new TrainingSnapshot(orderId,id,t.getConfirmedVersion(),t.getProfile(),data.sources(),a.findings(),
+                    a.qualityIssues(),a.missingInformation(),findings(t),privacy(order),order.getPatient().getId(),
+                    order.getRegistration()==null?null:order.getRegistration().getId());
+        });
+    }
+    /**
+     * Latest confirmed, still-valid image analysis of an order, for staged training cases. The caller checks the
+     * teacher role; returns null when the order has no usable confirmed analysis.
+     */
+    public TrainingSnapshot latestConfirmedSnapshot(Long orderId) {
+        return tx.execute(s -> {
+            for(ExamAiTask t:tasks.findByOrderIdOrderByIdDesc(orderId)) {
+                if(!"ANALYSIS".equals(t.getKind()) || t.getSourceHash().startsWith("DICOM-")) continue;
+                if(!"SUCCEEDED".equals(t.getStatus()) || t.getConfirmedJson()==null) continue;
+                try { validSources(t); } catch(BusinessException e) { continue; }
+                AnalysisData data=decode(t.getResultJson(),AnalysisData.class);
+                AnalysisResult a=data.analysis();
+                ExamOrder order=orders.findById(orderId).orElse(null);
+                if(order==null || order.getPatient()==null || order.getRegistration()==null) continue;
+                return new TrainingSnapshot(orderId,t.getId(),t.getConfirmedVersion(),t.getProfile(),data.sources(),a.findings(),
+                        a.qualityIssues(),a.missingInformation(),findings(t),privacy(order),order.getPatient().getId(),
+                        order.getRegistration().getId());
+            }
+            return null;
+        });
+    }
+    private StagedContracts.Privacy privacy(ExamOrder order) {
+        return TrainingPrivacy.tokens(order.getPatient().getName(),order.getPatient().getPhone(),order.getPatient().getUsername(),
+                order.getRegistration().getRegistrationNo());
+    }
     public ExamMediaService.Preview preview(DoctorAccount doctor,Long orderId,Long attachmentId,int page) {
         authorize(doctor); return tx.execute(s -> { requireOrder(orderId); return media.preview(attachment(orderId,attachmentId),page); });
     }
@@ -159,6 +233,7 @@ public class ExamWorkflowService {
             if(snapshot==null) return;
             Object result;
             if("ANALYSIS".equals(snapshot.getKind())) {
+                LiveProgress progress=new LiveProgress(); live.put(id,progress);
                 List<ImageInput> images=new ArrayList<>();
                 for(Selection selection:selections(snapshot)) {
                     ExamAttachment a=tx.execute(s -> attachment(snapshot.getOrderId(),selection.attachmentId()));
@@ -166,14 +241,14 @@ public class ExamWorkflowService {
                     if(images.stream().mapToLong(i -> i.dataUrl().length()).sum()>96L*1024*1024)
                         throw new BusinessException("所选图像编码后超过96MB，请缩小分析范围或无损优化图片");
                 }
+                List<AnalysisResult> results=analyzeBatches(snapshot,images,progress);
                 List<Finding> findings=new ArrayList<>(); List<String> quality=new ArrayList<>(); List<String> missing=new ArrayList<>();
-                for(int i=0;i<images.size();i+=6) {
-                    AnalysisResult batch=ai.analyzeExam(new AnalysisRequest(snapshot.getProfile(),snapshot.getClinicalContext(),snapshot.getScopeText(),
-                            images.subList(i,Math.min(i+6,images.size()))));
+                for(AnalysisResult batch:results) {
                     findings.addAll(batch.findings()); quality.addAll(batch.qualityIssues()); missing.addAll(batch.missingInformation());
                 }
+                progress.phase="校验并保存所见";
                 quality.add("仅分析所选图片／页面；附件数量不能证明检查完整。已有报告仅作为引用文字。");
-                result=new AnalysisData(images.stream().map(ImageInput::source).toList(),new AnalysisResult(findings,quality.stream().distinct().toList(),missing.stream().distinct().toList()));
+                result=new AnalysisData(images.stream().map(ImageInput::source).toList(),new AnalysisResult(findings,quality.stream().distinct().toList(),missing.stream().distinct().toList(),mergeEvidence(results, findings)));
             } else {
                 ReportRequest request=tx.execute(s -> {
                     editable(snapshot.getOrderId()); ExamAiTask p=task(snapshot.getOrderId(),snapshot.getParentId());
@@ -196,7 +271,7 @@ public class ExamWorkflowService {
                         for(Citation c:compared.citations())if(cited.stream().noneMatch(old->Objects.equals(c.evidenceId(),old.evidenceId())))cited.add(c);
                     }
                     result=new ReportResult(base.findings(),base.impression()+(comparisonTexts.isEmpty()?"":"\n\n"+String.join("\n",comparisonTexts)),
-                        base.recommendations(),base.limitations()+"；病例相似性不是确诊；候选框尺寸不是临床长径。",cited,base.ragStatus());
+                        base.recommendations(),base.limitations()+"；病例相似性不是确诊；候选框尺寸不是临床长径。",cited,base.ragStatus(),base.evidenceSummary());
                 } else result=ai.generateExamReport(request);
             }
             tx.executeWithoutResult(s -> {
@@ -209,7 +284,55 @@ public class ExamWorkflowService {
         } catch(Exception e) {
             tx.executeWithoutResult(s -> { requireOrder(tasks.orderId(id)); ExamAiTask t=tasks.findById(id).orElseThrow();
                 if(Set.of("PENDING","RUNNING").contains(t.getStatus())) t.fail(e instanceof BusinessException ? e.getMessage() : "AI或存储服务调用失败，请检查服务配置并重试；可继续手工录入"); });
+        } finally {
+            live.remove(id);
         }
+    }
+
+    private AiEvidenceSummary mergeEvidence(List<AnalysisResult> results, List<Finding> findings) {
+        List<AiEvidenceSummary> summaries = results.stream().map(AnalysisResult::evidenceSummary)
+                .filter(Objects::nonNull).toList();
+        if (summaries.isEmpty()) return null;
+        String gate = summaries.stream().anyMatch(s -> AiEvidenceSummary.BLOCKED.equals(s.gate()))
+                ? AiEvidenceSummary.BLOCKED
+                : summaries.stream().anyMatch(s -> AiEvidenceSummary.REVIEW_REQUIRED.equals(s.gate()))
+                ? AiEvidenceSummary.REVIEW_REQUIRED : AiEvidenceSummary.READY_FOR_REVIEW;
+        int claims = findings == null ? 0 : findings.size();
+        int supported = summaries.stream().map(AiEvidenceSummary::supportedClaimCount).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
+        int sources = summaries.stream().mapToInt(AiEvidenceSummary::validSourceCount).sum();
+        List<String> reasons = summaries.stream().flatMap(s -> s.reasonCodes().stream()).distinct().toList();
+        return new AiEvidenceSummary(gate, "VISION", claims, supported, sources,
+                summaries.stream().anyMatch(AiEvidenceSummary::conflict), reasons, UUID.randomUUID().toString());
+    }
+    /** Runs 6-image batches concurrently, returns them in image order, and fails the whole task if any batch fails. */
+    List<AnalysisResult> analyzeBatches(ExamAiTask snapshot,List<ImageInput> images,LiveProgress progress) throws InterruptedException {
+        int total=(images.size()+5)/6;
+        progress.batchesTotal=total; progress.phase=total>1?"识别中（"+total+" 批并行）":"识别中";
+        Semaphore permits=new Semaphore(BATCH_PARALLELISM);
+        List<Future<AnalysisResult>> futures=new ArrayList<>();
+        for(int b=0;b<total;b++) {
+            int batch=b; List<ImageInput> part=images.subList(b*6,Math.min(b*6+6,images.size()));
+            futures.add(batches.submit(() -> {
+                permits.acquire();
+                try {
+                    AnalysisResult r=ai.analyzeExam(new AnalysisRequest(snapshot.getProfile(),snapshot.getClinicalContext(),snapshot.getScopeText(),part),
+                            tokens -> progress.tokens.put(batch,tokens));
+                    synchronized(progress) { progress.batchesDone++; }
+                    return r;
+                } finally { permits.release(); }
+            }));
+        }
+        List<AnalysisResult> results=new ArrayList<>();
+        try {
+            for(Future<AnalysisResult> f:futures) results.add(f.get());
+        } catch(ExecutionException e) {
+            futures.forEach(f -> f.cancel(true));
+            if(e.getCause() instanceof RuntimeException r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch(InterruptedException e) {
+            futures.forEach(f -> f.cancel(true)); throw e;
+        }
+        return results;
     }
     private void validReport(ExamAiTask t) {
         requireKind(t,"REPORT");
@@ -315,7 +438,8 @@ public class ExamWorkflowService {
     }
     private static boolean blank(String value) { return value == null || value.isBlank(); }
     private TaskView view(ExamAiTask t) { return new TaskView(t.getId(),t.getOrderId(),t.getKind(),t.getProfile(),t.getStatus(),t.getParentId(),t.getConfirmedVersion(),selections(t),t.getScopeText(),t.getClinicalContext(),
-            t.getResultJson()==null?null:decode(t.getResultJson(),Object.class), t.getConfirmedJson()==null?List.of():findings(t),t.getErrorMessage(),t.getSourceHash().startsWith("DICOM-")?"DICOM":"ATTACHMENTS"); }
+            t.getResultJson()==null?null:decode(t.getResultJson(),Object.class), t.getConfirmedJson()==null?List.of():findings(t),t.getErrorMessage(),t.getSourceHash().startsWith("DICOM-")?"DICOM":"ATTACHMENTS",
+            "RUNNING".equals(t.getStatus()) && live.containsKey(t.getId()) ? live.get(t.getId()).view() : null); }
     private List<Selection> selections(ExamAiTask t){ try { return json.readValue(t.getSelectionsJson(),new TypeReference<List<Selection>>(){}); } catch(Exception e){throw new IllegalStateException(e);} }
     private List<Finding> findings(ExamAiTask t){ try { return json.readValue(t.getConfirmedJson(),new TypeReference<List<Finding>>(){}); } catch(Exception e){throw new IllegalStateException(e);} }
     private String encode(Object o){try{return json.writeValueAsString(o);}catch(Exception e){throw new IllegalStateException(e);}}

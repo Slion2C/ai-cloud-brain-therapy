@@ -28,7 +28,9 @@ public class NotificationWebSocketConfig implements WebSocketMessageBrokerConfig
                         "http://localhost:5175",
                         "http://127.0.0.1:5175",
                         "http://localhost:4000",
-                        "http://127.0.0.1:4000"
+                        "http://127.0.0.1:4000",
+                        "http://20.205.126.0",
+                        "https://20.205.126.0"
                 );
     }
 

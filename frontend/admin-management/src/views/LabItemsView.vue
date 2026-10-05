@@ -2,7 +2,10 @@
   <div>
     <div class="page-header">
       <h2>检验项目</h2>
-      <el-button type="primary" size="default" @click="startAdd">新增</el-button>
+      <span class="header-actions">
+        <router-link to="/lab-items/critical-rules" class="el-button el-button--default">危急值规则</router-link>
+        <el-button type="primary" size="default" @click="startAdd">新增</el-button>
+      </span>
     </div>
 
     <div class="search-bar">

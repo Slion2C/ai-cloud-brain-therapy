@@ -1,6 +1,7 @@
 package com.cloudbrain.registration.service;
 
 import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.common.internal.client.AiInternalClient;
 import com.cloudbrain.common.internal.client.NotificationInternalClient;
 import com.cloudbrain.common.internal.client.OutpatientInternalClient;
 import com.cloudbrain.common.internal.client.PrescriptionInternalClient;
@@ -14,12 +15,18 @@ import com.cloudbrain.registration.dto.DoctorRegistrationCompleteRequest;
 import com.cloudbrain.registration.dto.RegistrationResponse;
 import com.cloudbrain.registration.dto.VisitActionsResponse;
 import com.cloudbrain.registration.repository.RegistrationRepository;
+import com.cloudbrain.common.triage.TriageContracts;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class DoctorPatientQueueService {
@@ -28,22 +35,36 @@ public class DoctorPatientQueueService {
     private final OutpatientInternalClient outpatientInternalClient;
     private final PrescriptionInternalClient prescriptionInternalClient;
     private final NotificationInternalClient notificationInternalClient;
+    private final AiInternalClient aiInternalClient;
 
+    @Autowired
     public DoctorPatientQueueService(RegistrationRepository registrationRepository,
                                      OutpatientInternalClient outpatientInternalClient,
                                      PrescriptionInternalClient prescriptionInternalClient,
-                                     NotificationInternalClient notificationInternalClient) {
+                                     NotificationInternalClient notificationInternalClient,
+                                     AiInternalClient aiInternalClient) {
         this.registrationRepository = registrationRepository;
         this.outpatientInternalClient = outpatientInternalClient;
         this.prescriptionInternalClient = prescriptionInternalClient;
         this.notificationInternalClient = notificationInternalClient;
+        this.aiInternalClient = aiInternalClient;
+    }
+
+    /** Without triage handoff (tests). */
+    public DoctorPatientQueueService(RegistrationRepository registrationRepository,
+                                     OutpatientInternalClient outpatientInternalClient,
+                                     PrescriptionInternalClient prescriptionInternalClient,
+                                     NotificationInternalClient notificationInternalClient) {
+        this(registrationRepository, outpatientInternalClient, prescriptionInternalClient, notificationInternalClient, null);
     }
 
     @Transactional(readOnly = true)
     public List<DoctorPatientQueueResponse> todayList(DoctorAccount account) {
         Doctor doctor = requireOutpatientDoctor(account);
-        return registrationRepository.findByDoctorIdAndVisitDateOrderByQueueNoAsc(doctor.getId(), LocalDate.now()).stream()
-                .map(this::toQueueResponse)
+        List<Registration> today = registrationRepository.findByDoctorIdAndVisitDateOrderByQueueNoAsc(doctor.getId(), LocalDate.now());
+        Map<Long, TriageContracts.Handoff> triage = triageFor(today);
+        return today.stream()
+                .map(r -> toQueueResponse(r, r.getTriageResultId() == null ? null : triage.get(r.getTriageResultId())))
                 .sorted(queueComparator())
                 .toList();
     }
@@ -53,11 +74,12 @@ public class DoctorPatientQueueService {
         Doctor doctor = requireOutpatientDoctor(account);
         Registration registration = requireOwnedRegistration(registrationId, doctor);
         Long patientId = registration.getPatient().getId();
+        TriageContracts.Handoff triage = registration.getTriageResultId() == null ? null : triageFor(List.of(registration)).get(registration.getTriageResultId());
         return new DoctorPatientDetailResponse(
                 DoctorPatientInfoResponse.of(registration.getPatient()),
                 RegistrationResponse.of(registration),
-                null,
-                "暂无 AI 分诊风险提醒",
+                triage == null ? null : TriageSummary.of(triage),
+                riskReminder(triage),
                 recentMedicalRecords(patientId),
                 recentPrescriptions(patientId),
                 visitActions(registration)
@@ -147,7 +169,43 @@ public class DoctorPatientQueueService {
         );
     }
 
-    private DoctorPatientQueueResponse toQueueResponse(Registration registration) {
+    /**
+     * What the doctor sees from the patient's pre-visit AI triage. It is a reference only: the risk level comes from
+     * the triage assistant or, for warning signs, from the code-side rules, and is not a diagnosis.
+     */
+    public record TriageSummary(Long triageId, String riskLevel, String recommendedDepartment, String basis,
+                                String symptomDescription, String duration, boolean redFlag, String source,
+                                java.time.LocalDateTime createdAt) {
+        static TriageSummary of(TriageContracts.Handoff h) {
+            String source = h.redFlag() ? "紧急警示信号规则（未调用模型）" : h.modelUsed() ? "AI 分诊（大模型）" : "AI 分诊（本地规则）";
+            return new TriageSummary(h.triageId(), h.riskLevel(), h.recommendedDepartment(), h.basis(),
+                    h.symptomDescription(), h.duration(), h.redFlag(), source, h.createdAt());
+        }
+    }
+
+    static String riskReminder(TriageContracts.Handoff triage) {
+        if (triage == null) return "患者未经 AI 分诊或分诊未关联本次挂号";
+        if (triage.redFlag()) return "分诊时命中紧急警示信号，请优先评估：" + Objects.toString(triage.basis(), "");
+        if (triage.riskLevel() != null && triage.riskLevel().contains("高")) return "AI 分诊评估为高风险，请优先评估";
+        return "AI 分诊评估为" + Objects.toString(triage.riskLevel(), "未评估") + "，仅供参考";
+    }
+
+    /** Linked triage per registration, checked against each registration's patient by ai-service. */
+    private Map<Long, TriageContracts.Handoff> triageFor(List<Registration> registrations) {
+        List<TriageContracts.Ref> refs = registrations.stream().filter(r -> r.getTriageResultId() != null)
+                .map(r -> new TriageContracts.Ref(r.getTriageResultId(), r.getPatient().getId())).toList();
+        if (refs.isEmpty() || aiInternalClient == null) return Map.of();
+        try {
+            List<TriageContracts.Handoff> found = aiInternalClient.triageHandoffs(refs);
+            return found == null ? Map.of() : found.stream().filter(TriageContracts.Handoff::confirmed)
+                    .collect(Collectors.toMap(TriageContracts.Handoff::triageId, Function.identity(), (a, b) -> a));
+        } catch (RuntimeException ignored) {
+            // The queue still works without triage; the doctor then sees "未评估".
+            return Map.of();
+        }
+    }
+
+    private DoctorPatientQueueResponse toQueueResponse(Registration registration, TriageContracts.Handoff triage) {
         return new DoctorPatientQueueResponse(
                 registration.getId(),
                 registration.getPatient().getId(),
@@ -155,11 +213,11 @@ public class DoctorPatientQueueService {
                 registration.getPatient().getAge(),
                 registration.getPatient().getGender(),
                 chiefComplaint(registration),
-                "未评估",
+                triage == null || triage.riskLevel() == null ? "未评估" : triage.riskLevel(),
                 registration.getQueueNo(),
                 registration.getStatus(),
                 statusLabel(registration.getStatus()),
-                null
+                triage == null ? null : triage.triageId()
         );
     }
 

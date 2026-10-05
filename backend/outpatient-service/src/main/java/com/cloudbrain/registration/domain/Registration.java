@@ -49,6 +49,9 @@ public class Registration {
     @Column(length = 1000)
     private String symptomDescription;
 
+    @Column(name = "triage_result_id")
+    private Long triageResultId;
+
     @Column(nullable = false, length = 20)
     private String queueNo;
 
@@ -159,6 +162,7 @@ public class Registration {
     public LocalDate getVisitDate() { return visitDate; }
     public String getTimeSlot() { return timeSlot; }
     public String getSymptomDescription() { return symptomDescription; }
+    public Long getTriageResultId() { return triageResultId; }
     public void setSymptomDescription(String symptomDescription) { this.symptomDescription = symptomDescription; }
     public String getQueueNo() { return queueNo; }
     public Integer getQueueAheadCount() { return queueAheadCount; }

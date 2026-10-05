@@ -2,7 +2,7 @@
   <div>
     <div class="content-header fade-in">
       <h2>药品管理</h2>
-      <p>管理医院药品目录与库存信息</p>
+      <p>管理医院药品目录与库存信息。剂量、禁忌和相互作用在 <router-link to="/drugs/knowledge">处方审核药品知识</router-link> 中由药师维护。</p>
     </div>
 
     <div class="section-card">

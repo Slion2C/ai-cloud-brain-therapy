@@ -181,6 +181,8 @@
       </div>
     </div>
 
+    <DiagnosisCodeImport />
+
     <!-- 系统公告 -->
     <div class="section-card">
       <div class="section-title">系统公告</div>
@@ -431,6 +433,7 @@ import type { AiPrompt, DiseaseRule, IndicatorRule } from '@/types'
 import { useAiPrompts, useDiseaseRules, useIndicatorRules } from '@/composables/useSystem'
 import { useDepartments } from '@/composables/useDepartments'
 import { useAiConfig } from '@/composables/useAiConfig'
+import DiagnosisCodeImport from '@/components/DiagnosisCodeImport.vue'
 
 const { items: prompts, fetch: fetchPrompts } = useAiPrompts()
 const { items: diseaseRules, fetch: fetchDiseaseRules } = useDiseaseRules()

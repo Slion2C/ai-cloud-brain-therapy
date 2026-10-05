@@ -60,4 +60,9 @@ describe('recording and comparison navigation',()=>{
     expect(value(w,'#result-interpretation')).toBe('手工解读')
     expect(saved().acceptedComparisonId).toBeUndefined()
   })
+  it('does not request history comparison for an unmapped imaging project',async()=>{
+    state.fetch.mockResolvedValue({orderId:2,status:'PROCESSING',itemName:'腰椎 MRI',examProfileCode:null})
+    const w=render();await flushPromises()
+    expect(w.findComponent(entry).exists()).toBe(false)
+  })
 })

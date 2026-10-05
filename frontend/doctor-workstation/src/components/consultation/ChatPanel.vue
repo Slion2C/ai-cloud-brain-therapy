@@ -140,7 +140,7 @@ const asrConfigLoading = ref(false)
 const asrStatus = ref('idle')  // idle → connecting → recording → stopping → idle
 
 const micTitle = computed(() => {
-  if (asrStatus.value === 'idle') return '语音输入（阿里云百炼）'
+  if (asrStatus.value === 'idle') return '语音输入（云端或浏览器）'
   if (asrStatus.value === 'recording') return '点击停止录音'
   return '语音处理中...'
 })
@@ -149,6 +149,15 @@ let ws = null
 let audioCtx = null
 let mediaStream = null
 let processor = null
+// When the DashScope credentials/session are unavailable, use the browser's
+// built-in Web Speech API.  Keep this separate from the PCM/WebSocket state so
+// stopping one mode cannot accidentally tear down the other.
+let browserRecognition = null
+
+function browserRecognitionConstructor() {
+  if (typeof window === 'undefined') return null
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null
+}
 
 // ─── VAD 自然断句 ───
 // DashScope Realtime 用 VAD 自然断句：一次 800ms 停顿 = 一个 item_id = 一段话
@@ -178,6 +187,14 @@ function cleanup() {
   // 兜底：断连前提交任何未落地的最后一句
   commitCurrentItem()
   asrStatus.value = 'idle'
+  const recognition = browserRecognition
+  browserRecognition = null
+  if (recognition) {
+    // Calling stop() gives the browser one last chance to deliver a final
+    // result.  Its callbacks check browserRecognition identity, so callbacks
+    // arriving after cleanup cannot append stale text to a later recording.
+    try { recognition.stop() } catch {}
+  }
   if (processor) { processor.disconnect(); processor = null }
   if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null }
   if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null }
@@ -187,12 +204,87 @@ function cleanup() {
   }
 }
 
+/**
+ * Start the browser's native speech recognizer.  This is intentionally a
+ * fallback for local/demo deployments: it does not send audio to our backend
+ * and therefore does not need an ASR API key or a DashScope session token.
+ */
+function startBrowserRecognition(reason = '') {
+  const Recognition = browserRecognitionConstructor()
+  if (!Recognition) {
+    setSpeechTip('当前浏览器不支持语音识别，请使用 Chrome/Edge 或继续文字录入', true)
+    cleanup()
+    return false
+  }
+
+  try {
+    const recognition = new Recognition()
+    browserRecognition = recognition
+    recognition.continuous = true
+    recognition.interimResults = false
+    recognition.lang = 'zh-CN'
+
+    recognition.onstart = () => {
+      if (browserRecognition !== recognition) return
+      asrStatus.value = 'recording'
+      setSpeechTip(reason || '浏览器语音识别中，说话会自动转为文字')
+    }
+
+    recognition.onresult = (event) => {
+      if (browserRecognition !== recognition) return
+      // A result event may contain both interim and final alternatives.  Only
+      // submit final text so a sentence is not duplicated in the transcript.
+      const start = Number(event.resultIndex || 0)
+      const finalText = Array.from(event.results || [])
+        .slice(start)
+        .filter(result => result && result.isFinal)
+        .map(result => result[0]?.transcript || '')
+        .join(' ')
+        .trim()
+      if (finalText) emit('sendMessage', finalText)
+    }
+
+    recognition.onerror = (event) => {
+      if (browserRecognition !== recognition) return
+      const code = event?.error || ''
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        setSpeechTip('麦克风权限未开启，请允许浏览器使用麦克风，或继续文字录入', true)
+      } else if (code === 'audio-capture') {
+        setSpeechTip('未检测到麦克风，请检查设备权限或继续文字录入', true)
+      } else {
+        setSpeechTip('浏览器语音识别失败，已回退文字录入' + (code ? `（${code}）` : ''), true)
+      }
+      cleanup()
+    }
+
+    recognition.onend = () => {
+      if (browserRecognition !== recognition) return
+      // Native recognition can end on its own after a browser/network timeout.
+      // Leave the transcript intact and return to idle so the doctor can start
+      // another short recording without a stale recognition object.
+      browserRecognition = null
+      asrStatus.value = 'idle'
+    }
+
+    recognition.start()
+    return true
+  } catch (err) {
+    setSpeechTip('启动浏览器语音识别失败，已回退文字录入' + (err?.message ? `：${err.message}` : ''), true)
+    cleanup()
+    return false
+  }
+}
+
 async function toggleVoice() {
   // 录音中 → 停止
   if (asrStatus.value === 'recording') {
     asrStatus.value = 'stopping'
     setSpeechTip('正在收尾，等最后几秒转写…')
-    if (ws && ws.readyState === WebSocket.OPEN) {
+    if (browserRecognition) {
+      // Let Web Speech deliver any final result before its onend callback
+      // returns the control to idle.
+      try { browserRecognition.stop() } catch { cleanup() }
+    } else if (ws && ws.readyState === WebSocket.OPEN) {
       // 关键：延迟 700ms 再发 session.finish
       // 让 mic ScriptProcessor 4096 采样缓冲（≈256ms）+ WebSocket 在途音频
       // 有时间抵达 DashScope，避免最后一句被截断
@@ -223,15 +315,23 @@ async function startVoice() {
     try {
       asrConfigLoading.value = true
       const cfg = await fetchAsrConfig()
-      if (!cfg.apiKeyConfigured || !cfg.sessionToken) {
-        setSpeechTip('管理员尚未配置语音识别 API Key，请联系管理员', true)
-        cleanup()
+      if (!cfg.apiKeyConfigured) {
+        // The browser recognizer keeps the demo usable before an administrator
+        // configures DashScope.  It runs locally in the browser and follows
+        // the same microphone permission prompt as the patient experience.
+        startBrowserRecognition('云端语音未配置，已切换浏览器语音识别')
+        return
+      }
+      if (!cfg.sessionToken) {
+        startBrowserRecognition('云端语音会话未启用，已切换浏览器语音识别')
         return
       }
       asrConfig.value = cfg
     } catch {
-      setSpeechTip('获取语音识别配置失败，请稍后重试', true)
-      cleanup()
+      // A transient config/API failure should not prevent a local demo from
+      // recording.  Try the browser API and keep the text input available if
+      // this browser does not implement SpeechRecognition.
+      startBrowserRecognition('云端配置不可用，已切换浏览器语音识别')
       return
     } finally {
       asrConfigLoading.value = false

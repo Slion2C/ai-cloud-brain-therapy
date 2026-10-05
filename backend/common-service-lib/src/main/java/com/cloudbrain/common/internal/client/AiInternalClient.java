@@ -23,8 +23,15 @@ public class AiInternalClient extends AbstractInternalClient {
             new ParameterizedTypeReference<Result<com.cloudbrain.common.examai.LesionContracts.ComparisonOutput>>() {});
     }
 
+    public com.cloudbrain.common.training.DifficultyContracts.Result rateTrainingDifficulty(com.cloudbrain.common.training.DifficultyContracts.Request request){return post("/internal/ai/training/difficulty",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.training.DifficultyContracts.Result>>(){});}
+    public com.cloudbrain.common.training.TrainingDraftContracts.Result generateTrainingDraft(com.cloudbrain.common.training.TrainingDraftContracts.Request request){return post("/internal/ai/training/draft",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.training.TrainingDraftContracts.Result>>(){});}
+    public com.cloudbrain.common.training.TutorContracts.MatchResult matchTrainingQuestion(com.cloudbrain.common.training.TutorContracts.MatchRequest request){return post("/internal/ai/training/match",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.training.TutorContracts.MatchResult>>(){});}
+    public com.cloudbrain.common.training.TutorContracts.ExplainResult explainTraining(com.cloudbrain.common.training.TutorContracts.ExplainRequest request){return post("/internal/ai/training/explain",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.training.TutorContracts.ExplainResult>>(){});}
+    public com.cloudbrain.common.training.TutorContracts.FollowUpResult followUpTraining(com.cloudbrain.common.training.TutorContracts.FollowUpRequest request){return post("/internal/ai/training/follow-up",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.training.TutorContracts.FollowUpResult>>(){});}
+    public com.cloudbrain.common.training.TutorContracts.ReportResult reportTraining(com.cloudbrain.common.training.TutorContracts.ReportRequest request){return post("/internal/ai/training/report",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.training.TutorContracts.ReportResult>>(){});}
     public com.cloudbrain.common.lab.LabContracts.Analysis analyzeLab(com.cloudbrain.common.lab.LabContracts.AnalysisRequest request){return post("/internal/ai/lab/analyze",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.lab.LabContracts.Analysis>>(){});}
     public com.cloudbrain.common.lab.LabContracts.Report reportLab(com.cloudbrain.common.lab.LabContracts.ReportRequest request){return post("/internal/ai/lab/report",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.lab.LabContracts.Report>>(){});}
+    public List<com.cloudbrain.common.triage.TriageContracts.Handoff> triageHandoffs(List<com.cloudbrain.common.triage.TriageContracts.Ref> refs){return post("/internal/ai/triage/handoffs",new com.cloudbrain.common.triage.TriageContracts.BatchRequest(refs),new ParameterizedTypeReference<Result<List<com.cloudbrain.common.triage.TriageContracts.Handoff>>>(){});}
     public com.cloudbrain.common.lab.LabContracts.Comparison compareLab(com.cloudbrain.common.lab.LabContracts.ComparisonRequest request){return post("/internal/ai/lab/compare",request,new ParameterizedTypeReference<Result<com.cloudbrain.common.lab.LabContracts.Comparison>>(){});}
     public com.cloudbrain.common.examai.ExamComparisonContracts.Response compareExams(com.cloudbrain.common.examai.ExamComparisonContracts.Request request) {
         return post("/internal/ai/exam/comparison", request, new ParameterizedTypeReference<Result<com.cloudbrain.common.examai.ExamComparisonContracts.Response>>() {});
@@ -33,6 +40,28 @@ public class AiInternalClient extends AbstractInternalClient {
     public com.cloudbrain.common.examai.ExamAiContracts.AnalysisResult analyzeExam(com.cloudbrain.common.examai.ExamAiContracts.AnalysisRequest request) {
         return post("/internal/ai/exam/analyze", request,
                 new ParameterizedTypeReference<Result<com.cloudbrain.common.examai.ExamAiContracts.AnalysisResult>>() {});
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper STREAM_JSON = new com.fasterxml.jackson.databind.ObjectMapper()
+            .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    /** Streams token progress while ai-service reads the model; returns only the validated result line. */
+    public com.cloudbrain.common.examai.ExamAiContracts.AnalysisResult analyzeExam(com.cloudbrain.common.examai.ExamAiContracts.AnalysisRequest request,
+            java.util.function.IntConsumer progress) {
+        return postStream("/internal/ai/exam/analyze/stream", request, body -> {
+            var reader = new java.io.BufferedReader(new java.io.InputStreamReader(body, java.nio.charset.StandardCharsets.UTF_8));
+            for (String line; (line = reader.readLine()) != null; ) {
+                if (line.isBlank()) continue;
+                var event = STREAM_JSON.readTree(line);
+                switch (event.path("type").asText()) {
+                    case "progress" -> progress.accept(event.path("receivedTokens").asInt());
+                    case "result" -> { return STREAM_JSON.treeToValue(event.path("data"), com.cloudbrain.common.examai.ExamAiContracts.AnalysisResult.class); }
+                    case "error" -> throw new com.cloudbrain.common.BusinessException(event.path("code").asInt(400), event.path("message").asText("资料识别失败"));
+                    default -> { }
+                }
+            }
+            throw new com.cloudbrain.common.internal.InternalServiceException("资料识别连接中断，未收到完整结果");
+        });
     }
 
     public com.cloudbrain.common.examai.ExamAiContracts.ReportResult generateExamReport(com.cloudbrain.common.examai.ExamAiContracts.ReportRequest request) {
@@ -198,7 +227,16 @@ public class AiInternalClient extends AbstractInternalClient {
     public record MedicalRecordDraft(Long consultationId, Long registrationId, Long patientId, String patientName,
                                      Integer age, String gender, String chiefComplaint, String presentIllness,
                                      String pastHistory, String physicalExam, String diagnosis,
-                                     String treatmentAdvice, boolean modelUsed, boolean mockUsed) {
+                                     String treatmentAdvice, boolean modelUsed, boolean mockUsed,
+                                     com.cloudbrain.common.ai.AiEvidenceSummary evidenceSummary) {
+        public MedicalRecordDraft(Long consultationId, Long registrationId, Long patientId, String patientName,
+                                  Integer age, String gender, String chiefComplaint, String presentIllness,
+                                  String pastHistory, String physicalExam, String diagnosis,
+                                  String treatmentAdvice, boolean modelUsed, boolean mockUsed) {
+            this(consultationId, registrationId, patientId, patientName, age, gender, chiefComplaint,
+                    presentIllness, pastHistory, physicalExam, diagnosis, treatmentAdvice,
+                    modelUsed, mockUsed, null);
+        }
     }
 
     public record PrescriptionCheckRequest(Long patientId, String patientName, String allergyHistory,
@@ -210,7 +248,14 @@ public class AiInternalClient extends AbstractInternalClient {
 
     public record PrescriptionCheck(String riskLevel, String reviewResult, String reviewSuggestion,
                                     List<Interaction> interactions, List<AllergyRisk> allergyRisks,
-                                    boolean modelUsed, boolean mockUsed, boolean allowSubmit) {
+                                    boolean modelUsed, boolean mockUsed, boolean allowSubmit,
+                                    com.cloudbrain.common.ai.AiEvidenceSummary evidenceSummary) {
+        public PrescriptionCheck(String riskLevel, String reviewResult, String reviewSuggestion,
+                                 List<Interaction> interactions, List<AllergyRisk> allergyRisks,
+                                 boolean modelUsed, boolean mockUsed, boolean allowSubmit) {
+            this(riskLevel, reviewResult, reviewSuggestion, interactions, allergyRisks, modelUsed, mockUsed,
+                    allowSubmit, null);
+        }
         public record Interaction(String level, String message) {
         }
 

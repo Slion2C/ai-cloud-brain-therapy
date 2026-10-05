@@ -9,7 +9,7 @@
 
 ## 领域 API
 
-`docs/api/doctor/` 目录包含按角色拆分的 7 个领域文件。
+`docs/api/doctor/` 目录包含按角色拆分的 8 个领域文件。
 
 | 领域 | 文件 |
 |------|------|
@@ -20,6 +20,7 @@
 | Page Map | [`doctor/page-map.md`](doctor/page-map.md) |
 | Pharmacy | [`doctor/pharmacy.md`](doctor/pharmacy.md) |
 | Roles | [`doctor/roles.md`](doctor/roles.md) |
+| Training | [`doctor/training.md`](doctor/training.md) |
 
 ---
 

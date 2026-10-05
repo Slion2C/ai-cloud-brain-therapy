@@ -51,8 +51,9 @@ describe('Lab review and progress',()=>{
     await view.findAll('button').find(x=>x.text()==='取消任务')!.trigger('click');expect(view.emitted('cancel')).toHaveLength(1);view.unmount()
   })
   it('long report is paged and cannot apply before confirmation',async()=>{
-    const task:LabTask={id:1,orderId:1,previousOrderId:null,kind:'REPORT',status:'SUCCEEDED',phase:'待核对',version:1,result:{summary:'摘要'.repeat(1000),interpretation:'解读',recommendations:'',limitations:'不足',citations:[],citationIds:[],retrievalStatus:'NO_MATCH'},error:null,createdAt:'2026-09-21T10:00:00',input:{kind:'REPORT',version:1}}
+    const task:LabTask={id:1,orderId:1,previousOrderId:null,kind:'REPORT',status:'SUCCEEDED',phase:'待核对',version:1,result:{summary:'摘要'.repeat(1000),interpretation:'解读',recommendations:'',limitations:'不足',citations:[],citationIds:[],retrievalStatus:'NO_MATCH',evidenceSummary:{gate:'REVIEW_REQUIRED',evidenceMode:'NONE',claimCount:1,supportedClaimCount:0,validSourceCount:0,conflict:false,reasonCodes:['NO_RAG_SOURCE'],traceId:'trace-1'}},error:null,createdAt:'2026-09-21T10:00:00',input:{kind:'REPORT',version:1}}
     const view=mount(LabTaskPanel,{props:{task,canApply:true}})
+    expect(view.text()).toContain('需要人工复核')
     expect(view.text()).not.toContain('采用到本次报告')
     await view.findAll('button').find(x=>x.text()==='异常解读')!.trigger('click');expect(view.get('.lab-ai-body').text()).toBe('解读')
     await view.setProps({task:{...task,status:'CONFIRMED'}});expect(view.text()).toContain('采用到本次报告');view.unmount()

@@ -5,6 +5,7 @@ import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionGenerateResponse;
 import com.cloudbrain.ai.internal.dto.InternalAiPrescriptionGenerateResponse.Item;
 import com.cloudbrain.ai.llm.dto.LlmCallResult;
 import com.cloudbrain.ai.llm.service.LlmClientService;
+import com.cloudbrain.ai.llm.service.PromptRedactor;
 import com.cloudbrain.ai.log.service.AiCallLogService;
 import com.cloudbrain.ai.prompt.service.AiPromptTemplateService;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -111,7 +112,7 @@ public class InternalPrescriptionGenerateService {
         StringBuilder p = new StringBuilder();
         p.append(promptTemplateService.getTemplateOrDefault("PRESCRIPTION_GENERATE", DEFAULT_SYSTEM));
         p.append("\n【患者信息】\n");
-        p.append("- 姓名：").append(dash(request.patientName())).append("\n");
+        // The name is not sent to the external model.
         p.append("- 年龄：").append(request.age() == null ? "-" : request.age()).append("\n");
         p.append("- 性别：").append(dash(request.gender())).append("\n");
         p.append("- 主诉：").append(dash(request.chiefComplaint())).append("\n");
@@ -134,7 +135,7 @@ public class InternalPrescriptionGenerateService {
         p.append("\"dosage\":\"...\",\"frequency\":\"...\",\"usageMethod\":\"...\",\"quantity\":\"...\",\"reason\":\"...\"}],");
         p.append("\"reasoning\":\"整体思路的一段中文说明\"}\n");
         p.append("\n仅输出 JSON，以 { 开头。\n");
-        return p.toString();
+        return PromptRedactor.redact(p.toString(), request.patientName() == null ? List.of() : List.of(request.patientName()));
     }
 
     private List<Item> parseItems(Object value,

@@ -1,5 +1,6 @@
 import type { LabDoctorOrderDetail } from './index'
 import type { Citation,Selection,ExamPreview } from './examAi'
+import type { AiEvidenceSummary } from './index'
 export type LabProfile='CBC'|'URINALYSIS'|'LIVER_FUNCTION'|'RENAL_FUNCTION'|'GLUCOSE'
 export const labProfiles:Record<LabProfile,string>={CBC:'血常规',URINALYSIS:'尿常规',LIVER_FUNCTION:'肝功能',RENAL_FUNCTION:'肾功能',GLUCOSE:'血糖'}
 export interface Indicator {code:string;name:string;valueType:string;aliases:string[]}
@@ -12,7 +13,7 @@ export interface LabResult {labId:number;resultSummary:string;doctorInterpretati
 export interface LabDetail {order:LabDoctorOrderDetail;profile:LabProfile|null;workspace:Workspace;attachments:Attachment[];result:LabResult|null;acceptedDraftId:number|null;acceptedComparisonId:number|null}
 export interface Page<T>{items:T[];total:number;page:number;size:number}
 export interface Analysis {metrics:Metric[];warnings:string[];sampleTimeText:string;sampleTypeText:string;patientLabel:string}
-export interface LabReport {summary:string;interpretation:string;recommendations:string;limitations:string;citationIds:number[];citations:Citation[];retrievalStatus:string}
+export interface LabReport {summary:string;interpretation:string;recommendations:string;limitations:string;citationIds:number[];citations:Citation[];retrievalStatus:string;evidenceSummary?:AiEvidenceSummary|null}
 export interface Change {code:string;summary:string;limitation:string;previousRef:string;currentRef:string}
 export interface LabStart {kind:string;version:number;selections?:Selection[];previousOrderId?:number;codes?:string[];correspondenceConfirmed?:boolean}
 export interface LabTask {id:number;orderId:number;previousOrderId:number|null;kind:string;status:string;phase:string;version:number;result:Analysis|LabReport|{changes:Change[]}|null;error:string|null;createdAt:string;input:LabStart;elapsedSeconds?:number}

@@ -31,6 +31,8 @@ services:
       context: ../
       dockerfile: deploy/admin-web.Dockerfile
     container_name: cloudbrain-admin-web
+    volumes:
+      - acme-webroot:/var/www/acme:ro
     ports:
       - "${ADMIN_WEB_PORT:-4000}:80"
     networks:
@@ -255,7 +257,7 @@ services:
       SERVICE_NAME: ai-service
       AI_SERVICE_PORT: 8083
       VISION_BASE_URL: ${VISION_BASE_URL:-https://api.siliconflow.cn/v1}
-      VISION_MODEL: ${VISION_MODEL:-Qwen/Qwen3-VL-32B-Instruct}
+      VISION_MODEL: ${VISION_MODEL:-Qwen/Qwen3.6-35B-A3B}
       VISION_API_KEY: ${VISION_API_KEY:-}
       VISION_TIMEOUT_SECONDS: ${VISION_TIMEOUT_SECONDS:-120}
       CHROMA_BASE_URL: ${CHROMA_BASE_URL:-http://chroma:8000}
@@ -315,11 +317,13 @@ services:
       REGISTRATION_SERVICE_PORT: 8085
       <<: *internal-endpoints
     healthcheck:
-      test: ["CMD", "nc", "-z", "127.0.0.1", "8085"]
+      # TCP 端口会在 Spring 完成启动前就监听；使用无需认证的医生列表
+      # 接口作为就绪信号，避免 Gateway 在 DispatcherServlet 尚未完成时转发请求。
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8085/api/doctor/list"]
       interval: 10s
-      timeout: 3s
-      retries: 12
-      start_period: 30s
+      timeout: 5s
+      retries: 18
+      start_period: 120s
 
   outpatient-service:
     image: cloudbrain-outpatient:${TAG:-latest}
@@ -439,6 +443,8 @@ services:
 
 # ─── 命名卷 ──────────────────────────────────
 volumes:
+  acme-webroot:
+    name: cloudbrain-acme-webroot
   mysql-data:
     name: cloudbrain-mysql-data
   redis-data:

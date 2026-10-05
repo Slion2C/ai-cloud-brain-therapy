@@ -4,6 +4,7 @@ import com.cloudbrain.ai.llm.dto.LlmCallResult;
 import com.cloudbrain.ai.llm.service.LlmClientService;
 import com.cloudbrain.ai.log.service.AiCallLogService;
 import com.cloudbrain.ai.prompt.service.AiPromptTemplateService;
+import com.cloudbrain.common.ai.AiEvidenceSummary;
 import com.cloudbrain.consultation.domain.ConsultationRecord;
 import com.cloudbrain.examresult.domain.ExamResult;
 import com.cloudbrain.examresult.repository.ExamResultRepository;
@@ -60,11 +61,13 @@ public class MedicalRecordAiService {
                     consultation.getPatient().getGender()
             ).orElse(null);
             if (parsed != null) {
+                parsed = parsed.withEvidenceSummary(evidenceSummary(consultation));
                 logBusinessResult(startedAt, consultation, parsed, callResult.model(), null);
                 return parsed;
             }
         }
         MedicalRecordDraftResponse mock = mockDraft(consultation);
+        mock = mock.withEvidenceSummary(evidenceSummary(consultation));
         String error = callResult.success() ? "模型返回内容解析失败，已使用规则草稿" : callResult.errorMessage();
         logBusinessResult(startedAt, consultation, mock, callResult.model(), error);
         return mock;
@@ -161,7 +164,21 @@ public class MedicalRecordAiService {
                 "诊断：" + blankToDefault(response.diagnosis(), "")
                         + "；治疗意见：" + blankToDefault(response.treatmentAdvice(), ""),
                 errorMessage,
-                System.currentTimeMillis() - startedAt
+                System.currentTimeMillis() - startedAt,
+                response.evidenceSummary()
+        );
+    }
+
+    private AiEvidenceSummary evidenceSummary(ConsultationRecord consultation) {
+        return new AiEvidenceSummary(
+                AiEvidenceSummary.REVIEW_REQUIRED,
+                "MIXED",
+                1,
+                0,
+                0,
+                false,
+                List.of("SOURCE_TRACE_UNAVAILABLE"),
+                "medical-record-" + consultation.getId()
         );
     }
 

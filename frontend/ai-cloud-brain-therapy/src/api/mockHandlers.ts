@@ -32,6 +32,9 @@ import type {
   NotificationListResponse,
   MarkNotificationReadResponse,
   PatientInfo,
+  TrainingConsentDetail,
+  TrainingConsentScope,
+  TrainingConsentSummary,
 } from '@/types'
 
 import { mockDoctors } from '@/mock/triage'
@@ -40,6 +43,29 @@ type MockHandler = (params?: any) => any
 
 function delay(ms: number) {
   return new Promise(r => setTimeout(r, ms))
+}
+
+let trainingConsent: TrainingConsentSummary = {
+  id: 101,
+  caseId: 18,
+  caseCode: 'CT-REAL-018',
+  title: '胸部影像脱敏教学案例',
+  caseType: 'EXAM_FINDINGS',
+  scopes: ['TEXT', 'MEDIA', 'AI_PROCESSING'],
+  grantedScopes: [],
+  status: 'PENDING',
+  caseRevision: 2,
+  termsVersion: 'training-consent-v1',
+  requestedAt: '2026-10-01T09:00:00',
+  expiresAt: '2026-10-08T09:00:00',
+  decidedAt: null,
+  decisionReason: null,
+}
+
+function trainingConsentDetail(): TrainingConsentDetail {
+  return { ...trainingConsent, previewText: '该案例由教师整理为脱敏教学材料，仅供登录学生端内部实训使用。预览不包含患者姓名、联系方式、挂号信息或原始附件位置。', mediaCount: 1,
+    termsText: '仅用于登录学生端内部教学实训，不用于互联网公开展示。未选择的授权范围不会被系统使用。',
+    withdrawalText: '您可以在授权仍有效时随时撤回；撤回后案例将停止用于新的学生作答，并清理教学派生数据。' }
 }
 
 const handlers: Record<string, MockHandler> = {
@@ -66,6 +92,10 @@ const handlers: Record<string, MockHandler> = {
 
   'POST /api/patient/register': async (body?: any): Promise<{ data: any }> => {
     await delay(600)
+    if (body?.privacyConsent !== true) {
+      throw new Error('请先同意隐私与敏感个人信息处理说明')
+    }
+    if (body?.sensitiveDataConsent !== true) throw new Error('请单独同意敏感个人信息处理')
     return {
       data: {
         patientId: 1,
@@ -218,6 +248,7 @@ const handlers: Record<string, MockHandler> = {
         modelUsed: false,
         mockUsed: true,
         ragHit: true,
+         evidenceSummary: { gate: 'READY_FOR_REVIEW', evidenceMode: 'MIXED', claimCount: 1, supportedClaimCount: 1, validSourceCount: 1, conflict: false, reasonCodes: [], traceId: 'mock-triage-trace' },
       },
     }
   },
@@ -254,6 +285,7 @@ const handlers: Record<string, MockHandler> = {
         evidence: '基于用户提交的症状描述生成。',
         generatedAt: new Date().toISOString(),
         modelUsed: false,
+        evidenceSummary: { gate: 'READY_FOR_REVIEW', evidenceMode: 'MIXED', claimCount: 1, supportedClaimCount: 1, validSourceCount: 1, conflict: false, reasonCodes: [], traceId: 'mock-result-trace' },
         doctorConfirmed: false,
       },
     }
@@ -638,6 +670,35 @@ const handlers: Record<string, MockHandler> = {
 
   // ===== 通知 =====
 
+  'GET /api/training/patient/training-consents': async (): Promise<{ data: TrainingConsentSummary[] }> => {
+    await delay(220)
+    return { data: [trainingConsent] }
+  },
+
+  'GET /api/training/patient/training-consents/*': async (): Promise<{ data: TrainingConsentDetail }> => {
+    await delay(180)
+    return { data: trainingConsentDetail() }
+  },
+
+  'POST /api/training/patient/training-consents/*/decision': async (body?: { decision?: 'CONSENT' | 'DECLINE'; scopes?: TrainingConsentScope[] }): Promise<{ data: TrainingConsentSummary }> => {
+    await delay(350)
+    if (trainingConsent.status !== 'PENDING') throw new Error('该授权申请已处理或已过期')
+    if (body?.decision === 'CONSENT') {
+      if (!body.scopes?.includes('TEXT')) throw new Error('请至少选择文字材料范围')
+      trainingConsent = { ...trainingConsent, status: 'CONSENTED', grantedScopes: [...body.scopes], decidedAt: new Date().toISOString() }
+    } else if (body?.decision === 'DECLINE') {
+      trainingConsent = { ...trainingConsent, status: 'DECLINED', grantedScopes: [], decidedAt: new Date().toISOString(), decisionReason: '患者拒绝授权' }
+    } else throw new Error('决定只能是同意或拒绝')
+    return { data: trainingConsent }
+  },
+
+  'POST /api/training/patient/training-consents/*/withdraw': async (): Promise<{ data: TrainingConsentSummary }> => {
+    await delay(350)
+    if (trainingConsent.status !== 'CONSENTED') throw new Error('只有有效授权可以撤回')
+    trainingConsent = { ...trainingConsent, status: 'WITHDRAWN', decidedAt: new Date().toISOString() }
+    return { data: trainingConsent }
+  },
+
   'GET /api/notifications': async (): Promise<{ data: NotificationListResponse }> => {
     await delay(200)
     return {
@@ -645,10 +706,10 @@ const handlers: Record<string, MockHandler> = {
         unreadCount: 2,
         messages: [
           { id: 1, eventId: 'NOTIFY-001', messageType: 'EXAM_RESULT_COMPLETED', title: '检查结果已完成', content: '胸部 CT 结果已完成，请查看报告详情', status: 'READ', readAt: '2026-06-23 12:30', deliveryStatus: 'DELIVERED', createdAt: '2026-06-23 12:00' },
+          { id: 6, eventId: 'NOTIFY-CONSENT-001', messageType: 'TRAINING_CONSENT_REQUEST', title: '教学案例使用申请', content: '有一项教学案例使用申请待确认，请登录患者端查看详情。', status: 'DELIVERED', readAt: null, deliveryStatus: 'DELIVERED', createdAt: '2026-10-01 09:00', priority: 'NORMAL', targetType: 'TRAINING_CONSENT', targetPath: '/profile/training-consents' },
           { id: 2, eventId: 'NOTIFY-002', messageType: 'REGISTRATION_REMINDER', title: '就诊提醒', content: '您明天 09:30 在呼吸内科就诊，请准时到达', status: 'DELIVERED', readAt: null, deliveryStatus: 'DELIVERED', createdAt: '2026-06-22 10:00', priority: 'NORMAL', targetType: 'REGISTRATION', targetPath: '/records' },
           { id: 3, eventId: 'NOTIFY-003', messageType: 'PRESCRIPTION_DISPENSED', title: '处方已发药', content: '处方 RX202606230001 已发药，请按时服药', status: 'READ', readAt: '2026-06-24 14:30', deliveryStatus: 'DELIVERED', createdAt: '2026-06-24 14:00' },
           { id: 4, eventId: 'NOTIFY-004', messageType: 'MEDICAL_RECORD_CREATED', title: '电子病历已生成', content: '本次就诊电子病历已生成，可随时查看', status: 'DELIVERED', readAt: null, deliveryStatus: 'DELIVERED', createdAt: '2026-06-24 15:30', priority: 'NORMAL', targetType: 'MEDICAL_RECORD', targetPath: '/records/medical' },
-          { id: 5, eventId: 'NOTIFY-005', messageType: 'REGISTRATION_CONFIRMED', title: '挂号成功', content: '您已成功挂号呼吸内科张明远医生，就诊时间 2026-06-25 09:30', status: 'ACKED', readAt: '2026-06-21 08:30', deliveryStatus: 'DELIVERED', createdAt: '2026-06-21 08:00' },
         ],
       },
     }
@@ -672,7 +733,9 @@ const handlers: Record<string, MockHandler> = {
 }
 
 export function getMockHandler(method: string, path: string): any {
-  const cleanPath = path.split('?')[0] // 去掉 query 参数
+  let cleanPath = path.split('?')[0] // 去掉 query 参数
+  // 患者授权接口保留 /api/patient/... 作为对外路径；mock 内部复用 training 命名空间。
+  cleanPath = cleanPath.replace(/^\/api\/patient\/training-consents(?=\/|$)/, '/api/training/patient/training-consents')
   const key = `${method} ${cleanPath}`
   let handler: MockHandler | undefined
 

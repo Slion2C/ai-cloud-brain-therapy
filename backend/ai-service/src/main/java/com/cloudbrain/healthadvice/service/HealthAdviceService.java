@@ -2,12 +2,15 @@ package com.cloudbrain.healthadvice.service;
 
 import com.cloudbrain.ai.llm.dto.LlmCallResult;
 import com.cloudbrain.ai.llm.service.LlmClientService;
+import com.cloudbrain.ai.llm.service.PromptRedactor;
 import com.cloudbrain.ai.log.service.AiCallLogService;
 import com.cloudbrain.healthadvice.dto.HealthAdviceResponse;
 import com.cloudbrain.patient.domain.Patient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import java.util.Arrays;
 
 @Service
 public class HealthAdviceService {
@@ -44,7 +47,11 @@ public class HealthAdviceService {
     public HealthAdviceResponse generate(Patient patient) {
         long startedAt = System.currentTimeMillis();
         HealthAdviceContext context = contextService.load(patient);
-        LlmCallResult modelResult = llmClientService.chat(promptBuilder.build(context));
+        String prompt = PromptRedactor.redact(
+                promptBuilder.build(context, mockHealthAdviceService.ruleText(context)),
+                Arrays.asList(patient.getName(), patient.getPhone(), patient.getUsername())
+        );
+        LlmCallResult modelResult = llmClientService.chat(prompt);
         if (modelResult.success()) {
             HealthAdviceResponse parsed = responseParser.parse(modelResult.content());
             if (parsed != null) {
@@ -61,7 +68,8 @@ public class HealthAdviceService {
                         null,
                         System.currentTimeMillis() - startedAt
                 );
-                return parsed;
+                // The model wrote the text; the rules that match the same records are shown as the reference basis.
+                return parsed.withReferences(mockHealthAdviceService.references(context));
             }
             log.warn("[HealthAdvice] LLM 返回但解析失败，rawLength={}",
                     modelResult.content() == null ? 0 : modelResult.content().length());

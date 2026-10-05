@@ -26,3 +26,4 @@
 | statistics | [statistics.md](statistics.md) (8 endpoints) |
 | charts | [charts.md](charts.md) (5 endpoints) |
 | rbac | [rbac.md](rbac.md) (13 endpoints) |
+| training | [training.md](training.md) (9 endpoints) |

@@ -34,6 +34,14 @@ public class AttachmentStorageService {
         } catch(Exception e) { throw new com.cloudbrain.common.BusinessException("附件确认存储失败，请重试"); }
     }
 
+    /** Server-side copy within one bucket; used to give training cases their own immutable media. */
+    public void copyObject(String bucket, String sourceKey, String targetKey) {
+        try {
+            clients.internal().copyObject(io.minio.CopyObjectArgs.builder().bucket(bucket).object(targetKey)
+                    .source(io.minio.CopySource.builder().bucket(bucket).object(sourceKey).build()).build());
+        } catch(Exception e) { throw new com.cloudbrain.common.BusinessException("案例原图复制失败，请重试"); }
+    }
+
     public byte[] readObject(String bucket, String key) {
         try (var input = clients.internal().getObject(io.minio.GetObjectArgs.builder().bucket(bucket).object(key).build())) {
             byte[] data = input.readNBytes(50 * 1024 * 1024 + 1);

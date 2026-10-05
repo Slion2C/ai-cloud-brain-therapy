@@ -101,6 +101,7 @@
             </div>
 
             <p class="demo-hint">演示账号：admin / 密码任填</p>
+            <p class="student-entry">参加实训的学生？<router-link to="/student-register">用邀请码注册</router-link></p>
           </div>
         </div>
 
@@ -230,7 +231,7 @@ onMounted(() => {
 .brand-bg {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, oklch(42% 0.10 160) 0%, oklch(35% 0.08 165) 50%, oklch(28% 0.06 170) 100%);
+  background: linear-gradient(135deg, oklch(56% 0.14 150) 0%, oklch(48% 0.13 152) 55%, oklch(40% 0.11 155) 100%);
   z-index: 0;
 }
 
@@ -238,8 +239,8 @@ onMounted(() => {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 20% 30%, oklch(54% 0.12 160 / 0.15) 0%, transparent 60%),
-              radial-gradient(ellipse at 80% 70%, oklch(60% 0.10 180 / 0.08) 0%, transparent 50%);
+  background: radial-gradient(ellipse at 20% 30%, oklch(80% 0.12 140 / 0.22) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 70%, oklch(90% 0.06 150 / 0.12) 0%, transparent 50%);
 }
 
 .brand-content { position: relative; z-index: 1; color: #fff; }
@@ -344,7 +345,7 @@ onMounted(() => {
 .login-btn {
   position: relative; width: 100%; height: 46px;
   border: none; border-radius: var(--radius);
-  background: linear-gradient(135deg, oklch(50% 0.13 160) 0%, oklch(45% 0.11 170) 100%);
+  background: linear-gradient(135deg, oklch(55% 0.14 150) 0%, oklch(49% 0.13 152) 100%);
   color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
   overflow: hidden;
   display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -353,7 +354,7 @@ onMounted(() => {
 
 .login-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px oklch(50% 0.13 160 / 0.3);
+  box-shadow: 0 6px 20px oklch(52% 0.135 150 / 0.3);
 }
 
 .login-btn:active:not(:disabled) { transform: translateY(0); }
@@ -385,6 +386,8 @@ onMounted(() => {
   text-align: center; margin-top: 20px;
   font-size: 12px; color: var(--muted); opacity: 0.6;
 }
+.student-entry { text-align: center; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.student-entry a { color: var(--accent); font-weight: 600; }
 
 /* ═══ Responsive ═══ */
 

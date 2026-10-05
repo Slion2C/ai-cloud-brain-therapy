@@ -41,7 +41,7 @@ d:/project/ai-cloud-brain-therapy/
 ├── deploy/                   # Docker 部署（**后端**，完整微服务编排）
 │   ├── .env                  # 环境变量
 │   ├── Dockerfile            # 多阶段构建
-│   ├── docker-compose.yml    # 17 容器编排（13 微服务 + MySQL/Redis/Chroma）
+│   ├── docker-compose.yml    # 16 容器编排（11 微服务 + admin-web + MySQL/Redis/Chroma/MinIO）
 │   ├── docker-entrypoint.sh  # 容器入口
 │   └── README.md             # 部署说明
 ├── frontend/
@@ -52,7 +52,6 @@ d:/project/ai-cloud-brain-therapy/
 ├── CLAUDE.md                # ← 本文件
 ├── feature_list.json        # 功能状态跟踪
 ├── progress.md              # 会话进度日志
-├── session-handoff.md       # 会话交接文档
 └── init.sh                  # 前端环境验证
 
 **当前分支**: `master`  
@@ -103,7 +102,7 @@ Before writing code / 每次开始写代码前：
 ### Docker 部署
 - **编排**: Docker Compose v2（`deploy/docker-compose.yml`）
 - **构建**: 多阶段 Dockerfile（Maven 编译 → JRE 17 镜像）
-- **服务数**: 14 容器（11 微服务 + MySQL + Redis + Chroma）
+- **服务数**: 16 容器（11 微服务 + admin-web 管理端前端 + MySQL + Redis + Chroma + MinIO）
 
 ---
 
@@ -154,7 +153,7 @@ cd frontend/admin-management && npx vue-tsc --noEmit
 # Docker 后端部署（从 deploy 目录执行）
 cd deploy && docker compose --env-file .env build
 cd deploy && docker compose --env-file .env up -d
-cd deploy && docker compose ps  # 确认 14 容器全部 Up
+cd deploy && docker compose ps  # 确认 16 容器全部 Up
 curl http://localhost:8761       # Eureka 注册中心
 curl http://localhost:8080/api/department/list  # 网关路由
 ```

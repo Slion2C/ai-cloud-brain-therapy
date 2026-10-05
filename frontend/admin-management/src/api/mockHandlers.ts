@@ -31,6 +31,10 @@ function list(items: any[]) {
 
 const now = () => new Date().toISOString()
 
+const mockCriticalRules: any[] = []
+const mockDrugKnowledge: any[] = []
+const mockDrugInteractions: any[] = []
+
 const handlers: Record<string, Handler> = {
 
   // ================================================================
@@ -257,6 +261,38 @@ const handlers: Record<string, Handler> = {
     linkedDoctorId: i + 1,
     enabled: d.status === 'active',
   }))),
+  'GET /api/admin/training/overview': () => ({
+    casesByStatus: { DRAFT: 2, PUBLISHED: 3, RETIRED: 1 },
+    casesByType: { EXAM_FINDINGS: 4, STAGED: 2 },
+    draftsAwaitingPrivacy: 1,
+    students: 3, enabledStudents: 2,
+    attemptsStarted: 3, attemptsSubmitted: 2, submittedLast7Days: 2,
+    activeInvites: 1,
+  }),
+  'GET /api/admin/training/cases': () => list([
+    { id: 1, caseCode: 'TC-202609-001', title: '右下肺斑片影判读', caseType: 'EXAM_FINDINGS', category: 'ABNORMAL', provenanceType: 'AUTHORIZED_DEIDENTIFIED', status: 'PUBLISHED', createdBy: 2, createdByName: '李医生', publishedAt: '2026-09-18T10:00:00', privacyConfirmedBy: 2, privacyConfirmedByName: '李医生', privacyConfirmedAt: '2026-09-18T09:50:00', startedCount: 3, submittedCount: 2, updatedAt: '2026-09-18T10:00:00' },
+    { id: 2, caseCode: 'TC-202609-002', title: '发热伴咳嗽（分阶段）', caseType: 'STAGED', category: 'ABNORMAL', provenanceType: 'FICTIONAL', status: 'DRAFT', createdBy: 3, createdByName: '王医生', publishedAt: null, privacyConfirmedBy: null, privacyConfirmedByName: null, privacyConfirmedAt: null, startedCount: 0, submittedCount: 0, updatedAt: '2026-09-22T15:20:00' },
+    { id: 3, caseCode: 'TC-202609-003', title: '正常胸片', caseType: 'EXAM_FINDINGS', category: 'NORMAL', provenanceType: 'FICTIONAL', status: 'RETIRED', createdBy: 2, createdByName: '李医生', publishedAt: '2026-09-10T08:00:00', privacyConfirmedBy: 2, privacyConfirmedByName: '李医生', privacyConfirmedAt: '2026-09-10T07:55:00', startedCount: 1, submittedCount: 1, updatedAt: '2026-09-20T12:00:00' },
+  ]),
+  'POST /api/admin/training/cases/{id}/retire': (p) => ({ id: Number(p.id), status: 'RETIRED' }),
+  'GET /api/admin/training/invites': () => list([
+    { id: 1, label: '2026 秋季影像实训', maxUses: 40, usedCount: 2, expiresAt: '2026-10-31T23:59:00', enabled: true, createdAt: '2026-09-19T08:00:00', code: null, creatorType: 'DOCTOR' },
+    { id: 2, label: '试运行场次', maxUses: 5, usedCount: 5, expiresAt: '2026-09-15T23:59:00', enabled: false, createdAt: '2026-09-01T08:00:00', code: null, creatorType: 'ADMIN' },
+  ]),
+  'POST /api/admin/training/invites': (p) => ({
+    id: Date.now(), label: p.label, maxUses: p.maxUses, usedCount: 0, expiresAt: p.expiresAt,
+    enabled: true, createdAt: now(), code: 'MOCK' + Math.random().toString(36).slice(2, 8).toUpperCase(), creatorType: 'ADMIN',
+  }),
+  'PUT /api/admin/training/invites/{id}': (p) => ({
+    id: Number(p.id), label: p.label ?? '场次', maxUses: p.maxUses ?? 40, usedCount: 0, expiresAt: p.expiresAt ?? '2026-10-31T23:59:00',
+    enabled: p.enabled ?? true, createdAt: now(), code: null, creatorType: 'ADMIN',
+  }),
+  'GET /api/admin/training/students': () => list([
+    { doctorAccountId: 101, username: 'S01', enabled: true, createdAt: '2026-09-20T09:12:00', trainingInviteId: 1, inviteLabel: '2026 秋季影像实训', startedCount: 2, submittedCount: 1 },
+    { doctorAccountId: 102, username: 'S02', enabled: true, createdAt: '2026-09-20T09:15:00', trainingInviteId: 1, inviteLabel: '2026 秋季影像实训', startedCount: 1, submittedCount: 1 },
+    { doctorAccountId: 103, username: 'S03', enabled: false, createdAt: '2026-09-21T14:02:00', trainingInviteId: null, inviteLabel: null, startedCount: 0, submittedCount: 0 },
+  ]),
+  'POST /api/admin/training/students/{id}/status': (p) => ({ doctorAccountId: Number(p.id), enabled: p.enabled }),
   'POST /api/admin/doctor-account/save': (p) => ({
     doctorAccountId: p.doctorAccountId || Date.now(),
     username: p.username,
@@ -374,6 +410,22 @@ const handlers: Record<string, Handler> = {
   // ================================================================
   // 药品/库存管理
   // ================================================================
+  // Mock mode keeps drug knowledge empty: dose limits and interactions come from pharmacists, not demo data.
+  'GET /api/admin/system-config/diagnosis-codes': () => ({ data: [] }),
+  'GET /api/admin/drugs/knowledge': () => ({ data: mockDrugKnowledge }),
+  'GET /api/admin/drugs/knowledge/interactions': () => ({ data: mockDrugInteractions }),
+  'POST /api/admin/drugs/knowledge': (p) => {
+    if (!p?.genericName?.trim() || !p?.source?.trim()) return { code: 400, message: '请填写通用名和依据' }
+    const saved = { ...p, id: p.id ?? mockDrugKnowledge.length + 1, updatedAt: new Date().toISOString() }
+    const i = mockDrugKnowledge.findIndex(d => d.id === saved.id); if (i >= 0) mockDrugKnowledge[i] = saved; else mockDrugKnowledge.push(saved)
+    return { data: saved }
+  },
+  'POST /api/admin/drugs/knowledge/interactions': (p) => {
+    if (!p?.subjectA?.trim() || !p?.subjectB?.trim() || !p?.source?.trim()) return { code: 400, message: '请填写两方药品和依据' }
+    const saved = { ...p, id: p.id ?? mockDrugInteractions.length + 1, updatedAt: new Date().toISOString() }
+    const i = mockDrugInteractions.findIndex(d => d.id === saved.id); if (i >= 0) mockDrugInteractions[i] = saved; else mockDrugInteractions.push(saved)
+    return { data: saved }
+  },
   'GET /api/admin/drugs': () => list(mapItems(mockDrugs, (d: any) => ({
     drugId: d.id,
     drugName: d.name,
@@ -402,6 +454,17 @@ const handlers: Record<string, Handler> = {
     price: e.price,
     enabled: e.status === 'active',
   }))),
+  // Mock mode keeps the rule list empty: thresholds come from the lab department, not from demo data.
+  'GET /api/admin/lab-items/critical-rules': () => ({ data: mockCriticalRules }),
+  'POST /api/admin/lab-items/critical-rules': (p) => {
+    if (!p?.unit?.trim()) return { code: 400, message: '请填写单位（结果单位不同不会换算比对）' }
+    if (p.criticalLow == null && p.criticalHigh == null) return { code: 400, message: '请至少填写危急值下限或上限' }
+    if (!p?.basis?.trim()) return { code: 400, message: '请填写制度依据（如本院危急值管理制度及版本），最多255字' }
+    const saved = { ...p, id: p.id ?? mockCriticalRules.length + 1, enabled: p.enabled !== false, updatedAt: new Date().toISOString() }
+    const i = mockCriticalRules.findIndex(r => r.id === saved.id)
+    if (i >= 0) mockCriticalRules[i] = saved; else mockCriticalRules.push(saved)
+    return { data: saved }
+  },
   'GET /api/admin/lab-items': () => list(mapItems(mockLabItems, (l: any) => ({
     itemId: l.id,
     itemName: l.name,

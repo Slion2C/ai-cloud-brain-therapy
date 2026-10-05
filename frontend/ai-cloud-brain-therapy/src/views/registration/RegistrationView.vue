@@ -2,7 +2,7 @@
   <section class="section"><div class="container portal-stack">
     <div class="page-head"><h1 class="h1">预约挂号</h1><p class="lead">选择适合您的科室、医生和就诊时间。</p></div>
     <ol class="booking-steps"><li v-for="(label, index) in steps" :key="label" :class="{ active: step === index + 1, done: step > index + 1 }"><span>{{ step > index + 1 ? '✓' : index + 1 }}</span>{{ label }}</li></ol>
-    <div v-if="recommendedDepartment" class="portal-card portal-soft">根据已确认的分诊建议，推荐 <strong>{{ recommendedDepartment }}</strong><template v-if="recommendedDoctor"> · {{ recommendedDoctor }}</template>。您仍可自行选择其他科室和医生。</div>
+    <div v-if="recommendedDepartment" class="portal-card portal-soft">根据已确认的分诊建议，推荐 <strong>{{ recommendedDepartment }}</strong><template v-if="recommendedDoctor"> · {{ recommendedDoctor }}</template>。您仍可自行选择其他科室和医生。<template v-if="triageBookingId">分诊时的描述会随预约一起交给接诊医生。</template></div>
     <div class="portal-grid">
       <div class="portal-stack">
         <article v-if="step === 1" class="portal-card"><h2>选择就诊科室</h2><label class="portal-field">搜索科室<input class="portal-input" v-model="search" placeholder="输入科室名称" /></label>
@@ -54,6 +54,7 @@ const departmentsLoading = ref(false), schedulesLoading = ref(false), submitting
 const departmentError = ref(''), scheduleError = ref(''), submitError = ref(''), symptom = ref(''), paymentMethod = ref('自费')
 const estimate = ref<QueueEstimate | null>(null)
 const recommendedDepartment = sessionStorage.getItem('triageDept') || '', recommendedDoctor = sessionStorage.getItem('triageDoctor') || ''
+const triageBookingId = Number(sessionStorage.getItem('triageBookingId')) || undefined
 const filteredDepartments = computed(() => departments.value.filter(d => d.enabled !== false && d.name.includes(search.value.trim())))
 const dates = computed(() => Array.from({length:7}, (_,i) => dateAfter(week.value * 7 + i)))
 const slotTime = computed(() => slot.value ? slot.value.timeSlot || `${slot.value.slotStartTime}-${slot.value.slotEndTime}` : '')
@@ -85,9 +86,9 @@ async function submit() {
   if (submitting.value || !department.value || !doctor.value || !slot.value) return
   submitting.value = true; submitError.value = ''
   try {
-    const result = await api.createRegistration({ departmentId: department.value.id, doctorId: doctor.value.doctorId, scheduleId: slot.value.scheduleId, slotId: slot.value.slotId, visitDate: date.value, timeSlot: slotTime.value, symptomDescription: symptom.value.trim(), paymentMethod: paymentMethod.value })
+    const result = await api.createRegistration({ departmentId: department.value.id, doctorId: doctor.value.doctorId, scheduleId: slot.value.scheduleId, slotId: slot.value.slotId, visitDate: date.value, timeSlot: slotTime.value, symptomDescription: symptom.value.trim(), paymentMethod: paymentMethod.value, triageId: triageBookingId })
     sessionStorage.setItem('latestRegistrationId', String(result.registrationId))
-    sessionStorage.removeItem('triageDept'); sessionStorage.removeItem('triageDoctor')
+    sessionStorage.removeItem('triageDept'); sessionStorage.removeItem('triageDoctor'); sessionStorage.removeItem('triageBookingId')
     await router.push({path:'/registration/detail', query:{registrationId:result.registrationId}})
   } catch (error) { submitError.value = error instanceof Error ? error.message : '预约失败，请重新选择号源后重试。' }
   finally { submitting.value = false }

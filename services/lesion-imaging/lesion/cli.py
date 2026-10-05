@@ -13,6 +13,8 @@ def main():
     build = commands.add_parser("build-index")
     build.add_argument("--manifest", required=True, help="经审核的病灶级证据JSON数组；构建全量快照")
     build.add_argument("--root", required=True)
+    build.add_argument("--research-v2", action="store_true",
+                       help="写入 root/research-v2 隔离快照，不触碰线上 current 指针")
     revoke = commands.add_parser("revoke")
     revoke.add_argument("--root", required=True)
     revoke.add_argument("--evidence-id", required=True)
@@ -20,25 +22,41 @@ def main():
     rollback.add_argument("--root", required=True)
     rollback.add_argument("--snapshot", required=True)
     smoke = commands.add_parser("smoke")
-    smoke.add_argument("--volume", required=True)
-    smoke.add_argument("--metadata", required=True)
+    source = smoke.add_mutually_exclusive_group(required=True)
+    source.add_argument("--volume", help="volume.npy；需同时提供 --metadata")
+    source.add_argument("--dicom-dir", help="单个 CT 序列目录，本地构建体数据，不写出标识")
+    smoke.add_argument("--metadata")
     smoke.add_argument("--output", required=True)
+    smoke.add_argument("--labels-output", help="可选：保存解剖标签图 npz")
     args = parser.parse_args()
     if args.command == "smoke":
         import torch
-        from .models import detect, ImageEncoder, Reranker
-        from .algorithms import crops, fuse
-        meta = json.loads(Path(args.metadata).read_text(encoding="utf-8"))
-        volume = np.load(args.volume, allow_pickle=False)
+        from .models import detect_chest, ImageEncoder, Reranker
+        from .algorithms import crops
+        start = time.monotonic()
+        if args.dicom_dir:
+            from .dicom import read_series, build_volume
+            groups, _patient = read_series(sorted(Path(args.dicom_dir).glob("*.dcm")))
+            if len(groups) != 1:
+                raise SystemExit("目录必须只包含一个序列")
+            volume, meta = build_volume(next(iter(groups.values())))
+        else:
+            if not args.metadata:
+                raise SystemExit("--volume 需要 --metadata")
+            meta = json.loads(Path(args.metadata).read_text(encoding="utf-8"))
+            volume = np.load(args.volume, allow_pickle=False)
+        timings = {"volumeLoadSeconds": time.monotonic()-start, "shape": list(volume.shape)}
         start = time.monotonic()
         torch.cuda.reset_peak_memory_stats()
-        result = detect(volume, meta["affineLps"])
-        timings = {"detectionSeconds": time.monotonic()-start}
+        result, labels = detect_chest(volume, meta["affineLps"])
+        timings.update(detectionSeconds=time.monotonic()-start, peakGpuBytesDetection=torch.cuda.max_memory_allocated())
+        if args.labels_output and labels is not None:
+            np.savez_compressed(args.labels_output, labels=labels)
         if result["lesions"]:
             start = time.monotonic()
             images = crops(volume, result["lesions"][0]["box"], meta["spacing"])
             with ImageEncoder() as encoder:
-                vector = fuse(encoder.encode([r["tight"] for r in images]), encoder.encode([r["context"] for r in images]))
+                vector = encoder.encode_lesion(images)
             timings.update(encodingSeconds=time.monotonic()-start, embeddingDimensions=len(vector))
             start = time.monotonic()
             with Reranker() as reranker:
@@ -48,7 +66,10 @@ def main():
         Path(args.output).write_text(json.dumps({"technicalSmokeOnly": True,"result":result,"timings":timings},ensure_ascii=False,indent=2),encoding="utf-8")
     else:
         from .corpus import Corpus
-        corpus = Corpus(args.root)
+        root = Path(args.root)
+        if args.command == "build-index" and args.research_v2:
+            root = root / "research-v2"
+        corpus = Corpus(root)
         if args.command == "build-index":
             print(corpus.ingest(json.loads(Path(args.manifest).read_text(encoding="utf-8"))))
         elif args.command == "revoke":corpus.revoke(args.evidence_id)

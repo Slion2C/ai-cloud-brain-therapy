@@ -4,7 +4,7 @@ import '@/types/router'
 import { getAdminToken, clearAdminSession } from '@/api/client'
 import { firstAccessiblePath, hasAdminPermission, permissionForPath } from '@/auth/access'
 
-const pageMeta = (navId: string, title: string, domain: 'workbench' | 'people' | 'clinical' | 'devices' | 'governance', tab: string, extra: Record<string, unknown> = {}) => ({ navId, title, domain, tab, ...extra })
+const pageMeta = (navId: string, title: string, domain: 'workbench' | 'teaching' | 'people' | 'clinical' | 'devices' | 'governance', tab: string, extra: Record<string, unknown> = {}) => ({ navId, title, domain, tab, ...extra })
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'Login', component: () => import('@/views/LoginView.vue'), meta: { layout: 'blank', title: '管理员登录' } },
@@ -19,8 +19,13 @@ const routes: RouteRecordRaw[] = [
   { path: '/statistics/departments', name: 'StatisticsDepartments', component: () => import('@/views/StatisticsDepartmentsView.vue'), meta: pageMeta('stat-depts', '科室分布', 'workbench', 'statistics', { tabGroup: 'statistics' }) },
   { path: '/statistics/doctors', name: 'StatisticsDoctors', component: () => import('@/views/StatisticsDoctorsView.vue'), meta: pageMeta('stat-doctors', '医生排行', 'workbench', 'statistics', { tabGroup: 'statistics' }) },
   { path: '/statistics/prescriptions', name: 'StatisticsPrescriptions', component: () => import('@/views/StatisticsPrescriptionsView.vue'), meta: pageMeta('stat-prescriptions', '处方风险', 'workbench', 'statistics', { tabGroup: 'statistics' }) },
+  { path: '/teaching', name: 'TeachingOverview', component: () => import('@/views/TeachingOverviewView.vue'), meta: pageMeta('teaching', '教学总览', 'teaching', 'teaching-overview') },
+  { path: '/teaching/cases', name: 'TeachingCases', component: () => import('@/views/TeachingCasesView.vue'), meta: pageMeta('teaching-cases', '实训案例', 'teaching', 'teaching-cases') },
+  { path: '/teaching/invites', name: 'TeachingInvites', component: () => import('@/views/TeachingInvitesView.vue'), meta: pageMeta('teaching-invites', '场次与邀请码', 'teaching', 'teaching-invites') },
+  { path: '/teaching/students', name: 'StudentAccounts', component: () => import('@/views/StudentAccountsView.vue'), meta: pageMeta('teaching-students', '实训学生', 'teaching', 'teaching-students') },
   { path: '/users', name: 'UserManagement', component: () => import('@/views/UserManagementView.vue'), meta: pageMeta('users', '患者', 'people', 'users') },
   { path: '/doctors', name: 'DoctorManagement', component: () => import('@/views/DoctorManagementView.vue'), meta: pageMeta('doctors', '医生', 'people', 'doctors') },
+  { path: '/students', redirect: '/teaching/students' },
   { path: '/departments', name: 'DepartmentManagement', component: () => import('@/views/DepartmentManagementView.vue'), meta: pageMeta('depts', '科室', 'people', 'departments') },
   { path: '/admin-accounts', name: 'AdminAccounts', component: () => import('@/views/AdminAccountsView.vue'), meta: pageMeta('admin-accounts', '管理员', 'people', 'admins') },
   { path: '/schedules', name: 'ScheduleManagement', component: () => import('@/views/ScheduleManagementView.vue'), meta: pageMeta('schedules', '排班', 'clinical', 'schedules') },
@@ -28,7 +33,9 @@ const routes: RouteRecordRaw[] = [
   { path: '/pharmacy', name: 'PharmacyManagement', component: () => import('@/views/PharmacyManagementView.vue'), meta: pageMeta('pharmacy', '药房工作区', 'clinical', 'pharmacy') },
   { path: '/quality', name: 'OutpatientQuality', component: () => import('@/views/OutpatientQualityView.vue'), meta: pageMeta('quality', '门诊质控', 'clinical', 'quality') },
   { path: '/exam-items', name: 'ExamItems', component: () => import('@/views/ExamItemsView.vue'), meta: pageMeta('exam-items', '检查项目', 'clinical', 'exam-items') },
+  { path: '/lab-items/critical-rules', name: 'LabCriticalRules', component: () => import('@/views/LabCriticalRulesView.vue'), meta: pageMeta('lab-items', '检验危急值', 'clinical', 'lab-items') },
   { path: '/lab-items', name: 'LabItems', component: () => import('@/views/LabItemsView.vue'), meta: pageMeta('lab-items', '检验项目', 'clinical', 'lab-items') },
+  { path: '/drugs/knowledge', name: 'DrugKnowledge', component: () => import('@/views/DrugKnowledgeView.vue'), meta: pageMeta('drugs', '处方审核药品知识', 'clinical', 'drugs') },
   { path: '/drugs', name: 'DrugManagement', component: () => import('@/views/DrugManagementView.vue'), meta: pageMeta('drugs', '药品', 'clinical', 'drugs') },
   { path: '/devices', name: 'Devices', component: () => import('@/views/DevicesView.vue'), meta: pageMeta('devices', '设备总览', 'devices', 'device-overview') },
   { path: '/device-categories', name: 'DeviceCategories', component: () => import('@/views/DeviceCategoriesView.vue'), meta: pageMeta('device-categories', '设备分类', 'devices', 'device-categories') },
@@ -47,7 +54,7 @@ const routes: RouteRecordRaw[] = [
 ]
 
 routes.forEach(route => {
-  if (route.path !== '/login' && route.path !== '/forbidden' && !route.path.includes(':pathMatch')) {
+  if (!route.redirect && route.path !== '/login' && route.path !== '/forbidden' && !route.path.includes(':pathMatch')) {
     route.meta = { ...route.meta, permission: permissionForPath(route.path) }
   }
 })

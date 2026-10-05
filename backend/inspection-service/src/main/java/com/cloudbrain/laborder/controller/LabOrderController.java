@@ -34,15 +34,18 @@ public class LabOrderController {
     private final LabOrderService labOrderService;
     private final SseStreamService sseStreamService;
     private final com.cloudbrain.labworkflow.LabWorkflowService workflow;
+    private final com.cloudbrain.labworkflow.LabCriticalValues criticalValues;
 
     public LabOrderController(CurrentDoctorService currentDoctorService,
                               LabOrderService labOrderService,
                               SseStreamService sseStreamService,
-                              com.cloudbrain.labworkflow.LabWorkflowService workflow) {
+                              com.cloudbrain.labworkflow.LabWorkflowService workflow,
+                              com.cloudbrain.labworkflow.LabCriticalValues criticalValues) {
         this.currentDoctorService = currentDoctorService;
         this.labOrderService = labOrderService;
         this.sseStreamService = sseStreamService;
         this.workflow = workflow;
+        this.criticalValues = criticalValues;
     }
 
     @PostMapping("/create")
@@ -104,6 +107,24 @@ public class LabOrderController {
         if (request.dataVersion()==null || (request.aiInterpretation()!=null&&!request.aiInterpretation().isBlank()))
             throw new com.cloudbrain.common.BusinessException("请在新检验工作区保存并确认数据后提交，旧版AI文本不能提交");
         return Result.success(workflow.complete(account,request.orderId(),new com.cloudbrain.labworkflow.LabWorkflowContracts.Complete(request.dataVersion(),request.acceptedDraftId(),request.draftVersion(),request.acceptedComparisonId(),request.comparisonVersion())));
+    }
+
+    /** Critical values of the outpatient doctor's own lab orders; status=OPEN lists only those not yet acknowledged. */
+    @GetMapping("/doctor/critical-values")
+    public Result<List<com.cloudbrain.labworkflow.LabCriticalValues.Event>> criticalValues(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestParam(required = false, defaultValue = "ALL") String status) {
+        DoctorAccount account = currentDoctorService.requireDoctor(authorization);
+        return Result.success(criticalValues.events(account, status));
+    }
+
+    @PostMapping("/doctor/critical-values/{id}/ack")
+    public Result<com.cloudbrain.labworkflow.LabCriticalValues.Event> ackCriticalValue(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable Long id,
+            @RequestBody com.cloudbrain.labworkflow.LabCriticalValues.Ack request) {
+        DoctorAccount account = currentDoctorService.requireDoctor(authorization);
+        return Result.success(criticalValues.ack(account, id, request));
     }
 
     @PostMapping("/lab-doctor/ai-interpret")

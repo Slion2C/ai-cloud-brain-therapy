@@ -40,6 +40,7 @@
         <div class="section-card fade-in">
           <div class="section-title">AI 审核结论</div>
           <div class="section-body">
+            <EvidenceGateBadge :summary="evidenceSummary" :model-used="modelUsed" />
             <div class="ai-verdict" :class="'verdict-' + verdict.level">
               <div class="verdict-icon" aria-hidden="true">{{ verdict.icon }}</div>
               <div class="verdict-text">
@@ -74,6 +75,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDoctorPrescription } from '@/composables/useDoctorPrescription'
+import EvidenceGateBadge from '@/components/EvidenceGateBadge.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -84,6 +86,8 @@ const reviewedDrugs = ref([])
 const verdict = ref({ level: 'low', icon: '✓', title: '审核通过', desc: '' })
 const allowSubmit = ref(false)
 const confirmed = ref(false)
+const evidenceSummary = ref(null)
+const modelUsed = ref(undefined)
 const toastVisible = ref(false)
 const toastMsg = ref('')
 const toastClass = ref('info')
@@ -122,6 +126,8 @@ onMounted(async () => {
     }
 
     const checkResult = await checkPrescription(checkPayload)
+    evidenceSummary.value = checkResult.evidenceSummary || null
+    modelUsed.value = checkResult.modelUsed
     allowSubmit.value = checkResult.allowSubmit !== false
 
     // 3. Map drugs for display

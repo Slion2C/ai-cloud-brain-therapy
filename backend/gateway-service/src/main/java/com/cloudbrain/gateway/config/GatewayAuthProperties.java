@@ -27,6 +27,7 @@ public class GatewayAuthProperties extends RotatingJwtProperties {
             "/api/patient/login",
             "/api/patient/register",
             "/api/doctor/login",
+            "/api/doctor/student-register",
             "/api/doctor/list",
             "/api/department/list",
             "/api/admin/login",

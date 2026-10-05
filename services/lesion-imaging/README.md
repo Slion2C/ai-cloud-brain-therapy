@@ -1,6 +1,26 @@
 # 胸部 CT 肺结节服务
 
-本服务包含本地 DICOM 网关和远端 GPU 工作节点。原始 DICOM 不上传租用服务器；在线只发送核对过的去标识化体数据、几何矩阵和 ROI 图片。研究辅助用途，不提供自动确诊。
+本服务包含本地 DICOM 网关、**本地检索运行时**和远程影像库。原始 DICOM 留在本地；远程节点只按 `evidenceId` 提供历史病灶图像，不能执行编码、FAISS、BGE 或 RRF。检测器仍可暂时使用远程 GPU，直到本地检测模型完成迁移。研究辅助用途，不提供自动确诊。
+
+## 当前部署边界
+
+```text
+本地网关
+  DICOM、ROI 裁剪、MedImageInsight 编码、FAISS、BGE/RRF、患者排除、证据撤销
+       | 仅按 evidenceId 读取返回候选的历史 ROI
+远程影像库
+  records.json 中的受控 ROI 资源和撤销状态；不接收 /retrieve，不运行检索算法
+```
+
+本地检索需要在本机安装模型运行时：
+
+```text
+python -m pip install -r requirements-local-retrieval.txt
+```
+
+设置本地 `LESION_MODEL_MANIFEST`、`LESION_CORPUS_DIR` 和 `LESION_MODEL_DEVICE`。本地快照由
+`scripts/sync_library_snapshot.py` 从远程影像库同步；同步脚本会删除本地 `roiImage` 字段，医生页面需要显示的历史 ROI 再通过远程 `/library/evidence/{evidenceId}` 读取。生产环境设置
+`LESION_LIBRARY_REQUIRED=true`，影像库不可用时直接失败，不返回伪造图片。
 
 ## AutoDL 镜像与安装
 
@@ -48,17 +68,38 @@ python -c 'import secrets; print(secrets.token_urlsafe(48))'
 bash scripts/start-gpu.sh
 ```
 
-在本地单独终端建立 SSH 隧道，主机、端口用 AutoDL 控制台提供的连接信息：
+在本地单独终端建立 SSH 隧道，主机、端口用 AutoDL 控制台提供的连接信息。检测端口和影像库端口分别转发：
 
 ```text
-ssh -N -L 18097:127.0.0.1:8097 -p <SSH端口> root@<SSH主机>
+ssh -N -L 18097:127.0.0.1:8097 -L 18098:127.0.0.1:8098 -p <SSH端口> root@<SSH主机>
 ```
 
-本地 Python 3.11 环境安装 `requirements.txt`。设置 `LESION_ROLE=gateway`、本地 `LESION_SERVICE_TOKEN`、`LESION_DATA_DIR`、`LESION_GPU_URL=http://127.0.0.1:18097`、`LESION_GPU_TOKEN` 后运行：
+本地 Python 3.11 环境安装 `requirements-local-retrieval.txt`。设置 `LESION_ROLE=gateway`、本地 `LESION_SERVICE_TOKEN`、`LESION_DATA_DIR`、`LESION_CORPUS_DIR`、`LESION_MODEL_MANIFEST`、`LESION_MODEL_DEVICE=auto`、检测用 `LESION_GPU_URL=http://127.0.0.1:18097` / `LESION_GPU_TOKEN`，以及影像库用 `LESION_LIBRARY_URL=http://127.0.0.1:18098` / `LESION_LIBRARY_TOKEN` 后运行：
+
+研究性编码器适配器通过 `LESION_ENCODER_ADAPTER` 显式启用。适配器必须声明同一基础
+MedImageInsight revision；启用后 `encoderVersion` 会变成基础版本加 adapter revision，旧
+向量索引会因版本不匹配而拒绝复用，必须在隔离的 `research-v2` 目录重建。空配置保持
+冻结基础编码器 baseline。训练入口为 `scripts/train_encoder_adapter.py`，只接受固定
+gallery 患者和公开源属性技术标签；`scripts/evaluate_encoder_adapter.py` 的输出是属性
+代理比较，不是临床 Recall、病理准确率或 SoTA 结论。
 
 ```text
 python -m uvicorn lesion.app:app --host 127.0.0.1 --port 8096 --workers 1 --no-access-log
 ```
+
+远程 `scripts/start-gpu.sh` 设置 `LESION_LIBRARY_ENABLED=true` 后会在 8097 提供检测、在 8098 提供影像库；两个进程都只监听远程回环地址。远程影像库接口只接受合法 `evidenceId`，不会接受任意文件路径。
+
+首次同步本地检索快照：
+
+```text
+python scripts/sync_library_snapshot.py --source root@<SSH主机> --port <SSH端口> \
+  --identity-file deploy/lesion-secrets/id_ed25519 \
+  --known-hosts deploy/lesion-secrets/known_hosts \
+  --remote-root /root/autodl-tmp/cloudbrain-lesion/data/corpus \
+  --local-root <本地LESION_CORPUS_DIR> --copy-catalog
+```
+
+交互式 SSH 密码不能用于自动同步；应使用受保护的密钥和固定 `known_hosts`。同步的是本地检索需要的快照，不是患者原始 DICOM。
 
 inspection-service 配置 `LESION_ENABLED=true`、`LESION_GATEWAY_URL=http://127.0.0.1:8096` 和相同的本地网关令牌，执行 V30 数据库迁移后重启。网关端口只绑定本机；浏览器只调用现有鉴权的 Java 接口。
 
@@ -66,7 +107,7 @@ inspection-service 配置 `LESION_ENABLED=true`、`LESION_GATEWAY_URL=http://127
 
 ```text
 docker compose -p <现有项目名> --env-file deploy/.env -f deploy/docker-compose.yml -f deploy/docker-compose.lesion.yml up -d --build lesion-gateway
-docker exec -it cloudbrain-lesion-gateway ssh -N -L 18097:127.0.0.1:8097 -p <SSH端口> root@<SSH主机>
+docker exec -it cloudbrain-lesion-gateway ssh -N -L 18097:127.0.0.1:8097 -L 18098:127.0.0.1:8098 -p <SSH端口> root@<SSH主机>
 ```
 
 预检或隔离环境可以用 `CLOUDBRAIN_ENV_FILE` 覆盖主编排的服务环境文件；
@@ -82,14 +123,39 @@ SSH 文件和 Compose 配置。`deploy/lesion.env.example` 只列出本功能的
 ## 病例库
 
 用户最终方案的逐项实施及本轮检索规则见
-[方案一执行记录](../../docs/lesion-plan1-execution.md)。当前服务新增融合 Top-20 候选、
-极小低置信度发现分流和可追溯历史位置统计；报告链路对新增字段的消费仍需联调。
+[方案一执行记录](../../docs/lesion-plan1-execution.md)。当前服务使用
+`confidence-structured-rrf-textgated-v4`：图像 Top-50 为固定候选池，长径、解剖和形态字段按可用通道加权 RRF，真实病灶文本才启用 BGE；缺少属性不作为负例。
+候选存在但通道冲突、间隔不足或置信度不足时返回 `REVIEW_REQUIRED`，不生成确定性诊断结论。
 
 2026-09-26 千例 LIDC 原始 CT、源标注 ROI 和独立研究排序实验见
 [扩库记录](../../docs/lesion-lidc-1000-expansion.md)。
 新增研究候选保持待医生审核；研究 FAISS 与下述在线活动索引分开保存。
 
 `python -m lesion.cli build-index --manifest reviewed-cases.json --root /root/autodl-tmp/cloudbrain-lesion/data/corpus` 构建完整快照。每条必须有：
+
+研究算法验证必须写入隔离目录，不改线上活动索引：
+
+`python -m lesion.cli build-index --manifest reviewed-cases.json --root /root/autodl-tmp/cloudbrain-lesion/data/corpus --research-v2`
+
+该命令只使用 `root/research-v2/current`，快照记录编码器、预处理、`rrfK=60`、通道权重和 v4 版本；线上网关仍指向原 `root/current`。
+
+若已经有固定 gallery 的基础向量和适配器，可直接构建适配后的研究快照（不重新编码 CT）：
+
+`PYTHONPATH=. python scripts/build_encoder_adapter_index.py --embeddings /path/all-staged-embeddings.npy --metadata /path/candidate-manifest.json --adapter /path/encoder-adapter.npz --output-root /root/autodl-tmp/cloudbrain-lesion/data/corpus/research-v2`
+
+该脚本只写 `research-v2` 的 `current`、FAISS 和撤销目录，自动排除 development/test；适配器版本会写入快照的 `encoder` 字段。不要把 `--output-root` 指向线上 `data/corpus` 根目录，也不要用适配器向量覆盖 baseline 快照。
+
+如果 full-strength 适配器在 Top-10 出现回落，可先用 development 集选择 residual 强度，再重建隔离索引：
+
+`PYTHONPATH=. python scripts/select_encoder_adapter_strength.py --embeddings /path/all-staged-embeddings.npy --metadata /path/candidate-manifest.json --adapter /path/encoder-adapter.npz --output-adapter /path/encoder-adapter-selected.npz --output-report /path/adapter-strength-selection.json`
+
+该选择只使用 development，默认以 `0.5*Top1 + 0.3*Top5 + 0.2*Top10` 评分，test 只在选择后运行一次。当前研究产物选定强度为 `0.8`；full-strength 仍保留为对照。
+
+另有 `scripts/train_encoder_adapter_hard_negative.py` 作为多正例全 gallery hard-negative 对照。当前数据上它没有提高 Top-1，因此不作为默认适配器，只保留训练脚本和实验记录。
+
+学习型融合的研究入口是 `scripts/train_learned_fusion.py`。默认 `--feature-set strict-image`，只输入 baseline/adapter 相似度和 Top-1/Top-2 图像分差；因此不会把与代理标签同源的 `attributeMatchRate` 或 `queryAttributeCompleteness` 用作评估特征。原五维模型只能通过显式的 `--feature-set full-proxy --allow-circular-proxy` 生成，并标记为无效循环代理对照。运行时只有配置 `LESION_LEARNED_FUSION_MODEL` 才启用严格模型对应的 `learned-feature-fusion-v2-strict-image`；必须同时配置匹配 revision 的 adapter 和含 `baseline.index.faiss` 的 research-v2 快照，默认仍为固定 RRF。
+
+旧五维循环代理 test `proxyHit@1/5/10` 的 `0.9840/1.0000/1.0000` 已撤销，不能解释为独立检索性能。重新审计后患者级 gallery/development/test 交集为空，case/evidence、tracking、SEG/SR、源序列、源切片 UID 与已记录哈希也未跨分区重复；异常高分来自标签同源特征。严格图像特征 test 的 `proxyHit@1/5/10` 为 `0.5615/0.8850/0.9679`，与 adapter 对照同一量级；这些仍只是公开源属性代理指标，不是临床 Recall、病理准确率或 SoTA 结论。缺少查询属性时医生端仍须显示 `REVIEW_REQUIRED` 分流。技术烟测可运行 `scripts/smoke_learned_fusion.py`，它只读固定 research-v2 快照和 development 查询。
 
 ```json
 {

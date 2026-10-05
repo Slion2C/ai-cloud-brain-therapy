@@ -96,6 +96,21 @@ class ExamModelClientTest {
         server.verify();
     }
 
+    @Test void redactsTextPartsBeforeVisionCallButPreservesImageBytes() {
+        server.expect(requestTo("https://model.example/v1/chat/completions"))
+                .andExpect(jsonPath("$.messages[0].content").value("电话[电话已隐去]"))
+                .andExpect(jsonPath("$.messages[1].content[0].text").value("患者电话[电话已隐去]"))
+                .andExpect(jsonPath("$.messages[1].content[1].image_url.url")
+                        .value("data:image/png;base64,dGVzdA=="))
+                .andRespond(withSuccess(envelope("{\"findings\":[]}", "stop"), MediaType.APPLICATION_JSON));
+
+        assertThat(client.vision("电话13812345678", List.of(
+                Map.of("type", "text", "text", "患者电话13812345678"),
+                Map.of("type", "image_url", "image_url", Map.of("url", "data:image/png;base64,dGVzdA=="))
+        )).path("findings").isArray()).isTrue();
+        server.verify();
+    }
+
     private RestClient.Builder builderForServer() {
         var b = org.mockito.Mockito.spy(RestClient.builder());
         org.mockito.Mockito.doReturn(b).when(b).clone();
@@ -110,6 +125,58 @@ class ExamModelClientTest {
         try { return new ObjectMapper().writeValueAsString(Map.of("choices", List.of(
                 Map.of("finish_reason", finish, "message", Map.of("content", content))))); }
         catch (Exception e) { throw new AssertionError(e); }
+    }
+
+    private static String sse(String... chunks) {
+        StringBuilder b = new StringBuilder();
+        for (String c : chunks) b.append("data: ").append(c).append("\n\n");
+        return b.append("data: [DONE]\n\n").toString();
+    }
+    private static String delta(String text) {
+        try { return new ObjectMapper().writeValueAsString(Map.of("choices", List.of(Map.of("delta", Map.of("content", text))))); }
+        catch (Exception e) { throw new AssertionError(e); }
+    }
+    private static final String STOP = "{\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"completion_tokens\":42}}";
+
+    @Test void assemblesStreamedContentAndReportsReceivedTokens() {
+        server.expect(requestTo("https://model.example/v1/chat/completions"))
+                .andExpect(jsonPath("$.stream").value(true))
+                .andRespond(withSuccess(sse(delta("{\"find"), delta("ings\":"), delta("[]}"), STOP), MediaType.TEXT_EVENT_STREAM));
+        List<Integer> progress = new java.util.concurrent.CopyOnWriteArrayList<>();
+        assertThat(client.vision("Return JSON", List.of(), progress::add).path("findings").isArray()).isTrue();
+        // Throttled updates, but the last one is always the provider's exact usage count.
+        assertThat(progress).isNotEmpty().isSorted();
+        assertThat(progress.get(progress.size() - 1)).isEqualTo(42);
+        server.verify();
+    }
+
+    @Test void rejectsStreamThatEndsWithoutFinishReason() {
+        server.expect(requestTo("https://model.example/v1/chat/completions"))
+                .andRespond(withSuccess("data: " + delta("{\"findings\":[]}") + "\n\n", MediaType.TEXT_EVENT_STREAM));
+        assertThatThrownBy(() -> client.vision("Return JSON", List.of(), t -> {})).hasMessageContaining("未正常完成");
+        server.verify();
+    }
+
+    @Test void rejectsLengthLimitedStream() {
+        server.expect(requestTo("https://model.example/v1/chat/completions"))
+                .andRespond(withSuccess(sse(delta("{\"findings\":[]}"), "{\"choices\":[{\"delta\":{},\"finish_reason\":\"length\"}]}"), MediaType.TEXT_EVENT_STREAM));
+        assertThatThrownBy(() -> client.vision("Return JSON", List.of(), t -> {})).hasMessageContaining("长度上限");
+        server.verify();
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"not json", "{\"error\":{\"message\":\"private-key\"}}"})
+    void rejectsBrokenOrErrorStreamWithoutLeakingDetails(String chunk) {
+        server.expect(requestTo("https://model.example/v1/chat/completions"))
+                .andRespond(withSuccess(sse(delta("{\"findings\":"), chunk), MediaType.TEXT_EVENT_STREAM));
+        assertThatThrownBy(() -> client.vision("Return JSON", List.of(), t -> {})).isInstanceOf(BusinessException.class)
+                .hasMessageNotContaining("private-key");
+        server.verify();
+    }
+
+    @ParameterizedTest @CsvSource({"Qwen/Qwen3-VL-32B-Instruct,true", "Qwen/Qwen3-VL-30B-A3B-Instruct,false",
+            "Qwen/Qwen3.6-35B-A3B,true", "zai-org/GLM-4.5V,false"})
+    void sendsThinkingSwitchOnlyToModelsThatAcceptIt(String model, boolean expected) {
+        assertThat(ExamModelClient.supportsThinkingSwitch(model)).isEqualTo(expected);
     }
 
     @Test void requestsJsonForTextWithoutUnsupportedThinkingOption() {

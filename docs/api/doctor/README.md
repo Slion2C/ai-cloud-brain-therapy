@@ -86,4 +86,5 @@ See domain-specific files for detailed request/response structures:
 - [exam.md](exam.md) — 检查医生
 - [lab.md](lab.md) — 检验医生
 - [pharmacy.md](pharmacy.md) — 药房管理员
+- [training.md](training.md) — 实训模式（学生注册、作答、教师管理）
 - [page-map.md](page-map.md) — 页面与接口对应关系

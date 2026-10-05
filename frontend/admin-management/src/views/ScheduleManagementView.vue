@@ -300,7 +300,9 @@ const editingSchedule = ref<Schedule | null>(null)
 
 const form = reactive<{
   departmentName: string
-  doctorId: number
+  // Keep the select empty until a doctor is chosen. A sentinel 0 is rendered
+  // as the literal value "0" instead of showing the placeholder.
+  doctorId: number | null
   doctorName: string
   scheduleDate: string
   timeSlot: string
@@ -309,7 +311,7 @@ const form = reactive<{
   booked: number
 }>({
   departmentName: '神经内科',
-  doctorId: 0,
+  doctorId: null,
   doctorName: '',
   scheduleDate: '',
   timeSlot: '08:00-12:00',
@@ -325,7 +327,7 @@ const filteredDoctors = computed(() =>
 
 // 科室切换时重置医生选择
 watch(() => form.departmentName, () => {
-  form.doctorId = 0
+  form.doctorId = null
   form.doctorName = ''
 })
 
@@ -344,7 +346,7 @@ function onDoctorDropdownOpen(visible: boolean) {
 
 function resetForm() {
   form.departmentName = '神经内科'
-  form.doctorId = 0
+  form.doctorId = null
   form.doctorName = ''
   form.scheduleDate = ''
   form.timeSlot = '08:00-12:00'

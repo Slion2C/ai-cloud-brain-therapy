@@ -8,7 +8,7 @@
       </button>
     </div>
 
-    <ArchiveComparisonEntry v-if="showAttachments" :order-id="Number(orderId)" @open="openComparison" />
+    <ArchiveComparisonEntry v-if="showComparison" :order-id="Number(orderId)" @open="openComparison" />
     <div v-if="acceptedComparisonId" class="comparison-adoption" role="status">
       已应用前后对比摘要，提交时将再次校验资料版本。<button type="button" @click="removeComparison">撤销对比摘要采用</button>
     </div>
@@ -188,7 +188,7 @@
           <div class="result-field-label">参考资料</div>
           <div class="result-field-value source-list">
             <span v-for="source in resultData.sources" :key="`${source.title}-${source.version}`" class="source-item">
-              {{ source.title }}<small>{{ source.source }} · {{ source.version }}</small>
+              {{ source.title }}<small>{{ source.source }} · {{ source.version }} · {{ source.reviewStatus === 'REVIEWED' ? '已经医学审核' : source.reviewStatus === 'EXPIRED' ? '待复审' : '未经医学审核' }}</small>
             </span>
           </div>
         </div>
@@ -305,6 +305,12 @@ onBeforeUnmount(saveRecordDraft)
 // 检查进行中展示影像与报告双栏工作区。
 const showAttachments = computed(() =>
   orderType.value === 'exam' && detail.value?.status === 'PROCESSING'
+)
+
+// 历史影像对比依赖已定义的四类检查元数据。未映射的项目（例如 MRI）
+// 仍可正常上传资料和手工录入报告，但不应调用关联查询接口。
+const showComparison = computed(() =>
+  showAttachments.value && ['HEAD_CT', 'CHEST_CT', 'ECG_12LEAD', 'ABDOMINAL_US'].includes(detail.value?.examProfileCode || '')
 )
 
 // ── 检查类型（用于 AI 请求与附件 tag）──

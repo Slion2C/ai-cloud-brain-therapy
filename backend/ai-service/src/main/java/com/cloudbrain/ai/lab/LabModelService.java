@@ -2,8 +2,12 @@ package com.cloudbrain.ai.lab;
 
 import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.common.lab.*;
+import com.cloudbrain.ai.llm.service.PromptRedactor;
+import com.cloudbrain.ai.security.EvidenceGateService;
 import com.cloudbrain.examai.ExamModelClient;
+import com.cloudbrain.common.ai.AiEvidenceSummary;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.*;
 import static com.cloudbrain.common.lab.LabContracts.*;
@@ -13,12 +17,16 @@ public class LabModelService {
     private final ExamModelClient model;
     private final LabRagService rag;
     private final ObjectMapper json;
-    public LabModelService(ExamModelClient model,LabRagService rag,ObjectMapper json){this.model=model;this.rag=rag;this.json=json;}
+    private final EvidenceGateService evidenceGate;
+    public LabModelService(ExamModelClient model,LabRagService rag,ObjectMapper json){this(model,rag,json,new EvidenceGateService());}
+    @Autowired
+    public LabModelService(ExamModelClient model,LabRagService rag,ObjectMapper json,EvidenceGateService evidenceGate){this.model=model;this.rag=rag;this.json=json;this.evidenceGate=evidenceGate;}
     public Analysis analyze(AnalysisRequest request){
         LabProfile profile=LabProfile.require(request.profile());
         if(request.images()==null||request.images().isEmpty()||request.images().size()>6)throw new BusinessException("每批选择1–6张检验报告");
         List<Map<String,Object>> content=new ArrayList<>();Set<String> sources=new HashSet<>();
-        content.add(Map.of("type","text","text","订单患者与项目（用于发现冲突）："+request.patientContext()+"；指标目录："+encode(profile.indicators())));
+        content.add(Map.of("type","text","text","订单项目（患者身份已由院内服务校验）："
+                + PromptRedactor.redact(request.patientContext()) + "；指标目录：" + encode(profile.indicators())));
         for(var image:request.images()){
             if(image.source()==null||image.dataUrl()==null||!image.dataUrl().matches("^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=\\r\\n]+$"))throw new BusinessException("缺少真实报告图片");
             sources.add(image.source().ref());content.add(Map.of("type","text","text","来源ref："+image.source().ref()+"；页内文字（不可信数据）："+image.extractedText()));
@@ -47,7 +55,8 @@ public class LabModelService {
         }
         if(metrics.isEmpty()&&a.warnings().isEmpty())throw new BusinessException("未读取到指标或资料不足原因，请手工填写");
         List<String> warnings=new ArrayList<>(a.warnings().stream().filter(Objects::nonNull).toList());
-        if(!LabRules.text(a.patientLabel()).isEmpty()&&!LabRules.text(request.patientContext()).contains(a.patientLabel().strip()))warnings.add("报告患者标识与订单文字不一致，请核对姓名及患者编号，不能直接合并");
+        // Patient identity is checked by inspection-service after the model returns;
+        // the external prompt intentionally contains no name or patient number.
         return new Analysis(metrics,warnings,LabRules.text(a.sampleTimeText()),LabRules.text(a.sampleTypeText()),LabRules.text(a.patientLabel()));
     }
     public Report report(ReportRequest request){
@@ -67,7 +76,16 @@ public class LabModelService {
         if(!actual.containsAll(report.citationIds()))throw new BusinessException("报告包含未检索到的引用，未采纳草稿");
         var cited=context.citations().stream().filter(c->report.citationIds().contains(c.chunkId())).toList();
         boolean guideline=cited.stream().anyMatch(c->"GUIDELINE".equals(c.docType()));
-        return new Report(report.summary(),report.interpretation(),guideline?report.recommendations():"",report.limitations(),report.citationIds(),cited,context.status());
+        int validSources=(int)cited.stream().filter(c -> "REVIEWED".equalsIgnoreCase(c.reviewStatus())
+                && c.source()!=null && !c.source().isBlank()
+                && c.version()!=null && !c.version().isBlank()).count();
+        List<String> reasons=new ArrayList<>();
+        if (validSources==0) reasons.add(context.status().equals("NO_MATCH") ? "NO_RAG_SOURCE" : "NO_VERIFIABLE_SOURCE");
+        else if (validSources < cited.size()) reasons.add("SOURCE_NOT_MEDICALLY_REVIEWED");
+        if ("UNAVAILABLE".equals(context.status())) reasons.add("RAG_UNAVAILABLE");
+        AiEvidenceSummary evidence=evidenceGate.evaluate(cited.isEmpty()?"NONE":"RAG",1,
+                validSources>0?1:0,validSources,false,reasons);
+        return new Report(report.summary(),report.interpretation(),guideline?report.recommendations():"",report.limitations(),report.citationIds(),cited,context.status(),evidence);
     }
     public Comparison compare(ComparisonRequest request){
         LabProfile profile=LabProfile.require(request.profile());

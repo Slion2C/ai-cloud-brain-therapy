@@ -79,6 +79,21 @@ describe('exam review workflow', () => {
     expect(w.find('[role="status"]').exists()).toBe(false)
     expect(w.find('.finding textarea').element).toHaveProperty('value', finding.description)
   })
+  it('shows received token progress while running but no findings until the validated result arrives', async () => {
+    vi.useFakeTimers()
+    const progress = { phase: '识别中（3 批并行）', receivedTokens: 128, batchesDone: 1, batchesTotal: 3, elapsedSeconds: 9 }
+    vi.mocked(examAiRequest).mockResolvedValueOnce([{ ...task(), status: 'RUNNING', result: null, progress }]).mockResolvedValueOnce(task())
+    const w = render(); await flushPromises()
+    const status = w.find('[role="status"]').text()
+    expect(status).toContain('识别中（3 批并行）')
+    expect(status).toContain('已接收 128 个 token')
+    expect(status).toContain('已完成 1/3 批')
+    expect(status).toContain('已等待 9 秒')
+    expect(w.find('.finding').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(w.find('[role="status"]').exists()).toBe(false)
+    expect(w.find('.finding textarea').element).toHaveProperty('value', finding.description)
+  })
   it('preserves edits across finding pages and confirms the entire set', async () => {
     const second = { ...finding, structure: '脑室', description: '第二条待核对' }
     const analysis = task(); (analysis.result as AnalysisData).analysis.findings = [finding, second]

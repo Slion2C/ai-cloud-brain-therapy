@@ -26,6 +26,8 @@ def main() -> None:
     parser.add_argument("--froc-input", type=Path)
     parser.add_argument("--review-labels", type=Path)
     parser.add_argument("--training-overlap", default="UNKNOWN")
+    parser.add_argument("--training-overlap-evidence", type=Path,
+                        help="JSON proof required when --training-overlap=CONFIRMED_ABSENT")
     parser.add_argument("--bootstrap-samples", type=int, default=2000)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -45,9 +47,11 @@ def main() -> None:
         files = {"manifest": args.manifest, "diagnostics": args.ranking_diagnostics,
                  "gallery": args.ranking_gallery, "index": args.research_index,
                  "queue": args.ranking_queue}
+        evidence = read(args.training_overlap_evidence) if args.training_overlap_evidence else None
         report["gates"]["freeze"] = freeze(read(args.manifest), read(args.ranking_diagnostics),
                                              read(args.ranking_gallery), files,
-                                             training_overlap=args.training_overlap)
+                                             training_overlap=args.training_overlap,
+                                             overlap_evidence=evidence)
     if args.review_labels:
         report["gates"]["reviewLabels"] = validate(read(args.review_labels))
     if args.froc_input:

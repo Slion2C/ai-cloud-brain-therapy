@@ -1,0 +1,2 @@
+# Local retrieval runtime. Model weights and manifest are supplied separately.
+-r requirements-gpu.txt

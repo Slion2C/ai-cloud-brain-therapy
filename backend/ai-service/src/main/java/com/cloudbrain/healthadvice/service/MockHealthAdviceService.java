@@ -22,6 +22,31 @@ public class MockHealthAdviceService {
         this.ruleMatchService = ruleMatchService;
     }
 
+    /** Text of the matched disease rules, given to the model as reference material (empty when nothing matches). */
+    public String ruleText(HealthAdviceContext context) {
+        StringBuilder out = new StringBuilder();
+        int i = 1;
+        for (DiseaseRule rule : ruleMatchService.matchDiseaseRules(sourceText(context))) {
+            out.append("[规则").append(i++).append("] ").append(rule.getDiseaseName())
+                    .append("；饮食：").append(safe(rule.getDietAdvice(), "-"))
+                    .append("；生活：").append(safe(rule.getLifestyleAdvice(), "-"))
+                    .append("；运动：").append(safe(rule.getExerciseAdvice(), "-"))
+                    .append("；用药提示：").append(safe(rule.getMedicationNotes(), "-"))
+                    .append("；复诊：").append(safe(rule.getFollowUpReminder(), "-")).append('\n');
+        }
+        return out.toString();
+    }
+
+    /** Disease and indicator rules that match the patient's latest records, as citations. */
+    public java.util.List<com.cloudbrain.ai.rag.dto.KnowledgeRef> references(HealthAdviceContext context) {
+        java.util.List<com.cloudbrain.ai.rag.dto.KnowledgeRef> refs = new ArrayList<>();
+        ruleMatchService.matchDiseaseRules(sourceText(context)).forEach(rule -> refs.add(com.cloudbrain.ai.rag.dto.KnowledgeRef.of(rule)));
+        context.latestClinicalResult().ifPresent(result -> ruleMatchService.matchIndicatorRules(result.resultType(), result.itemName(),
+                        join(result.summary(), result.abnormalFlags(), result.doctorInterpretation(), result.aiInterpretation()))
+                .forEach(rule -> refs.add(com.cloudbrain.ai.rag.dto.KnowledgeRef.of(rule))));
+        return refs.stream().distinct().toList();
+    }
+
     public HealthAdviceResponse generate(HealthAdviceContext context) {
         List<String> dietAdvice = new ArrayList<>();
         List<String> lifestyleAdvice = new ArrayList<>();
@@ -80,7 +105,7 @@ public class MockHealthAdviceService {
                 false,
                 true,
                 LocalDateTime.now()
-        );
+        ).withReferences(references(context));
     }
 
     private String sourceText(HealthAdviceContext context) {

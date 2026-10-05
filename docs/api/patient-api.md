@@ -1,6 +1,6 @@
 # 患者端 API 文档
 
-> 更新时间：2026-06-23  
+> 更新时间：2026-10-02
 > 患者端统一使用 `patientToken`。无 token 的接口只有注册、登录和验证码。
 
 ## 接口列表
@@ -64,9 +64,13 @@
   "age": 22,
   "allergyHistory": "青霉素过敏",
   "pastHistory": "无重大既往史",
-  "currentMedication": "无"
+  "currentMedication": "无",
+  "privacyConsent": true,
+  "sensitiveDataConsent": true
 }
 ```
+
+`privacyConsent` 和 `sensitiveDataConsent` 必须分别为 `true`。注册页面链接到《隐私与敏感个人信息处理说明》（`/privacy`）；服务端记录政策版本和同意时间，任一项未确认都拒绝注册。
 
 - **响应字段 `data`**：
 
@@ -331,6 +335,23 @@
   "attention": "如胸痛加重或呼吸困难，请及时急诊。"
 }
 ```
+
+分诊响应可选返回 `evidenceSummary`，用于展示证据状态，不包含患者来源 ID、原始输入或模型内部内容：
+
+```json
+{
+  "gate": "READY_FOR_REVIEW | REVIEW_REQUIRED | BLOCKED",
+  "evidenceMode": "RULE | RAG | VISION | MIXED | NONE",
+  "claimCount": 1,
+  "supportedClaimCount": 1,
+  "validSourceCount": 1,
+  "conflict": false,
+  "reasonCodes": [],
+  "traceId": "opaque-trace-id"
+}
+```
+
+`READY_FOR_REVIEW` 仍表示需要医生确认；无可验证来源、来源冲突或来源失效时会进入 `REVIEW_REQUIRED` 或 `BLOCKED`。患者端只显示简化的参考依据和就医提示。
 
 ### GET /api/department/list
 
@@ -887,6 +908,19 @@ timeSlot: 就诊时间段，如 09:30
 }
 ```
 
+### 患者授权真实脱敏实训案例
+
+患者授权接口使用当前患者 JWT。列表和详情只返回案例编号、通用脱敏标题、用途、范围、版本和脱敏预览，不返回患者身份、挂号号或原始附件位置。
+
+| Method | Path | 说明 |
+|---|---|---|
+| GET | `/api/patient/training-consents` | 当前患者的待处理和历史申请 |
+| GET | `/api/patient/training-consents/{id}` | 脱敏预览、条款版本、授权范围和有效期 |
+| POST | `/api/patient/training-consents/{id}/decision` | `{ decision: "CONSENT" | "DECLINE", scopes: ["TEXT", "MEDIA", "AI_PROCESSING"] }`；TEXT 必选，MEDIA 和 AI_PROCESSING 分别可选，未勾选范围不得使用 |
+| POST | `/api/patient/training-consents/{id}/withdraw` | 撤回当前仍有效的已同意授权，并立即下架案例 |
+
+申请有效期为 7 天。拒绝、过期、撤回或病例内容版本变化后不能继续处理旧申请。
+
 ## 页面与接口对应关系
 
 | 页面 | 主要接口 |
@@ -902,6 +936,7 @@ timeSlot: 就诊时间段，如 09:30
 | 健康建议 | `GET /api/health-advice/latest`、`POST /api/ai/health-advice/generate/stream` |
 | 健康副驾 | `POST /api/ai/patient/companion/plan` |
 | 通知 | `GET /api/notifications`、`POST /api/notifications/{id}/read`、`ws://localhost:8080/ws/notifications` |
+| 教学案例授权 | `GET /api/patient/training-consents`、`GET /api/patient/training-consents/{id}`、`POST /api/patient/training-consents/{id}/decision`、`POST /api/patient/training-consents/{id}/withdraw` |
 
 <!-- five-extension-patient:start -->
 ## ??????????????? Slot

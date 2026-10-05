@@ -45,6 +45,31 @@ public abstract class AbstractInternalClient {
         });
     }
 
+    protected <T> T put(String uri, Object body, ParameterizedTypeReference<Result<T>> type) {
+        return execute("PUT " + uri, () -> restClient.put().uri(uri).body(body).retrieve().body(type));
+    }
+
+    public interface BodyReader<T> { T read(java.io.InputStream body) throws java.io.IOException; }
+
+    /** For streamed responses: errors map like {@link #post}; a successful body is handed to the reader as it arrives. */
+    protected <T> T postStream(String uri, Object body, BodyReader<T> reader) {
+        String operation = "POST " + uri;
+        try {
+            return restClient.post().uri(uri).body(body).exchange((request, response) -> {
+                if (response.getStatusCode().isError()) {
+                    RestClientResponseException exception = new RestClientResponseException(operation + " failed",
+                            response.getStatusCode(), response.getStatusText(), response.getHeaders(),
+                            response.getBody().readAllBytes(), StandardCharsets.UTF_8);
+                    if (exception.getStatusCode().is4xxClientError()) throw toBusinessException(exception);
+                    throw new InternalServiceException(buildResponseError(operation, exception), exception);
+                }
+                return reader.read(response.getBody());
+            });
+        } catch (ResourceAccessException exception) {
+            throw new InternalServiceException(operation + " failed: internal service is unavailable", exception);
+        }
+    }
+
     protected <T> T postMultipart(String uri, MultiValueMap<String, Object> body,
                                   ParameterizedTypeReference<Result<T>> type) {
         return execute("POST " + uri, () -> restClient.post()

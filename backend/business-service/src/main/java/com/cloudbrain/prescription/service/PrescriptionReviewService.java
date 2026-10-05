@@ -1,6 +1,7 @@
 package com.cloudbrain.prescription.service;
 
 import com.cloudbrain.ai.log.service.AiCallLogService;
+import com.cloudbrain.common.ai.AiEvidenceSummary;
 import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.prescription.dto.PrescriptionCheckRequest;
 import com.cloudbrain.prescription.dto.PrescriptionCheckResponse;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class PrescriptionReviewService {
@@ -59,32 +61,40 @@ public class PrescriptionReviewService {
                     "处方存在明确过敏或禁忌风险，建议返回修改后重新审核。",
                     interactions,
                     false,
-                    true,
-                    false
+                    false,
+                    false,
+                    fallbackEvidence()
             );
         } else if (midRisk) {
             response = new PrescriptionCheckResponse(
                     "中风险",
-                    "审核通过，有注意事项",
-                    "处方可谨慎提交，建议医生结合患者病情并加强用药监测。",
+                    "待人工审核，有注意事项",
+                    "规则发现潜在风险，但药品知识库不可用；完成药师或医生人工审核后才能提交。",
                     interactions,
                     false,
-                    true,
-                    true
+                    false,
+                    false,
+                    fallbackEvidence()
             );
         } else {
             response = new PrescriptionCheckResponse(
                     "低风险",
-                    "审核通过",
-                    "处方整体合理，未发现明确过敏、禁忌或严重相互作用风险，请结合患者实际情况确认。",
+                    "待人工审核",
+                    "当前未完成药品知识库核验，不能据此确认处方整体合理；完成人工审核后才能提交。",
                     interactions,
                     false,
                     true,
-                    true
+                    false,
+                    fallbackEvidence()
             );
         }
         logBusinessResult(startedAt, patient, request, response);
         return response;
+    }
+
+    private AiEvidenceSummary fallbackEvidence() {
+        return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED, "RULE", 1, 0, 0,
+                false, List.of("KNOWLEDGE_BASE_UNAVAILABLE"), "prescription-" + UUID.randomUUID());
     }
 
     private void logBusinessResult(long startedAt,
@@ -102,7 +112,8 @@ public class PrescriptionReviewService {
                 "风险等级：" + response.riskLevel() + "；审核结果：" + response.reviewResult()
                         + "；建议：" + response.reviewSuggestion(),
                 null,
-                System.currentTimeMillis() - startedAt
+                System.currentTimeMillis() - startedAt,
+                response.evidenceSummary()
         );
     }
 

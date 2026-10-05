@@ -1,6 +1,6 @@
 import { config } from '@/config'
 import { getMockHandler } from './mockHandlers'
-import type { SseEvent } from '@/types'
+import type { SseEvent, TrainingConsentDetail, TrainingConsentScope, TrainingConsentSummary } from '@/types'
 
 const API_BASE_URL = config.apiBaseUrl
 
@@ -26,6 +26,52 @@ export function getPatientToken(): string | null {
   return localStorage.getItem('patientToken')
 }
 
+/**
+ * Consume the one-time session handoff created by the development landing
+ * page. The patient and landing apps run on different loopback ports, so
+ * their localStorage areas are isolated. The handoff carries the already
+ * authenticated token in the URL fragment (which is never sent to the
+ * gateway), then gets removed from the address bar immediately.
+ */
+export function consumeLandingSessionHandoff(): boolean {
+  if (typeof window === 'undefined' || !window.location.hash) return false
+
+  const params = new URLSearchParams(window.location.hash.slice(1))
+  const encoded = params.get('landing_handoff')
+  if (!encoded) return false
+
+  let payload: unknown
+  try {
+    payload = JSON.parse(encoded)
+  } catch {
+    clearLandingHandoffFragment()
+    return false
+  }
+
+  const record = payload && typeof payload === 'object' ? payload as Record<string, unknown> : null
+  const token = typeof record?.token === 'string' ? record.token.trim() : ''
+  if (record?.role !== 'patient' || !token) {
+    clearLandingHandoffFragment()
+    return false
+  }
+
+  localStorage.setItem('patientToken', token)
+  // The landing page intentionally does not put profile data in the URL. A
+  // safe marker lets the Pinia store recognise the session; normal patient
+  // API calls can hydrate the complete profile afterwards.
+  const patient = record.patient && typeof record.patient === 'object' ? record.patient : {}
+  localStorage.setItem('patientInfo', JSON.stringify(patient))
+  window.dispatchEvent(new Event('patient-session-changed'))
+  clearLandingHandoffFragment(typeof record.hash === 'string' ? record.hash : '')
+  return true
+}
+
+function clearLandingHandoffFragment(restoreHash = ''): void {
+  if (typeof window === 'undefined') return
+  const safeHash = restoreHash ? `#${restoreHash.replace(/^#/, '')}` : ''
+  window.history.replaceState(window.history.state, document.title, `${window.location.pathname}${window.location.search}${safeHash}`)
+}
+
 export function savePatientSession(loginData: Record<string, any>): void {
   localStorage.setItem('patientToken', loginData.token)
   localStorage.setItem('patientInfo', JSON.stringify(loginData.patient))
@@ -35,7 +81,7 @@ export function savePatientSession(loginData: Record<string, any>): void {
 export function clearPatientSession(): void {
   localStorage.removeItem('patientToken')
   localStorage.removeItem('patientInfo')
-  for (const key of ['latestRegistrationId', 'latestTriageId', 'latestTriageResult', 'triageDept', 'triageDoctor']) sessionStorage.removeItem(key)
+  for (const key of ['latestRegistrationId', 'latestTriageId', 'latestTriageResult', 'triageDept', 'triageDoctor', 'triageBookingId']) sessionStorage.removeItem(key)
   window.dispatchEvent(new Event('patient-session-changed'))
 }
 
@@ -343,4 +389,22 @@ export function fetchNotifications(): Promise<any> {
 
 export function markNotificationRead(notificationId: string | number): Promise<any> {
   return apiRequest(`/api/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'POST' })
+}
+
+export function fetchTrainingConsents(): Promise<TrainingConsentSummary[]> {
+  return getJson('/api/patient/training-consents')
+}
+
+export function fetchTrainingConsentDetail(id: number): Promise<TrainingConsentDetail> {
+  return getJson(`/api/patient/training-consents/${encodeURIComponent(id)}`)
+}
+
+export function decideTrainingConsent(id: number, decision: 'CONSENT' | 'DECLINE', scopes: TrainingConsentScope[]): Promise<TrainingConsentSummary> {
+  return apiRequest(`/api/patient/training-consents/${encodeURIComponent(id)}/decision`, {
+    method: 'POST', body: JSON.stringify({ decision, scopes }),
+  })
+}
+
+export function withdrawTrainingConsent(id: number): Promise<TrainingConsentSummary> {
+  return apiRequest(`/api/patient/training-consents/${encodeURIComponent(id)}/withdraw`, { method: 'POST' })
 }

@@ -52,6 +52,8 @@
             </div>
           </div>
         </div>
+        <AiNotice :fallback="!!advice.mockUsed" class="rec-notice" />
+        <KnowledgeRefs :refs="advice.references" show-empty class="rec-notice" />
 
         <!-- ── 推荐卡片 ── -->
         <div class="rec-grid">
@@ -123,6 +125,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import AiNotice from '@/components/AiNotice.vue'
+import KnowledgeRefs from '@/components/KnowledgeRefs.vue'
 import { useHealth } from '@/composables/useHealth'
 import type { HealthAdvice } from '@/types'
 
@@ -156,6 +160,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.rec-notice { margin: 0 0 16px; }
 /* ═══════════════════════════════════════════════════════════
    RecommendationsView — 生活与饮食推荐
    ═══════════════════════════════════════════════════════════ */

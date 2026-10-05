@@ -134,3 +134,51 @@ def test_missing_positive_reduces_average_precision():
     assert metrics["averagePrecision"] == 0
     assert metrics["precision@1"] == 0
     assert metrics["hitRate@1"] == 0
+
+
+def test_v4_uses_exported_channel_ranks_and_weights():
+    data = dataset()
+    run_data = run()
+    run_data["queries"][0]["v4Channels"] = {
+        "image": ["B", "C", "A"],
+        "anatomy": ["C", "B", "A"],
+    }
+    run_data["queries"][0]["v4Weights"] = {"image": 1, "anatomy": .5}
+    report = evaluate_run(data, run_data)
+    ranked = [row["caseId"] for row in report["queries"][0]["methods"]["v4"]["ranked"]]
+    assert ranked[0] == "B"
+    assert report["summary"]["methods"]["v4"]["scorableQueryCount"] == 1
+
+
+def test_v4_without_structured_export_is_explicitly_unscorable():
+    report = evaluate_run(dataset(), run())
+    metrics = report["queries"][0]["methods"]["v4"]["metrics"]
+    assert metrics["scorable"] is False
+    assert metrics["unscorableReason"] == "V4_RANKING_NOT_EXPORTED"
+
+
+def test_size_baseline_uses_explicit_physical_diameter():
+    data = dataset()
+    data["queries"][0]["querySizeMm"] = 8
+    run_data = run()
+    run_data["queries"][0]["candidates"].extend([])
+    run_data["queries"][0]["candidates"][0]["sizeMm"] = 8
+    run_data["queries"][0]["candidates"][1]["sizeMm"] = 12
+    run_data["queries"][0]["candidates"][2]["sizeMm"] = 20
+    report = evaluate_run(data, run_data)
+    ranked = [row["caseId"] for row in report["queries"][0]["methods"]["size"]["ranked"]]
+    assert ranked == ["B", "C"]  # query case A is excluded by patient isolation
+    assert report["summary"]["methods"]["size"]["scorableQueryCount"] == 1
+
+
+def test_exported_ablation_rankings_are_scored_and_keep_patient_isolation():
+    run_data = run()
+    run_data["queries"][0]["ablationRanks"] = {
+        "no_fov": ["B", "C"],
+        "no_size": ["C", "B"],
+        "no_text_rerank": ["B", "C"],
+        "no_source_gate": ["C", "B"],
+    }
+    report = evaluate_run(dataset(), run_data)
+    assert report["summary"]["ablations"]["no_fov"]["recall@1"] == 1
+    assert report["queries"][0]["ablations"]["no_size"]["ranked"][0]["caseId"] == "C"

@@ -1,6 +1,7 @@
 package com.cloudbrain.triage.dto;
 
 import com.cloudbrain.triage.domain.TriageResult;
+import com.cloudbrain.common.ai.AiEvidenceSummary;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -29,7 +30,8 @@ public record TriageResultResponse(
         String safetyMessage,
         String evidence,
         Boolean doctorConfirmed,
-        LocalDateTime generatedAt
+        LocalDateTime generatedAt,
+        AiEvidenceSummary evidenceSummary
 ) {
     /** 保留旧接口测试和内部调用的构造方式，新安全字段缺省为空。 */
     public TriageResultResponse(Long triageId, String status, String symptomDescription, String duration,
@@ -41,6 +43,19 @@ public record TriageResultResponse(
         this(triageId, status, symptomDescription, duration, age, gender, fever, painLevel,
                 recommendedDepartment, recommendedDoctor, riskLevel, reason, suggestions, modelUsed, mockUsed,
                 ragUsed, createdAt, false, null, null, false, createdAt);
+    }
+
+    /** Backwards-compatible constructor for older callers that do not have evidence metadata yet. */
+    public TriageResultResponse(Long triageId, String status, String symptomDescription, String duration,
+                                Integer age, String gender, Boolean fever, Integer painLevel,
+                                RecommendedDepartmentResponse recommendedDepartment,
+                                RecommendedDoctorResponse recommendedDoctor, String riskLevel, String reason,
+                                List<String> suggestions, Boolean modelUsed, Boolean mockUsed, Boolean ragUsed,
+                                LocalDateTime createdAt, Boolean emergency, String safetyMessage, String evidence,
+                                Boolean doctorConfirmed, LocalDateTime generatedAt) {
+        this(triageId, status, symptomDescription, duration, age, gender, fever, painLevel,
+                recommendedDepartment, recommendedDoctor, riskLevel, reason, suggestions, modelUsed, mockUsed,
+                ragUsed, createdAt, emergency, safetyMessage, evidence, doctorConfirmed, generatedAt, null);
     }
 
     public static TriageResultResponse of(TriageResult result, ObjectMapper objectMapper) {
@@ -66,8 +81,26 @@ public record TriageResultResponse(
                 emergency(result) ? "当前症状可能需要紧急线下评估，请立即拨打 120 或前往最近急诊。" : null,
                 result.getReason(),
                 true,
-                result.getCreatedAt()
+                result.getCreatedAt(),
+                evidence(result)
         );
+    }
+
+    private static AiEvidenceSummary evidence(TriageResult result) {
+        // TriageResult predates persisted evidence traces. Keep this identifier stable across GETs
+        // and never infer support from the ragUsed boolean alone.
+        String traceId = "triage-" + String.valueOf(result.getId());
+        if (emergency(result)) {
+            return new AiEvidenceSummary(AiEvidenceSummary.READY_FOR_REVIEW, "RULE", 1, 1, 1,
+                    false, List.of("RED_FLAG_RULE"), traceId);
+        }
+        if (Boolean.TRUE.equals(result.getRagUsed())) {
+            return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED,
+                    Boolean.TRUE.equals(result.getModelUsed()) ? "MIXED" : "RAG", 1, null, 0,
+                    false, List.of("SOURCE_TRACE_UNAVAILABLE"), traceId);
+        }
+        return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED, "NONE", 1, 0, 0,
+                false, List.of("NO_VERIFIABLE_SOURCE"), traceId);
     }
 
     private static boolean emergency(TriageResult result) {

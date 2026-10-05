@@ -7,11 +7,14 @@ import com.cloudbrain.ai.llm.dto.TriageAiRequest;
 import com.cloudbrain.ai.llm.dto.TriageAiResult;
 import com.cloudbrain.ai.llm.service.LlmClientService;
 import com.cloudbrain.ai.llm.service.MockTriageAiService;
+import com.cloudbrain.ai.llm.service.PromptRedactor;
 import com.cloudbrain.ai.log.service.AiCallLogService;
+import com.cloudbrain.ai.rag.dto.KnowledgeRef;
 import com.cloudbrain.ai.rag.dto.RagKnowledgeHit;
 import com.cloudbrain.ai.rag.dto.TriageRagSearchRequest;
 import com.cloudbrain.ai.rag.service.RagKnowledgeService;
 import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.common.ai.AiEvidenceSummary;
 import com.cloudbrain.common.internal.client.RegistrationInternalClient.DepartmentSummary;
 import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.triage.domain.TriageMessage;
@@ -20,10 +23,12 @@ import com.cloudbrain.triage.repository.TriageMessageRepository;
 import com.cloudbrain.triage.repository.TriageSessionRepository;
 import com.cloudbrain.triage.service.TriageDepartmentDoctorResolver;
 import com.cloudbrain.triage.service.TriageDepartmentDoctorResolver.Resolution;
+import com.cloudbrain.ai.security.EvidenceGateService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Arrays;
 import java.util.UUID;
 
 @Service
@@ -49,6 +54,7 @@ public class AiConsultChatService {
     private final LlmClientService llmClientService;
     private final MockTriageAiService mockTriageAiService;
     private final AiCallLogService aiCallLogService;
+    private final EvidenceGateService evidenceGateService;
 
     public AiConsultChatService(TriageSessionRepository sessionRepository,
                                 TriageMessageRepository messageRepository,
@@ -59,7 +65,8 @@ public class AiConsultChatService {
                                 ConversationalTriageResponseParser responseParser,
                                 LlmClientService llmClientService,
                                 MockTriageAiService mockTriageAiService,
-                                AiCallLogService aiCallLogService) {
+                                AiCallLogService aiCallLogService,
+                                EvidenceGateService evidenceGateService) {
         this.sessionRepository = sessionRepository;
         this.messageRepository = messageRepository;
         this.draftResultService = draftResultService;
@@ -70,6 +77,7 @@ public class AiConsultChatService {
         this.llmClientService = llmClientService;
         this.mockTriageAiService = mockTriageAiService;
         this.aiCallLogService = aiCallLogService;
+        this.evidenceGateService = evidenceGateService;
     }
 
     @Transactional
@@ -86,19 +94,29 @@ public class AiConsultChatService {
         List<DepartmentSummary> departments = departmentDoctorResolver.fetchEnabledDepartments();
         List<String> whitelistNames = departments.stream().map(DepartmentSummary::name).toList();
 
+        // Red flags are decided in code before the model is asked: a hit ends the triage as high risk with an emergency
+        // message, so a model that misses the sign (or is unavailable) cannot route the patient to a normal clinic.
+        List<TriageRedFlags.Hit> redFlags = TriageRedFlags.scan(symptomCorpus);
+        if (!redFlags.isEmpty()) {
+            return finalizeRedFlag(session, patient, redFlags, ragHits, ragHit, symptomCorpus, departments);
+        }
+
         long startedAt = System.currentTimeMillis();
-        String prompt = promptBuilder.build(history, ragHits, whitelistNames);
+        String prompt = PromptRedactor.redact(
+                promptBuilder.build(history, ragHits, whitelistNames),
+                Arrays.asList(patient.getName(), patient.getPhone(), patient.getUsername())
+        );
         ConversationalTriageResult parsed = responseParser.parse(llmClientService.chat(prompt));
 
         if (parsed.success()) {
-            logResult(startedAt, parsed, ragHit);
+            logResult(startedAt, parsed, ragHit, ragHits);
             if (parsed.ready()) {
                 return finalizeAndRespond(session, patient, parsed, ragHits, ragHit, symptomCorpus, departments);
             }
             if (patientTurns >= MAX_PATIENT_TURNS) {
                 return finalizeViaMock(session, patient, ragHits, ragHit, symptomCorpus, departments);
             }
-            return continueAndRespond(session, patient, parsed, ragHit);
+                return continueAndRespond(session, patient, parsed, ragHit, ragHits);
         }
         return degrade(session, patient, parsed, patientTurns, ragHit, ragHits, symptomCorpus, departments, startedAt);
     }
@@ -106,7 +124,8 @@ public class AiConsultChatService {
     private AiConsultChatResponse continueAndRespond(TriageSession session,
                                                      Patient patient,
                                                      ConversationalTriageResult parsed,
-                                                     boolean ragHit) {
+                                                     boolean ragHit,
+                                                     List<RagKnowledgeHit> ragHits) {
         String reply = parsed.reply() == null || parsed.reply().isBlank()
                 ? "可以再补充一些细节吗？"
                 : parsed.reply();
@@ -120,7 +139,10 @@ public class AiConsultChatService {
                 null, null,
                 parsed.modelUsed(),
                 !parsed.modelUsed(),
-                ragHit
+                ragHit,
+                List.of(),
+                evidenceGateService.evaluate(ragHit ? "MIXED" : "NONE", 0, null, validSourceCount(ragHits), false,
+                        evidenceReasons(ragHits, ragHit))
         );
     }
 
@@ -151,6 +173,9 @@ public class AiConsultChatService {
                 ? "已为您完成初步分诊，请查看推荐结果。"
                 : parsed.reply();
         saveAiMessage(session, patient, reply);
+        AiEvidenceSummary evidenceSummary = evidenceGateService.evaluate(
+                ragHit ? "MIXED" : "NONE", 1, ragHit ? 1 : 0, validSourceCount(ragHits), false,
+                evidenceReasons(ragHits, ragHit));
         return new AiConsultChatResponse(
                 session.getSessionId(),
                 reply,
@@ -164,7 +189,48 @@ public class AiConsultChatService {
                 parsed.reason(),
                 parsed.modelUsed(),
                 !parsed.modelUsed(),
-                ragHit
+                ragHit,
+                references(ragHits),
+                evidenceSummary
+        );
+    }
+
+    private AiConsultChatResponse finalizeRedFlag(TriageSession session,
+                                                  Patient patient,
+                                                  List<TriageRedFlags.Hit> hits,
+                                                  List<RagKnowledgeHit> ragHits,
+                                                  boolean ragHit,
+                                                  String symptomCorpus,
+                                                  List<DepartmentSummary> departments) {
+        TriageRedFlags.Hit top = hits.get(0);
+        // The department is only where to follow up after the emergency visit; it may stay empty.
+        Resolution resolution = top.department() == null
+                ? Resolution.empty()
+                : departmentDoctorResolver.resolve(top.department(), departments, ragHits);
+        String advice = TriageRedFlags.advice(hits);
+        String reason = "规则命中紧急警示信号：" + String.join("、", hits.stream().map(TriageRedFlags.Hit::sign).toList())
+                + "。" + top.reason() + "。";
+        List<String> suggestions = top.crisis()
+                ? List.of("立即拨打 120 或 110", "拨打全国心理援助热线 12356", "请身边的人陪伴，不要独处")
+                : List.of("立即拨打 120 或前往最近的医院急诊", "不要自行驾车，尽量有人陪同", "带上正在服用的药物和既往病历");
+        TriageDraftResultService.DraftResult draft = draftResultService.persistDraft(
+                session, patient, symptomCorpus, DEFAULT_DURATION, resolution,
+                "高风险", reason, suggestions, false, false, ragHit);
+        session.markDraftReady();
+        sessionRepository.save(session);
+        saveAiMessage(session, patient, advice);
+        AiEvidenceSummary evidenceSummary = evidenceGateService.evaluate("RULE", 1, 1, 1, false, List.of());
+        aiCallLogService.log("TRIAGE_RED_FLAG", "rule", false, false, ragHit,
+                "红旗规则（未调用模型）", "命中=" + String.join(",", hits.stream().map(TriageRedFlags.Hit::code).toList()), null, 0,
+                evidenceSummary);
+        return new AiConsultChatResponse(
+                session.getSessionId(), advice, true,
+                draft.draftTriageId(),
+                resolution.departmentId(), resolution.departmentName(),
+                resolution.doctorId(), resolution.doctorName(),
+                "高风险", reason,
+                false, false, ragHit,
+                List.of(KnowledgeRef.redFlagRules()), evidenceSummary
         );
     }
 
@@ -177,7 +243,7 @@ public class AiConsultChatService {
                                           String symptomCorpus,
                                           List<DepartmentSummary> departments,
                                           long startedAt) {
-        logResult(startedAt, failed, ragHit);
+        logResult(startedAt, failed, ragHit, ragHits);
         if (patientTurns < CANNED_THRESHOLD) {
             int idx = Math.min(Math.max(patientTurns - 1, 0), CANNED_FOLLOWUPS.size() - 1);
             String reply = CANNED_FOLLOWUPS.get(idx);
@@ -189,7 +255,9 @@ public class AiConsultChatService {
                     false,
                     null, null, null, null, null,
                     null, null,
-                    false, true, ragHit
+                    false, true, ragHit, List.of(),
+                    evidenceGateService.evaluate(ragHit ? "RAG" : "NONE", 0, null, validSourceCount(ragHits), false,
+                            evidenceReasons(ragHits, ragHit))
             );
         }
         return finalizeViaMock(session, patient, ragHits, ragHit, symptomCorpus, departments);
@@ -224,6 +292,9 @@ public class AiConsultChatService {
         String reply = "已根据本地知识库为您生成初步分诊建议。推荐科室：" + deptForReply
                 + "；风险等级：" + mock.riskLevel() + "。" + mock.reason();
         saveAiMessage(session, patient, reply);
+        AiEvidenceSummary evidenceSummary = evidenceGateService.evaluate(
+                ragHit ? "RAG" : "NONE", 1, ragHit ? 1 : 0, validSourceCount(ragHits), false,
+                evidenceReasons(ragHits, ragHit));
         return new AiConsultChatResponse(
                 session.getSessionId(), reply, true,
                 draft.draftTriageId(),
@@ -232,8 +303,41 @@ public class AiConsultChatService {
                 resolution.doctorId(),
                 resolution.doctorName(),
                 mock.riskLevel(), mock.reason(),
-                false, true, ragHit
+                false, true, ragHit,
+                references(ragHits), evidenceSummary
         );
+    }
+
+    /** Knowledge the conclusion was built on, deduplicated; the patient sees each entry with its review state. */
+    private static List<KnowledgeRef> references(List<RagKnowledgeHit> hits) {
+        return hits == null ? List.of() : hits.stream().map(KnowledgeRef::of).distinct().toList();
+    }
+
+    /** A hit is usable evidence only when its provenance, version and review state are present and active. */
+    private static int validSourceCount(List<RagKnowledgeHit> hits) {
+        if (hits == null) return 0;
+        return (int) hits.stream().filter(AiConsultChatService::validSource).count();
+    }
+
+    private static List<String> evidenceReasons(List<RagKnowledgeHit> hits, boolean ragHit) {
+        if (!ragHit) return List.of("NO_RAG_SOURCE");
+        boolean hasUnreviewed = hits != null && hits.stream().anyMatch(hit -> hit != null
+                && hit.source() != null && !hit.source().isBlank()
+                && hit.version() != null && !hit.version().isBlank());
+        if (hasUnreviewed && hits.stream().anyMatch(hit -> !validSource(hit))) {
+            return List.of("SOURCE_NOT_MEDICALLY_REVIEWED");
+        }
+        if (validSourceCount(hits) > 0) return List.of();
+        return hasUnreviewed ? List.of("SOURCE_NOT_MEDICALLY_REVIEWED") : List.of("NO_VERIFIABLE_SOURCE");
+    }
+
+    private static boolean validSource(RagKnowledgeHit hit) {
+        if (hit == null || hit.source() == null || hit.source().isBlank()
+                || hit.version() == null || hit.version().isBlank()) return false;
+        String status = hit.reviewStatus();
+        // A provenance string without an explicit medical review state is not evidence for a
+        // clinical conclusion. It remains visible as a citation, but forces REVIEW_REQUIRED.
+        return "REVIEWED".equalsIgnoreCase(status);
     }
 
     private TriageSession findOrCreateSession(Patient patient, String sessionId) {
@@ -283,7 +387,7 @@ public class AiConsultChatService {
         }
     }
 
-    private void logResult(long startedAt, ConversationalTriageResult result, boolean ragHit) {
+    private void logResult(long startedAt, ConversationalTriageResult result, boolean ragHit, List<RagKnowledgeHit> ragHits) {
         String responseSummary;
         if (!result.success()) {
             responseSummary = "解析失败：" + result.errorMessage();
@@ -303,7 +407,14 @@ public class AiConsultChatService {
                 "对话轮回（含完整历史）",
                 responseSummary,
                 result.errorMessage(),
-                System.currentTimeMillis() - startedAt
+                System.currentTimeMillis() - startedAt,
+                evidenceGateService.evaluate(
+                        ragHit ? (result.ready() ? "MIXED" : "RAG") : "NONE",
+                        result.ready() ? 1 : 0,
+                        result.ready() ? (ragHit ? 1 : 0) : null,
+                        validSourceCount(ragHits),
+                        false,
+                        evidenceReasons(ragHits, ragHit))
         );
     }
 }

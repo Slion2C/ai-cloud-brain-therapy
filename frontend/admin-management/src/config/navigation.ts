@@ -1,4 +1,4 @@
-export type AdminDomain = 'workbench' | 'people' | 'clinical' | 'devices' | 'governance'
+export type AdminDomain = 'workbench' | 'teaching' | 'people' | 'clinical' | 'devices' | 'governance'
 
 export interface DomainTab {
   id: string
@@ -25,6 +25,16 @@ export const adminDomains: DomainNavigation[] = [
       { id: 'overview', label: '运营总览', to: '/', description: '今日业务与待办' },
       { id: 'ai', label: 'AI 管理中心', to: '/ai', description: '建议、任务与运行质量' },
       { id: 'statistics', label: '统计报表', to: '/statistics/visits', description: '门诊、科室、医生与处方分析' },
+    ],
+  },
+  {
+    id: 'teaching', label: '实训教学', shortLabel: '教学', entry: '/teaching', icon: '✎',
+    description: '监督实训案例、场次邀请码和学生账号；出题仍在医生工作站。',
+    tabs: [
+      { id: 'teaching-overview', label: '教学总览', to: '/teaching', description: '案例、学生与作答进度' },
+      { id: 'teaching-cases', label: '案例', to: '/teaching/cases', description: '发布状态与隐私确认' },
+      { id: 'teaching-invites', label: '场次与邀请码', to: '/teaching/invites' },
+      { id: 'teaching-students', label: '学生', to: '/teaching/students' },
     ],
   },
   {

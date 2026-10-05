@@ -48,6 +48,10 @@ public class DoctorAccount {
     @Column(nullable = false)
     private Boolean enabled = true;
 
+    /** Set during student self-registration; used to scope training case visibility. */
+    @Column(name = "training_invite_id")
+    private Long trainingInviteId;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -138,5 +142,9 @@ public class DoctorAccount {
 
     public Boolean getEnabled() {
         return enabled;
+    }
+
+    public Long getTrainingInviteId() {
+        return trainingInviteId;
     }
 }

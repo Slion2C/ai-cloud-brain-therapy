@@ -10,7 +10,13 @@
 deploy/
 ├── .env                   # 环境变量配置（默认值，可按需修改）
 ├── Dockerfile             # 多阶段构建：Maven 编译 → JRE 运行镜像
-├── docker-compose.yml     # 13 个微服务 + MySQL + Redis + Chroma 编排
+├── docker-compose.yml     # 16 容器：11 个微服务 + admin-web + MySQL + Redis + Chroma + MinIO
+├── docker-compose.https.yml # 公网 HTTPS 与证书续期服务，首次签发后启用
+├── admin-web.conf          # 首次部署的 HTTP 入口与 ACME 验证
+├── admin-web.https.conf    # HTTPS 入口、HTTP 跳转与 ACME 验证
+├── admin-web.locations.conf # 四个前端、API 和 WebSocket 的共享路由
+├── renew-public-https.sh   # 续期证书并检查、重载 Nginx
+├── systemd/               # 公网证书续期 service 与 timer
 ├── docker-entrypoint.sh   # 容器入口脚本（按 SERVICE_NAME 选择 JAR）
 └── README.md              # 本文件
 ```
@@ -72,7 +78,7 @@ Docker Compose 会自动按依赖顺序启动，但首次启动需等待各服�
 
 | 步骤 | 服务 | 预计时间 | 说明 |
 |------|------|----------|------|
-| 1 | MySQL / Redis / Chroma | 30s | 基础设施数据库 |
+| 1 | MySQL / Redis / Chroma / MinIO | 30s | 基础设施（数据库、缓存、向量库、对象存储） |
 | 2 | registry-service (Eureka) | 15s | 服务注册中心 |
 | 3 | config-service | 15s | 配置中心（读取 config-repo/） |
 | 4 | gateway-service | 20s | API 网关 |
@@ -85,12 +91,102 @@ Docker Compose 会自动按依赖顺序启动，但首次启动需等待各服�
 
 | 服务 | 地址 |
 |------|------|
+| **LandingPage（公网入口）** | `https://<VM_PUBLIC_IP>/` |
+| **患者端** | `https://<VM_PUBLIC_IP>/patient/` |
+| **医生端** | `https://<VM_PUBLIC_IP>/doctor/` |
+| **管理端** | `https://<VM_PUBLIC_IP>/admin/` |
 | **API 网关** | http://localhost:8080 |
 | **Eureka 注册中心** | http://localhost:8761 |
 | **Swagger 文档** | http://localhost:8080/doc.html |
 | **MySQL** | localhost:3306 |
 | **Redis** | localhost:6379 |
 | **Chroma** | http://localhost:8000 |
+
+`admin-web` 使用同一个 Nginx 容器托管四个 SPA：根路径 `/` 是 LandingPage，患者端、医生端和管理端分别位于 `/patient/`、`/doctor/`、`/admin/`。四者的 `/api/` 请求都由 Nginx 转发到 Docker 网络内的 `gateway-service:8080`。不需要对公网开放 5173、5174 或 8080 端口。
+
+上述公网地址需要完成下面的 HTTPS 配置。基础 Compose 默认只提供 HTTP，`ADMIN_WEB_PORT` 默认是 `4000`；公网部署在 `.env` 中设置 `ADMIN_WEB_PORT=80`。本地开发的 `http://localhost` 与 `http://127.0.0.1` 可被浏览器视为可信本地来源，但公网 IP 的 HTTP 地址不具备这个例外。
+
+## 公网 IP 的 HTTPS 与麦克风
+
+比赛演示可直接为固定公网 IP 申请受信任证书，不需要先购买域名。以下以 `20.205.126.0` 和 Azure VM 上的 `~/cloudbrain-app/deploy` 为例。更换公网 IP 时，需要用新 IP 重新签发证书，并同步网关、通知服务允许的 Origin；新旧协议和地址不是同一个 Origin。
+
+### 首次签发与启用
+
+前提：公网 IP 已绑定当前 VM，云安全组和主机防火墙允许 TCP `80`、`443`，且 `.env` 已设置 `ADMIN_WEB_PORT=80`。HTTP `80` 必须保持可访问，以便首次签发和后续的 HTTP-01 验证。
+
+先使用基础配置启动 HTTP 入口。此时不要给 Nginx 启用 HTTPS 配置，因为证书文件还不存在。下面的 `-f docker-compose.yml` 会显式选择基础配置，不自动加载 override：
+
+```bash
+cd ~/cloudbrain-app/deploy
+docker compose --env-file .env -f docker-compose.yml up -d --no-deps --build admin-web
+```
+
+使用 Certbot `5.8.0` 的 IP 证书和短期证书配置申请证书。证书写入 `cloudbrain-letsencrypt` 命名卷，验证文件写入与 Nginx 共用的 `cloudbrain-acme-webroot` 卷。这里仅启动 Certbot，不启动 HTTPS 入口：
+
+```bash
+docker compose --env-file .env -f docker-compose.yml -f docker-compose.https.yml \
+  run --rm --no-deps certbot certonly \
+  --webroot -w /var/www/acme \
+  --ip-address 20.205.126.0 \
+  --cert-name cloudbrain-public \
+  --required-profile shortlived \
+  --non-interactive --agree-tos --register-unsafely-without-email
+```
+
+命令成功后才启用 HTTPS。`admin-web.https.conf` 使用固定证书名称 `cloudbrain-public`，因此申请命令中的 `--cert-name` 必须一致：
+
+```bash
+# 此链接只需创建一次。若已有同名文件，先检查并保留其中的其他配置。
+ln -s docker-compose.https.yml docker-compose.override.yml
+docker compose --env-file .env up -d --no-deps admin-web
+docker compose exec -T admin-web nginx -t
+curl -I https://20.205.126.0/patient/
+curl -I http://20.205.126.0/patient/
+```
+
+HTTPS 应能通过正常证书验证并返回页面，HTTP 页面应返回 `308` 跳转。不要使用 `curl -k` 作为证书验收依据。ACME 验证路径 `/.well-known/acme-challenge/` 保持 HTTP 可用，其余 HTTP 路径转到相同 IP、相同路径的 HTTPS 地址。
+
+此后在 `deploy/` 目录使用不带 `-f` 的常规 `docker compose` 命令，会自动加载该 override，保留 `443`、证书挂载和 HTTPS 配置。显式指定 `-f docker-compose.yml` 的运维命令需同时带上 `-f docker-compose.https.yml`，避免把服务改回仅 HTTP。
+
+### 短期证书续期
+
+此 IP 证书约 **160 小时（6 天 16 小时）**有效，必须自动续期。部署时为 `renew-public-https.sh` 安装 systemd 定时任务，每 12 小时运行一次；Certbot 会根据证书的续期窗口决定是否重新签发，脚本随后检查并重载 Nginx。命名卷内的 ACME 账户和续期配置需要保留，不能随常规更新删除。
+
+仓库中的 service 使用用户 `azureuser`、附加组 `docker` 和目录 `/home/azureuser/cloudbrain-app/deploy`。部署路径或用户名不同时，先调整 service。脚本和 unit 文件使用 Unix LF 换行保存。安装并启用：
+
+```bash
+cd ~/cloudbrain-app/deploy
+sudo install -m 644 systemd/cloudbrain-https-renew.service systemd/cloudbrain-https-renew.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now cloudbrain-https-renew.timer
+sudo systemctl start cloudbrain-https-renew.service
+systemctl list-timers cloudbrain-https-renew.timer
+sudo journalctl -u cloudbrain-https-renew.service -n 50 --no-pager
+```
+
+定时任务按主机时区的 `00:00` 和 `12:00` 触发，附加最多 15 分钟随机延迟；`Persistent=true` 会在主机恢复后补执行错过的任务。一次性 service 正常执行后可以显示 `inactive`，应检查上次执行是否成功及 timer 是否仍为 active。
+
+手动验证续期流程：
+
+```bash
+cd ~/cloudbrain-app/deploy
+bash renew-public-https.sh
+docker compose -f docker-compose.yml -f docker-compose.https.yml \
+  run --rm --no-deps certbot certificates
+```
+
+续期需要 VM 运行、Docker 可用、外网访问正常及 HTTP `80` 可达。Azure 自动关机期间任务无法执行；比赛前应启动 VM，检查定时任务运行结果和实际证书到期时间。若 VM 停机超过证书有效期，恢复运行后先执行续期脚本，再验证 HTTPS。上述示例使用无邮件的 ACME 账户，不会依赖邮件提醒续期。
+
+### 患者端语音验收
+
+患者端语音入口是 `https://20.205.126.0/patient/triage`。HTTP 与 HTTPS 的浏览器存储相互独立，从旧 HTTP 地址迁移后需要重新登录；这不代表数据库账号丢失。
+
+- 首次点击麦克风时，页面调用 `getUserMedia({ audio: true })` 请求权限，并在等待期间阻止重复请求。浏览器已保存允许或拒绝决定时，可能不再弹窗，应查看地址栏的网站权限。
+- 仍在公网 HTTP、证书不可信或受限制的嵌入环境中时，浏览器可能禁止申请权限；页面会说明安全连接要求。请使用有效 HTTPS，不要通过关闭浏览器安全检查来验收。
+- 同意权限后，预检录音流立即释放，浏览器语音识别负责后续录音。识别结果只进入症状输入框，患者点击“发送”后才提交。
+- HTTPS 只满足安全上下文要求，不保证浏览器支持 `SpeechRecognition`，也不保证其语音识别服务能连接。识别服务可能依赖浏览器供应商的网络服务；服务不可用、网络错误、无设备、设备占用和权限拒绝分别显示对应提示，患者仍可使用文字输入。
+
+验证真实语音时应使用合成演示内容，同时检查患者端 API 与通知连接继续通过同源 HTTPS / WSS 访问。
 
 ## 环境变量说明
 
@@ -100,6 +196,16 @@ Docker Compose 会自动按依赖顺序启动，但首次启动需等待各服�
 |------|------|
 | `LLM_API_KEY` | SiliconFlow API Key（大语言模型） |
 | `SILICONFLOW_API_KEY` | SiliconFlow API Key（向量嵌入，若与 LLM 相同则填同样值） |
+
+在 Azure VM 上配置真实 SiliconFlow Key 时，不要把密钥写进命令行参数或提交到 Git。运行仓库中的交互式脚本即可：
+
+```bash
+cd ~/cloudbrain-app
+chmod 700 deploy/configure-siliconflow-key.sh
+deploy/configure-siliconflow-key.sh
+```
+
+脚本会隐藏输入内容，把同一个 Key 写入 `LLM_API_KEY` 和 `SILICONFLOW_API_KEY`，将 `deploy/.env` 限制为 600，并重建 AI、门诊和检查服务。`VISION_API_KEY` 留空时影像模型会复用 `LLM_API_KEY`。
 
 ### 常用可选
 
@@ -154,7 +260,7 @@ docker compose up -d mysql redis chroma
 docker compose exec mysql mysqladmin ping -u root -proot
 
 # 导入全功能测试种子数据
-docker exec -i cloudbrain-mysql mysql -u root -proot --default-character-set=utf8mb4 cloudbrain < deploy/db/seed-feature-data.sql
+docker exec -i cloudbrain-mysql mysql -u root -proot --default-character-set=utf8mb4 cloudbrain < deploy/seed-data.sql
 
 # 验证导入成功（末尾的 SELECT 会列出各表数量）
 ```
@@ -163,10 +269,11 @@ docker exec -i cloudbrain-mysql mysql -u root -proot --default-character-set=utf
 
 | 角色 | 用户名 | 密码 | 说明 |
 | --- | --- | --- | --- |
-| **患者** | `patient` | `123456` | 赵大勇，45 岁，有挂号/病历/处方历史 |
-| **患者** | `wangtao` | `123456` | 王涛，32 岁，有今日挂号 |
-| **医生** | `zhangsan` | `123456` | 张三，神经内科主任医师 |
-| **医生** | `lisi` | `123456` | 李四，心内科主任医师 |
+| **患者** | `patient001` | `123456` | 王小明，22 岁，有挂号/病历/处方历史 |
+| **患者** | `patient002` | `123456` | 李秀英，58 岁，有慢病记录 |
+| **患者** | `patient003` | `123456` | 张国强，45 岁，有用药记录 |
+| **医生** | `doctor001` | `123456` | 张明远，神经内科主任医师 |
+| **医生** | `doctor002` | `123456` | 刘伟，心内科主任医师 |
 | **管理员** | `admin` | `admin123` | 系统管理员 |
 
 ### 数据覆盖范围
@@ -252,7 +359,7 @@ docker compose up -d
 
 1. **修改密钥**: `JWT_SECRET`、`INTERNAL_SERVICE_SECRET`、`AES_SECRET` 等必须改为强随机字符串
 2. **修改密码**: `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD` 等数据库密码
-3. **SSL/TLS**: 配置 `SERVER_SSL_KEY_STORE` 等启用 HTTPS
+3. **SSL/TLS**: 按上面的公网 IP HTTPS 流程在 Nginx 终止 TLS，并启用短期证书自动续期；更换域名或 IP 后同步证书与 Origin 白名单
 4. **资源限制**: 建议为每个服务设置 CPU/内存 limits
 5. **日志**: 配置外部日志收集（如 ELK、Loki）
 6. **监控**: 对接 Prometheus + Grafana

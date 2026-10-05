@@ -107,11 +107,24 @@ public class GatewayJwtAuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPathAllowed(String path, String tokenRole, String roleId) {
+        if (ROLE_PATIENT.equals(tokenRole) && pathMatcher.match("/api/patient/training-consents/**", path)) {
+            return true;
+        }
+        // 学生账号也是 DOCTOR_USER token，必须先按白名单收口，否则会命中后面所有"医生都可访问"的规则。
+        if (hasDoctorRole(tokenRole, roleId, "student")) {
+            return (pathMatcher.match("/api/training/**", path) && !pathMatcher.match("/api/training/teacher/**", path))
+                    || isNotificationPath(path);
+        }
+        if (pathMatcher.match("/api/training/teacher/**", path)) {
+            // 分阶段案例由门诊、检查、检验三方医生共同产生，三种临床角色都可以做教师。
+            return hasDoctorRole(tokenRole, roleId, "doctor") || hasDoctorRole(tokenRole, roleId, "exam")
+                    || hasDoctorRole(tokenRole, roleId, "lab");
+        }
+        if (pathMatcher.match("/api/training/**", path)) {
+            return false;
+        }
         if (pathMatcher.match("/api/body-markers/**", path) || pathMatcher.match("/api/body-anatomy/**", path)) {
             return ROLE_PATIENT.equals(tokenRole) || hasDoctorRole(tokenRole, roleId, "doctor");
-        }
-        if (pathMatcher.match("/api/admin/asr-config", path)) {
-            return ROLE_ADMIN.equals(tokenRole) || hasDoctorRole(tokenRole, roleId, "doctor");
         }
         if (pathMatcher.match("/api/admin/**", path)) {
             return ROLE_ADMIN.equals(tokenRole);

@@ -110,6 +110,7 @@
             <span class="badge" :class="plan.modelUsed ? 'badge-success' : 'badge-neutral'">{{ plan.modelUsed ? '模型生成' : '规则兜底' }}</span>
             <span class="meta-copy">已结合 {{ plan.evidence.length }} 项近期信息</span>
           </div>
+          <AiNotice :fallback="!plan.modelUsed" />
         </section>
 
         <section class="action-section" v-animate aria-labelledby="action-title">
@@ -184,6 +185,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import AiNotice from '@/components/AiNotice.vue'
 import { useCompanion } from '@/composables/useCompanion'
 import type { CompanionPlan } from '@/types'
 

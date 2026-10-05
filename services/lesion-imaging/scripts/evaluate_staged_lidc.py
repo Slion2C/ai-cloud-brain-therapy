@@ -10,12 +10,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 import faiss
 import numpy as np
-from lesion.algorithms import PIPELINE_VERSION, fuse, normalized
+from lesion.algorithms import FOV_PIPELINE_VERSION, PIPELINE_VERSION, normalized
 from lesion.lidc_staging import sha256_file
 from lesion.models import ImageEncoder, Reranker, manifest
 from scripts.stage_lidc_rois import write_json
 
 SHARED_QUERY = "肺结节，公开人工标注区域"
+# Crop pipeline the manifest must declare; set from --pipeline in main().
+PIPELINE = PIPELINE_VERSION
+PIPELINES = {"v2": PIPELINE_VERSION, "fov": FOV_PIPELINE_VERSION}
 
 def features(row):
     """Only directly associated source attributes; no patient IDs or malignancy claims."""
@@ -41,7 +44,7 @@ def encode_rows(rows, output, model_manifest):
     started=time.monotonic()
     with ImageEncoder() as encoder:
         for i,row in enumerate(rows):
-            if row.get("pipeline") != PIPELINE_VERSION or row["selectedAnnotation"].get("geometryStatus")!="SOURCE_UID_AND_GEOMETRY_MATCHED":
+            if row.get("pipeline") != PIPELINE or row["selectedAnnotation"].get("geometryStatus")!="SOURCE_UID_AND_GEOMETRY_MATCHED":
                 raise ValueError("Unvalidated geometry or incompatible crop pipeline")
             crop_receipts=[]
             for img in row["images"]:
@@ -50,7 +53,7 @@ def encode_rows(rows, output, model_manifest):
                     if sha256_file(path)!=img[scale+"SHA256"]:
                         raise ValueError(f"Changed crop: {path}")
                     crop_receipts.append(img[scale+"SHA256"])
-            signature=hashlib.sha256(json.dumps({"pipeline":PIPELINE_VERSION,"encoder":model_manifest["encoder"],
+            signature=hashlib.sha256(json.dumps({"pipeline":PIPELINE,"encoder":model_manifest["encoder"],
                       "crops":crop_receipts},sort_keys=True).encode()).hexdigest()
             vector_path=directory/(row["evidenceId"]+".npy")
             receipt_path=vector_path.with_suffix(".json")
@@ -62,11 +65,12 @@ def encode_rows(rows, output, model_manifest):
             else:
                 def urls(scale):
                     return ["data:image/png;base64,"+base64.b64encode(Path(img[scale+"Path"]).read_bytes()).decode() for img in row["images"]]
-                vector=fuse(encoder.encode(urls("tight")),encoder.encode(urls("context")))
+                vector=encoder.encode_lesion([{"tight": tight, "context": context}
+                    for tight, context in zip(urls("tight"), urls("context"))])
                 np.save(vector_path,vector,allow_pickle=False)
                 write_json(receipt_path,{"signature":signature,"vectorSHA256":sha256_file(vector_path),
                           "caseId":row["caseId"],"subjectId":row["subjectId"],"versions":versions,
-                          "pipeline":PIPELINE_VERSION,"dimensions":int(len(vector))})
+                          "pipeline":PIPELINE,"dimensions":int(len(vector))})
             if vector.shape!=(1024,) or not np.isfinite(vector).all() or not np.isclose(np.linalg.norm(vector),1,atol=1e-5):
                 raise ValueError("Invalid image embedding")
             matrix.append(vector)
@@ -112,7 +116,10 @@ def main():
     p.add_argument("--queries-per-split",type=int,default=50)
     p.add_argument("--pool-size",type=int,default=50)
     p.add_argument("--rrf-k",type=int,default=60)
+    p.add_argument("--pipeline",choices=sorted(PIPELINES),default="v2")
     a=p.parse_args()
+    global PIPELINE
+    PIPELINE=PIPELINES[a.pipeline]
     rows=json.loads(a.manifest.read_text(encoding="utf-8"))
     if a.limit:
         if not a.encode_only: raise ValueError("--limit is for encoding smoke only")
@@ -143,7 +150,7 @@ def main():
     index.add(matrix[gallery_indices])
     faiss.write_index(index,str(a.output/"research-gallery.faiss"))
     write_json(a.output/"research-gallery.json",{"schema":"lidc-research-gallery-v1","clinicalUse":False,
-              "activeIndexModified":False,"pipeline":PIPELINE_VERSION,"manifestSHA256":sha256_file(a.manifest),
+              "activeIndexModified":False,"pipeline":PIPELINE,"manifestSHA256":sha256_file(a.manifest),
               "modelRevisions":{k:v.get("revision") for k,v in config.items() if isinstance(v,dict)},
               "records":[{"caseId":r["caseId"],"subjectId":r["subjectId"],"evidenceId":r["evidenceId"],
                           "excerpt":r["excerpt"],"previewPath":r["previewPath"]} for r in gallery]})
@@ -204,7 +211,7 @@ def main():
             "patientIsolationVerified":True,"queryPolicy":"one deterministic lesion per held-out patient",
             "queryOrigin":"source SR attributes, not physician-authored clinical queries",
             "relevanceLabels":"PENDING_CLINICAL_ADJUDICATION","clinicalMetrics":{"recall":None,"ndcg":None,"mrr":None},
-            "noMatchThreshold":None,"pipeline":PIPELINE_VERSION,
+            "noMatchThreshold":None,"pipeline":PIPELINE,
             "modelRevisions":{k:v.get("revision") for k,v in config.items() if isinstance(v,dict)},
             "elapsedSeconds":time.monotonic()-started,"summary":summaries,"outcomes":outcomes,
             "limitations":["LIDC model-training overlap possible","Source SEG ROIs; detector evaluation is separate",

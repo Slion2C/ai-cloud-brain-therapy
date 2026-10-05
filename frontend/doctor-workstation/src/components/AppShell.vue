@@ -1,5 +1,33 @@
 <template>
-  <div class="app-shell">
+  <!-- 学生端只有实训一个入口，不用侧栏，改为顶部导航 -->
+  <div v-if="isStudent" class="student-shell">
+    <header class="student-topbar">
+      <router-link to="/training" class="student-brand" aria-label="云脑实训 首页">
+        <span class="sidebar-logo">+</span>
+        <span class="student-brand-text">云脑实训</span>
+      </router-link>
+      <nav class="student-nav" aria-label="实训导航">
+        <router-link v-for="t in STUDENT_NAV" :key="t.id" :to="t.to" class="student-nav-link"
+          :class="{ on: studentActive === t.id }" :aria-current="studentActive === t.id ? 'page' : undefined">{{ t.label }}</router-link>
+      </nav>
+      <div class="header-spacer"></div>
+      <router-link to="/profile" class="student-user" :class="{ on: route.path === '/profile' }" title="个人中心">
+        <span class="doctor-avatar">{{ doctorAvatar }}</span>
+        <span class="student-user-text">
+          <span class="doctor-name">{{ doctorName }}</span>
+          <span class="doctor-role">个人中心</span>
+        </span>
+      </router-link>
+    </header>
+    <main class="student-main">
+      <slot />
+    </main>
+    <Teleport to="body">
+      <div class="toast" :class="[toastType, toastVisible ? 'show' : '']">{{ toastMsg }}</div>
+    </Teleport>
+  </div>
+
+  <div v-else class="app-shell">
     <nav class="sidebar" :class="{ collapsed: sidebarCollapsed }">
       <div class="sidebar-header">
         <div class="sidebar-logo">+</div>
@@ -61,10 +89,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useRole } from '@/composables/useRole'
-import { getDoctorInfo, fetchNotifications } from '@/api/client'
+import { DOCTOR_INFO_EVENT, getDoctorInfo, fetchNotifications } from '@/api/client'
 
 const route = useRoute()
 const sidebarCollapsed = ref(false)
@@ -77,13 +105,29 @@ const title = computed(() => route.meta?.title || '')
 const breadcrumb = computed<Array<{ to: string; label: string }>>(() => (route.meta?.breadcrumb as any) || [])
 
 const { currentRole } = useRole()
-const doctorInfo = computed(() => getDoctorInfo())
+const doctorInfo = ref(getDoctorInfo())
+const reloadDoctorInfo = () => { doctorInfo.value = getDoctorInfo() }
+window.addEventListener(DOCTOR_INFO_EVENT, reloadDoctorInfo)
+onBeforeUnmount(() => window.removeEventListener(DOCTOR_INFO_EVENT, reloadDoctorInfo))
 
 const doctorName = computed(() => doctorInfo.value?.name || '张明远')
 const doctorTitle = computed(() => {
   const info = doctorInfo.value
   if (!info) return '主任医师 · 神经内科'
-  return `${info.title || ''} · ${info.departmentName || ''}`
+  return [info.title, info.departmentName].filter(Boolean).join(' · ')
+})
+
+const isStudent = computed(() => currentRole.value === 'student')
+// 三个入口都落在 /training，按 tab 区分；router-link-active 不看 query，所以自己判断选中项
+const STUDENT_NAV = [
+  { id: 'cases', label: '实训案例', to: '/training' },
+  { id: 'board', label: '排行榜', to: { path: '/training', query: { tab: 'board' } } },
+  { id: 'report', label: '学习报告', to: { path: '/training', query: { tab: 'report' } } },
+]
+const studentActive = computed(() => {
+  if (!route.path.startsWith('/training')) return ''
+  const tab = route.path === '/training' ? String(route.query?.tab ?? '') : ''
+  return tab === 'board' || tab === 'report' ? tab : 'cases'
 })
 const doctorAvatar = computed(() => doctorName.value[0] || '张')
 
@@ -112,7 +156,9 @@ const ROLE_NAV = {
       { id: 'patient-list', label: '候诊', to: '/patient-list', badge: 0, icon: ICONS.queue },
       { id: 'medical-records', label: '病历', to: '/medical-records', badge: 0, icon: ICONS.records },
       { id: 'orders', label: '检查 / 检验', to: '/orders', badge: 0, icon: ICONS.orders },
+      { id: 'critical-values', label: '危急值', to: '/critical-values', badge: 0, icon: ICONS.entry },
       { id: 'prescription', label: '处方', to: '/prescription', badge: 0, icon: ICONS.prescription },
+      { id: 'training-manage', label: '实训管理', to: '/training-manage', badge: 0, icon: ICONS.manage },
     ],
   },
   exam: {
@@ -120,6 +166,13 @@ const ROLE_NAV = {
     items: [
       { id: 'exam-workbench', label: '检查工作台', to: '/exam-workbench', badge: 0, icon: ICONS.orders },
       { id: 'patient-archive', label: '患者档案', to: '/patient-archive', badge: 0, icon: ICONS.archive },
+      { id: 'training-manage', label: '实训管理', to: '/training-manage', badge: 0, icon: ICONS.manage },
+    ],
+  },
+  student: {
+    label: '实训',
+    items: [
+      { id: 'training', label: '实训案例', to: '/training', badge: 0, icon: ICONS.records },
     ],
   },
   lab: {
@@ -127,6 +180,7 @@ const ROLE_NAV = {
     items: [
       { id: 'lab-workbench', label: '检验工作台', to: '/lab-workbench', badge: 0, icon: ICONS.orders },
       { id: 'lab-patient-archive', label: '患者检验档案', to: '/lab-patient-archive', badge: 0, icon: ICONS.archive },
+      { id: 'training-manage', label: '实训管理', to: '/training-manage', badge: 0, icon: ICONS.manage },
     ],
   },
   pharmacy: {
@@ -161,4 +215,47 @@ defineExpose({ showToast })
 <style scoped>
 /* 个人中心固定在侧边栏底部 */
 .nav-bottom { margin-top: auto; }
+
+/* ═══ 学生端：顶部导航 ═══ */
+.student-shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; background: var(--bg); }
+.student-topbar {
+  height: var(--topnav-h); flex-shrink: 0;
+  display: flex; align-items: center; gap: 28px;
+  padding: 0 28px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.student-brand { display: flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; }
+.student-brand:hover { text-decoration: none; }
+.student-brand-text { font: 600 16px/1 var(--font-display); white-space: nowrap; }
+.student-nav { display: flex; align-items: stretch; gap: 4px; height: 100%; }
+.student-nav-link {
+  position: relative; display: flex; align-items: center;
+  padding: 0 14px; color: var(--muted);
+  font: 500 14px/1 var(--font-body); white-space: nowrap; text-decoration: none;
+  transition: color 0.15s;
+}
+.student-nav-link:hover { color: var(--fg); text-decoration: none; }
+.student-nav-link.on { color: var(--accent); font-weight: 600; }
+.student-nav-link.on::after {
+  content: ''; position: absolute; left: 14px; right: 14px; bottom: 0;
+  height: 3px; border-radius: 3px 3px 0 0; background: var(--accent);
+}
+.student-user {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 10px 4px 4px; border-radius: 999px;
+  color: var(--fg); text-decoration: none; transition: background 0.15s;
+}
+.student-user:hover, .student-user.on { background: var(--accent-soft); text-decoration: none; }
+.student-user-text { display: flex; flex-direction: column; gap: 3px; line-height: 1; }
+.student-brand:focus-visible, .student-nav-link:focus-visible, .student-user:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.student-main { flex: 1; overflow-y: auto; padding: 24px 28px 32px; }
+
+@media (max-width: 640px) {
+  .student-topbar { gap: 8px; padding: 0 12px; }
+  .student-brand-text, .student-user-text { display: none; }
+  .student-nav-link { padding: 0 9px; font-size: 13px; }
+  .student-nav-link.on::after { left: 9px; right: 9px; }
+  .student-user { padding: 2px; }
+  .student-main { padding: 14px 12px 24px; }
+}
 </style>

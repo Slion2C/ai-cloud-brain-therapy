@@ -85,7 +85,7 @@ const filteredDocs = computed(() => {
 })
 
 const busy = ref(false), file = ref<File>()
-const profiles = [{ value: 'EXAM_HEAD_CT', label: '头颅 CT' }, { value: 'EXAM_CHEST_CT', label: '胸部 CT' }, { value: 'EXAM_ECG_12LEAD', label: '十二导联心电图' }, { value: 'EXAM_ABDOMINAL_US', label: '腹部超声' },{value:'LAB_CBC',label:'血常规'},{value:'LAB_URINALYSIS',label:'尿常规'},{value:'LAB_LIVER_FUNCTION',label:'肝功能'},{value:'LAB_RENAL_FUNCTION',label:'肾功能'},{value:'LAB_GLUCOSE',label:'血糖'}]
+const profiles = [{ value: 'EXAM_HEAD_CT', label: '头颅 CT' }, { value: 'EXAM_CHEST_CT', label: '胸部 CT' }, { value: 'EXAM_ECG_12LEAD', label: '十二导联心电图' }, { value: 'EXAM_ABDOMINAL_US', label: '腹部超声' },{value:'LAB_CBC',label:'血常规'},{value:'LAB_URINALYSIS',label:'尿常规'},{value:'LAB_LIVER_FUNCTION',label:'肝功能'},{value:'LAB_RENAL_FUNCTION',label:'肾功能'},{value:'LAB_GLUCOSE',label:'血糖'},{value:'TEACHING',label:'实训教学资料'}]
 const upload = reactive({ title: '', scene: 'EXAM_HEAD_CT', docType: 'GUIDELINE', source: '', version: '', keywords: '' })
 function selectFile(event: Event) {
   const input = event.target as HTMLInputElement

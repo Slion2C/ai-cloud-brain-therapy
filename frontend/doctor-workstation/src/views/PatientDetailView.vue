@@ -12,8 +12,10 @@
           </h2>
           <div class="meta">{{ genderText }} &middot; {{ patient.age }} 岁 &middot; 门诊号: {{ registration?.registrationNo || '—' }}</div>
           <div class="meta triage-suggestion" v-if="triageResult">
-            <span class="risk-indicator" :class="riskLevelClass"><span class="dot"></span> AI 分诊建议: {{ triageResult.recommendedDepartment }}优先接诊</span>
+            <span class="risk-indicator" :class="riskLevelClass"><span class="dot"></span> AI 分诊建议: {{ triageResult.recommendedDepartment || '未指定科室' }}<template v-if="triageResult.recommendedDepartment">优先接诊</template></span>
+            <span class="triage-source" v-if="triageResult.source">来源：{{ triageResult.source }}</span>
           </div>
+          <div class="meta" v-if="triageResult?.symptomDescription">就诊前自述：{{ triageResult.symptomDescription }}<template v-if="triageResult.duration"> · {{ triageResult.duration }}</template></div>
         </div>
         <div class="patient-header-actions">
           <router-link :to="'/consultation-record?patientId=' + patient.patientId + '&registrationId=' + registrationId" class="btn btn-primary" v-if="visitActions?.canStartConsultation">开始问诊</router-link>
@@ -55,6 +57,7 @@
       <div class="section-card">
         <div class="section-title">AI 分诊结果</div>
         <div class="section-body">
+          <EvidenceGateBadge :summary="triageResult?.evidenceSummary" :model-used="triageResult?.modelUsed" />
           <div v-for="item in triageInfo" :key="item.label" class="detail-row" :class="{ 'no-border': item.last }">
             <span class="detail-label">{{ item.label }}</span>
             <span class="detail-value" v-html="item.value"></span>
@@ -64,11 +67,12 @@
     </div>
 
     <!-- AI Risk card -->
-    <div class="ai-risk-card" role="alert" v-if="triageResult?.riskLevel === '高风险'">
+    <div class="ai-risk-card" role="alert" v-if="triageResult?.riskLevel === '高风险' || triageResult?.redFlag">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--danger)" stroke-width="1.8" class="risk-alert-icon" aria-hidden="true"><path d="M12 2L2 18h20L12 2z"/><path d="M12 10v4"/><path d="M12 16v.5"/></svg>
       <div class="ai-risk-content">
-        <h3 class="risk-alert-heading">AI 风险提醒</h3>
+        <h3 class="risk-alert-heading">{{ triageResult.redFlag ? '分诊紧急警示信号' : 'AI 风险提醒' }}</h3>
         <p>患者年龄 {{ patient.age }} 岁，{{ triageResult.basis || '需密切关注' }}。{{ patient.allergyHistory ? '患者有' + patient.allergyHistory + '过敏史，用药时需注意规避。' : '' }}</p>
+        <p class="risk-source">{{ triageResult.source || 'AI 分诊' }}，仅供参考，请以医生评估为准。</p>
       </div>
     </div>
 
@@ -127,6 +131,7 @@ import { useRoute } from 'vue-router'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
 import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import EvidenceGateBadge from '@/components/EvidenceGateBadge.vue'
 
 const route = useRoute()
 const { fetchDoctorPatientDetail } = useDoctorPatient()

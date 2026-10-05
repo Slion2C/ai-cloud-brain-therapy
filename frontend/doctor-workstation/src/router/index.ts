@@ -8,6 +8,12 @@ import '@/types/router'
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'Login', component: () => import('@/views/LoginView.vue'), meta: { layout: 'blank' } },
+  { path: '/student-register', name: 'StudentRegister', component: () => import('@/views/StudentRegisterView.vue'), meta: { layout: 'blank', title: '学生注册' } },
+  { path: '/training', name: 'TrainingList', component: () => import('@/views/TrainingListView.vue'), meta: { navId: 'training', title: '实训案例', roles: ['student'] } },
+  { path: '/training/:id', name: 'TrainingCase', component: () => import('@/views/TrainingCaseView.vue'), meta: { navId: 'training', title: '案例作答', roles: ['student'] } },
+  { path: '/training/staged/:id', name: 'TrainingStagedCase', component: () => import('@/views/TrainingStagedCaseView.vue'), meta: { navId: 'training', title: '分阶段病例', roles: ['student'] } },
+  { path: '/training/lab/:id', name: 'TrainingLabReading', component: () => import('@/views/TrainingLabReadingView.vue'), meta: { navId: 'training', title: '检验判读', roles: ['student'] } },
+  { path: '/training-manage', name: 'TrainingManage', component: () => import('@/views/TrainingManageView.vue'), meta: { navId: 'training-manage', title: '实训管理', roles: ['doctor', 'exam', 'lab'] } },
   { path: '/', redirect: '/dashboard' },
   { path: '/dashboard', name: 'Dashboard', component: () => import('@/views/DashboardView.vue'), meta: { navId: 'workbench', title: '今日接诊概览', roles: ['doctor'] } },
   { path: '/patient-list', name: 'PatientList', component: () => import('@/views/PatientListView.vue'), meta: { navId: 'patient-list', title: '患者查看', roles: ['doctor'] } },
@@ -18,6 +24,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/orders/create', name: 'OrderCreate', component: () => import('@/views/OrderCreateView.vue'), meta: { navId: 'orders', title: '检查 / 检验申请', roles: ['doctor'] } },
   { path: '/consultation-record', name: 'ConsultationRecord', component: () => import('@/views/ConsultationRecordView.vue'), meta: { navId: 'consultation', title: '问诊记录', roles: ['doctor'] } },
   { path: '/results/exam', name: 'ExamResults', component: () => import('@/views/ExamResultsView.vue'), meta: { navId: 'exam-results', title: '检查结果', roles: ['doctor'] } },
+  { path: '/critical-values', name: 'CriticalValues', component: () => import('@/views/CriticalValuesView.vue'), meta: { navId: 'critical-values', title: '危急值', roles: ['doctor'] } },
   { path: '/results/lab', name: 'LabResults', component: () => import('@/views/LabResultsView.vue'), meta: { navId: 'lab-results', title: '检验结果', roles: ['doctor'] } },
   { path: '/outpatient-confirm', name: 'OutpatientConfirm', component: () => import('@/views/OutpatientConfirmView.vue'), meta: { navId: 'outpatient-confirm', title: '门诊确认', roles: ['doctor'] } },
   { path: '/lab-test-detail/:id', name: 'LabTestDetail', component: () => import('@/views/LabTestDetailView.vue'), meta: { navId: 'lab-test-manage', title: '检验详情', roles: ['lab'] } },

@@ -2,6 +2,7 @@ package com.cloudbrain.prescription.service;
 
 import com.cloudbrain.common.internal.client.AiInternalClient;
 import com.cloudbrain.common.internal.client.AiInternalClient.PrescriptionCheck;
+import com.cloudbrain.common.ai.AiEvidenceSummary;
 import com.cloudbrain.prescription.dto.AllergyRiskResponse;
 import com.cloudbrain.prescription.dto.PrescriptionCheckRequest;
 import com.cloudbrain.prescription.dto.PrescriptionCheckResponse;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 /**
  * 处方审核：调 ai-service 的真实 LLM 端点，失败时降级到本地规则。
@@ -74,7 +76,8 @@ public class PrescriptionReviewService {
                 allergyRisks,
                 ai.modelUsed(),
                 ai.mockUsed(),
-                ai.allowSubmit()
+                ai.allowSubmit(),
+                ai.evidenceSummary()
         );
     }
 
@@ -120,32 +123,40 @@ public class PrescriptionReviewService {
                     interactions,
                     allergyRisks,
                     false,
-                    true,
-                    false
+                    false,
+                    false,
+                    fallbackEvidence()
             );
         }
         if (midRisk) {
             return new PrescriptionCheckResponse(
                     "中风险",
-                    "审核通过，有注意事项",
-                    "处方可谨慎提交，建议医生结合患者病情并加强用药监测。",
+                    "待人工审核，有注意事项",
+                    "规则发现潜在风险，但药品知识库不可用；完成药师或医生人工审核后才能提交。",
                     interactions,
                     allergyRisks,
                     false,
                     true,
-                    true
+                    false,
+                    fallbackEvidence()
             );
         }
         return new PrescriptionCheckResponse(
                 "低风险",
-                "审核通过",
-                "处方整体合理，未发现明确过敏、禁忌或严重相互作用风险，请结合患者实际情况确认。",
+                "待人工审核",
+                "当前未完成药品知识库核验，不能据此确认处方整体合理；完成人工审核后才能提交。",
                 interactions,
                 allergyRisks,
                 false,
-                true,
-                true
+                false,
+                false,
+                fallbackEvidence()
         );
+    }
+
+    private AiEvidenceSummary fallbackEvidence() {
+        return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED, "RULE", 1, 0, 0,
+                false, List.of("KNOWLEDGE_BASE_UNAVAILABLE"), "prescription-" + UUID.randomUUID());
     }
 
     private String normalize(String value) {

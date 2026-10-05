@@ -101,6 +101,7 @@
                 <label v-if="field.key !== 'physicalExam'" class="draft-field" :class="{ required: field.required, missing: session.draft.missingFields.includes(field.key) }">
                   <span>{{ field.label }} <em v-if="field.required">必填</em></span>
                   <textarea :value="session.draft.sections[field.key]" rows="2" :aria-label="field.label" @focus="selectDraftText(field.key, $event)" @input="updateDraft(field.key, ($event.target as HTMLTextAreaElement).value)"></textarea>
+                  <DiagnosisCodePicker v-if="field.key === 'diagnosis'" v-model="diagnosisCode" @click.prevent.stop />
                 </label>
                 <div v-else class="draft-field physical-exam-field" :class="{ missing: session.draft.missingFields.includes(field.key) }">
                   <div class="physical-exam-heading"><span>{{ field.label }}</span><small>未测量或未检查的项目请保留为空，不自动填写“正常”</small></div>
@@ -177,6 +178,8 @@ import type { CopilotSession, CopilotSpeaker } from '@/types/consultationCopilot
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
 import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
 import { useConsultationCopilot } from '@/composables/useConsultationCopilot'
+import DiagnosisCodePicker from '@/components/consultation/DiagnosisCodePicker.vue'
+import type { DiagnosisCode } from '@/api/client'
 
 const router = useRouter()
 const { fetchDoctorPatientQueue, completeDoctorVisit } = useDoctorPatient()
@@ -351,6 +354,9 @@ async function generateDraft() {
   autoSelectedDraftFields.clear()
   if (session.value?.draft) showToast('AI 病历草稿已生成，请逐字段核对', 'success')
 }
+/** Optional ICD-10 code for the diagnosis; reset when another patient is opened. */
+const diagnosisCode = ref<DiagnosisCode | null>(null)
+watch(selectedRegistrationId, () => { diagnosisCode.value = null })
 function updateDraft(key: string, value: string) { if (currentPatient.value) updateDraftSection(currentPatient.value.registrationId, key, value) }
 async function confirmDraft() {
   if (!currentPatient.value) return
@@ -387,6 +393,8 @@ async function confirmDraft() {
       diagnosis: draft.sections.diagnosis,
       treatmentAdvice: draft.sections.treatmentAdvice,
       aiGenerated: draft.sourceRefs.includes('医生手工填写') ? false : true,
+      diagnosisCode: diagnosisCode.value?.code ?? null,
+      diagnosisCodeSystem: diagnosisCode.value?.codeSystem ?? null,
     })
     showToast('病历草稿已确认并保存', 'success')
   } catch (cause) {

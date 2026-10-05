@@ -18,9 +18,14 @@ def digest(path: Path) -> str:
 
 
 def freeze(manifest: list[dict], diagnostics: dict, gallery: dict, files: dict[str, Path],
-           *, training_overlap: str) -> dict:
+           *, training_overlap: str, overlap_evidence: dict | None = None) -> dict:
     if training_overlap not in {"UNKNOWN", "CONFIRMED_ABSENT", "CONFIRMED_PRESENT"}:
         raise ValueError("training_overlap must be UNKNOWN, CONFIRMED_ABSENT or CONFIRMED_PRESENT")
+    overlap_evidence = overlap_evidence or diagnostics.get("trainingOverlapEvidence") or gallery.get("trainingOverlapEvidence")
+    if training_overlap == "CONFIRMED_ABSENT":
+        if not isinstance(overlap_evidence, dict) or any(not isinstance(overlap_evidence.get(key), str) or not overlap_evidence[key].strip()
+                                                         for key in ("source", "reviewedBy", "checkedAt", "statement")):
+            raise ValueError("CONFIRMED_ABSENT requires source, reviewedBy, checkedAt and statement evidence")
     partition_by_subject = {}
     for row in manifest:
         subject = row["subjectId"]
@@ -67,6 +72,7 @@ def freeze(manifest: list[dict], diagnostics: dict, gallery: dict, files: dict[s
         "technicalOnly": True,
         "clinicalUse": False,
         "trainingOverlap": training_overlap,
+        "trainingOverlapEvidence": overlap_evidence if training_overlap == "CONFIRMED_ABSENT" else None,
         "sotaComparable": False,
         "pipeline": diagnostics["pipeline"],
         "modelRevisions": diagnostics["modelRevisions"],
@@ -89,12 +95,16 @@ def main() -> None:
     parser.add_argument("--index", type=Path, required=True)
     parser.add_argument("--queue", type=Path, required=True)
     parser.add_argument("--training-overlap", default="UNKNOWN")
+    parser.add_argument("--training-overlap-evidence", type=Path,
+                        help="JSON proof required when --training-overlap=CONFIRMED_ABSENT")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     files = {name: getattr(args, name) for name in ("manifest", "diagnostics", "gallery", "index", "queue")}
     manifest, diagnostics, gallery = (json.loads(path.read_text(encoding="utf-8")) for path in
                                       (args.manifest, args.diagnostics, args.gallery))
-    result = freeze(manifest, diagnostics, gallery, files, training_overlap=args.training_overlap)
+    evidence = json.loads(args.training_overlap_evidence.read_text(encoding="utf-8")) if args.training_overlap_evidence else None
+    result = freeze(manifest, diagnostics, gallery, files, training_overlap=args.training_overlap,
+                    overlap_evidence=evidence)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"queries": len(result["queries"]), "partitionPatients": result["partitionPatients"],

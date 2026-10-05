@@ -18,6 +18,13 @@
 
 ## 需要后续补齐或确认
 
+## 检索迁回本地后的边界
+
+- 本地网关现在负责病灶 ROI 裁剪、MedImageInsight 编码、本地 FAISS、BGE/RRF、患者排除和证据撤销校验；`/retrieve` 不再调用远程 `/gpu/encode` 或 `/gpu/retrieve`。
+- 远程节点通过 `LESION_ROLE=library` 在 8098 提供受控 `/library/evidence/{evidenceId}`，只返回已启用证据的历史 ROI；不接受文件路径，也不执行排序。
+- `scripts/sync_library_snapshot.py` 仅同步 `records.json`、`index.faiss` 和可选撤销目录，并删除本地记录中的 `roiImage`；因此本地索引是检索副本，远程仍是历史影像库。
+- 检测端口 8097 与影像库端口 8098 分离。当前检测仍可由远程 GPU 执行；迁移本地检测模型不属于本次检索迁移。
+
 - 本次 AutoDL 数据盘盘点只发现 `.npy/.json/.npz` 派生文件，未发现原始 CT、DICOM
   SEG/SR ZIP。旧机原目录 `E:\ai云脑诊疗\ai-cloud-brain-therapy` 不在当前挂载范围，
   因此不能假设原始下载包已经迁移；若需可复现来源校验，应从旧机或 TCIA/QIICR 重新取得

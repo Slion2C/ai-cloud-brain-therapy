@@ -122,6 +122,7 @@ public class NotificationController {
             if (type.contains("REGISTRATION")) return "REGISTRATION";
             if (type.contains("PRESCRIPTION")) return "PRESCRIPTION";
             if (type.contains("MEDICAL_RECORD")) return "MEDICAL_RECORD";
+            if ("TRAINING_CONSENT_REQUEST".equals(type)) return "TRAINING_CONSENT";
             return null;
         }
 
@@ -136,6 +137,7 @@ public class NotificationController {
                 case "REGISTRATION" -> "/records";
                 case "PRESCRIPTION" -> "/records/prescriptions";
                 case "MEDICAL_RECORD" -> "/records/medical";
+                case "TRAINING_CONSENT" -> "/profile/training-consents";
                 default -> null;
             };
         }

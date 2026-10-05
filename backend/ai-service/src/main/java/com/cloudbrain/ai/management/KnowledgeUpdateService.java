@@ -28,7 +28,7 @@ public class KnowledgeUpdateService {
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "application/vnd.ms-excel",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    private static final Set<String> TARGET_SCENES = Set.of("GENERAL", "MANAGEMENT", "EXAM_HEAD_CT", "EXAM_CHEST_CT", "EXAM_ECG_12LEAD", "EXAM_ABDOMINAL_US", "LAB_CBC", "LAB_URINALYSIS", "LAB_LIVER_FUNCTION", "LAB_RENAL_FUNCTION", "LAB_GLUCOSE");
+    private static final Set<String> TARGET_SCENES = Set.of("GENERAL", "MANAGEMENT", "TEACHING", "EXAM_HEAD_CT", "EXAM_CHEST_CT", "EXAM_ECG_12LEAD", "EXAM_ABDOMINAL_US", "LAB_CBC", "LAB_URINALYSIS", "LAB_LIVER_FUNCTION", "LAB_RENAL_FUNCTION", "LAB_GLUCOSE");
     private static final Set<String> DOCUMENT_TYPES = Set.of("GUIDELINE", "TERMINOLOGY", "SUFFICIENCY", "REPORT_TEMPLATE", "WORKFLOW_POLICY");
     private final JdbcTemplate db;
     private final RagDocumentManagementService documents;

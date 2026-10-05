@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import torch
 
-from lesion.algorithms import crops, fuse, PIPELINE_VERSION
+from lesion.algorithms import crops, PIPELINE_VERSION
 from lesion.models import detect, ImageEncoder, Reranker
 
 
@@ -56,8 +56,7 @@ def main():
 
     def encode():
         with ImageEncoder() as encoder:
-            return fuse(encoder.encode([r["tight"] for r in images]),
-                        encoder.encode([r["context"] for r in images]))
+            return encoder.encode_lesion(images)
 
     vector = run("encoding", encode)
     assert np.isfinite(vector).all() and abs(np.linalg.norm(vector) - 1) < 1e-5

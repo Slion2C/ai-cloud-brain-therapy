@@ -11,5 +11,6 @@ public record RagDocumentHit(
         String version,
         String docType,
         double score,
-        boolean vectorMatched
+        boolean vectorMatched,
+        String reviewStatus
 ) {}

@@ -41,6 +41,17 @@ public class RagKnowledge {
     @Column(nullable = false)
     private Integer priority = 0;
 
+    /** Provenance from V56; existing rows say "团队编写，无外部出处". */
+    @Column(length = 255)
+    private String source;
+
+    @Column(length = 32)
+    private String version;
+
+    /** Medical review state from V56: UNREVIEWED, REVIEWED or EXPIRED. */
+    @Column(name = "review_status", nullable = false, length = 16)
+    private String reviewStatus = "UNREVIEWED";
+
     @Column(nullable = false)
     private Boolean enabled = true;
 
@@ -128,5 +139,16 @@ public class RagKnowledge {
         this.vectorId = vectorId;
         this.vectorSynced = true;
         this.vectorSyncedAt = LocalDateTime.now();
+    }
+    public String getSource() {
+        return source;
+    }
+
+    public String getVersion() {
+        return version;
+    }
+
+    public String getReviewStatus() {
+        return reviewStatus;
     }
 }

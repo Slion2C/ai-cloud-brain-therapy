@@ -48,6 +48,10 @@ public class DoctorAccount {
     @Column(nullable = false)
     private Boolean enabled = true;
 
+    /** Set only for self-registered training students; used to group exports by pilot session. */
+    @Column(name = "training_invite_id")
+    private Long trainingInviteId;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -98,6 +102,14 @@ public class DoctorAccount {
     public void setEnabled(Boolean enabled) {
         this.enabled = enabled;
         this.updatedAt = LocalDateTime.now();
+    }
+
+    public void setTrainingInviteId(Long trainingInviteId) {
+        this.trainingInviteId = trainingInviteId;
+    }
+
+    public Long getTrainingInviteId() {
+        return trainingInviteId;
     }
 
     public Long getId() {

@@ -5,6 +5,8 @@ services:
     build:
       context: ../services/lesion-imaging
       dockerfile: Dockerfile.gateway
+      args:
+        INSTALL_LOCAL_RETRIEVAL: ${INSTALL_LOCAL_RETRIEVAL:-false}
     container_name: cloudbrain-lesion-gateway
     restart: unless-stopped
     environment:
@@ -13,8 +15,15 @@ services:
       LESION_SERVICE_TOKEN: ${LESION_SERVICE_TOKEN:-}
       LESION_GPU_TOKEN: ${LESION_GPU_TOKEN:-}
       LESION_GPU_URL: http://127.0.0.1:18097
+      LESION_CORPUS_DIR: ${LESION_CORPUS_DIR:-/data/corpus}
+      LESION_LIBRARY_URL: ${LESION_LIBRARY_URL:-http://127.0.0.1:18098}
+      LESION_LIBRARY_TOKEN: ${LESION_LIBRARY_TOKEN:-}
+      LESION_LIBRARY_REQUIRED: ${LESION_LIBRARY_REQUIRED:-true}
+      LESION_MODEL_MANIFEST: ${LESION_MODEL_MANIFEST:-/models/manifest.json}
+      LESION_MODEL_DEVICE: ${LESION_MODEL_DEVICE:-auto}
     volumes:
       - lesion-data:/data
+      - ${LESION_MODEL_DIR:-./lesion-models}:/models:ro
     networks:
       - cloudbrain-net
     healthcheck:
@@ -57,6 +66,8 @@ services:
       - /tmp/lesion-key
       - -L
       - 127.0.0.1:18097:127.0.0.1:8097
+      - -L
+      - 127.0.0.1:18098:127.0.0.1:8098
       - -p
       - ${LESION_SSH_PORT:-22}
       - ${LESION_SSH_USER:-root}@${LESION_SSH_HOST:-localhost}

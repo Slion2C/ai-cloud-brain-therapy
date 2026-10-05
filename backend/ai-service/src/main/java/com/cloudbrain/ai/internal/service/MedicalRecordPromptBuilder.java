@@ -1,8 +1,11 @@
 package com.cloudbrain.ai.internal.service;
 
 import com.cloudbrain.ai.internal.dto.InternalAiMedicalRecordRequest;
+import com.cloudbrain.ai.llm.service.PromptRedactor;
 import com.cloudbrain.ai.prompt.service.AiPromptTemplateService;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class MedicalRecordPromptBuilder {
@@ -34,7 +37,7 @@ public class MedicalRecordPromptBuilder {
         p.append(promptTemplateService.getTemplateOrDefault("MEDICAL_RECORD", DEFAULT_SYSTEM));
 
         p.append("\n【患者信息】\n");
-        p.append("- 姓名：").append(orDash(request.patientName())).append("\n");
+        // The name is not sent to the external model; age and gender are enough for the draft.
         p.append("- 年龄：").append(request.age() == null ? "-" : request.age()).append("\n");
         p.append("- 性别：").append(orDash(request.gender())).append("\n");
 
@@ -68,7 +71,7 @@ public class MedicalRecordPromptBuilder {
         p.append("{\"chiefComplaint\":\"…\",\"presentIllness\":\"…\",\"pastHistory\":\"…\",");
         p.append("\"physicalExam\":\"…\",\"diagnosis\":\"…\",\"treatmentAdvice\":\"1. … 2. … 3. …\"}\n");
         p.append("\n仅输出 JSON，以 { 开头。\n");
-        return p.toString();
+        return PromptRedactor.redact(p.toString(), request.patientName() == null ? List.of() : List.of(request.patientName()));
     }
 
     private String orDash(String s) {

@@ -30,7 +30,16 @@ public class CurrentPatientService {
         if (patient == null || !Boolean.TRUE.equals(patient.enabled())) {
             throw new BusinessException(403, "患者账号不可用");
         }
-        return entityManager.getReference(Patient.class, patient.patientId());
+        // The auth lookup runs before the controller enters the service
+        // transaction. Returning a lazy reference here therefore leaves the
+        // proxy detached when AI consultation code reads basic patient fields
+        // such as name and phone. Load the entity while resolving the token so
+        // callers receive an initialized, detached snapshot instead.
+        Patient resolved = entityManager.find(Patient.class, patient.patientId());
+        if (resolved == null || !Boolean.TRUE.equals(resolved.getEnabled())) {
+            throw new BusinessException(403, "患者账号不可用");
+        }
+        return resolved;
     }
 
     private String extractToken(String authorization) {

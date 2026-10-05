@@ -53,8 +53,8 @@
               <div class="lab-grid">
                 <div v-for="item in group.items" :key="item.itemId" class="lab-checkbox">
                   <label>
-                    <input type="checkbox" :value="item.itemId" v-model="selected" />
-                    <span class="lab-card-content"><strong>{{ item.itemName }}</strong><small>{{ item.sampleType || '标本待确认' }}<span v-if="item.price != null"> · ¥{{ item.price }}</span></small></span>
+                    <input type="checkbox" :value="item.itemId" v-model="selected" :disabled="loadingExistingOrders || !!existingOrder(item.itemId)" />
+                    <span class="lab-card-content"><strong>{{ item.itemName }}</strong><small>{{ item.sampleType || '标本待确认' }}<span v-if="item.price != null"> · ¥{{ item.price }}</span></small><em v-if="existingOrder(item.itemId)" class="existing-order-hint">已开立 · {{ orderStatusText(existingOrder(item.itemId).status) }}</em></span>
                   </label>
                 </div>
               </div>
@@ -69,9 +69,9 @@
       </div>
       <div v-if="submitError" class="order-submit-error" role="alert">{{ submitError }} <button type="button" class="btn btn-outline btn-sm" @click="submitOrder">重试</button></div>
       <div class="form-footer">
-        <span class="footer-status">{{ selected.length ? `已选择 ${selected.length} 项` : '请选择至少一个检验项目' }}</span>
+        <span class="footer-status">{{ selected.length ? `已选择 ${selected.length} 项` : selectableItemCount ? '请选择至少一个检验项目' : '本次挂号项目均已开立' }}</span>
         <button class="btn btn-secondary" type="button" @click="returnToEncounter">返回接诊</button>
-        <button class="btn btn-primary" @click="submitOrder" :disabled="submitting || loadingItems || availableItemCount === 0 || selected.length === 0">
+        <button class="btn btn-primary" @click="submitOrder" :disabled="submitting || loadingItems || loadingExistingOrders || availableItemCount === 0 || selectableItemCount === 0 || selected.length === 0">
           {{ submitting ? '提交中...' : '确认开单' }}
         </button>
       </div>
@@ -88,7 +88,7 @@ import { useDoctorPatient } from '@/composables/useDoctorPatient'
 const route = useRoute()
 const router = useRouter()
 
-const { fetchLabItems, createLabOrder } = useDoctorOrder()
+const { fetchLabItems, createLabOrder, fetchDoctorLabOrders } = useDoctorOrder()
 const { fetchDoctorPatientQueue } = useDoctorPatient()
 
 const selectedPatientId = ref(Number(route.query.patientId) || 1)
@@ -102,6 +102,9 @@ const submitting = ref(false)
 const loadingItems = ref(true)
 const loadError = ref('')
 const submitError = ref('')
+const existingOrders = ref([])
+const loadingExistingOrders = ref(false)
+let existingOrderRequest = 0
 
 const currentPatient = computed(() =>
   queuePatients.value.find(p => p.patientId === selectedPatientId.value) || queuePatients.value[0] || null
@@ -125,6 +128,7 @@ const labGroups = computed(() => {
   return groups
 })
 const availableItemCount = computed(() => Object.values(labGroups.value).reduce((total, group) => total + group.items.length, 0))
+const selectableItemCount = computed(() => Object.values(labGroups.value).reduce((total, group) => total + group.items.filter(item => !existingOrder(item.itemId)).length, 0))
 const filteredLabGroups = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   return Object.fromEntries(Object.entries(labGroups.value).map(([key, group]) => [key, {
@@ -146,11 +150,21 @@ function labSampleTypeKey(value) {
   return ['blood', 'urine', 'stool', 'microbiology', 'pathology', 'other'].includes(sampleType) ? sampleType : ''
 }
 
-watch(selectedPatientId, () => {
+watch(selectedPatientId, async () => {
   selected.value = []
   notes.value = ''
   searchQuery.value = ''
+  await refreshExistingOrders()
 })
+
+function existingOrder(itemId) {
+  return existingOrders.value.find(order => Number(order.itemId) === Number(itemId) && String(order.status || '').toUpperCase() !== 'CANCELLED')
+}
+
+function orderStatusText(status) {
+  const labels = { PENDING: '待完成', PROCESSING: '进行中', COMPLETED: '已完成' }
+  return labels[String(status || '').toUpperCase()] || '已开立'
+}
 
 function clearSelection() { selected.value = [] }
 function removeSelected(itemId) { selected.value = selected.value.filter(id => id !== itemId) }
@@ -171,6 +185,7 @@ onMounted(async () => {
     ])
     labItems.value = normalizeLabItems(items)
     queuePatients.value = queue
+    await refreshExistingOrders()
   } catch (e) {
     console.error('Failed to load lab data', e)
     loadError.value = '检验项目加载失败，暂不能开单，请刷新后重试。'
@@ -178,6 +193,28 @@ onMounted(async () => {
     loadingItems.value = false
   }
 })
+
+async function refreshExistingOrders() {
+  const requestId = ++existingOrderRequest
+  const patient = currentPatient.value
+  loadingExistingOrders.value = true
+  existingOrders.value = []
+  if (!patient?.patientId) {
+    if (requestId === existingOrderRequest) loadingExistingOrders.value = false
+    return
+  }
+  try {
+    const orders = await fetchDoctorLabOrders({
+      patientId: patient.patientId,
+      registrationId: patient.registrationId || route.query.registrationId,
+    })
+    if (requestId === existingOrderRequest) existingOrders.value = orders
+  } catch (e) {
+    if (requestId === existingOrderRequest) console.warn('Failed to load existing lab orders', e)
+  } finally {
+    if (requestId === existingOrderRequest) loadingExistingOrders.value = false
+  }
+}
 
 function normalizeLabItems(items) {
   if (!Array.isArray(items)) return []
@@ -203,10 +240,16 @@ async function submitOrder() {
       purpose: notes.value || '常规检查',
       remark: notes.value || undefined,
     })
-    router.push('/results/lab?patientId=' + selectedPatientId.value)
+    const query = new URLSearchParams({ patientId: String(currentPatient.value?.patientId || selectedPatientId.value) })
+    if (currentPatient.value?.registrationId) query.set('registrationId', String(currentPatient.value.registrationId))
+    router.push({ path: '/results/lab', query: Object.fromEntries(query.entries()) })
   } catch (e) {
     console.error('Failed to create lab order', e)
-    submitError.value = e instanceof Error ? e.message : '检验开单失败，请重试'
+    const message = e instanceof Error ? e.message : ''
+    submitError.value = message.includes('已开立该检验项目')
+      ? '该检验项目已为本次挂号开立，请在检验结果或检验列表查看。'
+      : (message || '检验开单失败，请重试')
+    await refreshExistingOrders()
   } finally {
     submitting.value = false
   }
@@ -229,6 +272,9 @@ async function submitOrder() {
 .order-section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 0; }
 .section-subtitle { margin-top: 4px; color: var(--muted); font-size: 11px; }
 .selection-count { padding: 5px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; white-space: nowrap; }
+.lab-checkbox:has(input:disabled) { opacity: .62; }
+.lab-checkbox:has(input:disabled) .lab-card-content { cursor: not-allowed; }
+.existing-order-hint { display: block; margin-top: 3px; color: var(--muted); font-style: normal; font-size: 10px; }
 .order-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .search-field { position: relative; display: flex; align-items: center; flex: 1; min-width: 180px; }
 .search-field input { width: 100%; padding: 9px 32px 9px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--fg); outline: none; font-size: 12px; }

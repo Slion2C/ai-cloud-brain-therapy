@@ -55,6 +55,11 @@ public class AuthInternalClient extends AbstractInternalClient {
                 new ParameterizedTypeReference<Result<List<DoctorAccountSummary>>>() {});
     }
 
+    public List<StudentAccountSummary> adminStudentAccounts() {
+        return get("/internal/admin/student-accounts",
+                new ParameterizedTypeReference<Result<List<StudentAccountSummary>>>() {});
+    }
+
     public DoctorAccountSummary adminSaveDoctorAccount(DoctorAccountSaveRequest request) {
         return post("/internal/admin/doctor-accounts/save", request,
                 new ParameterizedTypeReference<Result<DoctorAccountSummary>>() {});
@@ -160,6 +165,11 @@ public class AuthInternalClient extends AbstractInternalClient {
     public record DoctorAccountSummary(Long doctorAccountId, String username, String name, String roleId,
                                        String roleName, String departmentName, String title, Long linkedDoctorId,
                                        Boolean enabled) {
+    }
+
+    public record StudentAccountSummary(Long doctorAccountId, String username, Boolean enabled,
+                                        java.time.LocalDateTime createdAt, Long trainingInviteId, String inviteLabel,
+                                        Integer startedCount, Integer submittedCount) {
     }
 
     public record AdminAccountSummary(Long adminAccountId, String username, String name, String roleId,

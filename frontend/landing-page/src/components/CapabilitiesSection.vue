@@ -43,11 +43,37 @@
 
 <style scoped>
 .capabilities {
+  position: relative;
+  isolation: isolate;
   padding: 120px 0;
   background: var(--smart-teal-tint-soft);
+  overflow: hidden;
+}
+.capabilities::before,
+.capabilities::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: min(48vw, 680px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(2px);
+}
+.capabilities::before {
+  top: -38%;
+  right: -12%;
+  background: radial-gradient(circle, oklch(76% 0.09 160 / 0.28), transparent 67%);
+}
+.capabilities::after {
+  bottom: -46%;
+  left: -16%;
+  background: radial-gradient(circle, oklch(82% 0.06 95 / 0.42), transparent 67%);
 }
 
 .cap-head {
+  position: relative;
+  z-index: 1;
   margin-bottom: 60px;
 }
 
@@ -70,6 +96,8 @@
 }
 
 .cap-grid {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1fr 1.5fr 1fr;
   gap: 16px;
@@ -77,6 +105,8 @@
 }
 
 .cap-card {
+  position: relative;
+  overflow: hidden;
   background: var(--neutral-surface);
   border: 1px solid var(--neutral-border);
   border-radius: 14px;
@@ -86,6 +116,17 @@
   gap: 18px;
   transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease);
 }
+.cap-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.42;
+  background:
+    radial-gradient(circle at 92% 8%, oklch(70% 0.11 160 / 0.17), transparent 30%),
+    linear-gradient(135deg, transparent 0 62%, oklch(100% 0 0 / 0.28) 63%, transparent 64%);
+}
+.cap-card > * { position: relative; z-index: 1; }
 .cap-card:hover {
   transform: translateY(-6px);
   box-shadow: 0 12px 32px rgba(0,0,0,0.06);

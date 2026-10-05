@@ -122,17 +122,62 @@ def _interpolate(points: list[dict[str, float]], target: float) -> float:
     return ordered[-1]["sensitivity"]
 
 
+def _labels(scan: dict[str, Any]) -> list[tuple[float, str | None]]:
+    """Label every candidate once with the same greedy matching as ``_score``.
+
+    Matching runs in descending probability, so the set matched at any threshold is a prefix of
+    this order; per-threshold results are therefore cumulative sums of these labels.
+    """
+    all_refs = scan.get("references", [])
+    refs = [ref for ref in all_refs if not ref.get("ignored", False)]
+    ignored_refs = [ref for ref in all_refs if ref.get("ignored", False)]
+    unmatched = set(range(len(refs)))
+    rows = []
+    for candidate in sorted(scan.get("candidates", []), key=lambda row: -float(row["probability"])):
+        point = [float(v) for v in candidate["center"]]
+        eligible = [(_distance(point, [float(v) for v in ref["center"]]), index)
+                    for index, ref in enumerate(refs) if index in unmatched]
+        eligible = [row for row in eligible if row[0] <= float(refs[row[1]]["diameterMm"]) / 2]
+        if eligible:
+            unmatched.remove(min(eligible)[1])
+            label = "TP"
+        elif any(_distance(point, [float(v) for v in ref["center"]]) <= float(ref["diameterMm"]) / 2
+                 for ref in ignored_refs):
+            label = None
+        else:
+            label = "FP"
+        rows.append((float(candidate["probability"]), label))
+    return rows
+
+
+def _points(labelled: list[list[tuple[float, str | None]]], references: int) -> list[dict[str, float]]:
+    rows = sorted((row for scan in labelled for row in scan), key=lambda row: -row[0])
+    scan_count = len(labelled)
+    points = [{"threshold": float("inf"), "truePositives": 0, "falsePositives": 0, "references": references,
+               "sensitivity": 0.0, "falsePositivesPerScan": 0.0}]
+    tp = fp = 0
+    for index, (probability, label) in enumerate(rows):
+        tp += label == "TP"
+        fp += label == "FP"
+        if index + 1 == len(rows) or rows[index + 1][0] != probability:
+            points.append({"threshold": probability, "truePositives": tp, "falsePositives": fp,
+                           "references": references,
+                           "sensitivity": tp / references if references else 0.0,
+                           "falsePositivesPerScan": fp / scan_count if scan_count else 0.0})
+    return points
+
+
+def _cpm(points: list[dict[str, float]]) -> tuple[dict[str, float], float]:
+    sensitivity_at_fps = {str(target): _interpolate(points, target) for target in TARGET_FPS}
+    return sensitivity_at_fps, sum(sensitivity_at_fps.values()) / len(TARGET_FPS)
+
+
 def evaluate(scans: list[dict[str, Any]], *, bootstrap_samples: int = 0, seed: int = 20260926) -> dict[str, Any]:
     _validate(scans)
-    probabilities = sorted({float(candidate["probability"])
-                            for scan in scans for candidate in scan.get("candidates", [])}, reverse=True)
-    points = [_score(scans, threshold) for threshold in probabilities]
-    points.insert(0, {"threshold": float("inf"), "truePositives": 0, "falsePositives": 0,
-                      "references": sum(sum(not ref.get("ignored", False) for ref in scan.get("references", []))
-                                         for scan in scans),
-                      "sensitivity": 0.0, "falsePositivesPerScan": 0.0})
-    sensitivity_at_fps = {str(target): _interpolate(points, target) for target in TARGET_FPS}
-    cpm = sum(sensitivity_at_fps.values()) / len(TARGET_FPS)
+    labelled = [_labels(scan) for scan in scans]
+    counts = [sum(not ref.get("ignored", False) for ref in scan.get("references", [])) for scan in scans]
+    points = _points(labelled, sum(counts))
+    sensitivity_at_fps, cpm = _cpm(points)
     result = {"schema": "luna16-froc-evaluation-v1", "technicalOnly": True,
               "clinicalEvaluation": False, "hitRule": "distance <= reference diameter / 2",
               "scanCount": len(scans), "referenceCount": points[-1]["references"],
@@ -142,11 +187,10 @@ def evaluate(scans: list[dict[str, Any]], *, bootstrap_samples: int = 0, seed: i
     if bootstrap_samples > 0 and scans:
         rng = random.Random(seed)
         values = []
+        # Per-scan labels do not depend on the resample, so each replicate only re-sums them.
         for _ in range(bootstrap_samples):
-            sample = [{**scans[rng.randrange(len(scans))], "scanId": f"bootstrap-{index}"}
-                      for index in range(len(scans))]
-            sample_result = evaluate(sample)
-            values.append(sample_result["cpm"])
+            picks = [rng.randrange(len(scans)) for _ in range(len(scans))]
+            values.append(_cpm(_points([labelled[i] for i in picks], sum(counts[i] for i in picks)))[1])
         values.sort()
         result["confidenceInterval"] = {"lower": values[int(.025 * (len(values) - 1))],
                                          "upper": values[int(.975 * (len(values) - 1))],

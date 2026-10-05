@@ -33,7 +33,7 @@ public class LesionGatewayClient {
         if(!enabled)throw new BusinessException("肺结节工作区尚未启用，可继续使用普通检查资料流程");
         if(token.length()<32)throw new BusinessException("DICOM 网关认证未配置");
         URI uri=URI.create(baseUrl);
-        if(!Set.of("127.0.0.1","localhost","::1","[::1]","lesion-gateway").contains(uri.getHost()))
+        if(!Set.of("127.0.0.1","localhost","::1","[::1]","lesion-gateway","host.docker.internal").contains(uri.getHost()))
             throw new BusinessException("原始 DICOM 只能提交到本地受控网关，不能直接连接租用GPU服务器");
     }
     public JsonNode get(String path){available();try{return client.get().uri(path).retrieve().body(JsonNode.class);}catch(Exception e){throw failure(e);}}

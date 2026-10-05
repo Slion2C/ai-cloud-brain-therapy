@@ -15,6 +15,7 @@ backend/*/target/
 
 # 环境变量（包含敏感 API 密钥，使用 .env.example 作为模板）
 deploy/.env
+deploy/docker-compose.override.yml
 deploy/lesion-secrets/
 scripts/backend/.env
 
@@ -30,9 +31,22 @@ services/lesion-imaging/.env
 # Vite 临时文件与自定义缓存目录
 *.timestamp-*.mjs
 .vite-cache/
+frontend/ai-cloud-brain-therapy/dist-microphone-check/
+artifacts/doctor-web-asr-20261004/
 
 # 历史打包产物与本地备份包
 *.tgz
+*.tar
+doctor-dist-*.tar
+
+# 训练影像库与本地生成的教学素材不进入源码仓库
+deploy/training-library/
+
+# 本地部署日志
+artifacts/admin-deploy/**/*.log
+artifacts/**/*.log
+artifacts/aic-evaluation/
+artifacts/eval-ai-safety/
 
 # lesion 服务内误嵌套的产物目录
 services/lesion-imaging/**/artifacts/

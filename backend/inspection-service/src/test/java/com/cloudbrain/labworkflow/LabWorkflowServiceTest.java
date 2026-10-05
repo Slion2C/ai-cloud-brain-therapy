@@ -32,7 +32,9 @@ class LabWorkflowServiceTest {
     final PlatformTransactionManager tm=mock(PlatformTransactionManager.class);
     final ObjectMapper json=new ObjectMapper().findAndRegisterModules();
     final LabImportRepository imports=mock(LabImportRepository.class);
-    final LabWorkflowService service=new LabWorkflowService(orders,results,workspaces,attachments,tasks,mock(LabPatientRepository.class),mock(AttachmentStorageService.class),new StorageProperties(),media,ai,mock(NotificationInternalClient.class),json,tm,imports);
+    final LabCriticalValues critical=mock(LabCriticalValues.class);
+    final NotificationInternalClient notifications=mock(NotificationInternalClient.class);
+    final LabWorkflowService service=new LabWorkflowService(orders,results,workspaces,attachments,tasks,mock(LabPatientRepository.class),mock(AttachmentStorageService.class),new StorageProperties(),media,ai,notifications,json,tm,imports,critical);
     final DoctorAccount doctor=mock(DoctorAccount.class);
     final LabOrder order=mock(LabOrder.class,RETURNS_DEEP_STUBS);
     final Data data=new Data(new Sampling(null,"","blood","UNKNOWN","",true),List.of(new Metric("r","WBC","WBC","NUMERIC","5","10^9/L","","","","","DOCTOR",List.of(),true,"")),"","manual summary","manual interpretation");
@@ -82,6 +84,29 @@ class LabWorkflowServiceTest {
         assertThat(response.aiInterpretation()).isEmpty();verifyNoInteractions(ai);
         var capture=org.mockito.ArgumentCaptor.forClass(LabResult.class);verify(results).saveAndFlush(capture.capture());
         assertThat(capture.getValue().getSnapshotJson()).contains("manual summary","WBC");verify(order).complete();
+    }
+    @Test void criticalValueIsMarkedRecordedAndSentToTheOrderingDoctor(){
+        // WBC 5 hits this test-only rule (≥5); real thresholds come from the lab department.
+        when(critical.rules()).thenReturn(List.of(new LabCriticalValues.Rule(1,null,"WBC",null,"10^9/L",null,new java.math.BigDecimal("5"),null,null,null)));
+        when(order.getDoctor().getId()).thenReturn(3L);when(order.getPatient().getName()).thenReturn("患者甲");when(order.getLabItem().getName()).thenReturn("血常规");
+        when(critical.doctorAccounts(3L)).thenReturn(List.of(31L,32L));
+        var response=service.complete(doctor,1L,new Complete(4,null,null,null,null));
+        assertThat(response.criticalFlag()).isTrue();
+        assertThat(response.abnormalFlags()).contains("危急值：WBC 5 10^9/L（≥5）");
+        verify(critical).record(any(),eq(1L),eq(10L),eq(3L),eq(8L),argThat(h->h.size()==1&&"HIGH".equals(h.get(0).direction())));
+        var notices=org.mockito.ArgumentCaptor.forClass(NotificationInternalClient.CreateNotificationRequest.class);
+        verify(notifications,atLeast(3)).create(notices.capture());
+        assertThat(notices.getAllValues()).filteredOn(n->"LAB_CRITICAL_VALUE".equals(n.messageType()))
+                .extracting(NotificationInternalClient.CreateNotificationRequest::receiverType,NotificationInternalClient.CreateNotificationRequest::receiverId)
+                .containsExactly(tuple("DOCTOR",31L),tuple("DOCTOR",32L));
+        verify(critical).markNotified(any());
+    }
+    @Test void noRuleMeansNoCriticalValue(){
+        when(critical.rules()).thenReturn(List.of());
+        var response=service.complete(doctor,1L,new Complete(4,null,null,null,null));
+        assertThat(response.criticalFlag()).isFalse();
+        verify(critical).record(any(),any(),any(),any(),any(),eq(List.of()));
+        verify(critical,never()).doctorAccounts(any());
     }
     @Test void unconfirmedAndStaleVersionsCannotComplete(){
         workspace.confirmed=false;

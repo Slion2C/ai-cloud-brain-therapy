@@ -67,3 +67,23 @@ python scripts/diagnose-exam-output.py --structured --stream --order-id 3 --conc
 4. **持续追踪：** 后续记录每个任务的排队、图像准备、上游调用、输出token、解析保存时间，使用独立的开始/结束时间，避免复用会被确认和作废修改的 `updated_at`。
 
 本次完成原因定位和诊断工具补充，没有把“偶发成功”当成“稳定提速”，没有覆盖用户已有候选所见、确认内容或报告。
+
+## 2026-09-28 更新：换模型、多批并行与流式进度
+
+**模型对比**（`scripts/benchmark-exam-vision.mjs`，合成超声样图，含 D1 3.2 cm / D2 1.8 cm 两个测量值及一张低质量图，各跑 3 轮）：
+
+| 模型 | 单次耗时 | 输出 token | 测量转录 |
+| --- | --- | --- | --- |
+| Qwen/Qwen3.6-35B-A3B | 1.4–2.6 秒 | 约 85–220 | 清晰图 2/3 次正确（1 次标为无法评价，无编造数值）；低质量图 3/3 正确 |
+| Qwen/Qwen3-VL-32B-Instruct（原默认） | 8–51 秒 | — | 3/3 次把 D2 误读为 1.6 |
+| Qwen/Qwen3-VL-30B-A3B-Instruct | 5–10 秒 | — | 3/3 次把 D2 误读为 1.6 |
+| Qwen/Qwen3-Omni-30B-A3B | 约 1.5 秒 | — | 2/3 次正确 |
+| Qwen/Qwen3.6-27B | 4–64 秒 | — | 波动大 |
+| GLM-4.5V | — | — | 不支持 json_object，输出带包裹标记，未采用 |
+| Qwen3-VL-8B | — | — | 超时或 HTTP 500 |
+
+默认视觉模型已改为 `Qwen/Qwen3.6-35B-A3B`（`application.yml`、`deploy/.env`、`docker-compose.yml`）。以上只是单张合成图的结果，不是医学识别评价，需要用真实授权病例和医生标注复核后才能作为效果结论。报告生成的文本模型没有更改。
+
+**多批并行：** 同一任务内每批 6 张图、最多 3 批同时调用；结果按图像顺序合并，任意一批失败则整个任务失败，不保存部分结果。
+
+**流式进度：** ai-service 以 SSE 方式读取模型输出，并用 NDJSON（`/internal/ai/exam/analyze/stream`）只向 inspection-service 推送“已接收 token 数”，不推送半成品正文。inspection-service 在内存中汇总各批 token 数、已完成批次和已等待秒数，任务运行时由 `progress` 字段返回；医生端通过原有的 2 秒轮询显示“已接收 N 个 token · 已完成 x/y 批 · 已等待 X 秒”。完整 JSON 解析、来源校验通过后才保存和展示结果，这一规则没有变化。进度只保存在内存中，inspection-service 重启后运行中的任务仍按原逻辑标记为失败。

@@ -31,6 +31,7 @@ const pathPermissions: Array<[string, string]> = [
   ['/ai/config', 'admin:ai:config'],
   ['/ai', 'admin:ai:view'],
   ['/statistics', 'admin:statistics:read'],
+  ['/teaching', 'admin:training:read'],
   ['/users', 'admin:users:read'],
   ['/doctors', 'admin:doctors:manage'],
   ['/departments', 'admin:departments:manage'],
@@ -52,6 +53,37 @@ export function permissionForPath(path: string): string | undefined {
 }
 
 export function firstAccessiblePath(): string {
-  const paths = ['/', '/statistics/visits', '/users', '/devices', '/inspection', '/pharmacy', '/system-config', '/ai-logs']
+  // 教学管理员也有首页权限，但没有运营统计时直接进教学总览更有用
+  if (hasAdminPermission('admin:training:read') && !hasAdminPermission('admin:statistics:read')) return '/teaching'
+  const paths = ['/', '/teaching', '/statistics/visits', '/users', '/devices', '/inspection', '/pharmacy', '/system-config', '/ai-logs']
   return paths.find(path => hasAdminPermission(permissionForPath(path))) || '/forbidden'
+}
+
+/**
+ * Resolve a login redirect only when it is an internal admin route that the
+ * current account can actually open. Query-string redirects are user input,
+ * so external URLs, protocol-relative URLs and unknown routes are rejected.
+ */
+export function resolveAdminRedirect(value: unknown): string {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) {
+    return firstAccessiblePath()
+  }
+
+  let target: URL
+  try {
+    target = new URL(value, 'http://admin.local')
+  } catch {
+    return firstAccessiblePath()
+  }
+
+  if (target.origin !== 'http://admin.local') return firstAccessiblePath()
+
+  const path = target.pathname
+  const permission = permissionForPath(path)
+  // Unknown routes and auth/error pages must not be used as post-login targets.
+  if (path === '/login' || path === '/forbidden' || !permission || !hasAdminPermission(permission)) {
+    return firstAccessiblePath()
+  }
+
+  return `${path}${target.search}${target.hash}`
 }

@@ -56,6 +56,7 @@
       <section class="section-card review-card">
         <div class="section-title">病灶核对与 AI 报告</div>
         <div class="lesion-body">
+          <EvidenceGateBadge v-if="retrievalStatus || cases.length" :summary="lesionEvidenceSummary" :model-used="true" />
           <div v-if="running || busy || reportRunning" class="lesion-notice progress" role="status" aria-live="polite"><span class="spinner spinner-sm"></span>{{ busyLabel || (reportRunning?'正在生成引用报告':state.phase) }} · 已等待 {{ elapsed }} 秒</div>
           <div v-else-if="state.phase" class="lesion-notice">{{ state.phase }}</div>
           <div v-if="state.error" class="lesion-notice error">{{ state.error }}</div>
@@ -83,8 +84,10 @@
             <p class="muted">{{ selectedLesion || '请先选择病灶' }} · 相似病例仅提供参考，不构成当前患者诊断。</p>
             <p v-if="positionPrior?.locations.length" class="muted">历史病例位置：{{ positionPrior.locations.map(l=>`${l.anatomy} ${l.count}/${positionPrior!.caseCount}`).join('；') }}。仅供 ROI 对比。</p>
             <p v-if="retrievalStatus==='LOW_CONFIDENCE_FINDING'" class="warning">该病灶小于 2mm 且检测置信度低，已单列供人工复核。</p>
+            <p v-if="retrievalStatus==='REVIEW_REQUIRED'" class="warning">检索证据不足以支持可靠重排，需要医生复核；相似病例不会作为确定性诊断结论。{{ abstainReason ? `原因：${abstainReason}` : '' }}</p>
+            <p v-if="retrievalStatus==='MATCHED' && retrievalConfidence !== undefined" class="muted">检索置信度 {{ retrievalConfidence.toFixed(3) }} · 仅表示本次候选排序信号，不代表患病概率。</p>
             <p v-if="!cases.length">无匹配病例依据，仍可基于确认所见与可用指南整理报告。</p>
-            <article v-for="c in cases" :key="c.evidenceId" class="lesion-row"><strong>{{ c.caseId }} · {{ evidenceLabel(c.evidenceType) }}</strong><img class="case-roi" :src="c.roiImage" alt="历史病例ROI" /><p>{{ c.excerpt }}</p><p class="muted">来源：{{ c.source }} · 版本：{{ c.version }} · 证据：{{ c.evidenceId }}</p></article>
+            <article v-for="c in cases" :key="c.evidenceId" class="lesion-row"><strong>{{ c.caseId }} · {{ evidenceLabel(c.evidenceType) }}</strong><img class="case-roi" :src="c.roiImage" alt="历史病例ROI" /><p>{{ c.excerpt }}</p><p class="muted">来源：{{ c.source }} · 版本：{{ c.version }} · 证据：{{ c.evidenceId }}</p><p v-if="c.channelContributions" class="muted">排序贡献：{{ Object.entries(c.channelContributions).map(([name,v])=>`${name} 第${v.rank ?? '未入榜'}位`).join('；') }}</p></article>
           </div>
           <div class="review-scroll" v-if="tab===2">
             <template v-if="report"><div class="draft-nav"><button @click="draftPage=(draftPage+3)%4">←</button><strong>{{ draftTitles[draftPage] }}</strong><button @click="draftPage=(draftPage+1)%4">→</button></div><p class="draft-text">{{ draftText }}</p><button v-if="!readonly" class="btn btn-primary" :disabled="blocked || dirty" @click="adopt">采用草稿至医生报告</button></template>
@@ -105,13 +108,15 @@
 <script setup lang="ts">
 import {ref,computed,onMounted,onBeforeUnmount,watch} from 'vue'
 import {examAiRequest,getDoctorInfo} from '@/api/client'
-import type {LesionSession,Lesion,LesionCase,PositionPrior,ReportData,ExamAiTask} from '@/types/examLesion'
+import EvidenceGateBadge from '@/components/EvidenceGateBadge.vue'
+import type {AiEvidenceSummary} from '@/types'
+import type {LesionSession,Lesion,LesionCase,LesionMatch,PositionPrior,ReportData,ExamAiTask} from '@/types/examLesion'
 const props=defineProps<{orderId:number;patientName:string;readonly?:boolean}>()
 const draftKey=`exam-lesion-draft:${getDoctorInfo()?.id || getDoctorInfo()?.username || 'current'}:${props.orderId}`
 const emit=defineEmits<{adopted:[id:number,report:ReportData];invalidated:[]}>()
 const state=ref<LesionSession>({enabled:false,status:'EMPTY',version:0,pixelsReviewed:false,patientConfirmed:false,lesions:[]})
 const lesions=ref<Lesion[]>([]),cases=ref<LesionCase[]>([]),selectedSeries=ref(''),selectedLesion=ref(''),frame=ref(''),slice=ref(0),width=ref(1500),center=ref(-600),zoom=ref(1)
-const positionPrior=ref<PositionPrior>(),retrievalStatus=ref('')
+const positionPrior=ref<PositionPrior>(),retrievalStatus=ref(''),retrievalConfidence=ref<number>(),abstainReason=ref<string|null>(),rankingMethod=ref('')
 const patientChecked=ref(false),pixelsChecked=ref(false),busy=ref(false),busyLabel=ref(''),error=ref(''),dirty=ref(false),loadingFrame=ref(false),tab=ref(0),draftPage=ref(0),elapsed=ref(0)
 const canvas=ref<SVGSVGElement>(),reportTask=ref<ExamAiTask>(),tabs=['病灶核对','相似病例','报告草稿','实际引用'],draftTitles=['确认所见','主要提示','有依据的建议','局限性']
 const series=computed(()=>state.value.import?.series.find(s=>s.id===selectedSeries.value))
@@ -119,6 +124,16 @@ const running=computed(()=>['QUEUED','RUNNING'].includes(state.value.status)),re
 const blocked=computed(()=>busy.value||running.value||reportRunning.value||!state.value.enabled)
 const report=computed(()=>['SUCCEEDED','ADOPTED'].includes(reportTask.value?.status||'')?reportTask.value?.result as ReportData:undefined)
 const draftText=computed(()=>report.value?[report.value.findings,report.value.impression,report.value.recommendations||'无适用建议',report.value.limitations][draftPage.value]:'')
+const lesionEvidenceSummary=computed<AiEvidenceSummary>(() => ({
+  gate: retrievalStatus.value === 'REVIEW_REQUIRED' ? 'REVIEW_REQUIRED' : 'READY_FOR_REVIEW',
+  evidenceMode: 'VISION',
+  claimCount: cases.value.length ? 1 : 0,
+  supportedClaimCount: cases.value.length ? 1 : 0,
+  validSourceCount: cases.value.length,
+  conflict: retrievalStatus.value === 'REVIEW_REQUIRED',
+  reasonCodes: retrievalStatus.value === 'REVIEW_REQUIRED' ? ['SOURCE_CONFLICT'] : [],
+  traceId: `lesion-retrieval-${props.orderId}`,
+}))
 const visibleLesions=computed(()=>selectedSeries.value===state.value.seriesId?lesions.value.filter(l=>slice.value>=l.box[2]&&slice.value<l.box[5]):[])
 let timer:ReturnType<typeof setInterval>,polling=false,previewSerial=0,disposed=false
 const request=<T,>(path='',body?:unknown)=>examAiRequest<T>(props.orderId,`lesions${path?'/'+path:''}`,body)
@@ -142,7 +157,7 @@ function point(e:PointerEvent){if(!canvas.value)return;const p=canvas.value.crea
 function drawStart(e:PointerEvent){if(props.readonly||blocked.value||!state.value.seriesId||selectedSeries.value!==state.value.seriesId)return;start=point(e);canvas.value?.setPointerCapture(e.pointerId)}
 function drawEnd(e:PointerEvent){const end=point(e);if(!start||!end||!series.value)return;const a=start;start=undefined;if(Math.abs(end[0]-a[0])<3||Math.abs(end[1]-a[1])<3)return;addLesion();lesions.value[lesions.value.length-1].box=[Math.max(0,Math.min(a[0],end[0])),Math.max(0,Math.min(a[1],end[1])),slice.value,Math.min(series.value.shape[0],Math.max(a[0],end[0])),Math.min(series.value.shape[1],Math.max(a[1],end[1])),slice.value+1]}
 async function confirm(){await protect('确认病灶数据',async()=>{apply(await request<LesionSession>('confirm',{version:state.value.version,lesions:lesions.value}));dirty.value=false;emit('invalidated')})}
-async function showCases(l:Lesion){selectedLesion.value=l.lesionId;tab.value=1;await protect('读取相似病例',async()=>{const match=await request<{cases:LesionCase[];positionPrior?:PositionPrior;retrievalStatus?:string}>(`cases/${l.lesionId}`);cases.value=match.cases;positionPrior.value=match.positionPrior;retrievalStatus.value=match.retrievalStatus||''})}
+async function showCases(l:Lesion){selectedLesion.value=l.lesionId;tab.value=1;await protect('读取相似病例',async()=>{const match=await request<LesionMatch>(`cases/${l.lesionId}`);cases.value=match.cases||[];positionPrior.value=match.positionPrior;retrievalStatus.value=match.retrievalStatus||'';retrievalConfidence.value=match.retrievalConfidence;abstainReason.value=match.abstainReason||null;rankingMethod.value=match.rankingMethod||''})}
 function evidenceLabel(type:string){return ({RADIOLOGIST_RATING:'放射科医师评分（非病理）',REPORT_DIAGNOSIS:'历史报告诊断',FOLLOW_UP:'随访结论',PATHOLOGY:'病理结果'} as Record<string,string>)[type]||type}
 async function generate(){await protect('提交报告生成任务',async()=>{const parent=await examAiRequest<ExamAiTask>(props.orderId,`tasks/${state.value.analysisTaskId}`);reportTask.value=await examAiRequest<ExamAiTask>(props.orderId,`tasks/${parent.id}/report`,{version:parent.confirmedVersion});tab.value=2;emit('invalidated')})}
 async function adopt(){if(!reportTask.value||!report.value)return;await protect('采用报告草稿',async()=>{const t=await examAiRequest<ExamAiTask>(props.orderId,`tasks/${reportTask.value!.id}/adopt`,{});reportTask.value=t;emit('adopted',t.id,t.result as ReportData)})}

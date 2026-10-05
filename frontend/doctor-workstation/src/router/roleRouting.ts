@@ -5,6 +5,7 @@ export const ROLE_HOME: Record<RoleId, string> = {
   exam: '/exam-workbench',
   lab: '/lab-workbench',
   pharmacy: '/pharmacy-workbench',
+  student: '/training',
 }
 
 export function resolveLoginRedirect(roleId: string, requestedRedirect: string): string {

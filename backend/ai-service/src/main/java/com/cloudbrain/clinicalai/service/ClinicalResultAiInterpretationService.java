@@ -3,6 +3,7 @@ package com.cloudbrain.clinicalai.service;
 import com.cloudbrain.ai.llm.dto.LlmCallResult;
 import com.cloudbrain.ai.llm.service.LlmClientService;
 import com.cloudbrain.ai.log.service.AiCallLogService;
+import com.cloudbrain.ai.security.EvidenceGateService;
 import com.cloudbrain.ai.rag.dto.RagDocumentHit;
 import com.cloudbrain.ai.rag.service.RagDocumentSearchService;
 import com.cloudbrain.clinicalai.dto.ClinicalResultAiInterpretationResponse;
@@ -22,19 +23,22 @@ public class ClinicalResultAiInterpretationService {
     private final MockClinicalResultInterpretationService mockService;
     private final AiCallLogService aiCallLogService;
     private final RagDocumentSearchService ragDocumentSearchService;
+    private final EvidenceGateService evidenceGateService;
 
     public ClinicalResultAiInterpretationService(ClinicalResultPromptBuilder promptBuilder,
                                                  LlmClientService llmClientService,
                                                  ClinicalResultAiResponseParser responseParser,
                                                  MockClinicalResultInterpretationService mockService,
                                                  AiCallLogService aiCallLogService,
-                                                 RagDocumentSearchService ragDocumentSearchService) {
+                                                 RagDocumentSearchService ragDocumentSearchService,
+                                                 EvidenceGateService evidenceGateService) {
         this.promptBuilder = promptBuilder;
         this.llmClientService = llmClientService;
         this.responseParser = responseParser;
         this.mockService = mockService;
         this.aiCallLogService = aiCallLogService;
         this.ragDocumentSearchService = ragDocumentSearchService;
+        this.evidenceGateService = evidenceGateService;
     }
 
     public ClinicalResultAiInterpretationResponse interpret(ClinicalResultContext context) {
@@ -45,13 +49,30 @@ public class ClinicalResultAiInterpretationService {
             String parsed = responseParser.parse(modelResult.content());
             if (!parsed.isBlank()) {
                 ClinicalResultAiInterpretationResponse response =
-                        new ClinicalResultAiInterpretationResponse(parsed, true, false, sources(knowledge));
+                        new ClinicalResultAiInterpretationResponse(parsed, true, false, sources(knowledge),
+                                evidenceGateService.evaluate(knowledge.isEmpty() ? "NONE" : "MIXED", 1,
+                                        knowledge.isEmpty() ? 0 : (validSourceCount(knowledge) > 0 ? 1 : 0),
+                                        validSourceCount(knowledge), false, sourceReasons(knowledge)));
                 logBusinessResult(startedAt, context, response, modelResult.model(), null, !knowledge.isEmpty());
                 return response;
             }
         }
+        MockClinicalResultInterpretationService.Interpretation fallback = mockService.interpret(context);
+        // The rule fallback cites the indicator rule it used, next to any retrieved documents.
+        List<Map<String, String>> fallbackSources = new java.util.ArrayList<>(sources(knowledge));
+        fallback.rules().forEach(rule -> fallbackSources.add(ClinicalResultAiInterpretationResponse.source(
+                rule.getItemName() + " · " + rule.getIndicatorName() + " 解读规则", rule.getSource(), rule.getVersion(), "RULE", rule.getReviewStatus())));
+        int reviewedRules = (int) fallback.rules().stream()
+                .filter(rule -> "REVIEWED".equalsIgnoreCase(rule.getReviewStatus())).count();
         ClinicalResultAiInterpretationResponse response =
-                new ClinicalResultAiInterpretationResponse(mockService.generate(context), false, true, sources(knowledge));
+                new ClinicalResultAiInterpretationResponse(fallback.text(), false, true, List.copyOf(fallbackSources),
+                        evidenceGateService.evaluate(fallback.rules().isEmpty() && knowledge.isEmpty() ? "NONE" : "RULE",
+                                1, fallback.rules().isEmpty() && knowledge.isEmpty() ? 0 : 1,
+                                validSourceCount(knowledge) + reviewedRules, false,
+                                fallback.rules().isEmpty() && knowledge.isEmpty()
+                                        ? List.of("NO_VERIFIABLE_SOURCE")
+                                        : (validSourceCount(knowledge) < knowledge.size() || reviewedRules < fallback.rules().size()
+                                        ? List.of("SOURCE_NOT_MEDICALLY_REVIEWED") : List.of())));
         String error = modelResult.success() ? "模型返回内容解析失败，已使用规则解读" : modelResult.errorMessage();
         logBusinessResult(startedAt, context, response, modelResult.model(), error, !knowledge.isEmpty());
         return response;
@@ -90,7 +111,8 @@ public class ClinicalResultAiInterpretationService {
                         + "；结果摘要：" + value(context.resultSummary()),
                 response.aiInterpretation(),
                 errorMessage,
-                System.currentTimeMillis() - startedAt
+                System.currentTimeMillis() - startedAt,
+                response.evidenceSummary()
         );
     }
 
@@ -109,12 +131,22 @@ public class ClinicalResultAiInterpretationService {
     }
 
     private List<Map<String, String>> sources(List<RagDocumentHit> knowledge) {
-        return knowledge.stream().map(hit -> Map.of(
-                "title", value(hit.title()),
-                "source", value(hit.source()),
-                "version", value(hit.version()),
-                "scene", value(hit.scene())
-        )).toList();
+        return knowledge.stream().map(hit -> ClinicalResultAiInterpretationResponse.source(
+                hit.title(), hit.source(), hit.version(), hit.scene(), hit.reviewStatus())).toList();
+    }
+
+    private int validSourceCount(List<RagDocumentHit> knowledge) {
+        return (int) knowledge.stream().filter(hit -> hit != null
+                && hit.source() != null && !hit.source().isBlank()
+                && hit.version() != null && !hit.version().isBlank()
+                && "REVIEWED".equalsIgnoreCase(hit.reviewStatus()))
+                .count();
+    }
+
+    private List<String> sourceReasons(List<RagDocumentHit> knowledge) {
+        if (knowledge == null || knowledge.isEmpty()) return List.of("NO_VERIFIABLE_SOURCE");
+        return validSourceCount(knowledge) < knowledge.size()
+                ? List.of("SOURCE_NOT_MEDICALLY_REVIEWED") : List.of();
     }
 
     private String value(String value) {

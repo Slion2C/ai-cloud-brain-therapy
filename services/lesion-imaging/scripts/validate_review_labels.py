@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 
 VALID_STATUSES = {"PENDING_CLINICAL_ADJUDICATION", "BLINDED_REVIEW", "DISPUTED", "ADJUDICATED"}
+CLINICAL_LABEL_SCHEMA = "aic-clinical-labels-v1"
 
 
 def _relevance(value: Any, field: str) -> int:
@@ -19,6 +21,8 @@ def _relevance(value: Any, field: str) -> int:
 
 
 def validate(payload: dict[str, Any]) -> dict[str, Any]:
+    if payload.get("schema") == CLINICAL_LABEL_SCHEMA:
+        return _validate_clinical_labels(payload)
     if payload.get("schema") != "lidc-relevance-review-queue-v1":
         raise ValueError("unexpected review queue schema")
     pairs = payload.get("pairs")
@@ -74,6 +78,104 @@ def validate(payload: dict[str, Any]) -> dict[str, Any]:
             "labelStatuses": dict(statuses),
             "metricsMayRun": adjudicated == len(pairs),
             "reason": None if adjudicated == len(pairs) else "所有候选对必须完成审核或仲裁后才可计算指标"}
+
+
+def _validate_clinical_labels(payload: dict[str, Any]) -> dict[str, Any]:
+    """Validate single-expert labels without turning an incomplete set into metrics.
+
+    The label payload is deliberately domain-neutral: clinical teams own the allowed label
+    vocabulary, while this gate guarantees traceability and repeat annotation bookkeeping.
+    """
+    version = payload.get("labelVersion")
+    expert = payload.get("expert")
+    annotations = payload.get("annotations")
+    repeats = payload.get("repeatAnnotations", [])
+    if not isinstance(version, str) or not version.strip():
+        raise ValueError("labelVersion is required")
+    if not isinstance(expert, dict) or not expert.get("id") or not expert.get("role"):
+        raise ValueError("expert.id and expert.role are required")
+    if not isinstance(annotations, list) or not annotations:
+        raise ValueError("annotations must be non-empty")
+    if not isinstance(repeats, list):
+        raise ValueError("repeatAnnotations must be a list")
+
+    ids: set[str] = set()
+    complete = 0
+    annotation_times: dict[str, datetime] = {}
+    for index, item in enumerate(annotations):
+        _require_trace_fields(item, index, "annotations")
+        case_id = item["caseId"]
+        if case_id in ids:
+            raise ValueError(f"annotations[{index}].caseId must be unique")
+        ids.add(case_id)
+        annotation_times[case_id] = _parse_timestamp(item["annotatedAt"], index, "annotations")
+        status = item.get("status", "LABELED")
+        if status not in {"LABELED", "PENDING"}:
+            raise ValueError(f"annotations[{index}].status is invalid")
+        if status == "LABELED":
+            if not isinstance(item.get("label"), dict) or not item["label"]:
+                raise ValueError(f"annotations[{index}].label must be a non-empty object")
+            complete += 1
+
+    repeat_ids: set[str] = set()
+    repeats_complete = 0
+    repeat_matches = 0
+    by_case = {item["caseId"]: item for item in annotations}
+    for index, item in enumerate(repeats):
+        _require_trace_fields(item, index, "repeatAnnotations")
+        case_id = item["caseId"]
+        if case_id not in by_case:
+            raise ValueError(f"repeatAnnotations[{index}].caseId is not in annotations")
+        if case_id in repeat_ids:
+            raise ValueError(f"repeatAnnotations[{index}].caseId must be unique")
+        repeat_ids.add(case_id)
+        repeat_time = _parse_timestamp(item["annotatedAt"], index, "repeatAnnotations")
+        if repeat_time < annotation_times[case_id] + timedelta(days=7):
+            raise ValueError(f"repeatAnnotations[{index}].annotatedAt must be at least 7 days after the original annotation")
+        if item.get("labelVersion") != version:
+            raise ValueError(f"repeatAnnotations[{index}].labelVersion must match labelVersion")
+        repeat_status = item.get("status", "LABELED")
+        if repeat_status not in {"LABELED", "PENDING"}:
+            raise ValueError(f"repeatAnnotations[{index}].status is invalid")
+        if repeat_status == "LABELED":
+            if not isinstance(item.get("label"), dict) or not item["label"]:
+                raise ValueError(f"repeatAnnotations[{index}].label must be a non-empty object")
+            repeats_complete += 1
+            if item["label"] == by_case[case_id].get("label"):
+                repeat_matches += 1
+
+    return {
+        "schema": "aic-clinical-label-audit-v1",
+        "singleExpert": True,
+        "interRaterAgreement": None,
+        "annotationCount": len(annotations),
+        "completeAnnotations": complete,
+        "repeatAnnotationCount": len(repeats),
+        "completeRepeatAnnotations": repeats_complete,
+        "repeatExactAgreement": (repeat_matches / repeats_complete) if repeats_complete else None,
+        "metricsMayRun": complete == len(annotations) and repeats_complete == len(repeats),
+        "reason": None if complete == len(annotations) and repeats_complete == len(repeats)
+        else "单专家标签或重复标注未完成，医学指标不可计算",
+    }
+
+
+def _require_trace_fields(item: Any, index: int, collection: str) -> None:
+    if not isinstance(item, dict):
+        raise ValueError(f"{collection}[{index}] must be an object")
+    for field in ("caseId", "source", "reason", "labelVersion", "annotatedAt"):
+        value = item.get(field)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{collection}[{index}].{field} is required")
+
+
+def _parse_timestamp(value: str, index: int, collection: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            raise ValueError("timezone is required")
+        return parsed
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{collection}[{index}].annotatedAt must be an ISO-8601 timestamp with timezone") from exc
 
 
 def main() -> None:

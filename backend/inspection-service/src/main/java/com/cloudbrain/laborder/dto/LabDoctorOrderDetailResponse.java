@@ -30,6 +30,8 @@ public record LabDoctorOrderDetailResponse(
         LocalDateTime completedAt
 ) {
     public static LabDoctorOrderDetailResponse of(LabOrder order) {
+        var registration = order.getRegistration();
+        var department = order.getDepartment();
         return new LabDoctorOrderDetailResponse(
                 order.getId(),
                 order.getOrderNo(),
@@ -39,8 +41,8 @@ public record LabDoctorOrderDetailResponse(
                 order.getPatient().getAge(),
                 order.getPatient().getGender(),
                 order.getPatient().getPhone(),
-                order.getRegistration().getId(),
-                order.getRegistration().getRegistrationNo(),
+                registration == null ? null : registration.getId(),
+                registration == null ? "" : registration.getRegistrationNo(),
                 order.getLabItem().getId(),
                 order.getLabItem().getName(),
                 order.getLabItem().getCategory(),
@@ -50,7 +52,7 @@ public record LabDoctorOrderDetailResponse(
                 order.getRemark(),
                 order.getDoctor() == null ? null : order.getDoctor().getId(),
                 order.getDoctor() == null ? "开单医生资料缺失" : order.getDoctor().getName(),
-                order.getDepartment().getName(),
+                department == null ? "" : department.getName(),
                 order.getCreatedAt(),
                 order.getUpdatedAt(),
                 order.getCompletedAt()

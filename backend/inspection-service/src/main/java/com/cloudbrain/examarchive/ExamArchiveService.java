@@ -55,7 +55,12 @@ public class ExamArchiveService {
         return new Detail(row(order),files);
     }
     public List<Candidate> related(DoctorAccount doctor,Long orderId,int days){
-        authorize(doctor);checkDays(days);ExamOrder current=readOrder(orderId);String code=profile(current.getExamItem().getExamProfileCode());
+        authorize(doctor);checkDays(days);ExamOrder current=readOrder(orderId);
+        // Some legacy catalog items (for example MRI) do not yet have one of
+        // the four archive profiles. They remain valid manual reporting orders;
+        // there simply cannot be a structured history comparison for them.
+        String code=archiveProfileOrEmpty(current.getExamItem().getExamProfileCode());
+        if(code==null)return List.of();
         LocalDateTime anchor=Optional.ofNullable(meta(current.getId()).acquiredAt()).orElse(Optional.ofNullable(current.getCompletedAt()).orElse(current.getCreatedAt()));
         // Candidates are bounded, newest records first; full history remains paginated in the archive.
         return orders.archive(current.getPatient().getId(),code,days==0?LocalDateTime.of(1900,1,1,0,0):anchor.minusDays(days),false,PageRequest.of(0,100)).stream()
@@ -147,6 +152,10 @@ public class ExamArchiveService {
     static int rank(String v){return switch(v){case "COMPARABLE"->0;case "PARTIAL"->1;case "NEEDS_REVIEW"->2;default->3;};}
     static void authorize(DoctorAccount d){if(d==null||!Boolean.TRUE.equals(d.getEnabled())||!"exam".equals(d.getRoleId()))throw new BusinessException(403,"需要检查医生权限");}
     static String profile(String code){try{return ExamProfile.valueOf(code).name();}catch(Exception e){throw new BusinessException("该项目未配置四项检查类型");}}
+    static String archiveProfileOrEmpty(String code){
+        if(code==null||code.isBlank())return null;
+        try{return profile(code);}catch(BusinessException ignored){return null;}
+    }
     static void checkDays(int days){if(!Set.of(0,30,90,180,365).contains(days))throw new BusinessException("时间范围必须为30/90/180/365天或全部");}
     static void pagination(int page,int size){if(page<0||size<1||size>100)throw new BusinessException("分页参数无效");}
     String encode(Object o){try{return json.writeValueAsString(o);}catch(Exception e){throw new IllegalStateException(e);}}

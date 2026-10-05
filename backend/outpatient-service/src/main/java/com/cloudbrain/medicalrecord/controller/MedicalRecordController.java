@@ -34,15 +34,18 @@ public class MedicalRecordController {
     private final MedicalRecordService medicalRecordService;
     private final SseStreamService sseStreamService;
     private final SpeakerAttributeService speakerAttributeService;
+    private final com.cloudbrain.medicalrecord.service.DiagnosisCodeSearch diagnosisCodeSearch;
 
     public MedicalRecordController(OutpatientCurrentUserService currentUserService,
                                    MedicalRecordService medicalRecordService,
                                    SseStreamService sseStreamService,
-                                   SpeakerAttributeService speakerAttributeService) {
+                                   SpeakerAttributeService speakerAttributeService,
+                                   com.cloudbrain.medicalrecord.service.DiagnosisCodeSearch diagnosisCodeSearch) {
         this.currentUserService = currentUserService;
         this.medicalRecordService = medicalRecordService;
         this.sseStreamService = sseStreamService;
         this.speakerAttributeService = speakerAttributeService;
+        this.diagnosisCodeSearch = diagnosisCodeSearch;
     }
 
     @GetMapping("/list")
@@ -99,6 +102,15 @@ public class MedicalRecordController {
                                               @RequestBody MedicalRecordSaveRequest request) {
         CurrentDoctorContext account = currentUserService.requireDoctor(authorization);
         return Result.success(medicalRecordService.save(account, request));
+    }
+
+    /** Diagnosis codes imported from the official ICD-10 file; empty until an administrator imports one. */
+    @GetMapping("/doctor/diagnosis-codes")
+    public Result<List<com.cloudbrain.medicalrecord.service.DiagnosisCodeSearch.Code>> diagnosisCodes(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestParam(required = false, defaultValue = "") String q) {
+        currentUserService.requireDoctor(authorization);
+        return Result.success(diagnosisCodeSearch.search(q));
     }
 
     @PostMapping("/attribute")

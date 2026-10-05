@@ -148,8 +148,9 @@ public class AiFunctionCallingService {
     private String buildRealToolPrompt(String scene, String prompt, Map<String, Long> contextIds) {
         return "场景：" + scene + "\n"
                 + "用户问题：" + prompt + "\n"
-                + "可用上下文 ID：" + (contextIds == null ? Map.of() : contextIds) + "\n"
-                + "请你自主判断需要调用哪些查询工具。若需要患者上下文，优先使用 contextIds 中的 patientId 或 registrationId。";
+                + "系统已绑定与当前授权请求对应的上下文。不要索要、猜测或输出内部患者/挂号编号；"
+                + "调用患者工具时参数可以留空，服务端会使用已绑定的授权上下文。\n"
+                + "请你自主判断需要调用哪些查询工具。";
     }
 
     private List<FunctionToolDefinition> toolDefinitions() {

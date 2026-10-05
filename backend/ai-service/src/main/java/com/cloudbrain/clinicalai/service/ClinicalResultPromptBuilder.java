@@ -1,6 +1,7 @@
 package com.cloudbrain.clinicalai.service;
 
 import com.cloudbrain.ai.prompt.service.AiPromptTemplateService;
+import com.cloudbrain.ai.llm.service.PromptRedactor;
 import com.cloudbrain.ai.rag.dto.RagDocumentHit;
 import org.springframework.stereotype.Component;
 
@@ -22,7 +23,7 @@ public class ClinicalResultPromptBuilder {
     }
 
     public String build(ClinicalResultContext context, List<RagDocumentHit> knowledge) {
-        return """
+        String prompt = """
                 %s
                 注意：不能替代医生诊断，不能直接给出确定性诊断，只能说明可能含义、观察重点和复诊建议。
                 请只返回 JSON：
@@ -31,7 +32,7 @@ public class ClinicalResultPromptBuilder {
                 }
 
                 结果类型：%s
-                患者：%s，%s，%s
+                患者：%s，%s
                 过敏史：%s
                 既往史：%s
                 当前用药：%s
@@ -48,7 +49,7 @@ public class ClinicalResultPromptBuilder {
                 """.formatted(
                 promptTemplateService.getTemplateOrDefault("CLINICAL_RESULT_INTERPRETATION", DEFAULT_TEMPLATE),
                 value(context.resultType()),
-                value(context.patientName()),
+                // The name is not sent to the external model.
                 context.age() == null ? "年龄未记录" : context.age() + "岁",
                 value(context.gender()),
                 value(context.allergyHistory()),
@@ -65,6 +66,7 @@ public class ClinicalResultPromptBuilder {
                 examTypeSection(context.examType()),
                 attachmentSection(context.attachmentUrls(), context.attachmentDescriptions())
         );
+        return PromptRedactor.redact(prompt, context.patientName() == null ? List.of() : List.of(context.patientName()));
     }
 
     private String knowledgeSection(List<RagDocumentHit> knowledge) {
@@ -108,9 +110,10 @@ public class ClinicalResultPromptBuilder {
         for (int i = 0; i < urls.size(); i++) {
             sb.append("\n  ").append(i + 1).append(". ");
             if (descriptions != null && i < descriptions.size() && descriptions.get(i) != null && !descriptions.get(i).isBlank()) {
-                sb.append(descriptions.get(i)).append(" — ");
+                sb.append(descriptions.get(i));
             }
-            sb.append(urls.get(i));
+            // The text model cannot fetch these URLs. Omitting them also prevents
+            // storage keys or signed query parameters from carrying patient data.
         }
         return sb.toString();
     }

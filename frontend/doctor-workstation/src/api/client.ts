@@ -61,6 +61,38 @@ function redirectToLogin(): void {
 
 const API_BASE_URL = config.apiBaseUrl
 const CURRENT_PATIENT_KEY = 'doctorCurrentPatient'
+
+// The gateway can briefly return an upstream error while the service registry
+// and registration-service are coming back after a VM/container restart. GET
+// requests are safe to retry; mutating requests must surface the error once so
+// a transient network issue cannot duplicate a write.
+const GET_RETRY_DELAYS_MS = [200, 400, 800] as const
+const RETRYABLE_GET_STATUSES = new Set([502, 503, 504])
+
+function waitForRetry(delayMs: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, delayMs))
+}
+
+async function fetchWithGetRetry(url: string, options: RequestInit): Promise<Response> {
+  const method = (options.method || 'GET').toUpperCase()
+  if (method !== 'GET') return fetch(url, options)
+
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const response = await fetch(url, options)
+      const canRetry = RETRYABLE_GET_STATUSES.has(response.status)
+      if (!canRetry || attempt >= GET_RETRY_DELAYS_MS.length) return response
+      await waitForRetry(GET_RETRY_DELAYS_MS[attempt])
+    } catch (error) {
+      // A refused connection during startup is reported as TypeError by the
+      // browser. Abort requests are deliberate and must not be retried.
+      if (error instanceof DOMException && error.name === 'AbortError') throw error
+      if (!(error instanceof TypeError) || attempt >= GET_RETRY_DELAYS_MS.length) throw error
+      await waitForRetry(GET_RETRY_DELAYS_MS[attempt])
+    }
+  }
+}
+
 export async function labRequest<T>(route:string,body?:unknown,method?:string):Promise<T>{
   if(config.useMock)throw new Error('检验工作区需要真实后端，不提供模拟检验或AI结果')
   return apiRequest<T>(`/api/lab-order/lab-doctor/${route}`,{method:method||(body===undefined?'GET':'POST'),...(body===undefined?{}:{body:body instanceof FormData?body:JSON.stringify(body)})})
@@ -90,6 +122,21 @@ export async function examAiRequest<T>(orderId: number, route: string, body?: un
       : { method: 'POST', body: JSON.stringify(body) })
 }
 
+// ===== 实训模式 =====
+export function trainingRequest<T>(route: string, body?: unknown, method?: string): Promise<T> {
+  return apiRequest<T>(`/api/training/${route}`, { method: method || (body === undefined ? 'GET' : 'POST'), ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
+}
+export async function trainingCsvDownload(): Promise<Blob> {
+  if (config.useMock) return new Blob([String.fromCharCode(0xFEFF) + '场次,案例编号\r\n'], { type: 'text/csv;charset=utf-8' })
+  const response = await fetch(`${API_BASE_URL}/api/training/teacher/export.csv`, { headers: { Authorization: `Bearer ${getDoctorToken()}` } })
+  if (response.status === 401) { clearDoctorSession(); throw new Error('登录已过期，请重新登录') }
+  if (!response.ok) { const body = await response.json().catch(() => null); throw new Error(body?.message || '导出失败') }
+  return response.blob()
+}
+export function studentRegister(payload: { username: string; password: string; inviteCode: string }): Promise<{ username: string }> {
+  return apiRequest<{ username: string }>('/api/doctor/student-register', { method: 'POST', body: JSON.stringify(payload) })
+}
+
 export function getDoctorToken(): string {
   return localStorage.getItem('doctorToken') || ''
 }
@@ -112,6 +159,15 @@ export function saveDoctorSession(payload: { token: string; doctor: Record<strin
   localStorage.setItem('doctorToken', payload.token)
   localStorage.setItem('doctorInfo', JSON.stringify(doctor))
   localStorage.setItem('doctorRoleId', doctor.roleId)
+}
+
+/** Merges into the stored account and tells the shell (top bar name) to re-read it. */
+export const DOCTOR_INFO_EVENT = 'doctor-info-changed'
+export function updateDoctorInfo(patch: Record<string, any>): void {
+  const current = getDoctorInfo()
+  if (!current) return
+  localStorage.setItem('doctorInfo', JSON.stringify({ ...current, ...patch }))
+  window.dispatchEvent(new Event(DOCTOR_INFO_EVENT))
 }
 
 export function clearDoctorSession(): void {
@@ -174,7 +230,7 @@ async function apiRequest<T = any>(path: string, options: RequestInit = {}): Pro
     headers.Authorization = `Bearer ${token}`
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetchWithGetRetry(`${API_BASE_URL}${path}`, {
     ...options,
     headers,
   })
@@ -338,6 +394,13 @@ export function attributeSegments(payload: AttributeSegmentsRequest): Promise<At
   })
 }
 
+/** An ICD-10 entry from the dictionary the administrator imported from the official file. */
+export interface DiagnosisCode { codeSystem: string; code: string; name: string }
+
+export function searchDiagnosisCodes(q: string): Promise<DiagnosisCode[]> {
+  return apiRequest<DiagnosisCode[]>(`/api/medical-record/doctor/diagnosis-codes?q=${encodeURIComponent(q)}`)
+}
+
 export function saveMedicalRecord(payload: SaveMedicalRecordRequest): Promise<SaveMedicalRecordResponse> {
   return apiRequest<SaveMedicalRecordResponse>('/api/medical-record/save', {
     method: 'POST',
@@ -458,6 +521,21 @@ export function fetchDoctorLabResults(params?: { patientId?: number | string; re
   if (params?.registrationId) query.set('registrationId', String(params.registrationId))
   const suffix = query.toString() ? `?${query}` : ''
   return apiRequest<LabResultItem[]>(`/api/lab-order/doctor/result-list${suffix}`)
+}
+
+/** One critical lab value of the doctor's own orders; thresholds come from the lab department's rules. */
+export interface LabCriticalEvent {
+  id: number; labResultId: number; labOrderId: number; patientId: number; patientName: string; itemName: string
+  indicatorName: string; value: string; unit: string; direction: 'LOW' | 'HIGH'; threshold: string
+  status: 'OPEN' | 'ACKED'; createdAt: string; ackedAt: string | null; ackNote: string | null
+}
+
+export function fetchLabCriticalValues(status: 'OPEN' | 'ALL' = 'ALL'): Promise<LabCriticalEvent[]> {
+  return apiRequest<LabCriticalEvent[]>(`/api/lab-order/doctor/critical-values?status=${status}`)
+}
+
+export function ackLabCriticalValue(id: number, note: string): Promise<LabCriticalEvent> {
+  return apiRequest<LabCriticalEvent>(`/api/lab-order/doctor/critical-values/${id}/ack`, { method: 'POST', body: JSON.stringify({ note }) })
 }
 
 // ===== 门诊确认 =====
@@ -648,7 +726,7 @@ export function fetchNotifications(): Promise<NotificationListResponse> {
 }
 
 export function fetchAsrConfig(): Promise<AsrConfigResponse> {
-  return apiRequest<AsrConfigResponse>('/api/admin/asr-config')
+  return apiRequest<AsrConfigResponse>('/api/doctor/copilot/asr-config')
 }
 
 export function markNotificationRead(notificationId: number | string): Promise<MarkNotificationReadResponse> {

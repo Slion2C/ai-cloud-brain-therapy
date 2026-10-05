@@ -81,9 +81,9 @@ const quickEntries = [
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(ellipse 70% 55% at 25% 45%, oklch(72% 0.06 160 / 0.25) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 40% at 75% 65%, oklch(65% 0.05 200 / 0.15) 0%, transparent 55%),
-    linear-gradient(170deg, oklch(90% 0.015 160) 0%, oklch(94% 0.01 180) 50%, oklch(92% 0.018 140) 100%);
+    radial-gradient(ellipse 70% 55% at 25% 45%, oklch(80% 0.08 150 / 0.22) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 75% 65%, oklch(85% 0.05 140 / 0.14) 0%, transparent 55%),
+    linear-gradient(170deg, oklch(97% 0.012 150) 0%, #fff 50%, oklch(95% 0.02 145) 100%);
   background-size: 200% 200%;
   animation: bgDrift 24s ease-in-out infinite alternate;
 }
@@ -266,7 +266,7 @@ const quickEntries = [
   left: 48px;
   z-index: 5;
   font: 400 11px/1 var(--font-body);
-  color: oklch(75% 0.008 160);
+  color: oklch(62% 0.01 150);
   animation: fadeSlideIn 0.6s ease-out 0.5s both;
 }
 

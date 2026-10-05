@@ -16,7 +16,14 @@ public class MockClinicalResultInterpretationService {
         this.ruleMatchService = ruleMatchService;
     }
 
+    /** The rule-based text and the indicator rules it was taken from (empty for the generic wording). */
+    public record Interpretation(String text, List<ClinicalIndicatorRule> rules) {}
+
     public String generate(ClinicalResultContext context) {
+        return interpret(context).text();
+    }
+
+    public Interpretation interpret(ClinicalResultContext context) {
         String text = join(context.itemName(), context.itemCategory(), context.resultSummary(),
                 context.abnormalFlags(), context.doctorInterpretation());
         String prefix = attachmentPrefix(context);
@@ -24,8 +31,12 @@ public class MockClinicalResultInterpretationService {
                 normalizeResultType(context.resultType()), context.itemName(), text);
         if (!matchedRules.isEmpty()) {
             ClinicalIndicatorRule rule = matchedRules.get(0);
-            return prefix + join(rule.getExplanation(), rule.getSuggestion(), "本解释仅供辅助理解，请以医生最终解读为准。");
+            return new Interpretation(prefix + join(rule.getExplanation(), rule.getSuggestion(), "本解释仅供辅助理解，请以医生最终解读为准。"), List.of(rule));
         }
+        return new Interpretation(generic(context, text, prefix), List.of());
+    }
+
+    private String generic(ClinicalResultContext context, String text, String prefix) {
 
         String lower = text.toLowerCase(Locale.ROOT);
         boolean normal = containsAny(text, "未见明显异常", "无明显异常", "正常", "阴性");

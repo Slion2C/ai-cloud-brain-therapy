@@ -15,7 +15,9 @@ import static org.mockito.Mockito.when;
 class DoctorControllerTest {
 
     private final DoctorAuthService doctorAuthService = mock(DoctorAuthService.class);
-    private final DoctorController controller = new DoctorController(doctorAuthService);
+    private final DoctorController controller = new DoctorController(doctorAuthService,
+            mock(com.cloudbrain.doctor.service.StudentRegisterService.class),
+            new com.cloudbrain.doctor.service.StudentRegisterRateLimiter());
 
     @Test
     void loginWithValidCredentialsReturnsToken() {
@@ -44,5 +46,14 @@ class DoctorControllerTest {
         assertThatThrownBy(() -> controller.login(new DoctorLoginRequest("disabled", "123456")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("医生账号不可用");
+    }
+
+    @Test
+    void clientIpUsesLastForwardedHop() {
+        org.springframework.mock.web.MockHttpServletRequest http = new org.springframework.mock.web.MockHttpServletRequest();
+        http.setRemoteAddr("10.0.0.9");
+        assertThat(DoctorController.clientIp(http)).isEqualTo("10.0.0.9");
+        http.addHeader("X-Forwarded-For", "6.6.6.6, 203.0.113.7");
+        assertThat(DoctorController.clientIp(http)).isEqualTo("203.0.113.7");
     }
 }

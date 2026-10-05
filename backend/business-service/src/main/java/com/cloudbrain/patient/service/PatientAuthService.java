@@ -16,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PatientAuthService {
 
+    public static final String PRIVACY_POLICY_VERSION = "privacy-v1";
+    public static final String SENSITIVE_DATA_POLICY_VERSION = "sensitive-v1";
+
     private final PatientRepository patientRepository;
     private final PasswordEncoder passwordEncoder;
     private final CaptchaService captchaService;
@@ -33,6 +36,12 @@ public class PatientAuthService {
 
     @Transactional
     public PatientProfile register(PatientRegisterRequest request) {
+        if (!Boolean.TRUE.equals(request.privacyConsent())) {
+            throw new BusinessException(400, "请先同意隐私与敏感个人信息处理说明");
+        }
+        if (!Boolean.TRUE.equals(request.sensitiveDataConsent())) {
+            throw new BusinessException(400, "请单独同意敏感个人信息处理");
+        }
         String username = normalize(request.username());
         String phone = normalize(request.phone());
         if (patientRepository.findByUsername(username).isPresent()) {
@@ -53,6 +62,7 @@ public class PatientAuthService {
                 blankToDefault(request.pastHistory(), "无重大既往史"),
                 blankToDefault(request.currentMedication(), "无")
         );
+        patient.recordPrivacyConsent(PRIVACY_POLICY_VERSION, SENSITIVE_DATA_POLICY_VERSION);
         return PatientProfile.from(patientRepository.save(patient));
     }
 

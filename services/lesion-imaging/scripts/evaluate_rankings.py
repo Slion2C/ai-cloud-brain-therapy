@@ -1,4 +1,9 @@
-"""Compare image-only, BGE-only and joint rank fusion on an exported run."""
+"""Compare image-only, size-only, BGE-only, joint RRF and structured v4.
+
+Optional ``ablationRanks`` in each query are scored as fixed-FOV, no-size,
+no-text-rerank and no-source-gate ablations.  Rankings must be exported by a
+versioned run; this script never reconstructs a model pipeline implicitly.
+"""
 
 import argparse
 import json
@@ -10,7 +15,7 @@ from lesion.evaluation import evaluate_run
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", required=True)
-    parser.add_argument("--run", required=True, help="GPU/API 导出的候选及两个分数")
+    parser.add_argument("--run", required=True, help="GPU/API 导出的候选、基线分数及可选 v4Channels/v4Score")
     parser.add_argument("--output", required=True)
     parser.add_argument("--rrf-k", type=int, default=60)
     parser.add_argument("--bootstrap-samples", type=int, default=0)

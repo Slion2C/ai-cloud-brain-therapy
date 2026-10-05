@@ -6,3 +6,4 @@ nibabel==5.2.1
 pytorch-ignite==0.4.11
 transformers==4.51.3
 safetensors==0.5.3
+tenacity==9.0.0

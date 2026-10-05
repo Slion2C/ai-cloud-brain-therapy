@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.AssertTrue;
 
 public record PatientRegisterRequest(
         @NotBlank(message = "账号不能为空")
@@ -29,6 +30,17 @@ public record PatientRegisterRequest(
         String gender,
         String allergyHistory,
         String pastHistory,
-        String currentMedication
+        String currentMedication,
+
+        @AssertTrue(message = "请先同意隐私与敏感个人信息处理说明")
+        Boolean privacyConsent,
+
+        @AssertTrue(message = "请单独同意敏感个人信息处理")
+        Boolean sensitiveDataConsent
 ) {
+    /** Source compatibility for internal callers created before the explicit consent field was added. */
+    public PatientRegisterRequest(String username, String password, String name, String phone, Integer age,
+                                  String gender, String allergyHistory, String pastHistory, String currentMedication) {
+        this(username, password, name, phone, age, gender, allergyHistory, pastHistory, currentMedication, true, true);
+    }
 }

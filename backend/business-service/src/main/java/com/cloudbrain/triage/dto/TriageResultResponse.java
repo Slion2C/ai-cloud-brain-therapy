@@ -1,6 +1,7 @@
 package com.cloudbrain.triage.dto;
 
 import com.cloudbrain.triage.domain.TriageResult;
+import com.cloudbrain.common.ai.AiEvidenceSummary;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -24,7 +25,8 @@ public record TriageResultResponse(
         Boolean modelUsed,
         Boolean mockUsed,
         Boolean ragUsed,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        AiEvidenceSummary evidenceSummary
 ) {
     public static TriageResultResponse of(TriageResult result, ObjectMapper objectMapper) {
         return new TriageResultResponse(
@@ -44,8 +46,21 @@ public record TriageResultResponse(
                 result.getModelUsed(),
                 result.getMockUsed(),
                 result.getRagUsed(),
-                result.getCreatedAt()
+                result.getCreatedAt(),
+                evidence(result)
         );
+    }
+
+    private static AiEvidenceSummary evidence(TriageResult result) {
+        // The persisted triage record has no source list yet. Do not turn ragUsed into a fake citation.
+        String traceId = "triage-" + String.valueOf(result.getId());
+        if (Boolean.TRUE.equals(result.getRagUsed())) {
+            return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED,
+                    Boolean.TRUE.equals(result.getModelUsed()) ? "MIXED" : "RAG", 1, null, 0,
+                    false, List.of("SOURCE_TRACE_UNAVAILABLE"), traceId);
+        }
+        return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED, "NONE", 1, 0, 0,
+                false, List.of("NO_VERIFIABLE_SOURCE"), traceId);
     }
 
     private static List<String> suggestions(String suggestionsJson, ObjectMapper objectMapper) {

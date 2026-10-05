@@ -9,7 +9,7 @@
 
 ## 领域 API
 
-`docs/api/admin/` 目录包含全部 22 个领域文件，涵盖核心 + 扩展 API。
+`docs/api/admin/` 目录包含全部 23 个领域文件，涵盖核心 + 扩展 API。
 
 | 领域 | 文件 |
 |------|------|
@@ -21,6 +21,7 @@
 | Departments | [`admin/departments.md`](admin/departments.md) |
 | Devices | [`admin/devices.md`](admin/devices.md) |
 | Doctors | [`admin/doctors.md`](admin/doctors.md) |
+| Training | [`admin/training.md`](admin/training.md) |
 | Drugs | [`admin/drugs.md`](admin/drugs.md) |
 | Exam Lab | [`admin/exam-lab.md`](admin/exam-lab.md) |
 | Notification Audit | [`admin/notification-audit.md`](admin/notification-audit.md) |

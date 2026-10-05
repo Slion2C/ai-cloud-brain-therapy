@@ -42,6 +42,23 @@ class MockAudioContext {
   }
 }
 
+class MockSpeechRecognition {
+  static instances: MockSpeechRecognition[] = []
+  lang = ''
+  continuous = false
+  interimResults = false
+  onresult: ((event: { resultIndex: number; results: { length: number; [index: number]: { isFinal: boolean; 0: { transcript: string } } } }) => void) | null = null
+  onerror: ((event: { error: string }) => void) | null = null
+  onend: (() => void) | null = null
+  constructor() { MockSpeechRecognition.instances.push(this) }
+  start = vi.fn()
+  stop = vi.fn(() => this.onend?.())
+  abort = vi.fn()
+  result(text: string) {
+    this.onresult?.({ resultIndex: 0, results: { length: 1, 0: { isFinal: true, 0: { transcript: text } } } })
+  }
+}
+
 vi.mock('@/api/client', () => ({ fetchAsrConfig: vi.fn() }))
 
 describe('useRealtimeAsr', () => {
@@ -50,6 +67,7 @@ describe('useRealtimeAsr', () => {
     vi.resetModules()
     vi.clearAllMocks()
     sockets.splice(0)
+    MockSpeechRecognition.instances = []
     getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] })
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } })
     vi.stubGlobal('WebSocket', MockSocket)
@@ -105,5 +123,50 @@ describe('useRealtimeAsr', () => {
     await expect(asr.start(vi.fn())).resolves.toBe(false)
     expect(asr.voiceRecording.value).toBe(false)
     expect(asr.voiceError.value).toContain('API Key')
+    expect(sockets).toHaveLength(0)
+    expect(getUserMedia).not.toHaveBeenCalled()
+  })
+
+  it('distinguishes a configured provider without an enabled realtime session service', async () => {
+    const api = await import('@/api/client')
+    vi.mocked(api.fetchAsrConfig).mockResolvedValue({ baseUrl: 'dashscope.aliyuncs.com', model: '', apiKeyConfigured: true })
+    const { useRealtimeAsr } = await import('@/composables/useRealtimeAsr')
+    const asr = useRealtimeAsr()
+
+    await expect(asr.start(vi.fn())).resolves.toBe(false)
+    expect(asr.voiceError.value).toContain('实时语音会话服务尚未启用')
+    expect(asr.voiceError.value).not.toContain('API Key')
+    expect(asr.voiceRecording.value).toBe(false)
+    expect(sockets).toHaveLength(0)
+    expect(getUserMedia).not.toHaveBeenCalled()
+
+    vi.mocked(api.fetchAsrConfig).mockResolvedValue({
+      baseUrl: 'dashscope.aliyuncs.com', model: '', apiKeyConfigured: true, sessionToken: 'new-session',
+    })
+    await expect(asr.start(vi.fn())).resolves.toBe(true)
+    expect(api.fetchAsrConfig).toHaveBeenCalledTimes(2)
+    await asr.stop()
+  })
+
+  it('falls back to browser speech recognition when the backend has no ASR key', async () => {
+    const api = await import('@/api/client')
+    vi.mocked(api.fetchAsrConfig).mockResolvedValue({ baseUrl: 'dashscope.aliyuncs.com', model: '', apiKeyConfigured: false })
+    vi.stubGlobal('SpeechRecognition', MockSpeechRecognition)
+    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true })
+    const { useRealtimeAsr } = await import('@/composables/useRealtimeAsr')
+    const asr = useRealtimeAsr()
+    const onTranscript = vi.fn()
+
+    await expect(asr.start(onTranscript)).resolves.toBe(true)
+    expect(getUserMedia).toHaveBeenCalledWith({ audio: true })
+    const recognition = MockSpeechRecognition.instances[0]
+    expect(recognition?.lang).toBe('zh-CN')
+    expect(recognition?.continuous).toBe(true)
+    recognition?.result('患者有持续头痛')
+    expect(onTranscript).toHaveBeenCalledWith({ text: '患者有持续头痛' })
+
+    await asr.stop()
+    expect(asr.status.value).toBe('idle')
+    expect(recognition?.stop).toHaveBeenCalledOnce()
   })
 })

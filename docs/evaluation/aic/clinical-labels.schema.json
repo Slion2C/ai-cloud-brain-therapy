@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cloudbrain.local/schemas/aic-clinical-labels-v1.json",
+  "title": "AIC 单专家临床标注",
+  "type": "object",
+  "required": ["schema", "labelVersion", "expert", "annotations", "repeatAnnotations"],
+  "properties": {
+    "schema": { "const": "aic-clinical-labels-v1" },
+    "labelVersion": { "type": "string", "minLength": 1 },
+    "expert": {
+      "type": "object",
+      "required": ["id", "role"],
+      "properties": { "id": { "type": "string", "minLength": 1 }, "role": { "type": "string", "minLength": 1 } },
+      "additionalProperties": false
+    },
+    "annotations": { "$ref": "#/$defs/annotationList", "minItems": 1 },
+    "repeatAnnotations": { "$ref": "#/$defs/annotationList" }
+  },
+  "$defs": {
+    "annotation": {
+      "type": "object",
+      "required": ["caseId", "source", "reason", "labelVersion", "status", "annotatedAt"],
+      "properties": {
+        "caseId": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "labelVersion": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["PENDING", "LABELED"] },
+        "annotatedAt": { "type": "string", "format": "date-time" },
+        "label": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "annotationList": { "type": "array", "items": { "$ref": "#/$defs/annotation" } }
+  },
+  "additionalProperties": false
+}

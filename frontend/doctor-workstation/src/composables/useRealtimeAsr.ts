@@ -11,6 +11,36 @@ export type AsrStatus = 'idle' | 'connecting' | 'recording' | 'stopping'
 
 type TranscriptHandler = (transcript: AsrTranscript) => void
 
+/**
+ * Browser speech recognition is deliberately kept as a small, local fallback.
+ * DashScope remains the preferred path, but a doctor should still be able to
+ * dictate a draft when the optional realtime ASR service has not been
+ * configured on the server.
+ */
+interface SpeechRecognitionResultLike {
+  isFinal: boolean
+  [index: number]: { transcript: string }
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number
+  results: { length: number; [index: number]: SpeechRecognitionResultLike }
+}
+
+interface SpeechRecognitionLike {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  start: () => void
+  stop: () => void
+  abort?: () => void
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null
+  onerror: ((event: { error: string }) => void) | null
+  onend: (() => void) | null
+}
+
+type SpeechRecognitionFactory = new () => SpeechRecognitionLike
+
 // This is the realtime protocol used by the legacy consultation panel,
 // extracted for the outpatient copilot so both entry points use the same
 // DashScope proxy, PCM format, VAD settings, and finish window.
@@ -18,10 +48,13 @@ const status = ref<AsrStatus>('idle')
 const voiceError = ref('')
 const voiceRecording = computed(() => status.value !== 'idle')
 const voiceSupported = computed(() => (
-  typeof navigator !== 'undefined'
-  && !!navigator.mediaDevices?.getUserMedia
-  && typeof WebSocket !== 'undefined'
-  && typeof AudioContext !== 'undefined'
+  nativeVoiceSupported()
+  || (
+    typeof navigator !== 'undefined'
+    && !!navigator.mediaDevices?.getUserMedia
+    && typeof WebSocket !== 'undefined'
+    && typeof AudioContext !== 'undefined'
+  )
 ))
 
 let asrConfig: AsrConfigResponse | null = null
@@ -36,6 +69,155 @@ let currentItemId: string | null = null
 let currentItemText = ''
 let currentConfidence: number | undefined
 let transcriptHandler: TranscriptHandler | null = null
+let nativeRecognition: SpeechRecognitionLike | null = null
+let nativeGeneration = 0
+let nativeStopTimer: ReturnType<typeof setTimeout> | null = null
+let nativeStopResolve: (() => void) | null = null
+
+function speechRecognitionFactory(): SpeechRecognitionFactory | null {
+  if (typeof window === 'undefined') return null
+  const speechWindow = window as Window & {
+    SpeechRecognition?: SpeechRecognitionFactory
+    webkitSpeechRecognition?: SpeechRecognitionFactory
+  }
+  return speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition || null
+}
+
+function nativeVoiceSupported(): boolean {
+  return !!speechRecognitionFactory()
+    && typeof navigator !== 'undefined'
+    && !!navigator.mediaDevices?.getUserMedia
+}
+
+function microphoneError(cause: unknown): string {
+  const name = cause && typeof cause === 'object' && 'name' in cause
+    ? String(cause.name)
+    : ''
+  const messages: Record<string, string> = {
+    NotAllowedError: '浏览器或系统已阻止麦克风访问。请检查地址栏的网站麦克风权限及系统隐私设置，再重试。',
+    SecurityError: '当前页面的安全策略禁止使用麦克风，请通过 HTTPS 地址打开后重试。',
+    NotFoundError: '未检测到可用麦克风，请连接设备后重试。',
+    NotReadableError: '麦克风无法读取，可能被其他应用占用，请关闭其他录音应用后重试。',
+    AbortError: '麦克风启动被中断，请稍后重试。',
+  }
+  return messages[name] || '麦克风暂时无法启动，请检查设备后重试，或使用文字输入。'
+}
+
+function detachNativeRecognition(current: SpeechRecognitionLike) {
+  current.onresult = null
+  current.onerror = null
+  current.onend = null
+}
+
+function clearNativeStopTimer() {
+  if (nativeStopTimer) {
+    clearTimeout(nativeStopTimer)
+    nativeStopTimer = null
+  }
+}
+
+function cleanupNativeRecognition(abort = true) {
+  clearNativeStopTimer()
+  const current = nativeRecognition
+  nativeRecognition = null
+  nativeGeneration += 1
+  if (current) {
+    detachNativeRecognition(current)
+    if (abort) {
+      try {
+        if (current.abort) current.abort()
+        else current.stop()
+      } catch {
+        // Recognition may already have ended.
+      }
+    }
+  }
+  nativeStopResolve?.()
+  nativeStopResolve = null
+}
+
+async function startNativeRecognition(handler: TranscriptHandler): Promise<boolean> {
+  const Factory = speechRecognitionFactory()
+  if (!Factory || typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    setError('当前浏览器不支持语音输入，已回退文字录入。')
+    transcriptHandler = null
+    cleanup(false)
+    return false
+  }
+
+  // getUserMedia is called from the button gesture to make the permission
+  // prompt explicit. SpeechRecognition owns the actual audio stream.
+  if (typeof window !== 'undefined' && window.isSecureContext === false) {
+    setError('当前页面使用 HTTP 等非安全连接，浏览器不会弹出麦克风授权。请通过 HTTPS 地址打开后使用语音输入，或继续使用文字输入。')
+    transcriptHandler = null
+    cleanup(false)
+    return false
+  }
+
+  status.value = 'connecting'
+  const attempt = ++nativeGeneration
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    stream.getTracks().forEach(track => track.stop())
+  } catch (cause) {
+    if (attempt === nativeGeneration) {
+      setError(microphoneError(cause))
+      transcriptHandler = null
+      cleanup(false)
+    }
+    return false
+  }
+  if (attempt !== nativeGeneration) return false
+
+  try {
+    const current = new Factory()
+    nativeRecognition = current
+    current.lang = 'zh-CN'
+    current.continuous = true
+    current.interimResults = false
+    current.onresult = event => {
+      if (nativeRecognition !== current || attempt !== nativeGeneration) return
+      const transcripts: string[] = []
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const result = event.results[index]
+        if (result?.isFinal) transcripts.push(result[0]?.transcript || '')
+      }
+      const text = transcripts.join('').trim()
+      if (text && transcriptHandler) transcriptHandler({ text })
+    }
+    current.onerror = event => {
+      if (nativeRecognition !== current || attempt !== nativeGeneration) return
+      const messages: Record<string, string> = {
+        'not-allowed': '浏览器或系统已阻止语音输入。请检查网站麦克风权限及系统隐私设置。',
+        'service-not-allowed': '浏览器的语音识别服务不可用，请更换浏览器或使用文字输入。',
+        'audio-capture': '语音识别无法读取麦克风，请检查设备连接及其他应用的占用情况。',
+        'no-speech': '没有听到语音，请靠近麦克风再试一次。',
+        'network': '无法连接浏览器的语音识别服务，请检查网络后重试。',
+        'language-not-supported': '当前语音识别服务不支持中文，请更换浏览器或使用文字输入。',
+        'aborted': '语音输入已中断，请点击麦克风重试。',
+      }
+      setError(messages[event.error] || '语音输入失败，请重试或使用文字输入。')
+      cleanupNativeRecognition(false)
+      status.value = 'idle'
+      transcriptHandler = null
+    }
+    current.onend = () => {
+      if (nativeRecognition !== current || attempt !== nativeGeneration) return
+      cleanupNativeRecognition(false)
+      status.value = 'idle'
+      transcriptHandler = null
+    }
+    status.value = 'recording'
+    current.start()
+    return true
+  } catch (cause) {
+    setError('浏览器语音识别暂时无法启动，请稍后重试或使用文字输入：' + errorMessage(cause))
+    cleanupNativeRecognition(false)
+    status.value = 'idle'
+    transcriptHandler = null
+    return false
+  }
+}
 
 function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause || '')
@@ -92,6 +274,7 @@ function cleanup(commit = true) {
   currentItemId = null
   currentItemText = ''
   currentConfidence = undefined
+  cleanupNativeRecognition()
   transcriptHandler = null
   finishResolve?.()
   finishResolve = null
@@ -145,17 +328,29 @@ async function start(handler: TranscriptHandler): Promise<boolean> {
   try {
     if (!asrConfig) {
       asrConfig = await fetchAsrConfig()
-      if (!asrConfig?.apiKeyConfigured || !asrConfig?.sessionToken) {
-        setError('管理员尚未配置语音识别 API Key，已回退文字录入，请联系管理员。')
-        cleanup(false)
-        return false
+    }
+    if (!asrConfig?.apiKeyConfigured) {
+      // DashScope is optional for the doctor workstation. If the browser can
+      // provide speech recognition, request permission and continue locally.
+      if (nativeVoiceSupported()) {
+        asrConfig = null
+        return await startNativeRecognition(handler)
       }
+      setError('管理员尚未配置语音识别 API Key，已回退文字录入，请联系管理员。')
+      asrConfig = null
+      cleanup(false)
+      return false
     }
 
     const model = asrConfig.model || 'qwen3-asr-flash-realtime'
     const sessionToken = asrConfig.sessionToken
     if (!sessionToken) {
-      setError('语音识别会话令牌不可用，已回退文字录入，请联系管理员。')
+      if (nativeVoiceSupported()) {
+        asrConfig = null
+        return await startNativeRecognition(handler)
+      }
+      setError('实时语音会话服务尚未启用，已回退文字录入，请联系管理员。')
+      asrConfig = null
       cleanup(false)
       return false
     }
@@ -226,6 +421,12 @@ async function start(handler: TranscriptHandler): Promise<boolean> {
     }
     return true
   } catch (cause) {
+    // A temporary config endpoint failure should not make the local/demo
+    // workflow unusable when the browser has its own speech recognizer.
+    if (nativeVoiceSupported()) {
+      asrConfig = null
+      return await startNativeRecognition(handler)
+    }
     setError('启动语音识别失败，已回退文字录入：' + errorMessage(cause))
     cleanup()
     return false
@@ -234,6 +435,36 @@ async function start(handler: TranscriptHandler): Promise<boolean> {
 
 async function stop() {
   if (status.value === 'idle') return
+
+  // Native browser recognition has no websocket finish event. Keep the event
+  // handlers attached briefly so the final result delivered by stop() is not
+  // discarded, then resolve even if a browser never emits `onend`.
+  if (nativeRecognition) {
+    status.value = 'stopping'
+    const current = nativeRecognition
+    await new Promise<void>(resolve => {
+      nativeStopResolve = resolve
+      try {
+        current.stop()
+      } catch {
+        cleanupNativeRecognition(false)
+        status.value = 'idle'
+        transcriptHandler = null
+        resolve()
+        return
+      }
+      nativeStopTimer = setTimeout(() => {
+        if (nativeRecognition === current) {
+          cleanupNativeRecognition(false)
+          status.value = 'idle'
+          transcriptHandler = null
+        }
+        resolve()
+      }, 1500)
+    })
+    return
+  }
+
   if (status.value === 'connecting') {
     cleanup()
     return

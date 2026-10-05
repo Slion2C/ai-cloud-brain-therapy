@@ -28,10 +28,12 @@ public class CopilotService {
     private final MedicalRecordRepository records; private final RegistrationInternalClient registrations;
     private final InspectionInternalClient inspections; private final PrescriptionInternalClient prescriptions;
     private final AiInternalClient ai; private final ObjectMapper json; private final EntityManager entityManager;
+    private final com.cloudbrain.registration.service.TriageForPrompt triage;
     public CopilotService(CopilotSessionRepository sessions, CopilotTranscriptRepository segments, CopilotDraftRepository drafts,
                           CopilotAlertRepository alerts, CopilotAuditLogRepository auditLogs, MedicalRecordRepository records, RegistrationInternalClient registrations,
                           InspectionInternalClient inspections, PrescriptionInternalClient prescriptions, AiInternalClient ai,
-                          ObjectMapper json, EntityManager entityManager) {
+                          ObjectMapper json, EntityManager entityManager, com.cloudbrain.registration.service.TriageForPrompt triage) {
+        this.triage=triage;
         this.sessions=sessions; this.segments=segments; this.drafts=drafts; this.alerts=alerts; this.auditLogs=auditLogs; this.records=records;
         this.registrations=registrations; this.inspections=inspections; this.prescriptions=prescriptions; this.ai=ai; this.json=json; this.entityManager=entityManager;
     }
@@ -73,7 +75,7 @@ public class CopilotService {
         String chief=first(request==null?null:request.sections(),"chiefComplaint",""); String present=first(request==null?null:request.sections(),"presentHistory","");
         String diagnosis=first(request==null?null:request.sections(),"diagnosis",""); String treatment=first(request==null?null:request.sections(),"treatmentAdvice","");
         AiInternalClient.MedicalRecordDraft aiDraft;
-        try { aiDraft=ai.generateMedicalRecord(new AiInternalClient.MedicalRecordGenerateRequest(null,s.getRegistrationId(),s.getPatientId(),p.getName(),p.getAge(),p.getGender(),chief,present,p.getPastHistory(),"",diagnosis,treatment,"",historySummary(s.getPatientId()),resultSummary(s.getPatientId()),transcript)); }
+        try { aiDraft=ai.generateMedicalRecord(new AiInternalClient.MedicalRecordGenerateRequest(null,s.getRegistrationId(),s.getPatientId(),p.getName(),p.getAge(),p.getGender(),chief,present,p.getPastHistory(),"",diagnosis,treatment,triage.summary(entityManager.find(com.cloudbrain.registration.domain.Registration.class,s.getRegistrationId())),historySummary(s.getPatientId()),resultSummary(s.getPatientId()),transcript)); }
         catch(RuntimeException ex){ return saveDraft(s,"FAILED",Map.of(),List.of(),List.of(),false,false,ex.getMessage()); }
         if(aiDraft==null || aiDraft.mockUsed() || !aiDraft.modelUsed()) return saveDraft(s,"FAILED",Map.of(),List.of(),List.of(),false,aiDraft!=null&&aiDraft.mockUsed(),"真实 AI 不可用，请手工完成");
         Map<String,String> sections=new LinkedHashMap<>(); sections.put("chiefComplaint",aiDraft.chiefComplaint()); sections.put("presentHistory",aiDraft.presentIllness()); sections.put("pastHistory",aiDraft.pastHistory()); sections.put("physicalExam",aiDraft.physicalExam()); sections.put("diagnosis",aiDraft.diagnosis()); sections.put("treatmentAdvice",aiDraft.treatmentAdvice());

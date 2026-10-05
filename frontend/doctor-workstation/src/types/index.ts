@@ -1,6 +1,19 @@
 // ===== 角色定义 =====
 
-export type RoleId = 'doctor' | 'exam' | 'lab' | 'pharmacy'
+/** Safe, patient independent summary of the evidence gate applied to an AI result. */
+export type AiEvidenceGate = 'READY_FOR_REVIEW' | 'REVIEW_REQUIRED' | 'BLOCKED'
+export interface AiEvidenceSummary {
+  gate: AiEvidenceGate
+  evidenceMode: 'RULE' | 'RAG' | 'VISION' | 'MIXED' | 'NONE' | string
+  claimCount: number
+  supportedClaimCount: number | null
+  validSourceCount: number
+  conflict: boolean
+  reasonCodes: string[]
+  traceId: string
+}
+
+export type RoleId = 'doctor' | 'exam' | 'lab' | 'pharmacy' | 'student'
 
 export interface RoleDefinition {
   id: RoleId
@@ -148,6 +161,16 @@ export interface PatientDetailTriage {
   riskLevel: string
   recommendedDepartment: string
   basis: string
+  // 就诊前患者自述、分诊来源与是否命中红旗，供医生参考，不是诊断。
+  symptomDescription?: string
+  duration?: string
+  redFlag?: boolean
+  source?: string
+  createdAt?: string
+  modelUsed?: boolean
+  mockUsed?: boolean
+  ragUsed?: boolean
+  evidenceSummary?: AiEvidenceSummary | null
 }
 
 export interface VisitActions {
@@ -233,6 +256,8 @@ export interface GenerateMedicalRecordResponse {
   treatmentAdvice: string
   modelUsed: boolean
   mockUsed: boolean
+  /** Evidence is optional for old deployments; absent means review is required. */
+  evidenceSummary?: AiEvidenceSummary | null
 }
 
 export interface SaveMedicalRecordRequest {
@@ -246,6 +271,9 @@ export interface SaveMedicalRecordRequest {
   diagnosis: string
   treatmentAdvice: string
   aiGenerated: boolean
+  /** Optional ICD-10 code chosen from the imported dictionary. */
+  diagnosisCode?: string | null
+  diagnosisCodeSystem?: string | null
 }
 
 export interface SaveMedicalRecordResponse {
@@ -310,6 +338,7 @@ export interface PrescriptionCheckResponse {
   modelUsed: boolean
   mockUsed: boolean
   allowSubmit: boolean
+  evidenceSummary?: AiEvidenceSummary | null
 }
 
 export interface PrescriptionCreateRequest {
@@ -441,30 +470,48 @@ export interface LabOrderItem {
 export interface ExamResultItem {
   orderId: number
   orderNo: string
+  registrationId?: number
+  patientId?: number
   patientName: string
   itemName: string
+  category?: string
+  purpose?: string
   clinicalDiagnosis: string
-  status: string
-  resultSummary: string
-  abnormalFlags: string
-  doctorInterpretation: string
-  aiInterpretation: string
-  completedAt: string
+  /** New API name; status is kept for older mock responses. */
+  orderStatus?: string
+  status?: string
+  /** New API name; resultSummary is kept for older mock responses. */
+  summary?: string
+  resultSummary?: string
+  abnormalFlags?: string
+  doctorInterpretation?: string
+  aiInterpretation?: string
+  orderedAt?: string
+  resultId?: number
+  completedAt?: string
 }
 
 export interface LabResultItem {
   orderId: number
   orderNo: string
+  registrationId?: number
+  patientId?: number
   patientName: string
   itemName: string
-  sampleType: string
+  category?: string
+  sampleType?: string
+  purpose?: string
   clinicalDiagnosis: string
-  status: string
-  resultSummary: string
-  abnormalFlags: string
-  doctorInterpretation: string
-  aiInterpretation: string
-  completedAt: string
+  orderStatus?: string
+  status?: string
+  summary?: string
+  resultSummary?: string
+  abnormalFlags?: string
+  doctorInterpretation?: string
+  aiInterpretation?: string
+  orderedAt?: string
+  resultId?: number
+  completedAt?: string
 }
 
 // ===== 门诊确认 =====
@@ -535,6 +582,7 @@ export interface ExamAiInterpretResponse {
   modelUsed: boolean
   mockUsed: boolean
   sources?: ClinicalKnowledgeSource[]
+  evidenceSummary?: AiEvidenceSummary | null
 }
 
 export interface ClinicalKnowledgeSource {
@@ -542,6 +590,8 @@ export interface ClinicalKnowledgeSource {
   source: string
   version: string
   scene: string
+  /** Knowledge-ledger state; absent on older responses, which counts as unreviewed. */
+  reviewStatus?: 'REVIEWED' | 'UNREVIEWED' | 'EXPIRED'
 }
 
 export interface ExamDoctorCompleteRequest {
@@ -614,6 +664,7 @@ export interface LabAiInterpretResponse {
   modelUsed: boolean
   mockUsed: boolean
   sources?: ClinicalKnowledgeSource[]
+  evidenceSummary?: AiEvidenceSummary | null
 }
 
 export interface LabDoctorCompleteRequest {

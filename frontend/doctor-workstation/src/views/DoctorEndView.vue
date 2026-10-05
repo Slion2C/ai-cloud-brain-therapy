@@ -79,7 +79,7 @@ const refCards = [
 .launcher-hero { text-align: center; padding: 56px 20px 40px; }
 .launcher-hero .emblem {
   width: 64px; height: 64px; margin: 0 auto 24px;
-  background: linear-gradient(135deg, var(--accent), oklch(45% 0.15 160));
+  background: linear-gradient(135deg, var(--accent), oklch(45% 0.13 150));
   border-radius: 16px;
   display: flex; align-items: center; justify-content: center;
   position: relative; z-index: 1;
@@ -88,11 +88,11 @@ const refCards = [
 .launcher-hero h1 { font: 700 30px/1.2 var(--font-display); letter-spacing: -0.025em; position: relative; z-index: 1; }
 .launcher-hero p { font: 400 15px/1.5 var(--font-body); color: var(--muted); max-width: 440px; margin: 8px auto 0; position: relative; z-index: 1; }
 
-.workflow-bar { background: oklch(20% 0.008 160); border-radius: var(--radius-lg); padding: 28px 32px; margin-bottom: 44px; }
-.workflow-bar h3 { font: 500 11px/1 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 16px; }
+.workflow-bar { background: var(--accent-light); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px 32px; margin-bottom: 44px; }
+.workflow-bar h3 { font: 500 11px/1 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
 .workflow-steps { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
-.workflow-step { padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.06); font: 400 12px/1.3 var(--font-body); color: rgba(255,255,255,0.5); }
-.workflow-arrow { color: rgba(255,255,255,0.12); font-size: 12px; padding: 0 2px; }
+.workflow-step { padding: 6px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font: 400 12px/1.3 var(--font-body); color: var(--fg); }
+.workflow-arrow { color: var(--accent); font-size: 12px; padding: 0 2px; }
 
 .section-label { font: 600 13px/1 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
 .section-label:not(:first-of-type) { margin-top: 40px; }

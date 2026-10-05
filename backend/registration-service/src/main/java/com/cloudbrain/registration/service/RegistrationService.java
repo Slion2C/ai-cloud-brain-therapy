@@ -1,6 +1,8 @@
 package com.cloudbrain.registration.service;
 
 import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.common.internal.client.AiInternalClient;
+import com.cloudbrain.common.triage.TriageContracts;
 import com.cloudbrain.department.domain.Department;
 import com.cloudbrain.department.repository.DepartmentRepository;
 import com.cloudbrain.doctor.domain.Doctor;
@@ -18,6 +20,7 @@ import com.cloudbrain.registration.dto.RegistrationRescheduleRequest;
 import com.cloudbrain.registration.repository.DoctorScheduleRepository;
 import com.cloudbrain.registration.repository.DoctorScheduleSlotRepository;
 import com.cloudbrain.registration.repository.RegistrationRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,17 +46,44 @@ public class RegistrationService {
     private final DoctorScheduleSlotRepository doctorScheduleSlotRepository;
     private final DepartmentRepository departmentRepository;
     private final DoctorRepository doctorRepository;
+    private final AiInternalClient aiInternalClient;
 
+    @Autowired
     public RegistrationService(RegistrationRepository registrationRepository,
                                DoctorScheduleRepository doctorScheduleRepository,
                                DoctorScheduleSlotRepository doctorScheduleSlotRepository,
                                DepartmentRepository departmentRepository,
-                               DoctorRepository doctorRepository) {
+                               DoctorRepository doctorRepository,
+                               AiInternalClient aiInternalClient) {
         this.registrationRepository = registrationRepository;
         this.doctorScheduleRepository = doctorScheduleRepository;
         this.doctorScheduleSlotRepository = doctorScheduleSlotRepository;
         this.departmentRepository = departmentRepository;
         this.doctorRepository = doctorRepository;
+        this.aiInternalClient = aiInternalClient;
+    }
+
+    /** Without triage handoff (tests). */
+    public RegistrationService(RegistrationRepository registrationRepository,
+                               DoctorScheduleRepository doctorScheduleRepository,
+                               DoctorScheduleSlotRepository doctorScheduleSlotRepository,
+                               DepartmentRepository departmentRepository,
+                               DoctorRepository doctorRepository) {
+        this(registrationRepository, doctorScheduleRepository, doctorScheduleSlotRepository, departmentRepository, doctorRepository, null);
+    }
+
+    /**
+     * The confirmed triage the patient booked from, or null. It must belong to this patient and be confirmed; any
+     * failure only means the doctor sees no triage, never a failed booking.
+     */
+    TriageContracts.Handoff confirmedTriage(Patient patient, Long triageId) {
+        if (triageId == null || aiInternalClient == null) return null;
+        try {
+            List<TriageContracts.Handoff> found = aiInternalClient.triageHandoffs(List.of(new TriageContracts.Ref(triageId, patient.getId())));
+            return found == null ? null : found.stream().filter(h -> triageId.equals(h.triageId()) && h.confirmed()).findFirst().orElse(null);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     @Transactional(readOnly = true)
@@ -118,6 +148,8 @@ public class RegistrationService {
 
     @Transactional
     public RegistrationResponse create(Patient patient, RegistrationCreateRequest request) {
+        // Looked up before any quota is taken so the remote call holds no schedule row.
+        TriageContracts.Handoff triage = confirmedTriage(patient, request.triageId());
         Department department = departmentRepository.findById(request.departmentId())
                 .orElseThrow(() -> new BusinessException(404, "科室不存在"));
         Doctor doctor = doctorRepository.findById(request.doctorId())
@@ -164,7 +196,7 @@ public class RegistrationService {
                 slot,
                 date,
                 concreteTimeSlot,
-                request.symptomDescription(),
+                symptomFor(request.symptomDescription(), triage),
                 queueNo,
                 estimate.queueAheadCount(),
                 estimate.estimatedWaitMinutes(),
@@ -173,6 +205,7 @@ public class RegistrationService {
                 floorFor(department.getName()),
                 roomFor(department.getName(), doctor.getId())
         );
+        if (triage != null) registration.linkTriage(triage.triageId());
         doctorScheduleRepository.save(schedule);
         doctorScheduleSlotRepository.save(slot);
         return RegistrationResponse.of(registrationRepository.save(registration));
@@ -431,5 +464,13 @@ public class RegistrationService {
         if (departmentName.contains("神经")) roomNo = 400 + Math.toIntExact((doctorId % 20) + 1);
         if (departmentName.contains("消化")) roomNo = 200 + Math.toIntExact((doctorId % 20) + 1);
         return roomNo + " 诊室";
+    }
+
+    /** The patient's own words: what they typed when booking, otherwise what they told the triage assistant. */
+    static String symptomFor(String typed, TriageContracts.Handoff triage) {
+        if (typed != null && !typed.isBlank()) return typed.strip();
+        if (triage == null || triage.symptomDescription() == null || triage.symptomDescription().isBlank()) return typed;
+        String s = triage.symptomDescription().strip();
+        return s.length() > 1000 ? s.substring(0, 1000) : s;
     }
 }

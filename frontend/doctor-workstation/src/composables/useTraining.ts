@@ -1,0 +1,173 @@
+import { trainingCsvDownload, trainingRequest, studentRegister as registerStudent } from '@/api/client'
+import type { ExamPreview } from '@/types/examAi'
+import type {
+  TrainingAnswerInput, TrainingCaseDetail, TrainingCaseSummary, TrainingClientEvent,
+  TrainingCreateCase, TrainingInvite, TrainingTeacherCase, TrainingUpdateCase,
+  StagedDetail, TrainingCreateStaged, TrainingCreateLabReading, TrainingStageEdit, Leaderboard, TrainingTrack,
+  TrainingAskResult, TrainingAiNotes, TrainingStudyReport, StepChoice, StudentProfile,
+  TrainingCaseReview, TrainingCoverage, TrainingReview, TrainingReviewVerdict,
+  TrainingConsentScope, TrainingConsentSummary,
+  TrainingAiDraft,
+} from '@/types/training'
+
+// ===== 学生端 =====
+export function listTrainingCases() {
+  return trainingRequest<TrainingCaseSummary[]>('cases')
+}
+export function fetchTrainingCase(id: number) {
+  return trainingRequest<TrainingCaseDetail>(`cases/${id}`)
+}
+export function startTrainingAttempt(id: number) {
+  return trainingRequest<TrainingCaseDetail>(`cases/${id}/attempt`, {}, 'POST')
+}
+export function saveTrainingAnswer(id: number, index: number, input: TrainingAnswerInput) {
+  return trainingRequest<TrainingCaseDetail>(`cases/${id}/answers/${index}`, input, 'PUT')
+}
+export function submitTrainingAttempt(id: number) {
+  return trainingRequest<TrainingCaseDetail>(`cases/${id}/submit`, {}, 'POST')
+}
+/** The server records SOURCE_PREVIEWED itself; the answer area unlocks from the returned previewedRefs. */
+export function previewTrainingSource(id: number, ref: string) {
+  return trainingRequest<ExamPreview>(`cases/${id}/sources/${encodeURIComponent(ref)}/preview`)
+}
+/** Telemetry is best effort and must never block the student. */
+export function reportTrainingEvent(id: number, type: TrainingClientEvent, findingIndex?: number, payload?: Record<string, unknown>) {
+  return trainingRequest<void>(`cases/${id}/events`, { type, findingIndex: findingIndex ?? null, payload: payload ?? null, clientTime: new Date().toISOString() })
+    .catch(() => undefined)
+}
+
+/** Without a track the ranking covers every rated case; a group narrows it further within the track. */
+export function fetchLeaderboard(track?: TrainingTrack | null, group?: string | null) {
+  const q = new URLSearchParams()
+  if (track) q.set('track', track)
+  if (track && group) q.set('group', group)
+  const qs = q.toString()
+  return trainingRequest<Leaderboard>(qs ? `leaderboard?${qs}` : 'leaderboard')
+}
+
+// ===== 学生端：分阶段案例 =====
+export function fetchStagedCase(id: number) {
+  return trainingRequest<StagedDetail>(`cases/${id}/staged`)
+}
+export function startStagedAttempt(id: number) {
+  return trainingRequest<StagedDetail>(`cases/${id}/staged/attempt`, {}, 'POST')
+}
+/** Draft save; the server keeps it until the stage is submitted. */
+export function saveStageAnswer(id: number, stageNo: number, answer: unknown) {
+  return trainingRequest<StagedDetail>(`cases/${id}/stages/${stageNo}/answer`, answer, 'PUT')
+}
+/** Stage 1 active questioning: the response reveals the answer of this one question. */
+export function askConsultQuestion(id: number, questionId: string) {
+  return trainingRequest<StagedDetail>(`cases/${id}/stages/1/questions/${encodeURIComponent(questionId)}`, {}, 'POST')
+}
+/** Scripted lab reading: answers the next step once; the response carries its feedback and what it revealed. */
+export function stepLabReading(id: number, input: StepChoice) {
+  return trainingRequest<StagedDetail>(`cases/${id}/stages/1/step`, input, 'POST')
+}
+/** Locks the stage and returns its teacher key and score; the next stage's content arrives in the same response. */
+export function submitStage(id: number, stageNo: number) {
+  return trainingRequest<StagedDetail>(`cases/${id}/stages/${stageNo}/submit`, {}, 'POST')
+}
+
+// ===== 学生端：AI 助教（不参与计分） =====
+/** Free-text consult: the server maps the text onto one preset question (marked as asked) or answers "not recorded". */
+export function askFreeQuestion(id: number, text: string) {
+  return trainingRequest<TrainingAskResult>(`cases/${id}/stages/1/ask`, { text }, 'POST')
+}
+/** stageNo is only used by staged cases. */
+export function fetchAiNotes(id: number, stageNo?: number | null) {
+  return trainingRequest<TrainingAiNotes>(stageNo ? `cases/${id}/ai/notes?stage=${stageNo}` : `cases/${id}/ai/notes`)
+}
+/** Only after the student's own submission; cached server-side, so repeating it does not call the model again. */
+export function requestAiExplain(id: number, stageNo?: number | null) {
+  return trainingRequest<TrainingAiNotes>(`cases/${id}/ai/explain`, { stageNo: stageNo ?? null }, 'POST')
+}
+export function askAiFollowUp(id: number, stageNo: number | null, question: string) {
+  return trainingRequest<TrainingAiNotes>(`cases/${id}/ai/follow-up`, { stageNo, question }, 'POST')
+}
+export function fetchStudyReport() {
+  return trainingRequest<TrainingStudyReport>('me/report')
+}
+export function generateStudyReport() {
+  return trainingRequest<TrainingStudyReport>('me/report', {}, 'POST')
+}
+export function fetchStudentProfile() {
+  return trainingRequest<StudentProfile>('me/profile')
+}
+export function updateStudentProfile(displayName: string) {
+  return trainingRequest<StudentProfile>('me/profile', { displayName }, 'PUT')
+}
+
+// ===== 教师端（门诊、检查、检验医生） =====
+export function createStagedCase(input: TrainingCreateStaged) {
+  return trainingRequest<TrainingTeacherCase>('teacher/cases/staged', input, 'POST')
+}
+export function createLabReadingCase(input: TrainingCreateLabReading) {
+  return trainingRequest<TrainingTeacherCase>('teacher/cases/lab-reading', input, 'POST')
+}
+export function updateTeacherStage(id: number, stageNo: number, input: TrainingStageEdit) {
+  return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}/stages/${stageNo}`, input, 'PUT')
+}
+export function generateTrainingAiDraft(id: number) {
+  return trainingRequest<TrainingAiDraft>(`teacher/cases/${id}/ai-draft`, {}, 'POST')
+}
+export function applyTrainingAiDraft(id: number, draft: TrainingAiDraft) {
+  return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}/ai-draft/apply`, { draft }, 'POST')
+}
+export function listTeacherCases() {
+  return trainingRequest<TrainingTeacherCase[]>('teacher/cases')
+}
+export function createTeacherCase(input: TrainingCreateCase) {
+  return trainingRequest<TrainingTeacherCase>('teacher/cases', input, 'POST')
+}
+export function updateTeacherCase(id: number, input: TrainingUpdateCase) {
+  return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}`, input, 'PUT')
+}
+export function requestTrainingConsent(id: number, scopes: TrainingConsentScope[] = ['TEXT', 'MEDIA', 'AI_PROCESSING']) {
+  return trainingRequest<TrainingConsentSummary>(`teacher/cases/${id}/consent-request`, { scopes }, 'POST')
+}
+export function fetchTrainingConsent(id: number) {
+  return trainingRequest<TrainingConsentSummary | null>(`teacher/cases/${id}/consent`)
+}
+/** Stores the AI suggestion on the case; the confirmed difficulty only changes through updateTeacherCase. */
+export function aiRateDifficulty(id: number) {
+  return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}/difficulty/ai`, {}, 'POST')
+}
+// 医学审核：由出题人以外的临床教师签名；题目内容改动后需重新审核。
+export function listCaseReviews() {
+  return trainingRequest<TrainingCaseReview[]>('teacher/reviews')
+}
+export function fetchReviewCoverage() {
+  return trainingRequest<TrainingCoverage>('teacher/reviews/coverage')
+}
+export function listReviewHistory(id: number) {
+  return trainingRequest<TrainingReview[]>(`teacher/cases/${id}/reviews`)
+}
+export function submitCaseReview(id: number, verdict: TrainingReviewVerdict, note: string) {
+  return trainingRequest<TrainingCaseReview>(`teacher/cases/${id}/reviews`, { verdict, note }, 'POST')
+}
+export function listInvites() {
+  return trainingRequest<TrainingInvite[]>('teacher/invites')
+}
+export function createInvite(input: { label: string; maxUses: number; expiresAt: string }) {
+  return trainingRequest<TrainingInvite>('teacher/invites', input, 'POST')
+}
+export function updateInvite(id: number, input: { label?: string; maxUses?: number; expiresAt?: string; enabled?: boolean }) {
+  return trainingRequest<TrainingInvite>(`teacher/invites/${id}`, input, 'PUT')
+}
+export function updateCaseAssignments(id: number, inviteIds: number[]) {
+  return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}/assignments`, { inviteIds }, 'PUT')
+}
+export async function downloadTrainingCsv() {
+  const blob = await trainingCsvDownload()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `training-${new Date().toISOString().slice(0, 10)}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+export function studentRegister(payload: { username: string; password: string; inviteCode: string }) {
+  return registerStudent(payload)
+}

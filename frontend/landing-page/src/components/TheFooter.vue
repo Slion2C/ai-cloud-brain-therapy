@@ -1,5 +1,5 @@
 <template>
-  <footer class="footer" aria-label="页脚">
+  <footer id="privacy" class="footer" aria-label="页脚与隐私说明">
     <div class="wrap">
       <div class="footer-top">
         <div class="footer-brand">
@@ -15,7 +15,7 @@
           </div>
           <p class="brand-tag">AI 辅助诊疗 · 全程陪伴</p>
           <p class="brand-disclaimer">
-            教学原型项目 · 临床决策请以执业医师为准
+            教学与辅助决策原型 · AI 建议不能替代执业医师判断
           </p>
         </div>
 
@@ -33,16 +33,16 @@
           </div>
           <div class="footer-col">
             <h4>法务</h4>
-            <a href="#cta">数据隐私</a>
-            <a href="#cta">教学使用</a>
-            <a href="#cta">不构成医疗建议</a>
+            <a href="#privacy">数据隐私</a>
+            <a href="#privacy">教学使用</a>
+            <a href="#privacy">不构成医疗建议</a>
           </div>
         </div>
       </div>
 
       <div class="footer-bot">
         <span>© 2026 智慧云脑诊疗 · 教学原型项目</span>
-        <span>本站不收集任何个人信息 · 不写入任何 cookie</span>
+        <span>登录仅保存进入对应应用所需的会话信息 · AI 建议不替代医生诊断</span>
       </div>
     </div>
   </footer>

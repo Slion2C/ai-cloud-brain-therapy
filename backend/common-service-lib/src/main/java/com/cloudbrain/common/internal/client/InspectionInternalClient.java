@@ -163,11 +163,64 @@ public class InspectionInternalClient extends AbstractInternalClient {
         return get(uri, new ParameterizedTypeReference<Result<ChartResponse>>() {});
     }
 
+    public TrainingOverview adminTrainingOverview() {
+        return get("/internal/admin/training/overview", new ParameterizedTypeReference<Result<TrainingOverview>>() {});
+    }
+
+    public List<TrainingCaseSummary> adminTrainingCases() {
+        return get("/internal/admin/training/cases", new ParameterizedTypeReference<Result<List<TrainingCaseSummary>>>() {});
+    }
+
+    public TrainingCaseSummary adminRetireTrainingCase(Long caseId) {
+        return post("/internal/admin/training/cases/" + caseId + "/retire", null,
+                new ParameterizedTypeReference<Result<TrainingCaseSummary>>() {});
+    }
+
+    public List<TrainingInviteSummary> adminTrainingInvites() {
+        return get("/internal/admin/training/invites", new ParameterizedTypeReference<Result<List<TrainingInviteSummary>>>() {});
+    }
+
+    public TrainingInviteSummary adminCreateTrainingInvite(Long adminId, TrainingInviteCreateRequest request) {
+        return post("/internal/admin/training/invites?adminId=" + adminId, request,
+                new ParameterizedTypeReference<Result<TrainingInviteSummary>>() {});
+    }
+
+    public TrainingInviteSummary adminUpdateTrainingInvite(Long inviteId, TrainingInviteUpdateRequest request) {
+        return put("/internal/admin/training/invites/" + inviteId, request,
+                new ParameterizedTypeReference<Result<TrainingInviteSummary>>() {});
+    }
+
+    public String adminTrainingExportCsv() {
+        return get("/internal/admin/training/export.csv", new ParameterizedTypeReference<Result<String>>() {});
+    }
+
     private String statisticsUri(String path, LocalDate startDate, LocalDate endDate, Long departmentId, Long doctorId) {
         return path + "?startDate=" + (startDate == null ? "" : startDate)
                 + "&endDate=" + (endDate == null ? "" : endDate)
                 + "&departmentId=" + (departmentId == null ? "" : departmentId)
                 + "&doctorId=" + (doctorId == null ? "" : doctorId);
+    }
+
+    public record TrainingOverview(java.util.Map<String, Long> casesByStatus, java.util.Map<String, Long> casesByType,
+                                   long draftsAwaitingPrivacy, long students, long enabledStudents, long attemptsStarted,
+                                   long attemptsSubmitted, long submittedLast7Days, long activeInvites, long aiCallsLast7Days) {
+    }
+
+    public record TrainingCaseSummary(Long id, String caseCode, String title, String caseType, String category,
+                                      String provenanceType, String status, Long createdBy, String createdByName,
+                                      LocalDateTime publishedAt, Long privacyConfirmedBy, String privacyConfirmedByName,
+                                      LocalDateTime privacyConfirmedAt, long startedCount, long submittedCount,
+                                      LocalDateTime updatedAt) {
+    }
+
+    public record TrainingInviteSummary(Long id, String label, int maxUses, int usedCount, LocalDateTime expiresAt,
+                                        boolean enabled, LocalDateTime createdAt, String code, String creatorType) {
+    }
+
+    public record TrainingInviteCreateRequest(String label, Integer maxUses, String expiresAt) {
+    }
+
+    public record TrainingInviteUpdateRequest(String label, Integer maxUses, String expiresAt, Boolean enabled) {
     }
 
     public record ClinicalResultSummary(String resultType, Long resultId, Long patientId, Long registrationId,
