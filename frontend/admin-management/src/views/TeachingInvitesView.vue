@@ -51,11 +51,15 @@
       </div>
     </div>
 
-    <el-dialog v-model="formOpen" :title="editing ? '调整场次' : '新建场次'" width="460px" @closed="createdCode = ''">
+    <el-dialog v-model="formOpen" :title="editing ? '调整场次' : '新建场次'" width="460px" @closed="clearCreatedInvite">
       <template v-if="createdCode">
-        <el-alert type="success" :closable="false" show-icon title="场次已创建，请现在复制邀请码，关闭后无法再次查看。" />
+        <el-alert type="success" :closable="false" show-icon title="场次已创建，请现在复制注册链接或邀请码，关闭后明文无法再次查看。" />
         <div class="code-box" aria-live="polite">{{ createdCode }}</div>
         <el-button style="width:100%" @click="copyCode">复制邀请码</el-button>
+        <div class="link-box">
+          <div>{{ studentRegisterLink }}</div>
+          <el-button style="width:100%;margin-top:8px" @click="copyStudentLink">复制学生注册链接</el-button>
+        </div>
       </template>
       <el-form v-else label-position="top">
         <el-form-item label="场次名称" required>
@@ -81,6 +85,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useTrainingInvites, type TrainingInvite } from '@/composables/useTraining'
 import { hasAdminPermission } from '@/auth/access'
+import { buildStudentRegisterLink } from '@/config'
 
 const { invites, loading, fetchInvites, createInvite, updateInvite } = useTrainingInvites()
 const canManage = hasAdminPermission('admin:training:manage', true)
@@ -88,8 +93,14 @@ const sourceFilter = ref('all')
 const formOpen = ref(false)
 const editing = ref<TrainingInvite | null>(null)
 const createdCode = ref('')
+const studentRegisterLink = ref('')
 const submitting = ref(false)
 const form = reactive({ label: '', maxUses: 40, expiresAt: '' })
+
+function clearCreatedInvite() {
+  createdCode.value = ''
+  studentRegisterLink.value = ''
+}
 
 onMounted(load)
 
@@ -119,6 +130,7 @@ function defaultExpiry() {
 function openCreate() {
   editing.value = null
   createdCode.value = ''
+  studentRegisterLink.value = ''
   Object.assign(form, { label: '', maxUses: 40, expiresAt: defaultExpiry() })
   formOpen.value = true
 }
@@ -126,6 +138,7 @@ function openCreate() {
 function openExtend(row: TrainingInvite) {
   editing.value = row
   createdCode.value = ''
+  studentRegisterLink.value = ''
   Object.assign(form, { label: row.label, maxUses: row.maxUses, expiresAt: row.expiresAt.slice(0, 19) })
   formOpen.value = true
 }
@@ -141,6 +154,7 @@ async function submit() {
     } else {
       const created = await createInvite({ label: form.label.trim(), maxUses: form.maxUses, expiresAt: form.expiresAt })
       createdCode.value = created.code || ''
+      studentRegisterLink.value = created.code ? buildStudentRegisterLink(created.code) : ''
     }
     await load()
   } catch (e) { ElMessage.error((e as Error).message || '保存失败') } finally { submitting.value = false }
@@ -157,10 +171,15 @@ async function setEnabled(row: TrainingInvite, enabled: boolean) {
 async function copyCode() {
   try { await navigator.clipboard.writeText(createdCode.value); ElMessage.success('已复制') } catch { ElMessage.warning('无法访问剪贴板，请手动复制') }
 }
+
+async function copyStudentLink() {
+  try { await navigator.clipboard.writeText(studentRegisterLink.value); ElMessage.success('学生注册链接已复制') } catch { ElMessage.warning('无法访问剪贴板，请手动复制') }
+}
 </script>
 
 <style scoped>
 .filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
 .code-box { margin: 16px 0; padding: 14px; border: 1px dashed var(--accent); border-radius: 8px; text-align: center; font: 600 22px/1.2 var(--font-mono, monospace); letter-spacing: .12em; user-select: all; }
+.link-box { margin-top: 12px; padding: 10px; border-radius: 8px; background: var(--surface-muted, #f7faf8); color: var(--muted); font: 12px/1.5 var(--font-mono, monospace); overflow-wrap: anywhere; }
 </style>

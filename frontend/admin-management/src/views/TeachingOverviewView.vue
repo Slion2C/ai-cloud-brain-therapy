@@ -19,7 +19,7 @@
       <div class="panel-heading">
         <div>
           <h3>研究数据导出</h3>
-          <p>导出全部作答记录（学生编号、案例、每阶段得分与耗时），不含学生真实身份。导出操作会记入审计日志。</p>
+          <p>导出全部作答记录（学生登录账号、案例、每阶段得分与耗时），不含学生真实身份。导出操作会记入审计日志。</p>
         </div>
         <el-button type="primary" :loading="exporting" @click="exportCsv">导出 CSV</el-button>
       </div>

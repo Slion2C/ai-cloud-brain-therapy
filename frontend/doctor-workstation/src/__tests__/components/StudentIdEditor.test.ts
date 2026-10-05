@@ -17,7 +17,7 @@ describe('StudentIdEditor', () => {
   it('shows the login number as fixed and saves a new display ID into the session', async () => {
     const w = mount(StudentIdEditor)
     await flushPromises()
-    expect(w.find('.current').text()).toContain('登录编号 S05（不可修改）')
+    expect(w.find('.current').text()).toContain('登录账号 S05（不可修改）')
     const input = w.find('#student-id-input')
     expect(w.find('label[for=student-id-input]').exists()).toBe(true)
     expect(w.find('.save').attributes('disabled')).toBeDefined()   // nothing changed yet

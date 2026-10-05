@@ -49,4 +49,9 @@ describe('training mock follows the server rules', () => {
     await expect(call('POST', '/api/doctor/student-register', { username: 'S01', password: 'secret1', inviteCode: 'demo1train' })).resolves.toEqual({ username: 'S01' })
     await expect(call('POST', '/api/doctor/student-register', { username: 'S01', password: 'secret1', inviteCode: 'WRONG' })).rejects.toThrow('邀请码无效')
   })
+
+  it('uses the same ASCII anonymous login rule as the registration page', async () => {
+    await expect(call('POST', '/api/doctor/student-register', { username: '影像学习者', password: 'secret1', inviteCode: 'DEMO1TRAIN' })).rejects.toThrow('以英文字母开头')
+    await expect(call('POST', '/api/doctor/student-register', { username: '1team', password: 'secret1', inviteCode: 'DEMO1TRAIN' })).rejects.toThrow('以英文字母开头')
+  })
 })

@@ -13,7 +13,15 @@
         <label>有效期至 <input v-model="inviteForm.expiresAt" type="datetime-local" /></label>
         <button type="submit" class="primary" :disabled="busy">生成邀请码</button>
       </form>
-      <p v-if="newCode" class="code-once" role="status">新邀请码：<strong>{{ newCode }}</strong>（只显示这一次，请现在抄下或投屏）</p>
+      <div v-if="newCode" class="code-once" role="status">
+        <p>新邀请码：<strong>{{ newCode }}</strong></p>
+        <p class="share-note">邀请码只显示这一次。把下面的注册链接发给本场学生，打开后邀请码会自动填入。</p>
+        <div class="share-link-row">
+          <input :value="inviteLink" readonly aria-label="学生注册链接" />
+          <button type="button" @click="copyInviteLink">{{ copyLinkLabel }}</button>
+        </div>
+        <small>学生仍需自行设置匿名登录账号和密码；注册链接不会自动登录或发布案例。</small>
+      </div>
       <table v-if="invites.length">
         <thead><tr><th>场次</th><th>已用 / 上限</th><th>有效期至</th><th>状态</th><th></th></tr></thead>
         <tbody>
@@ -233,7 +241,7 @@ const STATUS_LABEL: Record<TrainingCaseStatus, string> = { DRAFT: '草稿', PUBL
 const TYPE_LABEL: Record<TrainingCaseType, string> = { STAGED: '分阶段病例', EXAM_FINDINGS: '单次检查', LAB_READING: '检验判读' }
 
 const invites = ref<TrainingInvite[]>([]), cases = ref<TrainingTeacherCase[]>([])
-const busy = ref(false), error = ref(''), newCode = ref('')
+const busy = ref(false), error = ref(''), newCode = ref(''), inviteLink = ref(''), copyLinkLabel = ref('复制注册链接')
 const inviteForm = reactive({ label: '', maxUses: 40, expiresAt: defaultExpiry() })
 const caseForm = reactive({ orderId: undefined as number | undefined, taskId: undefined as number | undefined, caseCode: '', title: '', category: 'ABNORMAL' as TrainingCategory, topic: '' as TrainingTopic | '', provenanceType: '' as TrainingProvenanceType | '', provenance: '', derivationNote: '' })
 const stagedForm = reactive({ registrationId: undefined as number | undefined, caseCode: '', title: '', category: 'ABNORMAL' as TrainingCategory, topic: '' as TrainingTopic | '', provenanceType: '' as TrainingProvenanceType | '', provenance: '', derivationNote: '' })
@@ -317,9 +325,27 @@ function addInvite() {
     if (!inviteForm.label.trim()) throw new Error('请填写场次名称')
     const created = await createInvite({ label: inviteForm.label.trim(), maxUses: inviteForm.maxUses, expiresAt: inviteForm.expiresAt })
     newCode.value = created.code || ''
+    inviteLink.value = created.code ? buildStudentRegisterLink(created.code) : ''
+    copyLinkLabel.value = '复制注册链接'
     invites.value = [{ ...created, code: null }, ...invites.value]
     inviteForm.label = ''
   })
+}
+
+function buildStudentRegisterLink(code: string) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+  return `${window.location.origin}${base}/student-register?invite=${encodeURIComponent(code)}`
+}
+
+async function copyInviteLink() {
+  if (!inviteLink.value) return
+  try {
+    await navigator.clipboard.writeText(inviteLink.value)
+    copyLinkLabel.value = '已复制'
+    window.setTimeout(() => { copyLinkLabel.value = '复制注册链接' }, 1800)
+  } catch {
+    copyLinkLabel.value = '请手动复制'
+  }
 }
 
 function toggleInvite(id: number, enabled: boolean) {
@@ -434,8 +460,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
-.code-once { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--warning-soft); font-size: 14px; }
+.code-once { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--warning-soft); font-size: 14px; }
 .code-once strong { font-family: var(--font-mono); font-size: 18px; letter-spacing: 1px; }
+.code-once p { margin: 0 0 7px; }
+.code-once .share-note { font-size: 12px; color: var(--muted); }
+.code-once small { display: block; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.share-link-row { display: flex; gap: 8px; margin: 8px 0 5px; }
+.share-link-row input { flex: 1; min-width: 0; font: 12px var(--font-mono); }
 .case { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
 .code { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 .small { font-size: 12px; color: var(--muted); margin: 4px 0; }

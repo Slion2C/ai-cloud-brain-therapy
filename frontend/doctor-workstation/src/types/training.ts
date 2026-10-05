@@ -293,6 +293,9 @@ export interface LeaderTrack { track: TrainingTrack; label: string; groups: Lead
 export interface RankRow { rank: number; studentId: string; points: number; solved: number; avgRate: number; me: boolean }
 /** username is the login ID and never changes; displayName is what the leaderboard shows. */
 export interface StudentProfile { username: string; displayName: string }
+/** Login identifiers are deliberately ASCII and anonymous; Chinese names belong only in the optional leaderboard display name. */
+export const STUDENT_USERNAME_RULE = /^[A-Za-z][A-Za-z0-9_-]{1,31}$/
+export const STUDENT_USERNAME_HINT = '匿名登录账号须为 2 到 32 位，并以英文字母开头，可使用字母、数字、下划线或连字符；请勿填写真实姓名'
 /** Same rule as TrainingService.updateProfile. */
 export const DISPLAY_NAME_RULE = /^[\p{Script=Han}A-Za-z0-9_-]{2,16}$/u
 export const DISPLAY_NAME_HINT = '学生ID为 2 到 16 位中文、字母、数字、下划线或连字符'

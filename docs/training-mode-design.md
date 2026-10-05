@@ -28,10 +28,10 @@
 3. **学生身份用 `doctor_account`，role_id = `student`，由学生自己注册。** 复用现有登录、token 和网关，不新建账号体系。教师沿用 exam 角色。
    - 注册接口是公开的，而它创建的是 doctor 类 token 的账号，所以必须加三道限制：
      - role_id 由服务端写死为 `student`，请求里不接收角色字段。
-     - 需要填**班级邀请码**：教师在试点前生成，可设有效期并随时停用，不对外公开。
+     - 需要填**班级邀请码**：教师在试点前生成，可设有效期并随时停用，不对外公开。创建成功后可把 `/doctor/student-register?invite=...` 注册链接发给本场学生；学生打开后自动填入邀请码，再自行设置匿名登录账号和密码。
      - 按 IP 限流。
-   - 用户名建议用参与者编号（S01、S02…），`name` 也填编号，不收集真实姓名和手机号。
-   - 注册页只在医生工作站登录页提供"学生注册"入口，不开放任意角色注册。
+   - 注册时填写匿名登录账号，不强制使用参与者编号；使用 2 到 32 位、以英文字母开头的字母、数字、下划线或连字符。`name` 初始使用该账号，登录后可另设排行榜展示名（展示名可使用中文），不收集真实姓名和手机号。
+   - 医生工作站登录页继续提供"学生注册"入口；教师或管理员创建场次后也可以把带 `?invite=` 的专用注册链接发给学生。两种入口都只进入学生注册流程，不开放任意角色注册。
 6. **必须点开原图才能作答。** 每条 AI 所见引用的来源里，至少预览过一张，才能保存这条的答案。
    - 由服务端判断：保存答案时检查本次作答是否有对应 ref 的 SOURCE_PREVIEWED 事件。
    - 这个事件由服务端在预览接口里写入，不靠前端上报，否则可以伪造。
@@ -147,7 +147,7 @@ doctor_account 已加一列 `training_invite_id BIGINT NULL`，注册时写入�
     - `PUT /api/training/teacher/cases/{id}/assignments`：由案例作者替换可见场次，服务端校验场次存在；空数组清除分配，发布时至少需要一个场次。
 - **auth-service 学生注册**：
   - 接口：`POST /api/doctor/student-register`，与 `/api/doctor/login` 放在同一个 `DoctorController`。
-  - 请求字段：username（参与者编号）、password（6–64 位，与患者注册一致）、inviteCode。
+  - 请求字段：username（匿名登录账号）、password（6–64 位，与患者注册一致）、inviteCode。
   - 服务端校验：
     - 邀请码按哈希匹配，且处于启用状态、未过期、未超名额。
     - 用户名不重复。
@@ -190,7 +190,7 @@ doctor_account 已加一列 `training_invite_id BIGINT NULL`，注册时写入�
 
 ### D5 前端（doctor-workstation）
 
-- 登录页加"学生注册"入口，新增 `views/StudentRegisterView.vue`：编号、密码、确认密码、邀请码。注册成功后回到登录页。
+- 登录页加"学生注册"入口，新增 `views/StudentRegisterView.vue`：匿名登录账号、密码、确认密码、邀请码。注册成功后回到登录页。
 - `types/index.ts`：`RoleId` 加 `'student'`。`roleRouting.ts`：`ROLE_HOME.student = '/training'`。
 - 新增 `types/training.ts`、`composables/useTraining.ts`，按 FRONTEND-ARCHITECTURE 约定不直接调 `api/client`，同步加 mock handler。
 - 新增 `views/TrainingListView.vue`：案例列表，显示检查类型、分类、未开始、进行中或已提交。

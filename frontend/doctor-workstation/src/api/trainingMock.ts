@@ -8,7 +8,7 @@ import type {
   Leaderboard, LeaderCase, RankRow, StudentProfile, TrainingAnswer, TrainingAnswerKey, TrainingAttemptStatus, TrainingCaseDetail, TrainingInvite,
   TrainingTeacherCase, TrainingTopic, TrainingConsentScope, TrainingConsentSummary,
 } from '@/types/training'
-import { DISPLAY_NAME_HINT, DISPLAY_NAME_RULE, POINTS_PER_STAR, TRAINING_GROUPS, TRAINING_TRACKS, TRAINING_TRACK_LABEL } from '@/types/training'
+import { DISPLAY_NAME_HINT, DISPLAY_NAME_RULE, POINTS_PER_STAR, STUDENT_USERNAME_HINT, STUDENT_USERNAME_RULE, TRAINING_GROUPS, TRAINING_TRACKS, TRAINING_TRACK_LABEL } from '@/types/training'
 import { STAGED_ID, checkMeta, checkPublish, freshOf, pointsOf, stagedMock } from './trainingStagedMock'
 import { LAB_ID, labMock } from './trainingLabMock'
 import { type AiMockDetail, aiMock } from './trainingAiMock'
@@ -139,6 +139,7 @@ const REVIEWS = /^teacher\/cases\/\d+\/reviews$/
 export const trainingMockHandlers: Record<string, Handler> = {
   'POST /api/doctor/student-register': async (p: { username: string; inviteCode: string }) => {
     if ((p?.inviteCode || '').replace(/[\s-]/g, '').toUpperCase() !== 'DEMO1TRAIN') fail('邀请码无效或已用完')
+    if (!STUDENT_USERNAME_RULE.test((p?.username || '').trim())) fail(STUDENT_USERNAME_HINT)
     return { data: { username: p.username } }
   },
   'GET /api/training/*': async (_p?: any, path = '', query?: URLSearchParams) => {

@@ -92,6 +92,20 @@ class StudentRegisterServiceTest {
     }
 
     @Test
+    void acceptsNamedAnonymousLoginInsteadOfParticipantNumber() {
+        inviteValid(true);
+        StudentRegisterRequest request = new StudentRegisterRequest("team-blue", "secret1", "CODE");
+
+        assertThat(service.register(request)).isEqualTo("team-blue");
+
+        ArgumentCaptor<DoctorAccount> saved = ArgumentCaptor.forClass(DoctorAccount.class);
+        verify(accounts).save(saved.capture());
+        assertThat(saved.getValue().getUsername()).isEqualTo("team-blue");
+        assertThat(saved.getValue().getName()).isEqualTo("team-blue");
+        assertThat(saved.getValue().getRoleId()).isEqualTo("student");
+    }
+
+    @Test
     void rateLimiterAllowsFivePerMinutePerIp() {
         StudentRegisterRateLimiter limiter = new StudentRegisterRateLimiter();
         for (int i = 0; i < 5; i++) {

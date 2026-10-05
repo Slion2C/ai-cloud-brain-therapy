@@ -13,5 +13,16 @@ export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL !== undefined
   ? import.meta.env.VITE_API_BASE_URL
   : ''
 
+/** 学生注册链接使用同一公网域名下的医生工作站；开发时可用环境变量覆盖。 */
+export const doctorAppUrl = import.meta.env.VITE_DOCTOR_APP_URL
+  || (import.meta.env.DEV ? 'http://127.0.0.1:5174/doctor' : '/doctor')
+
+/** A copied invitation must remain usable outside the current browser page. */
+export function buildStudentRegisterLink(code: string, appUrl = doctorAppUrl, origin = window.location.origin) {
+  const url = new URL(`${appUrl.trim().replace(/\/+$/, '')}/student-register`, origin)
+  url.searchParams.set('invite', code)
+  return url.href
+}
+
 /** 请求超时时间 (ms) */
 export const requestTimeout = 15000

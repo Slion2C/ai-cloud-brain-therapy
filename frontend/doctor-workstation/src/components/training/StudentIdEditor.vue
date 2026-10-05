@@ -3,16 +3,16 @@
     <div class="section-heading">
       <div>
         <span class="eyebrow">LEADERBOARD</span>
-        <h2 id="student-id-title">学生 ID</h2>
+        <h2 id="student-id-title">排行榜展示名</h2>
       </div>
-      <span>排行榜只显示学生 ID</span>
+      <span>排行榜只显示这个展示名</span>
     </div>
     <form class="body" novalidate @submit.prevent="save">
       <p class="current">
-        当前学生 ID：<strong>{{ profile?.displayName ?? '未设置' }}</strong>
-        <span v-if="profile"> · 登录编号 <b class="mono">{{ profile.username }}</b>（不可修改）</span>
+        当前展示名：<strong>{{ profile?.displayName ?? '未设置' }}</strong>
+        <span v-if="profile"> · 登录账号 <b class="mono">{{ profile.username }}</b>（不可修改）</span>
       </p>
-      <label for="student-id-input">新的学生 ID</label>
+      <label for="student-id-input">新的排行榜展示名</label>
       <div class="row">
         <input
           id="student-id-input"
@@ -67,7 +67,7 @@ async function load() {
   try {
     syncProfile(await fetchStudentProfile())
   } catch (cause) {
-    error.value = `学生 ID 加载失败：${(cause as Error).message || '请稍后重试。'}`
+    error.value = `排行榜展示名加载失败：${(cause as Error).message || '请稍后重试。'}`
   }
 }
 
@@ -85,7 +85,7 @@ async function save() {
     syncProfile(updated)
     updateDoctorInfo({ name: updated.displayName })
     emit('updated', updated)
-    notice.value = '已保存，排行榜将显示新的学生 ID。'
+    notice.value = '已保存，排行榜将显示新的展示名。'
   } catch (cause) {
     error.value = (cause as Error).message || '保存失败，请稍后重试。'
   } finally {

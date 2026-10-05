@@ -53,6 +53,7 @@
   - `maxUses` 取值 1–500
   - `expiresAt` 必须晚于当前时间
 - **响应**：新建的场次，其中 `code` 是明文邀请码。明文只在这次响应中出现，库里只保存哈希。`creatorType` 为 `ADMIN`，`createdBy` 记录的是 admin_account 的 id。
+- **学生注册链接**：管理端拿到本次响应中的 `code` 后，生成当前医生工作站地址 `/doctor/student-register?invite={encodeURIComponent(code)}`，再通过受控渠道发给本场学生。学生打开链接后注册页会自动填入邀请码，但不会自动注册或登录；学生仍需设置匿名登录账号和密码。邀请码仍由服务端在提交注册时校验，停用、过期或名额用尽时链接不可用。关闭创建提示后不能从列表接口再次取得明文邀请码。
 
 ## PUT /api/admin/training/invites/{inviteId}
 
@@ -62,14 +63,14 @@
 
 ## GET /api/admin/training/export.csv
 
-导出研究数据，返回 `text/csv;charset=UTF-8`（带 BOM），内容与医生工作站的导出一致。导出中只有学生编号，不含真实身份。
+导出研究数据，返回 `text/csv;charset=UTF-8`（带 BOM），内容与医生工作站的导出一致。导出中只有学生学习昵称或用户名，不含真实身份。
 
 ## GET /api/admin/training/students
 
 实训学生账号列表。数据来自 `doctor_account` 中 `role_id = student` 的记录。
 
 ```json
-[{ "doctorAccountId": 11, "username": "S01", "enabled": true, "createdAt": "2026-09-28T09:59:14",
+[{ "doctorAccountId": 11, "username": "team-blue", "enabled": true, "createdAt": "2026-09-28T09:59:14",
    "trainingInviteId": 1, "inviteLabel": "本地演示", "startedCount": 2, "submittedCount": 1 }]
 ```
 

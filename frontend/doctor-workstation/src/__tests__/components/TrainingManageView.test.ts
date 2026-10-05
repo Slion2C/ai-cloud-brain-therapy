@@ -98,4 +98,25 @@ describe('TrainingManageView single-exam publishing', () => {
     const w = await render(draft({ status: 'PUBLISHED' }))
     expect(w.find('.privacy select').exists()).toBe(false)
   })
+
+  it('shows a student registration link after creating an invite', async () => {
+    api.listTeacherCases.mockResolvedValue([])
+    api.listInvites.mockResolvedValue([])
+    api.createInvite.mockResolvedValue({
+      id: 4, label: '第一场', maxUses: 20, usedCount: 0,
+      expiresAt: '2030-01-01T00:00:00', enabled: true, createdAt: '', code: 'DEMO1-TRAIN',
+    })
+    const w = mount(TrainingManageView)
+    await flushPromises()
+
+    const form = w.find('form.inline')
+    await form.findAll('input')[0].setValue('第一场')
+    await form.trigger('submit')
+    await flushPromises()
+
+    expect(api.createInvite).toHaveBeenCalledWith(expect.objectContaining({ label: '第一场' }))
+    expect(w.find('.code-once').text()).toContain('DEMO1-TRAIN')
+    expect((w.find('input[aria-label="学生注册链接"]').element as HTMLInputElement).value)
+      .toContain('/student-register?invite=DEMO1-TRAIN')
+  })
 })

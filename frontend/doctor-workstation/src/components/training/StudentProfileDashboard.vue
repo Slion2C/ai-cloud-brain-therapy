@@ -33,7 +33,7 @@
             </span>
           </div>
           <p class="identity-role">实训学生 · 医学案例训练</p>
-          <p class="identity-caption">登录编号 <strong class="mono">{{ doctorInfo?.username || '未读取' }}</strong> · 排行榜只显示学生 ID</p>
+          <p class="identity-caption">登录账号 <strong class="mono">{{ doctorInfo?.username || '未读取' }}</strong> · 排行榜只显示学生 ID</p>
         </div>
       </div>
       <div class="identity-actions">

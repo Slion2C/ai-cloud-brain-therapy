@@ -2,12 +2,12 @@
   <div>
     <div class="content-header fade-in">
       <h2>实训学生</h2>
-      <p>学生凭教师发放的邀请码自助注册，账号只有编号，不含真实姓名。禁用后学生无法登录实训。</p>
+      <p>学生凭教师或管理员发放的邀请码自助注册。登录账号由学生自行设置，可使用便于记忆的匿名账号，不要求使用学号或编号；排行榜显示名可在学生端另行设置。禁用后学生无法登录实训。</p>
     </div>
 
     <div class="section-card">
       <div class="filter-bar">
-        <el-input v-model="searchQuery" placeholder="搜索学生编号…" clearable style="width:200px" />
+        <el-input v-model="searchQuery" placeholder="搜索登录账号…" clearable style="width:200px" />
         <el-select v-model="inviteFilter" style="width:180px" aria-label="按场次筛选">
           <el-option value="all" label="全部场次" />
           <el-option v-for="label in inviteLabels" :key="label" :value="label" :label="label" />
@@ -23,7 +23,7 @@
       <div class="table-wrapper">
         <el-table v-loading="loading" :data="filtered" stripe style="width:100%" empty-text="还没有学生注册">
           <el-table-column prop="doctorAccountId" label="ID" width="70" />
-          <el-table-column prop="username" label="学生编号" width="140">
+          <el-table-column prop="username" label="登录账号" width="140">
             <template #default="{ row }"><strong>{{ row.username }}</strong></template>
           </el-table-column>
           <el-table-column label="注册场次" min-width="160">

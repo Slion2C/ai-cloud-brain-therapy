@@ -19,18 +19,29 @@
 `POST /api/doctor/student-register`
 
 ```json
-{ "username": "S01", "password": "123456", "inviteCode": "ABCDE-FGHJK" }
+{ "username": "team-blue", "password": "123456", "inviteCode": "ABCDE-FGHJK" }
 ```
 
 - 邀请码忽略空格、连字符和大小写，按 SHA-256 匹配。请求体里的 `roleId` 等其他字段一律忽略，账号固定为 `student`。
-- 返回 `{ "username": "S01" }`，不自动登录；之后走 `/api/doctor/login`。
+- `username` 是登录用的匿名账号，不要求是数字编号；须为 2 到 32 位、以英文字母开头的字母、数字、下划线或连字符。建议使用不含真实身份信息的代号（如 `lumen2026`、`team-blue`）。中文仅用于登录后的排行榜展示名。
+- 返回 `{ "username": "team-blue" }`，不自动登录；之后走 `/api/doctor/login`。登录后可在学生端资料区另设排行榜展示名，展示名可以使用中文。
 - 先校验邀请码再查用户名，名额用条件 UPDATE 扣减，与建账号同一事务。
+
+### 学生注册链接
+
+教师创建场次后可使用创建响应中的一次性明文 `code` 生成医生工作站注册链接：
+
+```text
+/doctor/student-register?invite={encodeURIComponent(code)}
+```
+
+将该链接发给本场学生后，学生点击即可进入注册页，页面会自动填充邀请码。链接不会自动创建账号或登录，学生仍需填写匿名登录账号、密码和确认密码；最终是否可注册由服务端再次检查邀请码状态、有效期和剩余名额。邀请码列表接口只返回哈希对应的场次元数据，不返回明文 `code`，遗失后应停用旧场次并重新创建。
 
 | message | 场景 |
 |---|---|
 | 邀请码无效或已用完 | 不存在、停用、过期、满额，或并发抢最后一个名额失败（不区分原因） |
-| 该编号已注册，请直接登录或换一个编号 | 用户名重复 |
-| 编号为 2 到 32 位字母、数字、下划线或连字符，请勿使用真实姓名 | username 格式 |
+| 该匿名登录账号已注册，请直接登录或换一个 | 用户名重复 |
+| 匿名登录账号须为 2 到 32 位，并以英文字母开头，可使用字母、数字、下划线或连字符；请勿填写真实姓名 | username 格式 |
 | 密码长度应为 6 到 64 个字符 | password 长度 |
 | 操作过于频繁，请一分钟后再试 | HTTP 429，限流 |
 
@@ -48,7 +59,7 @@
 
 `CaseSummary` 除作答状态和得分字段外，还返回 `origin`、nullable `provenanceType` 和 nullable `publishedAt`。学生端的“老师发布 · 真实脱敏病例”栏目只展示 `origin=TEACHER` 且 `provenanceType=AUTHORIZED_DEIDENTIFIED` 的案例；缺少来源类型的历史案例仍可在普通专栏中正常显示。
 
-案例可见范围由学生注册时使用的邀请码（实训场次）决定。学生没有邀请码、场次没有分配案例，或案例没有分配到该场次时，列表不会返回该案例；详情、开始作答、分阶段接口、来源预览和 AI 助教接口也会返回 404/403，不能通过手动构造案例编号绕过列表过滤。排行榜和其中的个人统计只统计当前场次已分配的案例，以及同一场次注册的学生。
+案例可见范围由学生注册时使用的邀请码（实训场次）决定。学生没有邀请码、场次没有分配案例，或案例没有分配到该场次时，列表不会返回该案例；详情、开始作答、分阶段接口、来源预览和 AI 助教接口也会返回 404/403，不能通过手动构造案例编号绕过列表过滤。排行榜展示学生自行设置的学习昵称，只统计当前场次已分配的案例，以及同一场次注册的学生。
 
 `CaseDetail` 字段：`id, caseCode, title, profile, category, provenanceType, provenance, derivationNote, sources, aiFindings, qualityIssues, missingInformation, attemptStatus, startedAt, submittedAt, answers, previewedRefs, teacherFindings, answerKey, disagreementNote`。学生端只返回来源类型 `provenanceType`，`provenance` 和 `derivationNote` 固定为 `null`（教师填写的来源说明只在教师端显示）。
 

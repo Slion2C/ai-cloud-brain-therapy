@@ -2,16 +2,21 @@
   <main class="register-page">
     <form class="register-card" novalidate @submit.prevent="submit">
       <h1>实训学生注册</h1>
-      <p class="hint">请使用课堂发放的邀请码。编号建议用参与者编号（如 S01），不要填写真实姓名。</p>
+      <p class="hint">请使用教师或管理员发放的邀请码。登录账号可以自行设置，例如 <code>lumen2026</code> 或 <code>team-blue</code>，无需使用学号或编号；请使用不含真实姓名的匿名账号。</p>
+      <ol class="flow-hint" aria-label="注册流程">
+        <li>输入本次实训的邀请码</li>
+        <li>设置匿名登录账号和密码</li>
+        <li>登录后查看教师分配的实训案例</li>
+      </ol>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <p v-if="done" class="success" role="status">注册成功，编号 {{ done }}。<router-link to="/login">去登录</router-link></p>
+      <p v-if="done" class="success" role="status">注册成功，登录账号为 <strong>{{ done }}</strong>。<router-link to="/login">去登录</router-link></p>
 
       <label for="sr-code">邀请码</label>
       <input id="sr-code" v-model="inviteCode" autocomplete="off" placeholder="如 ABCDE-FGHJK" :disabled="busy || !!done" />
 
-      <label for="sr-user">参与者编号</label>
-      <input id="sr-user" v-model="username" autocomplete="username" placeholder="2-32 位字母、数字、- 或 _" :disabled="busy || !!done" />
+      <label for="sr-user">匿名登录账号</label>
+      <input id="sr-user" v-model="username" autocomplete="username" placeholder="例如 lumen2026 或 team-blue" :disabled="busy || !!done" />
 
       <label for="sr-pwd">密码</label>
       <input id="sr-pwd" v-model="password" type="password" autocomplete="new-password" placeholder="6-64 位" :disabled="busy || !!done" />
@@ -26,21 +31,30 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { studentRegister } from '@/composables/useTraining'
+import { STUDENT_USERNAME_HINT, STUDENT_USERNAME_RULE } from '@/types/training'
 
 const inviteCode = ref(''), username = ref(''), password = ref(''), password2 = ref('')
 const busy = ref(false), error = ref(''), done = ref('')
+const route = useRoute()
+
+onMounted(() => {
+  const invite = route.query.invite
+  if (typeof invite === 'string') inviteCode.value = invite.trim().slice(0, 32)
+})
 
 function validate(): string {
   if (!inviteCode.value.trim()) return '请输入邀请码'
-  if (!/^[A-Za-z0-9_-]{2,32}$/.test(username.value.trim())) return '编号须为 2-32 位字母、数字、- 或 _'
+  if (!STUDENT_USERNAME_RULE.test(username.value.trim())) return STUDENT_USERNAME_HINT
   if (password.value.length < 6 || password.value.length > 64) return '密码须为 6-64 位'
   if (password.value !== password2.value) return '两次输入的密码不一致'
   return ''
 }
 
 async function submit() {
+  if (busy.value || done.value) return
   error.value = validate()
   if (error.value) return
   busy.value = true
@@ -60,6 +74,8 @@ async function submit() {
 .register-card { width: 100%; max-width: 420px; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 32px; display: flex; flex-direction: column; gap: 8px; }
 h1 { font-size: 22px; margin: 0; color: var(--fg); }
 .hint { margin: 0 0 8px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.flow-hint { margin: 0 0 4px; padding: 9px 12px 9px 30px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--muted); font-size: 12px; line-height: 1.7; }
+.flow-hint li::marker { color: var(--accent); font-weight: 700; }
 label { font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 6px; }
 input { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; background: var(--surface); color: var(--fg); }
 input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
