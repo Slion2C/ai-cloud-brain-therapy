@@ -32,6 +32,16 @@ describe('StudentRegisterView invite links', () => {
     expect(w.find('#sr-code').attributes('disabled')).toBeUndefined()
   })
 
+  it('uses the first invite when the query parameter is repeated', async () => {
+    state.route.query = { invite: [' DH2EB-7NDNR ', 'IGNORED'] as unknown as string }
+    const w = mount(StudentRegisterView, {
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    })
+    await flushPromises()
+
+    expect(w.find('#sr-code').element).toHaveProperty('value', 'DH2EB-7NDNR')
+  })
+
   it('submits the invite code together with the anonymous login credentials', async () => {
     state.route.query = { invite: 'DEMO1TRAIN' }
     state.studentRegister.mockResolvedValue({ username: 'team-blue' })

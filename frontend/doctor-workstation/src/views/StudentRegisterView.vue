@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { studentRegister } from '@/composables/useTraining'
 import { STUDENT_USERNAME_HINT, STUDENT_USERNAME_RULE } from '@/types/training'
@@ -40,10 +40,18 @@ const inviteCode = ref(''), username = ref(''), password = ref(''), password2 = 
 const busy = ref(false), error = ref(''), done = ref('')
 const route = useRoute()
 
-onMounted(() => {
-  const invite = route.query.invite
-  if (typeof invite === 'string') inviteCode.value = invite.trim().slice(0, 32)
-})
+function applyInviteQuery(value: unknown) {
+  // Vue Router can expose repeated query parameters as an array. Use the
+  // first value and normalize it exactly as the manual input is normalized.
+  const invite = Array.isArray(value) ? value[0] : value
+  if (typeof invite !== 'string') return
+  const normalized = invite.trim().slice(0, 32)
+  if (normalized) inviteCode.value = normalized
+}
+
+// Run immediately for direct links and continue to react when a teacher sends
+// a new invite link while this view is already mounted.
+watch(() => route.query.invite, applyInviteQuery, { immediate: true })
 
 function validate(): string {
   if (!inviteCode.value.trim()) return '请输入邀请码'
