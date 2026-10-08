@@ -197,6 +197,17 @@ docker compose -f docker-compose.yml -f docker-compose.https.yml \
 | `LLM_API_KEY` | SiliconFlow API Key（大语言模型） |
 | `SILICONFLOW_API_KEY` | SiliconFlow API Key（向量嵌入，若与 LLM 相同则填同样值） |
 
+启用真实手机号验证码时，先开通阿里云号码认证的短信认证服务，并在[赠送签名配置](https://dypns.console.aliyun.com/smsCertParamsConfig/sign)和[赠送模板配置](https://dypns.console.aliyun.com/smsCertParamsConfig/template)选择适用的签名、模板。在服务器 `deploy/.env` 中配置 `CAPTCHA_PROVIDER=aliyun`、`ALIYUN_SMS_ENABLED=true`、专用 RAM 用户的 AccessKey、`ALIYUN_DYPNS_SIGN_NAME` 和 `ALIYUN_DYPNS_TEMPLATE_CODE`。`ALIYUN_DYPNS_SCHEME_NAME` 可以留空，发送和核验都使用默认方案；填写时两次请求使用相同方案。AccessKey Secret 只写入服务器或 Key Vault，不要提交到 Git，也不要放入前端环境变量。未配置时保持本地 Mock 验证码模式。
+
+验证码明确使用 6 位数字、300 秒有效期和 60 秒发送间隔，短信模板参数默认是 `{"code":"##code##","min":"5"}`。选择模板时确认其变量为 `code`、`min`。验证码验证仅在阿里云响应的 `Model.VerifyResult=PASS` 时通过，接口调用成功本身不代表验证码正确。参数以[官方发送接口](https://help.aliyun.com/zh/pnvs/developer-reference/api-dypnsapi-2017-05-25-sendsmsverifycode)和[核验接口](https://help.aliyun.com/zh/pnvs/developer-reference/api-dypnsapi-2017-05-25-checksmsverifycode)为准。
+
+可在 Azure VM 上使用交互式脚本写入配置并重启认证服务：
+
+```bash
+chmod 700 deploy/configure-aliyun-sms.sh
+deploy/configure-aliyun-sms.sh
+```
+
 在 Azure VM 上配置真实 SiliconFlow Key 时，不要把密钥写进命令行参数或提交到 Git。运行仓库中的交互式脚本即可：
 
 ```bash

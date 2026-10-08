@@ -13,6 +13,8 @@
       <span>性别：{{ record.gender || '—' }}</span>
       <span>过敏史：{{ record.allergyHistory || '无' }}</span>
     </div>
+    <p v-if="record.triageSummary" class="triage-note"><strong>AI 分诊摘要</strong> {{ record.triageSummary }} <small>仅供参考，不参与评分</small></p>
+    <p v-if="record.teachingSummary" class="triage-note"><strong>脱敏问诊摘要</strong> {{ record.teachingSummary }}</p>
 
     <ol class="transcript" aria-label="医患对话">
       <li v-for="(line, index) in lines" :key="`${line.role}-${index}`" class="line" :class="line.role">
@@ -66,6 +68,8 @@ const lines = computed(() => {
 h3 { margin: 5px 0 0; font-size: 17px; }
 .privacy-tag { flex-shrink: 0; padding: 4px 8px; border-radius: 999px; background: var(--success-soft); color: var(--success); font-size: 11px; }
 .basics { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 11px 16px; color: var(--muted); font-size: 13px; background: var(--bg-soft, var(--accent-bg)); }
+.triage-note { margin: 12px 16px 0; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); line-height: 1.6; font-size: 13px; }
+.triage-note small { margin-left: 6px; color: var(--muted); }
 .transcript { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 18px 16px; list-style: none; }
 .line { display: flex; align-items: flex-start; gap: 9px; max-width: 86%; }
 .line.patient { align-self: flex-start; }

@@ -660,5 +660,38 @@ onMounted(async () => {
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 @media (max-width:1370px) { .copilot-workbench { grid-template-columns:220px minmax(420px,1fr) 300px; } .patient-header,.transcript-section,.draft-section { padding-left:16px; padding-right:16px; } }
 @media (max-width:1120px) { .copilot-workbench { grid-template-columns:220px minmax(0,1fr); } .assistant-panel { grid-column:1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid var(--border); border-left:0; } .assistant-header,.assistant-footer { grid-column:1 / -1; } .assistant-footer { border-top:1px solid var(--border); } }
-@media (max-width:780px) { .copilot-workbench { display:block; margin:0; min-height:auto; overflow:visible; } .queue-panel { max-height:310px; border-right:0; border-bottom:1px solid var(--border); } .queue-list { max-height:170px; } .assistant-panel { display:block; } .patient-header,.section-toolbar { align-items:flex-start; flex-direction:column; } .patient-actions,.toolbar-actions { width:100%; justify-content:flex-end; flex-wrap:wrap; } .draft-grid,.treatment-actions,.vitals-grid,.exam-note-grid { grid-template-columns:1fr; } .physical-exam-heading { align-items:flex-start; flex-direction:column; } .composer { grid-template-columns:1fr; } .source-note { width:100%; } }
+@media (max-width:780px) {
+  .copilot-workbench {
+    display: block;
+    margin: 0;
+    min-height: auto;
+    overflow: visible;
+    border-radius: 10px;
+  }
+  .queue-panel {
+    max-height: 270px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .queue-heading { padding: 14px 14px 9px; }
+  .queue-metrics { margin-bottom: 9px; }
+  .queue-toolbar { gap: 6px; padding: 0 10px 9px; }
+  .queue-list { max-height: 112px; padding-inline: 6px; }
+  .queue-card { padding: 8px 7px; }
+  .queue-empty { min-height: 96px; padding: 12px 16px; }
+  .queue-footer { padding: 9px 12px 10px; }
+  .assistant-panel { display:block; }
+  .patient-header,.section-toolbar { align-items:flex-start; flex-direction:column; }
+  .patient-header { padding: 14px 14px 12px; }
+  .patient-actions,.toolbar-actions { width:100%; justify-content:flex-end; flex-wrap:wrap; }
+  .visit-stepper { padding: 9px 14px; overflow-x:auto; }
+  .transcript-section,.draft-section,.treatment-section { padding: 14px; }
+  .draft-grid,.treatment-actions,.vitals-grid,.exam-note-grid { grid-template-columns:1fr; }
+  .physical-exam-heading { align-items:flex-start; flex-direction:column; }
+  .composer { grid-template-columns:1fr; }
+  .source-note { width:100%; }
+  .encounter-empty { min-height: 38vh; padding: 28px 18px; }
+  .encounter-empty h2 { font-size: 16px; }
+  .encounter-empty p { max-width: 28ch; }
+}
 </style>

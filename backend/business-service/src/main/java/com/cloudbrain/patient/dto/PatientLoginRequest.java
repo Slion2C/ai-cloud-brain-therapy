@@ -9,10 +9,8 @@ public record PatientLoginRequest(
         @NotBlank(message = "密码不能为空")
         String password,
 
-        @NotBlank(message = "验证码不能为空")
         String captchaCode,
 
-        @NotBlank(message = "验证码凭证不能为空")
         String captchaToken,
 
         Boolean rememberPassword,

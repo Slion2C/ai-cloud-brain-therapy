@@ -17,7 +17,7 @@ describe('getMockHandler()', () => {
     const { getMockHandler } = await import('@/api/mockHandlers')
     const handler = getMockHandler('POST', '/api/patient/register')
     expect(handler).toBeDefined()
-    const result = await handler!({ username: 'newuser', name: '测试', phone: '13800138000', privacyConsent: true, sensitiveDataConsent: true })
+    const result = await handler!({ username: 'newuser', name: '测试', phone: '13800138000', privacyConsent: true, sensitiveDataConsent: true, captchaToken: 'mock-token', captchaCode: '123456' })
     expect(result.data.username).toBe('newuser')
     expect(result.data.name).toBe('测试')
   })

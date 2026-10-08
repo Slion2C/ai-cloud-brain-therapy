@@ -11,6 +11,13 @@
       <div><span>异常设备</span><strong class="danger-text">{{ deviceStats?.abnormalCount ?? abnormalCount }}</strong></div>
       <div><span>近期使用</span><strong>{{ deviceStats?.usageCount ?? '—' }}</strong></div>
     </div>
+    <div class="group-summary" aria-label="检查检验能力分组库存">
+      <article v-for="group in deviceGroups" :key="group.groupCode" :class="{ 'is-short': group.totalCount < group.requiredDeviceCount }">
+        <div><span>{{ group.resourceKind === 'LAB' ? '检验' : '检查' }}</span><strong>{{ group.groupName }}</strong></div>
+        <small>{{ group.availableCount }} 台可用 / {{ group.totalCount }} 台</small>
+        <em v-if="group.totalCount < group.requiredDeviceCount">至少需要 {{ group.requiredDeviceCount }} 台</em>
+      </article>
+    </div>
 
     <div class="section-card">
       <div class="filter-bar">
@@ -18,6 +25,9 @@
         <el-select v-model="categoryFilter" style="width:130px" placeholder="设备分类">
           <el-option :value="null" label="全部分类" />
           <el-option v-for="cat in categoryOptions" :key="cat.categoryId" :value="cat.categoryId" :label="cat.categoryName" />
+        </el-select>
+        <el-select v-model="groupFilter" style="width:160px" placeholder="能力分组" clearable>
+          <el-option v-for="group in deviceGroups" :key="group.groupCode" :value="group.groupCode" :label="`${group.groupName}（${group.resourceKind === 'LAB' ? '检验' : '检查'}）`" />
         </el-select>
         <el-select v-model="departmentFilter" style="width:120px" placeholder="所属科室">
           <el-option :value="null" label="全部科室" />
@@ -40,6 +50,9 @@
           <el-table-column prop="deviceCode" label="设备编号" width="120" />
           <el-table-column prop="deviceName" label="设备名称" min-width="160" />
           <el-table-column prop="categoryName" label="分类" width="100" />
+          <el-table-column label="能力分组" min-width="150">
+            <template #default="{ row }"><span>{{ row.groupName || '未配置能力分组' }}</span><small v-if="row.groupCode" class="group-code">{{ row.groupCode }}</small></template>
+          </el-table-column>
           <el-table-column prop="departmentName" label="科室" width="100" />
           <el-table-column prop="manufacturer" label="厂商" width="130" />
           <el-table-column prop="model" label="型号" width="150" />
@@ -94,6 +107,14 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
+            <el-form-item label="能力分组" required>
+              <el-select v-model="form.groupCode" style="width:100%" placeholder="选择项目匹配分组" filterable>
+                <el-option v-for="group in deviceGroups" :key="group.groupCode" :value="group.groupCode" :label="`${group.groupName}（${group.resourceKind === 'LAB' ? '检验' : '检查'}，至少 ${group.requiredDeviceCount} 台）`" />
+              </el-select>
+              <small v-if="!deviceGroups.length" class="form-hint">正在加载能力分组，未配置分组的设备不能用于检查/检验项目。</small>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
             <el-form-item label="所属科室" required>
               <el-select v-model="form.departmentId" style="width:100%" placeholder="选择科室">
                 <el-option v-for="dept in departmentOptions" :key="dept.departmentId" :value="dept.departmentId" :label="dept.name" />
@@ -141,7 +162,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
-import { useDevices, useDeviceCategories } from '@/composables/useDevices'
+import { useDevices, useDeviceCategories, useDeviceGroups } from '@/composables/useDevices'
 import { useDeviceStats } from '@/composables/useStatistics'
 import { useDepartments } from '@/composables/useDepartments'
 import type { Device } from '@/types'
@@ -154,8 +175,10 @@ const searchQuery = ref('')
 const categoryFilter = ref<number | null>(null)
 const departmentFilter = ref<number | null>(null)
 const statusFilter = ref('')
+const groupFilter = ref('')
 const { items: devices, fetch: fetchDevices, save: saveDevice, changeStatus } = useDevices()
 const { items: catItems, fetch: fetchCats } = useDeviceCategories()
+const { items: deviceGroups, fetch: fetchGroups } = useDeviceGroups()
 const { items: deptItems, fetch: fetchDepts } = useDepartments()
 const { data: deviceStats, fetch: fetchDeviceStats } = useDeviceStats()
 const modalOpen = ref(false)
@@ -163,11 +186,11 @@ const editingItem = ref<Device | null>(null)
 const form = ref<Partial<Device>>({})
 
 async function reloadDevices() {
-  await fetchDevices({ page: 1, pageSize: 200 })
+  await fetchDevices({ page: 1, pageSize: 200, groupCode: groupFilter.value || undefined })
 }
 
 onMounted(async () => {
-  await Promise.all([reloadDevices(), fetchCats(), fetchDepts()])
+  await Promise.all([reloadDevices(), fetchCats(), fetchDepts(), fetchGroups()])
 })
 
 const categoryOptions = computed(() => catItems.value)
@@ -179,7 +202,8 @@ const filteredDevices = computed(() => {
     const matchCategory = categoryFilter.value === null || d.categoryId === categoryFilter.value
     const matchDepartment = departmentFilter.value === null || d.departmentId === departmentFilter.value
     const matchStatus = !statusFilter.value || d.status === statusFilter.value
-    return matchSearch && matchCategory && matchDepartment && matchStatus
+    const matchGroup = !groupFilter.value || d.groupCode === groupFilter.value
+    return matchSearch && matchCategory && matchDepartment && matchStatus && matchGroup
   })
 })
 const abnormalCount = computed(() => devices.value.filter(device => device.status === 'ABNORMAL').length)
@@ -219,6 +243,7 @@ function openAddModal() {
     purchaseDate: '',
     remark: '',
     status: 'ENABLED',
+    groupCode: deviceGroups.value[0]?.groupCode || '',
   }
   modalOpen.value = true
 }
@@ -230,8 +255,8 @@ function openEditModal(item: Device) {
 }
 
 async function saveItem() {
-  if (!form.value.deviceCode || !form.value.deviceName || !form.value.categoryId || !form.value.departmentId) {
-    ElMessage.warning('请完整填写设备编号、名称、分类和科室')
+  if (!form.value.deviceCode || !form.value.deviceName || !form.value.categoryId || !form.value.departmentId || !form.value.groupCode) {
+    ElMessage.warning('请完整填写设备编号、名称、分类、能力分组和科室')
     return
   }
   try {
@@ -240,6 +265,7 @@ async function saveItem() {
       deviceCode: form.value.deviceCode,
       deviceName: form.value.deviceName,
       categoryId: form.value.categoryId,
+      groupCode: form.value.groupCode,
       departmentId: form.value.departmentId,
       manufacturer: form.value.manufacturer || '',
       model: form.value.model || '',
@@ -278,7 +304,17 @@ function viewMaintenance(device: Device) {
 .device-summary span { color:var(--muted); font-size:11px; }
 .device-summary strong { font-size:22px; line-height:1; }
 .device-summary .danger-text { color:var(--danger); }
+.group-summary { display:flex; gap:8px; margin:-8px 0 18px; overflow:auto; padding-bottom:2px; }
+.group-summary article { min-width:170px; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface); }
+.group-summary article.is-short { border-color:#e6a23c; background:#fffbf2; }
+.group-summary article > div { display:flex; align-items:center; gap:7px; }
+.group-summary span { color:var(--muted); font-size:10px; }
+.group-summary strong { font-size:12px; }
+.group-summary small { display:block; margin-top:5px; color:var(--muted); }
+.group-summary em { display:block; margin-top:4px; color:#a15c00; font-size:11px; font-style:normal; }
 .filter-bar { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .record-count { font: 400 12px/1 var(--font-body); color: var(--muted); margin-left: auto; white-space: nowrap; }
+.group-code { display: block; margin-top: 3px; color: var(--muted); font: 11px var(--font-mono, monospace); }
+.form-hint { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.4; }
 @media (max-width: 700px) { .device-summary { grid-template-columns:repeat(2,1fr); } }
 </style>

@@ -23,12 +23,30 @@ describe('MedicalReviewPanel', () => {
   it('shows coverage gaps and lists only cases that still need review', async () => {
     const w = mount(MedicalReviewPanel)
     await flushPromises()
+    expect(w.text()).toContain('发布状态和医学审核状态是两个独立状态')
+    expect(w.text()).toContain('发布状态：已发布')
+    expect(w.text()).toContain('医学审核：未审核')
     expect(w.text()).toContain('临床思维没有已发布题目的专题：神经')
     expect(w.text()).toContain('不代表已对照考纲')
     expect(w.text()).toContain('SC-01')
     expect(w.text()).toContain('SC-03')
     expect(w.text()).toContain('待复审')
     expect(w.text()).not.toContain('SC-02')
+  })
+
+  it('jumps from a review row to its case details', async () => {
+    const card = document.createElement('article')
+    card.id = 'training-case-5'
+    card.tabIndex = -1
+    card.scrollIntoView = vi.fn()
+    document.body.appendChild(card)
+    const w = mount(MedicalReviewPanel)
+    await flushPromises()
+
+    await w.find('.details-button').trigger('click')
+    expect(card.scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }))
+    expect(document.activeElement).toBe(card)
+    card.remove()
   })
 
   it('requires a note when asking for changes, then submits the signed review', async () => {

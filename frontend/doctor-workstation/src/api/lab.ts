@@ -1,6 +1,7 @@
 import { labRequest as request,labTemplateDownload } from './client'
 import type {LabImport,ImportApplied} from '@/types/lab'
 import type { LabDoctorOrderDetail } from '@/types'
+import type { ExamDeviceAvailability } from './client'
 import type { Page,Indicator,LabDetail,LabData,Workspace,Attachment,ExamPreview,LabStart,LabTask,Change,Applied,LabPatient,ArchiveRow,Difference,TrendPoint } from '@/types/lab'
 export const labApi={
   template:labTemplateDownload,
@@ -11,7 +12,8 @@ export const labApi={
   workbench:(status='ALL',keyword='',page=0)=>request<{orders:Page<LabDoctorOrderDetail>;counts:Record<string,number>}>(`workbench?status=${status}&keyword=${encodeURIComponent(keyword)}&page=${page}&size=20`),
   catalog:(profile?:string|null)=>profile?request<Indicator[]>(`catalog/${encodeURIComponent(profile)}`):Promise.resolve([]),
   detail:(id:number)=>request<LabDetail>(`orders/${id}`),
-  startOrder:(id:number)=>request<LabDetail>(`orders/${id}/start`,{}),
+  deviceAvailability:(id:number)=>request<ExamDeviceAvailability>(`orders/${id}/device-availability`),
+  startOrder:(id:number,deviceId?:number)=>request<LabDetail>(`orders/${id}/start`,deviceId == null ? {} : {deviceId}),
   save:(id:number,version:number,data:LabData)=>request<Workspace>(`orders/${id}/draft`,{version,data}),
   confirmData:(id:number,version:number)=>request<Workspace>(`orders/${id}/confirm`,{version}),
   upload:(id:number,file:File)=>request<{attachmentId:number;uploadUrl:string}>(`orders/${id}/attachments`,{originalName:file.name,mimeType:file.type,sizeBytes:file.size}),

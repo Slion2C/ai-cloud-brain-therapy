@@ -6,6 +6,11 @@ public record LabOrderCompleteRequest(
         String abnormalFlags,
         String doctorInterpretation,
         String aiInterpretation,
-        String remark
+        String remark,
+        Long deviceId
 ) {
+    public LabOrderCompleteRequest(Long orderId, String resultSummary, String abnormalFlags,
+                                   String doctorInterpretation, String aiInterpretation, String remark) {
+        this(orderId, resultSummary, abnormalFlags, doctorInterpretation, aiInterpretation, remark, null);
+    }
 }

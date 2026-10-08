@@ -236,7 +236,16 @@ public class AdminFacadeService {
 
     public InspectionInternalClient.DevicePageResponse devices(String keyword, Long categoryId, Long departmentId,
                                                                String status, Integer page, Integer pageSize) {
-        return inspectionInternalClient.adminDevices(keyword, categoryId, departmentId, status, page, pageSize);
+        return inspectionInternalClient.adminDevices(keyword, categoryId, departmentId, status, null, page, pageSize);
+    }
+
+    public InspectionInternalClient.DevicePageResponse devices(String keyword, Long categoryId, Long departmentId,
+                                                               String status, String groupCode, Integer page, Integer pageSize) {
+        return inspectionInternalClient.adminDevices(keyword, categoryId, departmentId, status, groupCode, page, pageSize);
+    }
+
+    public List<InspectionInternalClient.DeviceGroupSummary> deviceGroups(String kind) {
+        return inspectionInternalClient.adminDeviceGroups(kind);
     }
 
     public InspectionInternalClient.DeviceDetailResponse device(Long deviceId) {

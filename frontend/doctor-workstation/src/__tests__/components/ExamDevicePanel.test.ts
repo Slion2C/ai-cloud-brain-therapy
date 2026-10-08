@@ -20,11 +20,32 @@ beforeEach(() => {
 describe('device registration', () => {
   it('requires explicit device choice and sends it with the start operation', async () => {
     const view = render(); await flushPromises()
+    expect(fetchExamDevices).toHaveBeenCalledWith(42)
     expect(view.find('button').attributes('disabled')).toBeDefined()
     await view.find('select').setValue('8')
     await view.find('button').trigger('click'); await flushPromises()
     expect(startExamOrder).toHaveBeenCalledWith(42, 8)
     expect(view.emitted('started')).toHaveLength(1)
+    view.unmount()
+  })
+  it('shows the ordered item, matched device group and availability counts', async () => {
+    vi.mocked(fetchExamDevices).mockResolvedValue({
+      itemName: '颈椎 MRI', requiredGroupName: 'MRI 设备', totalCount: 2, availableCount: 1,
+      devices: [{ deviceId: 8, deviceName: 'MRI-01', deviceCode: 'MRI-01', categoryName: '影像设备', departmentName: '影像科', location: 'MRI 室', groupName: 'MRI 设备' }],
+    })
+    const view = render(); await flushPromises()
+    expect(view.text()).toContain('颈椎 MRI')
+    expect(view.text()).toContain('设备组：MRI 设备')
+    expect(view.text()).toContain('可用 1 台')
+    expect(view.text()).toContain('共 2 台')
+    expect(view.text()).not.toContain('尚未匹配设备')
+    view.unmount()
+  })
+  it('warns when no device is registered for the ordered group', async () => {
+    vi.mocked(fetchExamDevices).mockResolvedValue({ itemName: '胃镜', requiredGroupName: '内镜设备', totalCount: 0, availableCount: 0, devices: [] })
+    const view = render(); await flushPromises()
+    expect(view.get('[role="alert"]').text()).toContain('至少 1 台')
+    expect(view.find('select').attributes('disabled')).toBeDefined()
     view.unmount()
   })
   it('binds a historical processing order without starting it again', async () => {

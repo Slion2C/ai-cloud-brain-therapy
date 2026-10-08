@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+const setUser = vi.hoisted(() => vi.fn())
+
 vi.mock('@/api/client', () => ({
   getJson: vi.fn(),
   postJson: vi.fn(),
@@ -11,7 +13,7 @@ vi.mock('@/api/client', () => ({
 
 vi.mock('@/stores/useAppStore', () => ({
   useAppStore: () => ({
-    setUser: vi.fn(),
+    setUser,
     isLoggedIn: false,
     currentUser: null,
   }),
@@ -64,6 +66,24 @@ describe('useAuth()', () => {
     expect(client.apiRequest).toHaveBeenCalledWith('/api/patient/info', {
       method: 'PUT', body: JSON.stringify({ name: '新名字' }),
     })
+  })
+
+  it('loads account security without sending a verification message', async () => {
+    const security = { username: 'patient001', phone: '13800138000', passwordLoginEnabled: true, usernameConfigurable: false }
+    vi.mocked(client.getJson).mockResolvedValue(security)
+    expect(await useAuth().getAccountSecurity()).toEqual(security)
+    expect(client.getJson).toHaveBeenCalledWith('/api/patient/account-security')
+    expect(client.postJson).not.toHaveBeenCalled()
+  })
+
+  it('accepts credential token rotation and updates the same patient session', async () => {
+    const data = { username: 'chosen_name', password: 'Password123', captchaToken: 'ct', captchaCode: '123456' }
+    vi.mocked(client.postJson).mockResolvedValue({ token: 'rotated-token', patient: { patientId: 8, username: 'chosen_name', profileCompleted: true } })
+    const response = await useAuth().saveAccountCredentials(data)
+    expect(client.postJson).toHaveBeenCalledWith('/api/patient/account-credentials', data)
+    expect(client.savePatientSession).toHaveBeenCalledWith(response)
+    expect(setUser).toHaveBeenCalledWith(expect.objectContaining({ id: 8, username: 'chosen_name' }))
+    expect(response.token).toBe('rotated-token')
   })
 
   it('fetchNotifications calls getJson', async () => {

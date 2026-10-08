@@ -30,6 +30,9 @@ public class CurrentPatientService {
         if (patient == null || !Boolean.TRUE.equals(patient.enabled())) {
             throw new BusinessException(403, "患者账号不可用");
         }
+        if (!patient.profileCompleted()) {
+            throw new BusinessException(409, "请先完善患者信息后再进行就诊操作");
+        }
         // The auth lookup runs before the controller enters the service
         // transaction. Returning a lazy reference here therefore leaves the
         // proxy detached when AI consultation code reads basic patient fields

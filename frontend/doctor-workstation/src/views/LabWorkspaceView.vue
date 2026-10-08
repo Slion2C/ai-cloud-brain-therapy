@@ -12,7 +12,7 @@
         </header>
         <div class="lab-order-details"><div class="lab-diagnosis"><span>临床诊断</span><p>{{ detail.order.clinicalDiagnosis||'未记录' }}</p></div><div><span>检验目的</span><p>{{ detail.order.purpose||'未记录' }}</p></div><div><span>标本类型</span><p>{{ detail.order.sampleType||'未注明' }}</p></div></div>
       </section>
-      <section v-if="detail.order.status==='PENDING'" class="section-card lab-empty lab-start-card"><div><strong>这份检验尚未开始</strong><p>开始后才能录入采样信息、指标和医生报告。</p></div><button class="primary" :disabled="acting" @click="action(async()=>{await labApi.startOrder(id);await load()})">开始检验</button></section>
+      <LabDevicePanel v-if="detail.order.status==='PENDING'" :order-id="id" @started="load" />
       <template v-else>
         <nav class="lab-flow-stepper" aria-label="检验录入流程">
           <div class="lab-flow-step" :class="{'is-current':!samplingReady,'is-done':samplingReady}"><span>1</span><div><strong>采样核对</strong><small>{{ samplingReady?'标本已核对':'确认标本来源' }}</small></div></div>
@@ -71,6 +71,7 @@ import LabMetricsEditor from '@/components/lab/LabMetricsEditor.vue'
 import LabTaskPanel from '@/components/lab/LabTaskPanel.vue'
 import LabImportPanel from '@/components/lab/LabImportPanel.vue'
 import LabTrendChart from '@/components/lab/LabTrendChart.vue'
+import LabDevicePanel from '@/components/lab/LabDevicePanel.vue'
 import '@/assets/styles/lab.css'
 import '@/assets/styles/lab-record.css'
 const route=useRoute(),router=useRouter(),id=Number(route.params.id),key=`lab-record-draft:${getDoctorInfo()?.id}:${id}`

@@ -3,13 +3,17 @@ package com.cloudbrain.device.service;
 import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.common.internal.client.AuthInternalClient;
 import com.cloudbrain.device.domain.MedicalDeviceUsageRecord;
+import com.cloudbrain.device.domain.MedicalDevice;
 import com.cloudbrain.device.repository.MedicalDeviceRepository;
 import com.cloudbrain.device.repository.MedicalDeviceUsageRecordRepository;
 import com.cloudbrain.doctor.domain.DoctorAccount;
+import com.cloudbrain.examorder.domain.ExamDeviceRequirement;
 import com.cloudbrain.examorder.domain.ExamOrder;
+import com.cloudbrain.examorder.repository.ExamDeviceRequirementRepository;
 import com.cloudbrain.examorder.repository.ExamOrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 
@@ -21,15 +25,27 @@ public class ExamDeviceUsageService {
     private final MedicalDeviceUsageRecordRepository records;
     private final ExamOrderRepository orders;
     private final AuthInternalClient auth;
+    private final ExamDeviceRequirementRepository requirements;
 
+    @Autowired
     public ExamDeviceUsageService(MedicalDeviceRepository devices,
                                   MedicalDeviceUsageRecordRepository records,
                                   ExamOrderRepository orders,
-                                  AuthInternalClient auth) {
+                                  AuthInternalClient auth,
+                                  ExamDeviceRequirementRepository requirements) {
         this.devices = devices;
         this.records = records;
         this.orders = orders;
         this.auth = auth;
+        this.requirements = requirements;
+    }
+
+    /** Kept for integrations compiled against the pre-capability constructor. */
+    public ExamDeviceUsageService(MedicalDeviceRepository devices,
+                                  MedicalDeviceUsageRecordRepository records,
+                                  ExamOrderRepository orders,
+                                  AuthInternalClient auth) {
+        this(devices, records, orders, auth, null);
     }
 
     private AuthInternalClient.DoctorAccountSummary actor(DoctorAccount account) {
@@ -51,9 +67,38 @@ public class ExamDeviceUsageService {
                         && Boolean.TRUE.equals(device.getCategory().getEnabled()))
                 .filter(device -> !records.existsByDeviceIdAndSourceAndResultStatus(
                         device.getId(), SOURCE, "PROCESSING"))
-                .map(device -> new DeviceOption(device.getId(), device.getDeviceCode(), device.getDeviceName(),
-                        device.getCategory().getCategoryName(), device.getDepartmentName(), device.getLocation()))
+                .map(device -> toOption(device, isAvailable(device)))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<DeviceOption> available(DoctorAccount account, Long orderId) {
+        if (orderId == null) return available(account);
+        DeviceAvailability result = availability(account, orderId);
+        return result.devices();
+    }
+
+    @Transactional(readOnly = true)
+    public DeviceAvailability availability(DoctorAccount account, Long orderId) {
+        actor(account);
+        if (orderId == null) throw new BusinessException(400, "检查申请不能为空");
+        ExamOrder order = orders.findWithDetailById(orderId)
+                .orElseThrow(() -> new BusinessException(404, "检查申请不存在"));
+        ExamDeviceRequirement requirement = requirements.findById(order.getExamItem().getId())
+                .orElseThrow(() -> new BusinessException(409, "该检查项目尚未配置匹配设备组"));
+        List<MedicalDevice> groupDevices = devices.findAll().stream()
+                .filter(device -> requirement.getGroupCode().equals(device.getGroupCode()))
+                .toList();
+        List<DeviceOption> options = groupDevices.stream()
+                .map(device -> toOption(device, isAvailable(device)))
+                .toList();
+        long available = options.stream().filter(DeviceOption::available).count();
+        long busy = groupDevices.stream().filter(device -> records.existsByDeviceIdAndResultStatus(
+                device.getId(), "PROCESSING")).count();
+        return new DeviceAvailability(order.getExamItem().getName(), requirement.getGroupCode(),
+                groupDevices.isEmpty() ? requirement.getGroupCode() : groupDevices.get(0).getGroupName(),
+                requirement.getRequiredDeviceCount(), groupDevices.size(), available, busy,
+                Math.max(0, groupDevices.size() - available - busy), options);
     }
 
     @Transactional(readOnly = true)
@@ -82,6 +127,12 @@ public class ExamDeviceUsageService {
         }
         var device = devices.lock(deviceId)
                 .orElseThrow(() -> new BusinessException(404, "设备不存在"));
+        ExamDeviceRequirement requirement = order.getExamItem() == null || requirements == null ? null
+                : requirements.findById(order.getExamItem().getId())
+                    .orElseThrow(() -> new BusinessException(409, "该检查项目尚未配置匹配设备组"));
+        if (requirement != null && !requirement.getGroupCode().equals(device.getGroupCode())) {
+            throw new BusinessException(400, "所选设备与检查项目不匹配，请选择" + requirement.getGroupCode() + "分组设备");
+        }
         if (!"ENABLED".equals(device.getStatus()) || !Boolean.TRUE.equals(device.getCategory().getEnabled())) {
             throw new BusinessException("设备或分类已停用、维修或异常，不可使用");
         }
@@ -108,8 +159,10 @@ public class ExamDeviceUsageService {
     @Transactional
     public void complete(DoctorAccount account, ExamOrder order) {
         var operator = actor(account);
-        var record = records.findByExamOrderIdAndSource(order.getId(), SOURCE)
-                .orElseThrow(() -> new BusinessException("请先登记实际使用的设备"));
+        // Report completion enforces registration in ExamOrderService.  Keep this
+        // method idempotent for legacy/historical calls that have no usage row.
+        var record = records.findByExamOrderIdAndSource(order.getId(), SOURCE).orElse(null);
+        if (record == null) return;
         record.complete(operator.doctorAccountId(), operator.name(), order.getCompletedAt());
     }
 
@@ -119,7 +172,24 @@ public class ExamDeviceUsageService {
         }
     }
 
+    private boolean isAvailable(MedicalDevice device) {
+        return "ENABLED".equals(device.getStatus()) && Boolean.TRUE.equals(device.getCategory().getEnabled())
+                && !records.existsByDeviceIdAndSourceAndResultStatus(device.getId(), SOURCE, "PROCESSING");
+    }
+
+    private DeviceOption toOption(MedicalDevice device, boolean available) {
+        return new DeviceOption(device.getId(), device.getDeviceCode(), device.getDeviceName(),
+                device.getCategory().getCategoryName(), device.getDepartmentName(), device.getLocation(),
+                device.getGroupCode(), device.getGroupName(), device.getStatus(), available);
+    }
+
     public record DeviceOption(Long deviceId, String deviceCode, String deviceName, String categoryName,
-                               String departmentName, String location) {
+                               String departmentName, String location, String groupCode, String groupName,
+                               String status, boolean available) {
+    }
+
+    public record DeviceAvailability(String itemName, String requiredGroupCode, String requiredGroupName,
+                                     int requiredDeviceCount, long totalCount, long availableCount, long busyCount,
+                                     long unavailableCount, List<DeviceOption> devices) {
     }
 }

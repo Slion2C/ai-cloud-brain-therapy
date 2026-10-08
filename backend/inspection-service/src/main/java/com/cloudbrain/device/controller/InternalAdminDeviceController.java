@@ -59,9 +59,16 @@ public class InternalAdminDeviceController {
                                               @RequestParam(required = false) Long categoryId,
                                               @RequestParam(required = false) Long departmentId,
                                               @RequestParam(required = false) String status,
+                                              @RequestParam(required = false) String groupCode,
                                               @RequestParam(required = false) Integer page,
                                               @RequestParam(required = false) Integer pageSize) {
-        return Result.success(service.devices(keyword, categoryId, departmentId, status, page, pageSize));
+        return Result.success(service.devices(keyword, categoryId, departmentId, status, groupCode, page, pageSize));
+    }
+
+    @GetMapping("/groups")
+    public Result<List<MedicalDeviceManagementService.DeviceGroupResponse>> groups(
+            @RequestParam(required = false) String kind) {
+        return Result.success(service.groups(kind));
     }
 
     @GetMapping("/{deviceId}")

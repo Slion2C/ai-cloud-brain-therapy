@@ -5,6 +5,8 @@
       <span>性别：{{ record.gender || '—' }}</span>
       <span>过敏史：{{ record.allergyHistory || '无' }}</span>
     </p>
+    <p v-if="record.triageSummary" class="triage-note"><strong>AI 分诊摘要</strong> {{ record.triageSummary }} <small>仅供参考，不参与评分</small></p>
+    <p v-if="record.teachingSummary" class="triage-note"><strong>脱敏问诊摘要</strong> {{ record.teachingSummary }}</p>
     <dl>
       <template v-for="row in rows" :key="row.label">
         <dt>{{ row.label }}</dt>
@@ -32,6 +34,8 @@ const rows = computed(() => [
 <style scoped>
 .consult { font-size: 14px; }
 .basics { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.triage-note { margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--fg); line-height: 1.6; }
+.triage-note small { margin-left: 6px; color: var(--muted); }
 dl { display: grid; grid-template-columns: 88px 1fr; gap: 8px 12px; margin: 0; }
 dt { color: var(--muted); font-size: 13px; }
 dd { margin: 0; line-height: 1.7; white-space: pre-wrap; }

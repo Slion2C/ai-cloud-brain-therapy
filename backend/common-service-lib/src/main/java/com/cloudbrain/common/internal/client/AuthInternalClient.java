@@ -159,7 +159,19 @@ public class AuthInternalClient extends AbstractInternalClient {
 
     public record PatientSummary(Long patientId, String username, String name, Integer age, String gender,
                                  String phone, String allergyHistory, String pastHistory, String currentMedication,
-                                 Boolean enabled) {
+                                 Boolean enabled, boolean profileCompleted, boolean passwordLoginEnabled) {
+        public PatientSummary(Long patientId, String username, String name, Integer age, String gender,
+                              String phone, String allergyHistory, String pastHistory,
+                              String currentMedication, Boolean enabled, boolean profileCompleted) {
+            this(patientId, username, name, age, gender, phone, allergyHistory, pastHistory,
+                    currentMedication, enabled, profileCompleted, true);
+        }
+        public PatientSummary(Long patientId, String username, String name, Integer age, String gender,
+                              String phone, String allergyHistory, String pastHistory,
+                              String currentMedication, Boolean enabled) {
+            this(patientId, username, name, age, gender, phone, allergyHistory, pastHistory,
+                    currentMedication, enabled, true);
+        }
     }
 
     public record DoctorAccountSummary(Long doctorAccountId, String username, String name, String roleId,

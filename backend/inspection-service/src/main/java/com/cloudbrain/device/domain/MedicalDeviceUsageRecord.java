@@ -26,6 +26,9 @@ public class MedicalDeviceUsageRecord {
 
     private Long examOrderId;
 
+    @Column(name = "lab_order_id")
+    private Long labOrderId;
+
     @Column(length = 64)
     private String examOrderNo;
 
@@ -90,6 +93,20 @@ public class MedicalDeviceUsageRecord {
         this.source = "DOCTOR_WORKFLOW";
     }
 
+    public MedicalDeviceUsageRecord(MedicalDevice device, com.cloudbrain.laborder.domain.LabOrder order,
+                                    Long operatorAccountId, String operatorName) {
+        this.device = device;
+        this.labOrderId = order.getId();
+        this.examOrderNo = order.getOrderNo();
+        this.patientName = order.getPatient().getName();
+        this.doctorName = order.getDoctor() == null ? null : order.getDoctor().getName();
+        this.operatorAccountId = operatorAccountId;
+        this.operatorName = operatorName;
+        this.usedAt = LocalDateTime.now();
+        this.resultStatus = "PROCESSING";
+        this.source = "LAB_WORKFLOW";
+    }
+
     public void complete(Long accountId, String name, LocalDateTime time) {
         if (completedAt != null) return;
         completedAt = time == null ? LocalDateTime.now() : time;
@@ -101,6 +118,7 @@ public class MedicalDeviceUsageRecord {
     public Long getId() { return id; }
     public MedicalDevice getDevice() { return device; }
     public Long getExamOrderId() { return examOrderId; }
+    public Long getLabOrderId() { return labOrderId; }
     public String getExamOrderNo() { return examOrderNo; }
     public String getPatientName() { return patientName; }
     public String getDoctorName() { return doctorName; }

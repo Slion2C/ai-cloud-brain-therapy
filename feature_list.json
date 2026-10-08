@@ -453,6 +453,18 @@
       "status": "completed",
       "evidence": "2026-10-01: new tests KnowledgeRefTest 3, DrugKnowledgeRulesTest 6, AdminDrugKnowledgeControllerTest 2, AdminDiagnosisCodeControllerTest 3, TrainingMedicalReviewTest 2, ai TrainingTutorServiceTest +1, MedicalReviewPanel 2; full suites ai-service 265, inspection-service 159, admin-service 47, outpatient-service 35 (only the known pre-existing failures); doctor-workstation 286, admin-management 153, patient app 227 Vitest with vue-tsc and build. Deployed admin-service (V57-V60 applied), ai-service, inspection-service, outpatient-service, admin-web; node scripts/eval-ai-safety.mjs: 11 pass, 0 fail, 5 pending clinician annotation; live checks of review list/coverage gaps, review note validation, drug-KB coverage disclosure, empty diagnosis dictionary.",
       "scope": "admin-service(Flyway V57-V60) + ai-service + inspection-service + outpatient-service + common-service-lib + doctor-workstation + admin-management + ai-cloud-brain-therapy"
+    },
+    {
+      "id": "feat-training-real-visit-capture",
+      "name": "实训模式：真实就诊闭环一键采集与 AI 脱敏",
+      "description": "V69：门诊医生从本人已完成挂号中选择患者，异步汇总分诊、问诊、影像和检验，服务器隐私扫描后交由 AI 教学化改写；教师复核、患者授权和医学审核闸门保持生效。",
+      "dependencies": [
+        "feat-training-staged-case",
+        "feat-training-provenance-privacy"
+      ],
+      "status": "completed",
+      "evidence": "2026-10-06：V69 采集任务与来源时间线、/teacher/source-visits 与 capture 接口、AI deidentify 内部契约及前端入口完成；inspection-service/common/ai-service compile、inspection-service tests、doctor-workstation vitest 317、vue-tsc、build 通过",
+      "scope": "admin-service(Flyway V69) + common-service-lib + ai-service + inspection-service + doctor-workstation + docs"
     }
   ]
 }

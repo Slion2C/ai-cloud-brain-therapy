@@ -110,6 +110,16 @@ describe('useDevices', () => {
     expect(get).toHaveBeenCalledWith('/api/admin/devices?keyword=CT&categoryId=1&departmentId=2&status=ENABLED&page=1&pageSize=20')
   })
 
+  it('fetch() includes a capability group filter', async () => {
+    vi.resetModules()
+    const { get } = await import('@/api/client')
+    const { useDevices } = await import('@/composables/useDevices')
+    vi.mocked(get).mockResolvedValueOnce({ code: 200, items: [] })
+    const d = useDevices()
+    await d.fetch({ groupCode: 'MRI', page: 1, pageSize: 200 })
+    expect(get).toHaveBeenCalledWith('/api/admin/devices?groupCode=MRI&page=1&pageSize=200')
+  })
+
   it('fetch() sets loading false on error', async () => {
     vi.resetModules()
     const { get } = await import('@/api/client')
@@ -143,6 +153,21 @@ describe('useDevices', () => {
     const d = useDevices()
     await d.changeStatus(payload)
     expect(post).toHaveBeenCalledWith('/api/admin/devices/status', payload)
+  })
+})
+
+describe('useDeviceGroups', () => {
+  it('loads groups and can scope them to one resource kind', async () => {
+    vi.resetModules()
+    const { get } = await import('@/api/client')
+    const { useDeviceGroups } = await import('@/composables/useDevices')
+    const groups = [{ groupCode: 'LAB_CBC', groupName: '血液分析设备', resourceKind: 'LAB', requiredDeviceCount: 1, totalCount: 1, availableCount: 1, busyCount: 0, unavailableCount: 0 }]
+    vi.mocked(get).mockResolvedValueOnce({ code: 200, items: groups })
+    const state = useDeviceGroups()
+    await state.fetch('LAB')
+    expect(get).toHaveBeenCalledWith('/api/admin/devices/groups?kind=LAB')
+    expect(state.items.value).toEqual(groups)
+    expect(state.loading.value).toBe(false)
   })
 })
 

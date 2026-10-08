@@ -32,9 +32,9 @@
     </div>
     <div v-else-if="filteredPatients.length === 0" class="state-box">
       <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--muted)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
-      <h3>暂无匹配患者</h3>
-      <p>尝试调整筛选条件</p>
-      <button class="btn btn-primary" @click="resetFilters">重置筛选</button>
+      <h3>{{ hasActiveFilters ? '暂无匹配患者' : '暂无患者' }}</h3>
+      <p>{{ hasActiveFilters ? '尝试调整筛选条件' : '今日暂无候诊患者' }}</p>
+      <button v-if="hasActiveFilters" class="btn btn-primary" @click="resetFilters">重置筛选</button>
     </div>
 
     <!-- 卡片式行列表 -->
@@ -88,6 +88,7 @@ const riskFilter = ref('all')
 const statusFilter = ref('all')
 const focusedIndex = ref(-1)
 const listRef = ref<HTMLElement | null>(null)
+const hasActiveFilters = computed(() => Boolean(searchQuery.value.trim()) || riskFilter.value !== 'all' || statusFilter.value !== 'all')
 
 function onListKeydown(e: KeyboardEvent) {
   const max = filteredPatients.value.length - 1

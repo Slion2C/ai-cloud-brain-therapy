@@ -1,4 +1,4 @@
-import type { PatientInfo, LoginResponse, NotificationListResponse, MarkNotificationReadResponse } from '@/types'
+import type { PatientInfo, PatientInfoUpdate, LoginResponse, NotificationListResponse, MarkNotificationReadResponse, PatientAccountSecurity, PatientAccountCredentialsRequest } from '@/types'
 import { getPatientToken, savePatientSession, clearPatientSession, postJson, getJson, apiRequest } from '@/api/client'
 import { useAppStore } from '@/stores/useAppStore'
 
@@ -22,6 +22,7 @@ export function useAuth() {
   async function login(data: Record<string, any>): Promise<LoginResponse> {
     const loginData = await postJson('/api/patient/login', data)
     loginData.patient = normalizePatientInfo(loginData.patient)
+    if (loginData.profileCompletionRequired === true) loginData.patient.profileCompleted = false
     savePatientSession(loginData)
     appStore.setUser(loginData.patient)
     return loginData
@@ -35,8 +36,22 @@ export function useAuth() {
     return normalizePatientInfo(await getJson('/api/patient/info'))
   }
 
-  async function updatePatientInfo(data: Partial<PatientInfo>) {
-    return normalizePatientInfo(await apiRequest('/api/patient/info', { method: 'PUT', body: JSON.stringify(data) }))
+  async function updatePatientInfo(data: PatientInfoUpdate) {
+    const updated = normalizePatientInfo(await apiRequest('/api/patient/info', { method: 'PUT', body: JSON.stringify(data) }))
+    appStore.setUser(updated)
+    return updated
+  }
+
+  async function getAccountSecurity(): Promise<PatientAccountSecurity> {
+    return getJson('/api/patient/account-security')
+  }
+
+  async function saveAccountCredentials(data: PatientAccountCredentialsRequest): Promise<LoginResponse> {
+    const loginData = await postJson('/api/patient/account-credentials', data)
+    loginData.patient = normalizePatientInfo(loginData.patient)
+    savePatientSession(loginData)
+    appStore.setUser(loginData.patient)
+    return loginData
   }
 
   async function fetchNotifications(): Promise<NotificationListResponse> {
@@ -55,6 +70,7 @@ export function useAuth() {
     logout,
     sendCaptcha, login, register,
     getPatientInfo, updatePatientInfo,
+    getAccountSecurity, saveAccountCredentials,
     fetchNotifications, markNotificationRead, acknowledgeNotification,
     getPatientToken,
   }

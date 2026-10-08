@@ -31,7 +31,7 @@
             <form v-else class="login-form" @submit.prevent="submit('patient')">
               <div class="form-tabs" role="tablist" aria-label="患者登录方式">
                 <button type="button" role="tab" :aria-selected="patientMode === 'password'" :class="{ active: patientMode === 'password' }" @click="patientMode = 'password'">账号密码</button>
-                <button type="button" role="tab" :aria-selected="patientMode === 'captcha'" :class="{ active: patientMode === 'captcha' }" @click="patientMode = 'captcha'">手机号验证码</button>
+                <button type="button" role="tab" :aria-selected="patientMode === 'captcha'" :class="{ active: patientMode === 'captcha' }" @click="patientMode = 'captcha'">手机号登录 / 注册</button>
               </div>
 
               <template v-if="patientMode === 'password'">
@@ -48,14 +48,17 @@
                     <label for="patient-captcha">验证码</label>
                     <input id="patient-captcha" v-model.trim="patientForm.captchaCode" name="captchaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位验证码" required :disabled="patientLoading" />
                   </div>
-                  <button class="captcha-btn" type="button" :disabled="patientLoading || captchaSending" @click="requestCaptcha">{{ captchaSending ? '发送中…' : '获取验证码' }}</button>
+                  <button class="captcha-btn" type="button" :disabled="patientLoading || captchaSending || captchaCountdown > 0" @click="requestCaptcha">{{ captchaSending ? '发送中…' : captchaCountdown > 0 ? `${captchaCountdown}s 后重试` : '获取验证码' }}</button>
                 </div>
               </template>
 
               <label v-if="patientMode === 'password'" class="remember-field"><input v-model="patientForm.rememberPassword" type="checkbox" :disabled="patientLoading" /> <span>在此设备记住登录状态</span></label>
+              <label v-else class="remember-field"><input v-model="patientForm.privacyConsent" type="checkbox" :disabled="patientLoading" /> <span>我已阅读并同意<a :href="patientPrivacyHref" target="_blank" rel="noopener">《隐私说明》</a></span></label>
               <p class="form-error" aria-live="polite">{{ patientError }}</p>
-              <button class="submit-btn" type="submit" :disabled="patientLoading">{{ patientLoading ? '登录中…' : '安全登录患者端' }}<span aria-hidden="true">→</span></button>
-              <p class="form-note">演示账号：<strong>patient001</strong>，密码：<strong>123456</strong>，验证码：<strong>123456</strong>。登录即表示你同意隐私政策。验证码服务异常时，可<a :href="patientFallbackHref">前往患者端登录</a>。</p>
+              <button class="submit-btn" type="submit" :disabled="patientLoading || captchaSending">{{ patientLoading ? '登录中…' : patientMode === 'captcha' ? '登录 / 注册' : '安全登录患者端' }}<span aria-hidden="true">→</span></button>
+              <p v-if="patientMode === 'captcha'" class="form-note">未注册的手机号验证成功后会自动创建患者账号，并引导您完善就诊资料。</p>
+              <p v-else class="form-note">首次使用可选择“手机号登录 / 注册”，或<a :href="patientRegisterHref">注册账号密码</a>。</p>
+              <p class="form-note">验证码服务异常时，可<a :href="patientFallbackHref">前往患者端登录</a>。</p>
             </form>
           </div>
         </article>
@@ -107,8 +110,8 @@ const props = defineProps({
 const emit = defineEmits(['patient-submit', 'doctor-submit', 'captcha-request', 'continue'])
 
 const activeRole = ref(null)
-const patientMode = ref('password')
-const patientForm = reactive({ username: '', password: '', phone: '', captchaCode: '', rememberPassword: false })
+const patientMode = ref('captcha')
+const patientForm = reactive({ username: '', password: '', phone: '', captchaCode: '', rememberPassword: false, privacyConsent: false })
 const doctorForm = reactive({ username: '', password: '' })
 const sectionRef = ref(null)
 const patientLocalError = ref('')
@@ -121,13 +124,28 @@ const patientLoggedIn = computed(() => Boolean(patientState.value.loggedIn ?? pa
 const doctorLoggedIn = computed(() => Boolean(doctorState.value.loggedIn ?? doctorState.value.authenticated))
 const patientLoading = computed(() => Boolean(patientState.value.loading))
 const doctorLoading = computed(() => Boolean(doctorState.value.loading))
-const captchaSending = computed(() => Boolean(patientState.value.captchaSending))
+const captchaRequestPending = ref(false)
+const captchaCountdown = ref(0)
+let captchaTimer
+const captchaSending = computed(() => captchaRequestPending.value || Boolean(patientState.value.captchaSending))
+
+function startCaptchaCountdown() {
+  clearInterval(captchaTimer)
+  const deadline = Date.now() + 60000
+  captchaCountdown.value = 60
+  captchaTimer = setInterval(() => {
+    captchaCountdown.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+    if (!captchaCountdown.value) clearInterval(captchaTimer)
+  }, 1000)
+}
 const patientError = computed(() => patientLocalError.value || patientState.value.error || '')
 const doctorError = computed(() => doctorLocalError.value || doctorState.value.error || '')
 const patientFallbackHref = computed(() => {
   const base = props.patientAppUrl
   return base ? `${base.replace(/\/$/, '')}/login?redirect=/` : '/login?redirect=/'
 })
+const patientRegisterHref = computed(() => `${(props.patientAppUrl || '/patient').replace(/\/$/, '')}/register`)
+const patientPrivacyHref = computed(() => `${(props.patientAppUrl || '/patient').replace(/\/$/, '')}/privacy`)
 
 function toggleRole(role) {
   activeRole.value = activeRole.value === role ? null : role
@@ -162,13 +180,19 @@ async function submit(role) {
   }
 }
 async function requestCaptcha() {
+  if (captchaSending.value || patientLoading.value || captchaCountdown.value > 0) return
   patientLocalError.value = ''
+  captchaRequestPending.value = true
   const action = patientState.value.requestCaptcha
   try {
     if (typeof action === 'function') await action({ phone: patientForm.phone || patientForm.username })
     else emit('captcha-request', { phone: patientForm.phone })
+    startCaptchaCountdown()
   } catch (cause) {
     patientLocalError.value = cause instanceof Error ? cause.message : '验证码发送失败，请稍后重试'
+    if (cause?.status === 429 || cause?.code === 429) startCaptchaCountdown()
+  } finally {
+    captchaRequestPending.value = false
   }
 }
 async function continueAs(role) {
@@ -186,7 +210,10 @@ function onOpenRole(event) {
   openRole(event.detail)
 }
 onMounted(() => window.addEventListener('landing:open-role', onOpenRole))
-onUnmounted(() => window.removeEventListener('landing:open-role', onOpenRole))
+onUnmounted(() => {
+  window.removeEventListener('landing:open-role', onOpenRole)
+  clearInterval(captchaTimer)
+})
 </script>
 
 <style scoped>

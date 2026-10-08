@@ -4,6 +4,8 @@ import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.doctor.domain.DoctorAccount;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -32,6 +34,8 @@ public class TrainingMedicalReview {
 
     static final Set<String> VERDICTS = Set.of("APPROVED", "CHANGES_REQUESTED");
     private final JdbcTemplate db;
+    @Autowired private TrainingCaseRepository cases;
+    @Autowired private TrainingCaseConsentService consents;
 
     public TrainingMedicalReview(JdbcTemplate db) {
         this.db = db;
@@ -95,6 +99,7 @@ public class TrainingMedicalReview {
         return rows(null).stream().map(c -> view(c, latest.get(c.id()))).toList();
     }
 
+    @Transactional
     public CaseReview review(DoctorAccount d, Long caseId, Input input) {
         requireTeacher(d);
         String verdict = input == null || input.verdict() == null ? "" : input.verdict().strip().toUpperCase(Locale.ROOT);
@@ -106,6 +111,12 @@ public class TrainingMedicalReview {
         if (found.isEmpty()) throw new BusinessException(404, "案例不存在或已下线");
         Row c = found.get(0);
         if (Objects.equals(c.createdBy(), d.getId())) throw new BusinessException("不能审核自己出的题，请由其他临床教师审核");
+        TrainingCase entity=cases.lock(caseId).orElseThrow(() -> new BusinessException(404,"案例不存在"));
+        if(entity.isCapturedVisit()) {
+            if(entity.getPrivacyConfirmedAt()==null || entity.getMediaReviewConfirmedAt()==null)
+                throw new BusinessException("真实采集病例须先完成人工隐私和媒体复核");
+            consents.requirePublishable(entity);
+        }
         db.update("INSERT INTO training_case_review(case_id,reviewer_id,reviewer_name,reviewer_title,verdict,note,content_hash) VALUES(?,?,?,?,?,?,?)",
                 caseId, d.getId(), Objects.toString(d.getName(), "未记录"), d.getTitle(), verdict, note.isEmpty() ? null : note, c.hash());
         return view(c, latest().get(caseId));

@@ -1,6 +1,6 @@
 # 患者端 API 文档
 
-> 更新时间：2026-10-02
+> 更新时间：2026-10-08
 > 患者端统一使用 `patientToken`。无 token 的接口只有注册、登录和验证码。
 
 ## 接口列表
@@ -22,8 +22,7 @@
 ```json
 {
   "captchaToken": "CAPTCHA-xxx",
-  "expiresInSeconds": 300,
-  "mockCode": "123456"
+  "expiresInSeconds": 300
 }
 ```
 
@@ -50,7 +49,7 @@
 
 ### POST /api/patient/register
 
-- **用途**：患者注册。
+- **用途**：保留账号密码手工注册；推荐直接使用手机号验证码登录并在首次登录后完善患者资料。
 - **Token**：不需要。
 - **请求字段**：
 
@@ -66,11 +65,15 @@
   "pastHistory": "无重大既往史",
   "currentMedication": "无",
   "privacyConsent": true,
-  "sensitiveDataConsent": true
+  "sensitiveDataConsent": true,
+  "captchaToken": "CAPTCHA-xxx",
+  "captchaCode": "123456"
 }
 ```
 
 `privacyConsent` 和 `sensitiveDataConsent` 必须分别为 `true`。注册页面链接到《隐私与敏感个人信息处理说明》（`/privacy`）；服务端记录政策版本和同意时间，任一项未确认都拒绝注册。
+
+手工注册必须同时提交手机号对应的 `captchaToken` 和6位 `captchaCode`。服务端先验证手机号所有权，再创建账号和唯一手机号绑定；验证码缺失、错误或手机号已被绑定时拒绝注册。已有账号的密码登录方式保持兼容。
 
 - **响应字段 `data`**：
 
@@ -79,7 +82,9 @@
   "patientId": 1,
   "username": "13800000000",
   "name": "王小明",
-  "enabled": true
+  "phone": "138****0000",
+  "role": "PATIENT",
+  "profileCompleted": true
 }
 ```
 
@@ -91,10 +96,11 @@
 
 ```json
 {
-  "username": "patient001",
-  "password": "123456",
+  "loginMode": "PHONE_CODE",
+  "username": "13800000000",
   "captchaToken": "CAPTCHA-xxx",
-  "captchaCode": "123456"
+  "captchaCode": "123456",
+  "privacyConsent": true
 }
 ```
 
@@ -102,20 +108,32 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| username | string | 是 | 患者登录账号。 |
-| password | string | 是 | 患者登录密码。 |
-| captchaToken | string | 是 | 验证码 token，由 `POST /api/auth/captcha/send` 返回。 |
-| captchaCode | string | 是 | 验证码。演示环境可使用返回的 `mockCode`。 |
+| loginMode | string | 否 | `PASSWORD`（默认）或 `PHONE_CODE`。 |
+| username | string | 是 | 密码模式为账号；验证码模式为11位手机号，首次使用可自动创建患者账号。 |
+| password | string | 条件 | 仅密码模式必填；验证码模式无需密码。 |
+| captchaToken | string | 否 | 手机号登录时使用的验证码 token，由 `POST /api/auth/captcha/send` 返回；账号密码登录可不传。 |
+| captchaCode | string | 否 | 手机号登录时填写短信中的验证码；账号密码登录可不传。 |
+| privacyConsent | boolean | 条件 | 首次使用未知手机号时必须为 `true`；已绑定账号登录不强制重复同意。 |
 | deviceId | string | 否 | 历史兼容字段，来源于旧“记住密码”方案；正式接口不应强制要求，前端可不传。 |
 | rememberPassword | boolean | 否 | 历史兼容字段，默认 `false`；后端不再保存或返回可还原密码。 |
+
+验证码模式必须同时提供 `captchaToken` 和6位 `captchaCode`。验证通过后，已绑定唯一患者账号的手机号直接登录；未绑定手机号在 `privacyConsent=true` 时自动创建最小患者账号，姓名和健康资料保持空白，不设置默认密码。并发登录同一手机号只创建一个账号。历史手机号绑定多个账号时拒绝手机号登录，可继续使用账号密码登录。同一手机号60秒内重复发送返回429；登录提交不会自动发送短信。
+
+登录响应中的 `newlyRegistered` 标识本次是否创建账号，`profileCompletionRequired` 标识是否需要完善患者信息，`patient.profileCompleted` 为持久化完成状态。新账号及尚未完成资料的返回账号跳转 `/patient/profile?onboarding=1`；保存有效资料后才能预约就诊。已有完成资料的患者直接进入原目标页。
+
+兼容旧页面：未传 `loginMode` 时，同时提交11位手机号、验证码凭证和验证码的请求按 `PHONE_CODE` 处理，仍必须通过服务端短信校验。
 
 - **响应字段 `data`**：
 
 ```json
 {
   "token": "patient-jwt",
+  "tokenType": "Bearer",
+  "expiresIn": 7200,
+  "newlyRegistered": false,
+  "profileCompletionRequired": false,
   "patient": {
-    "id": 1,
+    "patientId": 1,
     "username": "patient001",
     "name": "王小明",
     "gender": "男",
@@ -123,10 +141,28 @@
     "phone": "138****5678",
     "allergyHistory": "青霉素过敏",
     "pastHistory": "无重大既往史",
-    "currentMedication": "无"
+    "currentMedication": "无",
+    "profileCompleted": true
   }
 }
 ```
+
+### GET /api/patient/account-security
+
+- **用途**：读取当前患者的账号密码设置状态，入口为“个人资料 → 账号与安全”。
+- **Token**：必须为患者 Token，患者资料需已完善。
+- **响应 `data`**：`username`、当前手机号 `phone`、`passwordLoginEnabled`、`usernameConfigurable`、`phoneBindingRequired`、`phoneEditable`。`phoneBindingRequired` 表示本次保存需完成首次绑定；仅无有效原手机号且无冲突绑定时，`phoneEditable` 为 `true`。
+- 手机号首次注册账号在设置密码前禁用密码登录；界面隐藏系统生成的内部账号。
+
+### POST /api/patient/account-credentials
+
+- **用途**：验证当前绑定手机号后设置或修改密码。
+- **Token**：必须为患者 Token；患者 ID 从认证信息取得。
+- **请求**：`username`（仅首次设置必填）、`password`、新获取的 `captchaToken`、6位 `captchaCode`、`phone`（无有效原手机号的首次绑定必填）。已有有效原号必须验证原号；更换手机号通过个人资料页完成。
+- 首次绑定与账号密码更新在同一事务中完成；验证码错误时不会改变手机号、绑定关系或密码。输入手机号变化后，前端清除旧验证码凭证并要求重新获取验证码。
+- **规则**：首次账号为4–32位，以字母开头，仅使用字母、数字、下划线；保存后不可改名。密码为8–64位，包含字母和数字，UTF-8编码不超过72字节。已有账号可以修改密码。
+- **响应**：与登录响应相同，前端更新当前会话；患者 ID 和就诊记录保持关联，手机号验证码登录继续可用。现有 JWT 的其他设备会话仍按原到期时间失效。
+- **失败**：验证码无效、手机号绑定异常、资料未完善或账号已被占用时拒绝保存；账号占用返回409。
 
 ### GET /api/patient/info
 
@@ -136,15 +172,16 @@
 
 ```json
 {
-  "id": 1,
+  "patientId": 1,
   "username": "patient001",
   "name": "王小明",
   "gender": "男",
   "age": 22,
-  "phone": "138****5678",
+  "phone": "13800000000",
   "allergyHistory": "青霉素过敏",
   "pastHistory": "无重大既往史",
-  "currentMedication": "无"
+  "currentMedication": "无",
+  "profileCompleted": true
 }
 ```
 
@@ -152,6 +189,9 @@
 
 - **用途**：修改当前患者资料。
 - **Token**：`patientToken`。
+- **必填字段**：姓名 `name`（最多32字）、11位手机号 `phone`；年龄、性别和健康资料选填。
+- **首次补全**：`profileCompleted=false` 时必须分别提交 `privacyConsent=true`、`sensitiveDataConsent=true`。服务端记录政策版本和同意时间，并在有效保存后设置 `profileCompleted=true`；普通后续编辑不清除或重写已有授权记录。
+- **手机号绑定**：首次资料页保持已验证的登录手机号。需要更换手机号时，必须提交新手机号对应的 `captchaToken`、`captchaCode`，并通过短信校验；其他患者已占用的手机号不能绑定。管理员不能直接改登录手机号，必须由患者本人验证。
 - **请求字段**：
 
 ```json
@@ -162,7 +202,9 @@
   "phone": "13800000000",
   "allergyHistory": "青霉素过敏",
   "pastHistory": "无重大既往史",
-  "currentMedication": "无"
+  "currentMedication": "无",
+  "privacyConsent": true,
+  "sensitiveDataConsent": true
 }
 ```
 
@@ -170,12 +212,13 @@
 
 ```json
 {
-  "id": 1,
+  "patientId": 1,
   "name": "王小明",
   "phone": "13800000000",
   "allergyHistory": "青霉素过敏",
   "pastHistory": "无重大既往史",
-  "currentMedication": "无"
+  "currentMedication": "无",
+  "profileCompleted": true
 }
 ```
 

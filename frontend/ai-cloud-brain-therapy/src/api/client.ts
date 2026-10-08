@@ -4,6 +4,11 @@ import type { SseEvent, TrainingConsentDetail, TrainingConsentScope, TrainingCon
 
 const API_BASE_URL = config.apiBaseUrl
 
+function patientLoginPath(): string {
+  const base = String(import.meta.env.BASE_URL || '/').replace(/\/+$/, '')
+  return `${base || ''}/login` || '/login'
+}
+
 export type StreamErrorKind = 'network' | 'http' | 'protocol' | 'business'
 
 export class StreamRequestError extends Error {
@@ -123,7 +128,10 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
   // 先检查 HTTP 401，确保即使 body 非 JSON 也能跳转
   if (response.status === 401) {
     clearPatientSession()
-    if (window.location.pathname !== '/login') window.location.href = '/login'
+    // The production patient SPA is mounted at /patient/. Using an absolute
+    // root path here sends the user to the landing page instead of the
+    // patient login view and looks like a blank/failed mobile redirect.
+    if (window.location.pathname !== patientLoginPath()) window.location.href = patientLoginPath()
     throw new Error('登录已过期，请重新登录')
   }
 
@@ -134,12 +142,12 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
   // 再检查 body 中的 code === 401（后端可能返回 HTTP 200 + JSON 内 401）
   if (payload.code === 401) {
     clearPatientSession()
-    if (window.location.pathname !== '/login') window.location.href = '/login'
+    if (window.location.pathname !== patientLoginPath()) window.location.href = patientLoginPath()
     throw new Error(payload.message || '请先登录')
   }
 
   if (!response.ok || payload.code !== 200) {
-    throw new Error(payload.message || '请求失败')
+    throw Object.assign(new Error(payload.message || '请求失败'), { status: response.status, code: payload.code })
   }
 
   return payload.data
@@ -201,7 +209,7 @@ export async function streamJson(
 
     if (response.status === 401) {
       clearPatientSession()
-      if (window.location.pathname !== '/login') window.location.href = '/login'
+      if (window.location.pathname !== patientLoginPath()) window.location.href = patientLoginPath()
       throw new StreamRequestError('http', '登录已过期，请重新登录', 401)
     }
 

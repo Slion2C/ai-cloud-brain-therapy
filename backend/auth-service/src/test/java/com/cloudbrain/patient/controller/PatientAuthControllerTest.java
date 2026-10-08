@@ -5,6 +5,8 @@ import com.cloudbrain.patient.dto.PatientLoginRequest;
 import com.cloudbrain.patient.dto.PatientLoginResponse;
 import com.cloudbrain.patient.dto.PatientProfile;
 import com.cloudbrain.patient.dto.PatientRegisterRequest;
+import com.cloudbrain.patient.dto.PatientAccountCredentialsRequest;
+import com.cloudbrain.patient.dto.PatientAccountSecurity;
 import com.cloudbrain.patient.service.PatientAuthService;
 import org.junit.jupiter.api.Test;
 
@@ -79,5 +81,37 @@ class PatientAuthControllerTest {
 
         assertThat(result.code()).isEqualTo(200);
         assertThat(result.data().username()).isEqualTo("patient001");
+    }
+
+    @Test
+    void accountSecurityOnlyAcceptsPatientTokenSubject() {
+        assertThatThrownBy(() -> controller.accountSecurity("1", "DOCTOR_USER"))
+                .isInstanceOf(BusinessException.class).hasMessage("仅患者账号可访问");
+        assertThatThrownBy(() -> controller.accountSecurity("invalid", "PATIENT"))
+                .isInstanceOf(BusinessException.class).hasMessage("Token 无效");
+        var security = new PatientAccountSecurity("patient001", "13800138000", true, false);
+        when(patientAuthService.accountSecurity(7L)).thenReturn(security);
+        assertThat(controller.accountSecurity("7", "PATIENT").data()).isEqualTo(security);
+    }
+
+    @Test
+    void credentialSetupUsesTokenPatientIdAndReturnsRefreshedLogin() {
+        var request = new PatientAccountCredentialsRequest("new_patient", "Password8", "sms-token", "654321");
+        assertThatThrownBy(() -> controller.accountCredentials("7", "ADMIN_USER", request))
+                .isInstanceOf(BusinessException.class).hasMessage("仅患者账号可访问");
+        assertThatThrownBy(() -> controller.accountCredentials("invalid", "PATIENT", request))
+                .isInstanceOf(BusinessException.class).hasMessage("Token 无效");
+        var profile = new PatientProfile(7L, "new_patient", "测试患者", "138****8000", "PATIENT");
+        var refreshed = new PatientLoginResponse("new-token", "Bearer", 7200L, profile, null);
+        when(patientAuthService.configureAccountCredentials(7L, request)).thenReturn(refreshed);
+        assertThat(controller.accountCredentials("7", "PATIENT", request).data()).isEqualTo(refreshed);
+    }
+
+    @Test
+    void duplicateLoginUsernameProducesHttpConflict() {
+        var handler = new com.cloudbrain.common.GlobalExceptionHandler();
+        var result = handler.handleBusiness(new BusinessException(409, "该登录账号已被使用，请更换账号"));
+        assertThat(result.getStatusCode().value()).isEqualTo(409);
+        assertThat(result.getBody().code()).isEqualTo(409);
     }
 }

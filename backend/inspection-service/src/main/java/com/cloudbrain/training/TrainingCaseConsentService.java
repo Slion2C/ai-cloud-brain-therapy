@@ -81,12 +81,14 @@ public class TrainingCaseConsentService {
             requireRealCase(c);
             if (c.getConsentPatientId() == null) throw new BusinessException("该案例缺少可验证的患者来源");
             if (c.getPrivacyConfirmedAt() == null) throw new BusinessException("请先完成教师隐私核对");
+            if(c.isCapturedVisit() && c.getMediaReviewConfirmedAt()==null)
+                throw new BusinessException("请先逐张完成影像媒体复核，再申请患者授权");
             List<String> privacyHits = privacyHits(c);
             if (c.getPrivacyJson() == null || c.getPrivacyJson().isBlank()) {
                 throw new BusinessException("当前案例尚未完成隐私扫描，不能申请患者授权");
             }
             if (!privacyHits.isEmpty()) throw new BusinessException("隐私扫描发现未脱敏内容，请先修改：" + String.join("、", privacyHits));
-            if (!scopes.containsAll(requiredScopes(c))) throw new BusinessException("申请范围必须覆盖当前案例的文字使用范围");
+            if (!scopes.containsAll(requiredScopes(c))) throw new BusinessException("申请范围必须覆盖当前案例所需的文字、媒体和 AI 处理范围");
             expirePending(statusNow());
             String hash = contentHash(c);
             List<TrainingCaseConsentRequest> existing = consents.findForCaseRevision(c.getId(), c.getContentRevision(), ACTIVE);
@@ -389,11 +391,12 @@ public class TrainingCaseConsentService {
     }
 
     private Set<String> requiredScopes(TrainingCase c) {
+        if(c.isCapturedVisit()) return Set.of(TEXT,MEDIA,AI_PROCESSING);
         return Set.of(TEXT);
     }
 
     private Set<String> minimumScopes(TrainingCase c) {
-        return Set.of(TEXT);
+        return requiredScopes(c);
     }
 
     /** True only while the current case revision has a non-expired, hash-matching text authorization. */
@@ -402,7 +405,7 @@ public class TrainingCaseConsentService {
         expirePending(LocalDateTime.now());
         String hash = contentHash(c);
         return consents.findForCaseRevision(c.getId(), c.getContentRevision(), Set.of(TrainingCaseConsentRequest.CONSENTED)).stream()
-                .anyMatch(r -> hash.equals(r.getContentHash()) && parseScopes(r.getGrantedScopesJson()).contains(TEXT));
+                .anyMatch(r -> hash.equals(r.getContentHash()) && parseScopes(r.getGrantedScopesJson()).containsAll(minimumScopes(c)));
     }
 
     private Set<String> normalizeScopes(Collection<String> values) {
@@ -437,7 +440,7 @@ public class TrainingCaseConsentService {
             // Only delete copies created for teaching. A malformed or legacy reference must never
             // turn a withdrawal into deletion of an original clinical attachment.
             if (media != null && media.bucket() != null && media.key() != null
-                    && media.key().startsWith("training/")) storage.deleteObject(media.bucket(), media.key());
+                    && (media.key().startsWith("training/") || media.key().startsWith("training-quarantine/"))) storage.deleteObject(media.bucket(), media.key());
         }
     }
 
@@ -462,7 +465,15 @@ public class TrainingCaseConsentService {
                 out.addAll(TrainingPrivacy.hits(privacy, "阶段" + stage.getStageNo() + "内容", tree(stage.getContentJson())));
                 out.addAll(TrainingPrivacy.hits(privacy, "阶段" + stage.getStageNo() + "答案", tree(stage.getKeyJson())));
             }
-            out.addAll(privacy.mediaIssues());
+            // Text-layer hits remain privacy findings. Raster images are represented
+            // by MEDIA_REVIEW_REQUIRED and are cleared only after the teacher's
+            // explicit media review acknowledgement.
+            if(c.getMediaReviewConfirmedAt()==null) {
+                out.addAll(Objects.requireNonNullElse(privacy.mediaIssues(), List.<String>of()).stream()
+                        .filter(issue -> issue.endsWith("MEDIA_REVIEW_REQUIRED")).toList());
+            }
+            out.addAll(Objects.requireNonNullElse(privacy.mediaIssues(), List.<String>of()).stream()
+                    .filter(issue -> !issue.endsWith("MEDIA_REVIEW_REQUIRED")).toList());
             return out.stream().distinct().toList();
         } catch (Exception e) {
             throw new BusinessException("隐私扫描数据损坏，不能申请患者授权");

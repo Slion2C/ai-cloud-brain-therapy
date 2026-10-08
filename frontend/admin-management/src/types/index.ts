@@ -312,6 +312,9 @@ export interface Device {
   deviceId: number
   deviceCode: string
   deviceName: string
+  groupCode?: string
+  groupName?: string
+  resourceKind?: 'EXAM' | 'LAB' | string
   categoryId: number
   categoryName: string
   departmentId: number
@@ -328,6 +331,17 @@ export interface Device {
   remark: string
   createdAt: string
   updatedAt: string
+}
+
+export interface DeviceGroup {
+  groupCode: string
+  groupName: string
+  resourceKind: 'EXAM' | 'LAB' | string
+  requiredDeviceCount: number
+  totalCount: number
+  availableCount: number
+  busyCount: number
+  unavailableCount: number
 }
 
 // 设备维保记录

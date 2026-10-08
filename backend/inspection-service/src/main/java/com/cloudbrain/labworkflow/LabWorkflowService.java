@@ -49,6 +49,7 @@ public class LabWorkflowService {
     private final AiInternalClient ai;
     private final NotificationInternalClient notifications;
     private final LabCriticalValues critical;
+    private LabDeviceService labDevices;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
     private final ThreadPoolExecutor workers=new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(8),r->{Thread t=new Thread(r,"lab-ai");t.setDaemon(true);return t;},new ThreadPoolExecutor.AbortPolicy());
@@ -58,6 +59,8 @@ public class LabWorkflowService {
         this.orders=orders;this.results=results;this.workspaces=workspaces;this.attachments=attachments;this.tasks=tasks;this.patients=patients;
         this.storage=storage;this.properties=properties;this.media=media;this.ai=ai;this.notifications=notifications;this.json=json;this.tx=new TransactionTemplate(tm);this.imports=imports;this.critical=critical;
     }
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLabDeviceService(LabDeviceService labDevices){this.labDevices=labDevices;}
     @PreDestroy public void stop(){workers.shutdownNow();}
     @EventListener(ApplicationReadyEvent.class) public void recover(){tx.executeWithoutResult(s->tasks.findByStatusIn(List.of("PENDING","RUNNING")).forEach(t->fail(t,"服务重启中断任务，请重试；手工资料已保留")));}
     static void authorize(DoctorAccount doctor){if(doctor==null||!Boolean.TRUE.equals(doctor.getEnabled())||!"lab".equals(doctor.getRoleId()))throw new BusinessException(403,"需要检验医生权限");}
@@ -95,7 +98,8 @@ public class LabWorkflowService {
             orders.counts(q).forEach(row->counts.put((String)row[0],(Long)row[1]));counts.put("ALL",counts.values().stream().mapToLong(Long::longValue).sum());
             return new Workbench(new Page<>(found.map(LabDoctorOrderDetailResponse::of).getContent(),found.getTotalElements(),page,size),counts);});
     }
-    public Detail startOrder(DoctorAccount d,Long id){authorize(d);return tx.execute(s->{LabOrder o=order(id,true);if(!"PENDING".equals(o.getStatus()))throw new BusinessException("只有待检验订单可以开始");o.startProcessing();return detail(o);});}
+    public Detail startOrder(DoctorAccount d,Long id){return startOrder(d,id,null);}
+    public Detail startOrder(DoctorAccount d,Long id,Long deviceId){authorize(d);if(labDevices!=null)labDevices.start(d,id,deviceId);return tx.execute(s->{LabOrder o=order(id,true);if(!"PENDING".equals(o.getStatus()))throw new BusinessException("只有待检验订单可以开始");o.startProcessing();return detail(o);});}
     public Workspace save(DoctorAccount doctor,Long id,Save request){
         authorize(doctor);return tx.execute(s->{LabOrder o=order(id,true);mutable(o);LabWorkspace w=workspace(o);
             if(request==null||w.revision!=request.version())throw new BusinessException("草稿已被更新，请刷新并核对本地修改");
@@ -300,6 +304,7 @@ public class LabWorkflowService {
             // Lock the previous/current pair before the current order to match every comparison mutation.
             if(input.acceptedComparisonId()!=null){LabTask t=tasks.findById(input.acceptedComparisonId()).orElseThrow(()->new BusinessException("对比任务不存在"));pair(t.previousOrderId,id,true);}
             LabOrder o=order(id,true);mutable(o);LabWorkspace w=workspace(o);if(w.revision!=input.version()||!w.confirmed)throw new BusinessException("数据未确认或版本过期，请重新核对");
+            if(labDevices!=null)labDevices.complete(d,id);
             Data data=decode(w.dataJson,Data.class);LabRules.validate(data,profile(o),true);validateRefs(o,data);
             if(o.getDoctor()==null)throw new BusinessException("历史订单的开单医生资料缺失，请先修复订单关联后提交");
             if(text(data.summary()).isEmpty()||text(data.interpretation()).isEmpty())throw new BusinessException("请填写结果摘要与医生解读");

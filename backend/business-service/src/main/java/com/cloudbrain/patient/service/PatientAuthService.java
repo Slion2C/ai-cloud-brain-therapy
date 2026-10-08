@@ -76,7 +76,10 @@ public class PatientAuthService {
         if (!passwordEncoder.matches(request.password(), patient.getPasswordHash())) {
             throw new BusinessException("账号或密码错误");
         }
-        captchaService.verify(request.captchaToken(), request.captchaCode());
+        if (request.captchaToken() != null && !request.captchaToken().isBlank()
+                || request.captchaCode() != null && !request.captchaCode().isBlank()) {
+            captchaService.verify(request.captchaToken(), request.captchaCode());
+        }
         String token = jwtTokenService.createPatientToken(patient.getId(), patient.getUsername());
         return new PatientLoginResponse(token, "Bearer", jwtTokenService.expiresInSeconds(), PatientProfile.from(patient));
     }

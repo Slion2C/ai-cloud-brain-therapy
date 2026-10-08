@@ -67,6 +67,19 @@ public class RegistrationController {
         return Result.success(doctorPatientQueueService.todayList(account));
     }
 
+    /**
+     * Completed visits retained for the doctor's medical-history page. The
+     * service enforces the outpatient-doctor role and a maximum seven-day
+     * window; today's queue endpoint above intentionally remains unchanged.
+     */
+    @GetMapping("/doctor/history")
+    public Result<List<DoctorPatientQueueResponse>> doctorHistory(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestParam(required = false, defaultValue = "7") Integer days) {
+        DoctorAccount account = currentDoctorService.requireDoctor(authorization);
+        return Result.success(doctorPatientQueueService.recentHistory(account, days));
+    }
+
     @GetMapping("/doctor/detail/{registrationId}")
     public Result<DoctorPatientDetailResponse> doctorDetail(
             @RequestHeader(value = "Authorization", required = false) String authorization,

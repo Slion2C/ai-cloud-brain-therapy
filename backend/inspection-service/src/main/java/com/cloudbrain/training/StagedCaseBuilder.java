@@ -46,11 +46,17 @@ public class StagedCaseBuilder {
 
     public Built build(Long registrationId) {
         TrainingVisitReader.Visit v=visits.read(registrationId);
+        return build(v,false);
+    }
+    /** Capture reuses exactly the visit that was read and validated by the job.
+     * Its media stays in a private quarantine until the teacher reviews it. */
+    public Built buildCapture(TrainingVisitReader.Visit visit) { return build(visit,true); }
+    private Built build(TrainingVisitReader.Visit v,boolean quarantine) {
         if(v.examOrders().isEmpty() && v.labOrders().isEmpty()) throw new BusinessException("该次挂号没有检查或检验单，不能生成分阶段案例");
         Privacy privacy=TrainingPrivacy.tokens(v.identifiers());
         TrainingVisitReader.Consult c=v.consult();
 
-        ConsultContent consult=new ConsultContent(v.age(),v.gender(),v.allergyHistory(),c.chiefComplaint(),c.presentIllness(),c.pastHistory(),c.physicalExam());
+        ConsultContent consult=new ConsultContent(v.age(),v.gender(),v.allergyHistory(),c.chiefComplaint(),c.presentIllness(),c.pastHistory(),c.physicalExam(),null,v.triageSummary());
         ConsultKey consultKey=new ConsultKey(c.initialDiagnosis(),null);
 
         List<OrderOption> options=new ArrayList<>();
@@ -70,14 +76,17 @@ public class StagedCaseBuilder {
         List<Media> media=new ArrayList<>();
         Map<Long,String> mediaIds=new HashMap<>();
         String profile=null;
+        try {
         for(TrainingVisitReader.OrderRef o:v.examOrders()) {
             ExamWorkflowService.TrainingSnapshot snap=workflow.latestConfirmedSnapshot(o.orderId());
+            if(snap==null && quarantine) continue;
             if(snap==null) throw new BusinessException("检查「"+o.itemName()+"」还没有已确认的影像所见，请先完成确认");
             if(profile==null) profile=snap.profile();
             Map<String,String> refMap=new HashMap<>();
             List<Source> sources=new ArrayList<>();
             for(Source s:snap.sources()) {
-                String mid=mediaIds.computeIfAbsent(s.attachmentId(),id -> copy(o.orderId(),id,media));
+                if(s.attachmentId()==null) throw new BusinessException("检查附件已不可用，请重新确认所见");
+                String mid=mediaIds.computeIfAbsent(s.attachmentId(),id -> copy(o.orderId(),id,media,quarantine));
                 String ref=mid+":"+s.page();
                 refMap.put(s.ref(),ref);
                 sources.add(new Source(ref,null,s.page(),s.purpose(),s.view(),s.organ()));
@@ -98,12 +107,20 @@ public class StagedCaseBuilder {
 
         List<LabBlock> labs=new ArrayList<>();
         List<LabKey> labKeys=new ArrayList<>();
-        labs(v,labs,labKeys);
+        labs(v,labs,labKeys,quarantine);
+        if(quarantine && (exams.isEmpty() || labKeys.isEmpty())) {
+            discardQuarantine(media);
+            throw new BusinessException("完整病例至少需要一项已确认影像和一项已完成检验结果");
+        }
 
         mediaIssues(media,privacy);
         return new Built(profile==null?"STAGED":profile,consult,consultKey,new OrderContent(options),orderKey,
                 new ResultContent(exams,labs),new ResultKey(labKeys,teacherExams),allAi,allTeacher,findingKey,media,privacy,
                 v.patientId(), v.registrationId());
+        } catch(RuntimeException failure) {
+            if(quarantine) discardQuarantine(media);
+            throw failure;
+        }
     }
 
     public record LabBuilt(ReadingContent content, ReadingKey key, Privacy privacy, Long patientId, Long registrationId) {
@@ -143,8 +160,12 @@ public class StagedCaseBuilder {
 
     /** One global metric index across all lab orders of the visit; the default key is the computed flag. */
     private void labs(TrainingVisitReader.Visit v,List<LabBlock> labs,List<LabKey> labKeys) {
+        labs(v,labs,labKeys,false);
+    }
+    private void labs(TrainingVisitReader.Visit v,List<LabBlock> labs,List<LabKey> labKeys,boolean completedOnly) {
         int metricIndex=0;
         for(TrainingVisitReader.LabRef o:v.labOrders()) {
+            if(o.snapshotJson()==null && completedOnly) continue;
             if(o.snapshotJson()==null) throw new BusinessException("检验「"+o.itemName()+"」还没有完成的结果，请先完成检验");
             LabContracts.Data data;
             try { data=json.readValue(o.snapshotJson(),LabContracts.Data.class); } catch(Exception e) { throw new BusinessException("检验「"+o.itemName()+"」结果格式无法读取"); }
@@ -168,31 +189,62 @@ public class StagedCaseBuilder {
         return StagedContracts.LAB_FLAGS.contains(reported)?reported:null;
     }
     private String copy(Long orderId,Long attachmentId,List<Media> media) {
+        return copy(orderId,attachmentId,media,false);
+    }
+    private String copy(Long orderId,Long attachmentId,List<Media> media,boolean quarantine) {
         ExamAttachment a=attachments.findById(attachmentId).orElseThrow(() -> new BusinessException("检查附件已不可用，请重新确认所见"));
         if(!orderId.equals(a.getOrderId()) || !a.isReady()) throw new BusinessException("检查附件已不可用，请重新确认所见");
         String id="M"+(media.size()+1);
         String name=a.getObjectKey();
         int dot=name.lastIndexOf('.');
         String ext=dot>=0 && name.length()-dot<=6?name.substring(dot):"";
-        String key="training/"+UUID.randomUUID()+"/"+id+ext;
+        String key=(quarantine?"training-quarantine/":"training/")+UUID.randomUUID()+"/"+id+ext;
         storage.copyObject(a.getBucketName(),a.getObjectKey(),key);
         media.add(new Media(id,a.getBucketName(),key,a.getMimeType()));
         return id;
     }
-    /** PDF text layers are shown to students with the preview, so they are scanned too. Burned-in image text cannot be. */
+    /** PDF text layers are shown to students with the preview, so they are scanned too. Burned-in image text cannot be verified automatically. */
     private void mediaIssues(List<Media> media,Privacy privacy) {
+        if(privacy==null) throw new BusinessException("影像来源缺少隐私扫描标识");
         for(Media m:media) {
-            if(!"application/pdf".equals(m.mime())) continue;
+            // PDFs can contain burned-in identifiers even when their text layer
+            // is empty. Every copied source therefore needs a visual check.
+            privacy.mediaIssues().add(m.id()+" MEDIA_REVIEW_REQUIRED");
+            if(!"application/pdf".equals(m.mime())) {
+                continue;
+            }
             ExamMediaService.Preview first=mediaService.preview(m.bucket(),m.key(),m.mime(),1);
             for(int page=1;page<=first.pageCount();page++) {
                 ExamMediaService.Preview p=page==1?first:mediaService.preview(m.bucket(),m.key(),m.mime(),page);
-                if(TrainingPrivacy.contains(privacy,p.extractedText())) privacy.mediaIssues().add(m.id()+" 第"+page+"页文字层");
+                if(TrainingPrivacy.contains(privacy,p.extractedText()) || TrainingPrivacy.unsafe(p.extractedText())) privacy.mediaIssues().add(m.id()+" 第"+page+"页文字层");
             }
+        }
+    }
+    /** Only reviewed files are copied from quarantine to the teaching prefix. */
+    public List<Media> releaseMedia(List<Media> originals) {
+        List<Media> released=new ArrayList<>();
+        for(Media m:originals) {
+            if(!m.key().startsWith("training-quarantine/")) { released.add(m); continue; }
+            String key="training/"+m.key().substring("training-quarantine/".length());
+            storage.copyObject(m.bucket(),m.key(),key);
+            try { storage.deleteObject(m.bucket(),m.key()); } catch(RuntimeException ignored) { /* retain private quarantine copy if cleanup is temporarily unavailable */ }
+            released.add(new Media(m.id(),m.bucket(),key,m.mime()));
+        }
+        return List.copyOf(released);
+    }
+    /** Failed capture copies have no teaching or audit consumer. Never delete clinical originals. */
+    public void discardQuarantine(List<Media> copies) {
+        for(Media m:copies) if(m.key().startsWith("training-quarantine/")) {
+            try { storage.deleteObject(m.bucket(),m.key()); } catch(RuntimeException ignored) { }
         }
     }
     private static List<Finding> remap(List<Finding> findings,Map<String,String> refs) {
         if(findings==null) return List.of();
         return findings.stream().map(f -> new Finding(f.structure(),f.status(),f.description(),f.measurement(),f.origin(),
-                f.sourceRefs()==null?List.of():f.sourceRefs().stream().map(r -> refs.getOrDefault(r,r)).toList(),f.limitation(),f.lesion3d())).toList();
+                f.sourceRefs()==null?List.of():f.sourceRefs().stream().map(r -> {
+                    String ref=refs.get(r);
+                    if(ref==null) throw new BusinessException("影像所见包含未关联的证据页，请重新确认来源");
+                    return ref;
+                }).toList(),f.limitation(),f.lesion3d())).toList();
     }
 }

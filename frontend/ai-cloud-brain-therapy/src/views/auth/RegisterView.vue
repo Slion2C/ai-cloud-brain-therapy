@@ -86,8 +86,16 @@
                   <svg class="input-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
                     <rect x="3" y="1" width="14" height="18" rx="3"/><path d="M10 14.5v.01"/>
                   </svg>
-                  <input v-model="phone" type="tel" class="form-input" placeholder="请输入手机号" maxlength="11" />
+                  <input v-model="phone" type="tel" class="form-input" placeholder="请输入手机号" maxlength="11" :disabled="loading || captchaSending" />
                 </div>
+              </div>
+              <div class="form-field">
+                <label for="register-sms-code">短信验证码 <span class="req">*</span></label>
+                <div class="sms-row">
+                  <input id="register-sms-code" v-model.trim="captchaCode" type="text" class="form-input sms-input" inputmode="numeric" autocomplete="one-time-code" placeholder="请输入6位验证码" maxlength="6" :disabled="loading" />
+                  <button type="button" class="captcha-btn" :disabled="loading || captchaSending || codeCountdown > 0" @click="sendVerificationCode">{{ captchaSending ? '发送中…' : codeCountdown > 0 ? `${codeCountdown}s 后重试` : '获取验证码' }}</button>
+                </div>
+                <p class="sms-hint">验证手机号归属后绑定患者账号，后续也可使用验证码登录。</p>
               </div>
               <div class="form-field">
                 <label>密码 <span class="req">*</span></label>
@@ -166,6 +174,7 @@
                 v-if="step > 0"
                 type="button"
                 class="nav-btn nav-prev"
+                :disabled="loading || captchaSending"
                 @click="step--"
               >上一步</button>
               <div class="nav-spacer" v-if="step === 0"></div>
@@ -173,13 +182,14 @@
                 v-if="step < steps.length - 1"
                 type="button"
                 class="nav-btn nav-next"
+                :disabled="loading || captchaSending"
                 @click="nextStep"
               >下一步</button>
               <button
                 v-else
                 type="button"
                 class="login-btn"
-                :disabled="loading"
+                :disabled="loading || captchaSending || registered"
                 @click="handleRegister"
               >
                 <span v-if="loading" class="spinner"></span>
@@ -212,12 +222,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { ElMessage } from 'element-plus'
+import type { PatientRegisterRequest } from '@/types'
 
-const { register } = useAuth()
+const { register, sendCaptcha } = useAuth()
 
 const router = useRouter()
 const step = ref(0)
@@ -236,15 +247,71 @@ const loading = ref(false)
 const registered = ref(false)
 const privacyConsent = ref(false)
 const sensitiveDataConsent = ref(false)
+const captchaToken = ref('')
+const captchaCode = ref('')
+const captchaPhone = ref('')
+const captchaSending = ref(false)
+const codeCountdown = ref(0)
+let codeTimer: ReturnType<typeof setInterval> | undefined
 
 const steps = ['账号信息', '个人信息', '病史信息']
 
+watch(phone, (value) => {
+  if (value.trim() !== captchaPhone.value) {
+    captchaToken.value = ''
+    captchaCode.value = ''
+    codeCountdown.value = 0
+    clearInterval(codeTimer)
+  }
+})
+
+function startCodeCountdown() {
+  clearInterval(codeTimer)
+  const deadline = Date.now() + 60000
+  codeCountdown.value = 60
+  codeTimer = setInterval(() => {
+    codeCountdown.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+    if (codeCountdown.value <= 0) clearInterval(codeTimer)
+  }, 1000)
+}
+
+async function sendVerificationCode() {
+  if (loading.value || captchaSending.value || codeCountdown.value > 0) return
+  const candidate = phone.value.trim()
+  if (!/^1\d{10}$/.test(candidate)) { errorMsg.value = '请输入正确的手机号'; return }
+  errorMsg.value = ''
+  captchaSending.value = true
+  try {
+    const token = await sendCaptcha(candidate)
+    if (!token) throw new Error('验证码服务未返回有效凭证')
+    if (phone.value.trim() === candidate) {
+      captchaToken.value = token
+      captchaPhone.value = candidate
+    }
+    startCodeCountdown()
+  } catch (error: any) {
+    errorMsg.value = error?.message || '验证码发送失败，请稍后重试'
+    if (error?.status === 429 || error?.code === 429) startCodeCountdown()
+  } finally {
+    captchaSending.value = false
+  }
+}
+
+function validatePhoneVerification(): string | null {
+  if (!captchaToken.value || captchaPhone.value !== phone.value.trim()) return '请先为当前手机号获取验证码'
+  if (!/^\d{6}$/.test(captchaCode.value.trim())) return '请输入6位短信验证码'
+  return null
+}
+
 function nextStep() {
+  if (loading.value || captchaSending.value) return
   errorMsg.value = ''
   if (step.value === 0) {
     if (!username.value.trim()) { errorMsg.value = '请输入用户名'; return }
     if (!phone.value.trim() || !/^1\d{10}$/.test(phone.value)) { errorMsg.value = '请输入正确的手机号'; return }
     if (!password.value.trim() || password.value.length < 6) { errorMsg.value = '密码至少 6 位'; return }
+    const verificationError = validatePhoneVerification()
+    if (verificationError) { errorMsg.value = verificationError; return }
   }
   if (step.value === 1) {
     if (!name.value.trim()) { errorMsg.value = '请输入姓名'; return }
@@ -253,12 +320,15 @@ function nextStep() {
 }
 
 async function handleRegister() {
+  if (loading.value || captchaSending.value || registered.value) return
   errorMsg.value = ''
+  const verificationError = validatePhoneVerification()
+  if (verificationError) { errorMsg.value = verificationError; step.value = 0; return }
   if (!privacyConsent.value) { errorMsg.value = '请先阅读并同意隐私与敏感个人信息处理说明'; return }
   if (!sensitiveDataConsent.value) { errorMsg.value = '请单独同意敏感个人信息处理'; return }
   loading.value = true
   try {
-    await register({
+    const request: PatientRegisterRequest = {
       username: username.value.trim(),
       password: password.value.trim(),
       name: name.value.trim(),
@@ -270,7 +340,10 @@ async function handleRegister() {
       currentMedication: currentMedication.value.trim() || '无',
       privacyConsent: true,
       sensitiveDataConsent: true,
-    })
+      captchaToken: captchaToken.value,
+      captchaCode: captchaCode.value.trim(),
+    }
+    await register(request)
     // 注册成功后提示并跳转
     registered.value = true
     ElMessage.success('注册成功，请登录')
@@ -282,6 +355,7 @@ async function handleRegister() {
     loading.value = false
   }
 }
+onUnmounted(() => clearInterval(codeTimer))
 </script>
 
 <style scoped>
@@ -295,6 +369,11 @@ async function handleRegister() {
 }
 
 .register-container { width: 100%; max-width: 1060px; }
+.sms-row { display: flex; align-items: stretch; gap: 10px; }
+.sms-row .sms-input { min-width: 0; padding-left: 12px; flex: 1; }
+.captcha-btn { flex-shrink: 0; border: 1px solid var(--accent); border-radius: var(--radius); padding: 0 12px; background: transparent; color: var(--accent); font-size: 12px; cursor: pointer; white-space: nowrap; }
+.captcha-btn:disabled { opacity: .5; cursor: not-allowed; }
+.sms-hint { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 7px; }
 
 .register-split {
   display: grid;

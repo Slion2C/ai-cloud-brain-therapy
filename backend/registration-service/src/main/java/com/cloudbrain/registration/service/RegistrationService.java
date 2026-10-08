@@ -148,6 +148,7 @@ public class RegistrationService {
 
     @Transactional
     public RegistrationResponse create(Patient patient, RegistrationCreateRequest request) {
+        ensureProfileComplete(patient);
         // Looked up before any quota is taken so the remote call holds no schedule row.
         TriageContracts.Handoff triage = confirmedTriage(patient, request.triageId());
         Department department = departmentRepository.findById(request.departmentId())
@@ -247,6 +248,7 @@ public class RegistrationService {
 
     @Transactional
     public RegistrationResponse reschedule(Patient patient, Long registrationId, RegistrationRescheduleRequest request) {
+        ensureProfileComplete(patient);
         Registration registration = requireOwnedRegistration(patient, registrationId);
         if (request == null) throw new BusinessException(400, "改期信息不能为空");
         LocalDate date = parseDate(request.visitDate());
@@ -276,6 +278,12 @@ public class RegistrationService {
                 floorFor(registration.getDepartment().getName()), roomFor(registration.getDepartment().getName(), registration.getDoctor().getId()));
         return RegistrationResponse.of(registrationRepository.save(registration), ahead, ahead * interval,
                 baseDateTime(date, request.timeSlot()).plusMinutes(ahead * interval));
+    }
+
+    private void ensureProfileComplete(Patient patient) {
+        if (patient != null && !patient.isProfileCompleted()) {
+            throw new BusinessException(409, "请先完善患者信息后再预约就诊");
+        }
     }
 
     @Transactional(readOnly = true)

@@ -28,7 +28,6 @@
 	      </div>
 	    </div>
 
-	    <BodyMarkerWorkspace v-if="currentPatient?.registrationId" :key="currentPatient.registrationId" :registration-id="currentPatient.registrationId" mode="doctor" :patient-name="currentPatient.patientName" />
     <!-- Status bar -->
 	    <div class="status-bar" :class="statusClass" role="status" aria-live="polite">
 	      <span>{{ statusText }}</span>
@@ -86,7 +85,6 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import BodyMarkerWorkspace from '@/components/BodyMarkerWorkspace.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'

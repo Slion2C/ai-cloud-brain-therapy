@@ -98,6 +98,7 @@ function leaderboard(): Leaderboard {
 let invites: TrainingInvite[] = [{ id: 1, label: '本地演示', maxUses: 50, usedCount: 0, expiresAt: '2030-12-31T23:59:59', enabled: true, createdAt: new Date().toISOString(), code: null }]
 const assignmentMap: Record<number, number[]> = { 1: [1], [STAGED_ID]: [1], [LAB_ID]: [1] }
 let consentMock: TrainingConsentSummary | null = null
+let captureMock: any = null
 
 function fail(message: string): never { throw new Error(message) }
 
@@ -177,6 +178,9 @@ export const trainingMockHandlers: Record<string, Handler> = {
       return { data: Number(consent[1]) === baseCase.id ? consentMock : null }
     }
     if (rest === 'teacher/invites') return { data: invites }
+    if (rest === 'teacher/source-visits') return { data: [{ registrationId: 4, patientName: '赵丽华', age: 35, gender: '女', visitDate: '2026-06-23', departmentName: '神经内科', status: 'COMPLETED', triageReady: true, consultationReady: true, examCount: 1, confirmedExamCount: 1, labCount: 1, completedLabCount: 1, missingStages: [], ready: true }] }
+    const capture = rest.match(/^teacher\/capture\/(\d+)$/)
+    if (capture) return { data: captureMock || { captureJobId: Number(capture[1]), registrationId: 4, status: 'READY_FOR_REVIEW', currentStage: '等待医生复核', progress: 100, failureReason: null, caseId: STAGED_ID, sourceVersionHash: null, timeline: [{ eventType: 'DEIDENTIFICATION', status: 'COMPLETED', sourceCount: 1, versionHash: null, summary: '服务器扫描通过，AI 脱敏结果待教师复核', createdAt: new Date().toISOString() }], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } }
     // 医学审核：模拟数据不预置任何审核记录。
     if (rest === 'teacher/reviews') return { data: [] }
     if (rest === 'teacher/reviews/coverage') return { data: { rows: [], gaps: [], published: 0, approved: 0 } }
@@ -222,6 +226,12 @@ export const trainingMockHandlers: Record<string, Handler> = {
       invites = [invite, ...invites]
       return { data: invite }
     }
+    if (rest === 'teacher/capture') {
+      captureMock = { captureJobId: Date.now(), registrationId: Number(p?.registrationId || 4), status: 'READY_FOR_REVIEW', currentStage: '等待医生复核', progress: 100, failureReason: null, caseId: STAGED_ID, sourceVersionHash: null, timeline: [{ eventType: 'DEIDENTIFICATION', status: 'COMPLETED', sourceCount: 1, versionHash: null, summary: '服务器扫描通过，AI 脱敏结果待教师复核', createdAt: new Date().toISOString() }], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+      return { data: captureMock }
+    }
+    const retryCapture = rest.match(/^teacher\/capture\/(\d+)\/retry$/)
+    if (retryCapture) return { data: captureMock }
     if (rest === `teacher/cases/${STAGED_ID}/difficulty/ai`) return { data: stagedMock.aiDifficulty() }
     if (rest === `teacher/cases/${STAGED_ID}/ai-draft`) return { data: stagedMock.aiDraft() }
     if (rest === `teacher/cases/${STAGED_ID}/ai-draft/apply`) return { data: stagedMock.applyAiDraft(p?.draft) }
@@ -280,6 +290,15 @@ export const trainingMockHandlers: Record<string, Handler> = {
     }
     const stageEdit = rest.match(STAGE_EDIT)
     if (stageEdit) return { data: stagedMock.updateStage(Number(stageEdit[1]), p) }
+    const mediaReview = rest.match(/^teacher\/cases\/(\d+)\/media-review$/)
+    if (mediaReview) {
+      const id = Number(mediaReview[1])
+      const c = [baseCase, stagedMock.teacherCase(), labMock.teacherCase()].find(x => x.id === id)
+      if (!c) fail('案例不存在')
+      if (p?.confirmed === false) c.mediaReviewConfirmedAt = null
+      else c.mediaReviewConfirmedAt = new Date().toISOString()
+      return { data: c }
+    }
     if (rest === `teacher/cases/${STAGED_ID}`) return { data: stagedMock.updateCase(p) }
     const answer = rest.match(/^cases\/1\/answers\/(\d+)$/)
     if (answer) {
@@ -321,7 +340,7 @@ const initialBase = structuredClone(baseCase)
 
 /** For tests: forget the in-memory attempts and every change made through the teacher handlers. */
 export function resetTrainingMock() {
-  attempt = null; myName = ME; consentMock = null; stagedMock.reset(); labMock.reset(); aiMock.reset()
+  attempt = null; myName = ME; consentMock = null; captureMock = null; stagedMock.reset(); labMock.reset(); aiMock.reset()
   Object.assign(assignmentMap, { 1: [1], [STAGED_ID]: [1], [LAB_ID]: [1] })
   Object.assign(baseCase, structuredClone(initialBase))
 }

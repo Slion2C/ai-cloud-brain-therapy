@@ -2,17 +2,21 @@ package com.cloudbrain.labworkflow;
 import com.cloudbrain.common.Result;
 import com.cloudbrain.doctor.service.CurrentDoctorService;
 import com.cloudbrain.labworkflow.LabWorkflowContracts.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
 @RestController @RequestMapping("/api/lab-order/lab-doctor")
 public class LabWorkflowController {
-    private final CurrentDoctorService doctors;private final LabWorkflowService service;
-    public LabWorkflowController(CurrentDoctorService doctors,LabWorkflowService service){this.doctors=doctors;this.service=service;}
+    private final CurrentDoctorService doctors;private final LabWorkflowService service;private final LabDeviceService devices;
+    @Autowired
+    public LabWorkflowController(CurrentDoctorService doctors,LabWorkflowService service,LabDeviceService devices){this.doctors=doctors;this.service=service;this.devices=devices;}
+    public LabWorkflowController(CurrentDoctorService doctors,LabWorkflowService service){this(doctors,service,null);}
     @GetMapping("/catalog/{profile}") public Result<List<com.cloudbrain.common.lab.LabProfile.Indicator>> catalog(@RequestHeader("Authorization")String auth,@PathVariable String profile){LabWorkflowService.authorize(doctors.requireDoctor(auth));return Result.success(com.cloudbrain.common.lab.LabProfile.require(profile).indicators());}
     @GetMapping("/orders/{id}/related") public Result<List<Candidate>> related(@RequestHeader("Authorization")String auth,@PathVariable Long id,@RequestParam(defaultValue="90")int days){return Result.success(service.related(doctors.requireDoctor(auth),id,days));}
     @GetMapping("/workbench") public Result<Workbench> workbench(@RequestHeader("Authorization") String auth,@RequestParam(defaultValue="ALL")String status,@RequestParam(defaultValue="")String keyword,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return Result.success(service.workbench(doctors.requireDoctor(auth),status,keyword,page,size));}
     @GetMapping("/orders/{id}") public Result<Detail> detail(@RequestHeader("Authorization")String auth,@PathVariable Long id){return Result.success(service.detail(doctors.requireDoctor(auth),id));}
-    @PostMapping("/orders/{id}/start") public Result<Detail> start(@RequestHeader("Authorization")String auth,@PathVariable Long id){return Result.success(service.startOrder(doctors.requireDoctor(auth),id));}
+    @PostMapping("/orders/{id}/start") public Result<Detail> start(@RequestHeader("Authorization")String auth,@PathVariable Long id,@RequestBody(required=false) java.util.Map<String,Object> body){Long deviceId=null;if(body!=null&&body.get("deviceId")!=null)deviceId=Long.valueOf(body.get("deviceId").toString());return Result.success(service.startOrder(doctors.requireDoctor(auth),id,deviceId));}
+    @GetMapping("/orders/{id}/device-availability") public Result<LabDeviceService.Availability> deviceAvailability(@RequestHeader("Authorization")String auth,@PathVariable Long id){if(devices==null)throw new com.cloudbrain.common.BusinessException("检验设备服务未配置");return Result.success(devices.availability(doctors.requireDoctor(auth),id));}
     @PostMapping("/orders/{id}/draft") public Result<Workspace> draft(@RequestHeader("Authorization")String auth,@PathVariable Long id,@RequestBody Save body){return Result.success(service.save(doctors.requireDoctor(auth),id,body));}
     @PostMapping("/orders/{id}/confirm") public Result<Workspace> confirm(@RequestHeader("Authorization")String auth,@PathVariable Long id,@RequestBody Version body){return Result.success(service.confirmData(doctors.requireDoctor(auth),id,body));}
     @PostMapping("/orders/{id}/attachments") public Result<SignedUpload> upload(@RequestHeader("Authorization")String auth,@PathVariable Long id,@RequestBody Upload body){return Result.success(service.upload(doctors.requireDoctor(auth),id,body));}

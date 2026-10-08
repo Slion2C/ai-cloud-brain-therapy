@@ -80,14 +80,20 @@ public class InspectionInternalClient extends AbstractInternalClient {
     }
 
     public DevicePageResponse adminDevices(String keyword, Long categoryId, Long departmentId, String status,
-                                           Integer page, Integer pageSize) {
+                                           String groupCode, Integer page, Integer pageSize) {
         String uri = "/internal/admin/devices?keyword=" + encode(keyword)
                 + "&categoryId=" + (categoryId == null ? "" : categoryId)
                 + "&departmentId=" + (departmentId == null ? "" : departmentId)
                 + (status == null ? "" : "&status=" + encode(status))
+                + (groupCode == null ? "" : "&groupCode=" + encode(groupCode))
                 + "&page=" + (page == null ? "" : page)
                 + "&pageSize=" + (pageSize == null ? "" : pageSize);
         return get(uri, new ParameterizedTypeReference<Result<DevicePageResponse>>() {});
+    }
+
+    public List<DeviceGroupSummary> adminDeviceGroups(String kind) {
+        String uri = "/internal/admin/devices/groups" + (kind == null ? "" : "?kind=" + encode(kind));
+        return get(uri, new ParameterizedTypeReference<Result<List<DeviceGroupSummary>>>() {});
     }
 
     public DeviceDetailResponse adminDevice(Long deviceId) {
@@ -267,14 +273,18 @@ public class InspectionInternalClient extends AbstractInternalClient {
     public record DevicePageResponse(int total, List<DeviceSummary> items) {
     }
 
-    public record DeviceSummary(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+    public record DeviceGroupSummary(String groupCode, String groupName, String resourceKind, int requiredDeviceCount,
+                                     long totalCount, long availableCount, long busyCount, long unavailableCount) {
+    }
+
+    public record DeviceSummary(Long deviceId, String deviceCode, String deviceName, String groupCode, String groupName, Long categoryId,
                                 String categoryName, Long departmentId, String departmentName, String manufacturer,
                                 String model, String location, String status, LocalDate purchaseDate,
                                 LocalDateTime lastMaintenanceAt, long usageCount, long maintenanceCount,
                                 long abnormalCount) {
     }
 
-    public record DeviceDetailResponse(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+    public record DeviceDetailResponse(Long deviceId, String deviceCode, String deviceName, String groupCode, String groupName, Long categoryId,
                                        String categoryName, Long departmentId, String departmentName,
                                        String manufacturer, String model, String location, String status,
                                        LocalDate purchaseDate, LocalDateTime lastMaintenanceAt, long usageCount,
@@ -282,7 +292,7 @@ public class InspectionInternalClient extends AbstractInternalClient {
                                        LocalDateTime createdAt, LocalDateTime updatedAt) {
     }
 
-    public record DeviceSaveRequest(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+    public record DeviceSaveRequest(Long deviceId, String deviceCode, String deviceName, String groupCode, Long categoryId,
                                     Long departmentId, String manufacturer, String model, String location,
                                     String status, LocalDate purchaseDate, String remark) {
     }

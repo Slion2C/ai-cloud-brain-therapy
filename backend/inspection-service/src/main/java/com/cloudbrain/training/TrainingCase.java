@@ -36,6 +36,12 @@ public class TrainingCase {
     @Column(columnDefinition="LONGTEXT") private String privacyJson;
     private Long privacyConfirmedBy;
     private LocalDateTime privacyConfirmedAt;
+    /** Manual check required when a copied raster image has no machine-readable text layer. */
+    private Long mediaReviewConfirmedBy;
+    private LocalDateTime mediaReviewConfirmedAt;
+    /** Internal capture association; excluded from all student views. */
+    private Long captureJobId;
+    @Column(columnDefinition="LONGTEXT") private String deidentifyReportJson;
     @Column(length=32) private String topic;
     @Column(columnDefinition="TINYINT") private Integer difficulty;
     @Column(length=500) private String difficultyNote;
@@ -94,6 +100,9 @@ public class TrainingCase {
     public void answerKey(String key) { this.answerKeyJson=key; this.updatedAt=LocalDateTime.now(); }
     /** Null clears the confirmation, e.g. after student-visible text was edited. */
     public void confirmPrivacy(Long by) { this.privacyConfirmedBy=by; this.privacyConfirmedAt=by==null?null:LocalDateTime.now(); this.updatedAt=LocalDateTime.now(); }
+    public void confirmMediaReview(Long by) { this.mediaReviewConfirmedBy=by; this.mediaReviewConfirmedAt=by==null?null:LocalDateTime.now(); this.updatedAt=LocalDateTime.now(); }
+    public void reviewedMedia(String mediaJson) { this.mediaJson=mediaJson; this.updatedAt=LocalDateTime.now(); }
+    public void captured(Long jobId,String report) { this.captureJobId=jobId; this.deidentifyReportJson=report; this.updatedAt=LocalDateTime.now(); }
     public void consentTarget(Long patientId, Long registrationId, Long sourceOrderId, Long sourceTaskId) {
         this.consentPatientId = patientId;
         this.consentRegistrationId = registrationId;
@@ -101,7 +110,22 @@ public class TrainingCase {
         this.consentSourceTaskId = sourceTaskId;
         this.updatedAt = LocalDateTime.now();
     }
-    public void contentChanged() { this.contentRevision = Math.max(1, this.contentRevision + 1); this.updatedAt=LocalDateTime.now(); }
+    public void contentChanged() {
+        this.contentRevision = Math.max(1, this.contentRevision + 1);
+        confirmPrivacy(null);
+        confirmMediaReview(null);
+        this.updatedAt=LocalDateTime.now();
+    }
+    /**
+     * Bumps the consent revision for challenge placement/settings without
+     * invalidating a completed privacy or media inspection. Those settings are
+     * student-visible for scoring, but do not change the clinical text or files
+     * the teacher already checked.
+     */
+    public void configurationChanged() {
+        this.contentRevision = Math.max(1, this.contentRevision + 1);
+        this.updatedAt = LocalDateTime.now();
+    }
     public void purgeStudentContent() {
         this.title = "已撤回的教学案例";
         this.provenance = "患者授权已失效";
@@ -114,6 +138,8 @@ public class TrainingCase {
         this.disagreementNote = null;
         this.mediaJson = null;
         this.privacyJson = null;
+        this.deidentifyReportJson = null;
+        confirmPrivacy(null); confirmMediaReview(null);
         this.consentRegistrationId = null;
         this.consentSourceOrderId = null;
         this.consentSourceTaskId = null;
@@ -166,6 +192,11 @@ public class TrainingCase {
     public String getPrivacyJson(){return privacyJson;}
     public Long getPrivacyConfirmedBy(){return privacyConfirmedBy;}
     public LocalDateTime getPrivacyConfirmedAt(){return privacyConfirmedAt;}
+    public Long getMediaReviewConfirmedBy(){return mediaReviewConfirmedBy;}
+    public LocalDateTime getMediaReviewConfirmedAt(){return mediaReviewConfirmedAt;}
+    public Long getCaptureJobId(){return captureJobId;}
+    public boolean isCapturedVisit(){return captureJobId!=null;}
+    public String getDeidentifyReportJson(){return deidentifyReportJson;}
     public String getTopic(){return topic;}
     public Integer getDifficulty(){return difficulty;}
     public String getDifficultyNote(){return difficultyNote;}

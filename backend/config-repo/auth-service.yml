@@ -18,6 +18,16 @@ cloudbrain:
     remember-expire-days: ${REMEMBER_EXPIRE_DAYS:30}
     aes-secret: ${REMEMBER_AES_SECRET:cloudbrain-demo-aes-secret-2026-32bytes}
     mock-captcha-code: ${MOCK_CAPTCHA_CODE:123456}
+    captcha-provider: ${CAPTCHA_PROVIDER:mock}
+    aliyun-sms-enabled: ${ALIYUN_SMS_ENABLED:false}
+    aliyun-sms-access-key-id: ${ALIYUN_SMS_ACCESS_KEY_ID:}
+    aliyun-sms-access-key-secret: ${ALIYUN_SMS_ACCESS_KEY_SECRET:}
+    aliyun-dypns-endpoint: ${ALIYUN_DYPNS_ENDPOINT:https://dypnsapi.aliyuncs.com}
+    aliyun-dypns-scheme-name: ${ALIYUN_DYPNS_SCHEME_NAME:}
+    aliyun-dypns-sign-name: ${ALIYUN_DYPNS_SIGN_NAME:}
+    aliyun-dypns-template-code: ${ALIYUN_DYPNS_TEMPLATE_CODE:}
+    aliyun-dypns-template-param: ${ALIYUN_DYPNS_TEMPLATE_PARAM:}
+    aliyun-dypns-country-code: ${ALIYUN_DYPNS_COUNTRY_CODE:86}
 
 eureka:
   client:

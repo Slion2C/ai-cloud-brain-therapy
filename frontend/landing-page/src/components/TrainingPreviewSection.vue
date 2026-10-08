@@ -45,19 +45,32 @@ function openDoctorEntry() {
 .training-kicker { display: inline-block; margin-bottom: 16px; color: #8fe9dc; font-size: .76rem; font-weight: 750; letter-spacing: .15em; }
 .training-heading h2 { margin: 0 0 16px; color: var(--on-dark-fg); font-size: clamp(2rem, 4.2vw, 3.3rem); line-height: 1.12; letter-spacing: -.035em; }
 .training-heading p { margin: 0; color: var(--on-dark-muted); font-size: 1rem; line-height: 1.75; }
-.training-board { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 64px; }
+.training-board { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-top: 64px; }
 .training-line { position: absolute; top: 22px; right: 8%; left: 8%; height: 1px; background: linear-gradient(90deg, rgba(105,234,217,.65), rgba(138,112,199,.55), rgba(255,181,107,.65)); opacity: .72; }
 .training-step { position: relative; z-index: 1; min-width: 0; }
 .training-step-number { display: grid; place-items: center; width: 45px; height: 45px; margin-bottom: 16px; border: 1px solid rgba(143,233,220,.55); border-radius: 50%; background: #17383a; color: #9aeee2; font: 700 .72rem ui-monospace, SFMono-Regular, Consolas, monospace; box-shadow: 0 0 0 7px rgba(105,234,217,.08); }
-.training-step-card { min-height: 150px; padding: 17px 16px; border: 1px solid rgba(180,240,232,.15); border-radius: 14px; background: rgba(255,255,255,.06); box-shadow: 0 16px 34px rgba(0,0,0,.12); }
-.training-step-label { display: block; color: var(--on-dark-fg); font-size: .88rem; font-weight: 750; line-height: 1.35; }
-.training-step-card p { margin: 10px 0 0; color: rgba(224,248,243,.68); font-size: .76rem; line-height: 1.6; }
-.training-step-card code { display: inline-block; margin-top: 12px; color: #8fe9dc; font: 600 .64rem ui-monospace, SFMono-Regular, Consolas, monospace; }
+.training-step-card { width: 100%; min-width: 0; min-height: 150px; padding: 17px 16px; border: 1px solid rgba(180,240,232,.15); border-radius: 14px; background: rgba(255,255,255,.06); box-shadow: 0 16px 34px rgba(0,0,0,.12); overflow: hidden; }
+.training-step-label { display: block; color: var(--on-dark-fg); font-size: .88rem; font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; word-break: break-word; }
+.training-step-card p { margin: 10px 0 0; color: rgba(224,248,243,.68); font-size: .76rem; line-height: 1.6; overflow-wrap: anywhere; word-break: break-word; }
+.training-step-card code { display: inline-block; max-width: 100%; margin-top: 12px; color: #8fe9dc; font: 600 .64rem ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; word-break: break-all; }
 .training-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 42px; color: rgba(224,248,243,.68); font-size: .78rem; line-height: 1.6; }
 .training-footer strong { color: #f0fcf9; }
 .training-link { flex: 0 0 auto; color: #9aeee2; font-size: .82rem; font-weight: 750; }
 .training-link span { display: inline-block; margin-left: 6px; transition: transform .25s ease; }
 .training-link:hover span { transform: translateX(4px); }
-@media (max-width: 900px) { .training-preview { padding: 88px 0 94px; }.training-board { grid-template-columns: repeat(3, 1fr); }.training-step:nth-child(4) { grid-column: 1 / 2; }.training-step:nth-child(5) { grid-column: 2 / 3; }.training-line { display: none; } }
+@media (max-width: 900px) { .training-preview { padding: 88px 0 94px; }.training-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }.training-step:nth-child(4) { grid-column: 1 / 2; }.training-step:nth-child(5) { grid-column: 2 / 3; }.training-line { display: none; } }
+/* Keep the teaching flow readable on tablets and portrait phones.  The
+   three-column layout above is too narrow for Chinese copy and route strings
+   once the navigation has entered its compact mode. */
+@media (max-width: 820px) {
+  .training-board { grid-template-columns: 1fr; gap: 12px; margin-top: 42px; }
+  .training-step,
+  .training-step:nth-child(4),
+  .training-step:nth-child(5) { display: grid; grid-column: auto; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; align-items: start; }
+  .training-step-number { width: 38px; height: 38px; margin-bottom: 0; font-size: .65rem; }
+  .training-step-card { min-height: 0; padding: 14px; }
+  .training-footer { align-items: flex-start; flex-direction: column; gap: 16px; margin-top: 28px; }
+  .training-link { width: 100%; padding: 12px 0; }
+}
 @media (max-width: 620px) { .training-preview { padding: 72px 0 78px; }.training-heading h2 { font-size: clamp(1.8rem, 8vw, 2.5rem); }.training-heading p { font-size: .9rem; }.training-board { grid-template-columns: 1fr; gap: 12px; margin-top: 42px; }.training-step { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: start; }.training-step-number { width: 38px; height: 38px; margin-bottom: 0; font-size: .65rem; }.training-step-card { min-height: 0; padding: 14px; }.training-footer { align-items: flex-start; flex-direction: column; gap: 16px; margin-top: 28px; }.training-link { width: 100%; padding: 12px 0; } }
 </style>

@@ -9,10 +9,18 @@
     </template>
     <template v-else-if="status === 'PENDING' || status === 'PROCESSING'">
       <p>{{ status === 'PENDING' ? '请核对本次检查实际使用的设备。开始后自动关联患者、检查单和执行医生。' : '该检查尚未关联设备。登记仅从当前时间开始，不回填历史使用时长。' }}</p>
-      <el-select v-model="selectedDevice" placeholder="选择实际使用的设备" filterable aria-label="实际使用设备" style="width: min(100%, 480px)">
-        <el-option v-for="device in devices" :key="device.deviceId" :value="device.deviceId"
-          :label="`${device.deviceName} / ${device.deviceCode} / ${device.location || device.departmentName || device.categoryName}`" />
-      </el-select>
+      <DeviceMatchSelect
+        v-model="selectedDevice"
+        :devices="devices"
+        :item-name="availability.itemName"
+        :group-name="availability.requiredGroupName"
+        :total-count="availability.totalCount"
+        :available-count="availability.availableCount"
+        :busy-count="availability.busyCount"
+        :unavailable-count="availability.unavailableCount"
+        :required-device-count="availability.requiredDeviceCount"
+        :disabled="saving || !!error"
+      />
       <el-button :disabled="!selectedDevice || !!error || loading" :loading="saving" type="primary" @click="save">
         {{ status === 'PENDING' ? '确认设备并开始检查' : '登记当前使用设备' }}
       </el-button>
@@ -26,6 +34,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import DeviceMatchSelect from '@/components/device/DeviceMatchSelect.vue'
 import {
   bindExamDevice,
   fetchExamDeviceUsage,
@@ -38,6 +47,7 @@ import {
 const props = defineProps<{ orderId: number; status: string }>()
 const emit = defineEmits<{ started: [] }>()
 const devices = ref<ExamDeviceOption[]>([])
+const availability = ref<{ itemName?: string; requiredGroupName?: string; totalCount?: number; availableCount?: number; busyCount?: number; unavailableCount?: number; requiredDeviceCount?: number; devices: ExamDeviceOption[] }>({ devices: [] })
 const usage = ref<ExamDeviceUsage | null>(null)
 const selectedDevice = ref<number>()
 const loading = ref(false)
@@ -51,14 +61,21 @@ async function load() {
   loading.value = true
   error.value = ''
   selectedDevice.value = undefined
+  availability.value = { devices: [] }
   try {
     const record = await fetchExamDeviceUsage(props.orderId)
     const available = !record && ['PENDING', 'PROCESSING'].includes(props.status)
-      ? await fetchExamDevices()
+      ? await fetchExamDevices(props.orderId)
       : []
     if (current !== version) return
     usage.value = record
-    devices.value = available
+    const normalized = Array.isArray(available) ? { devices: available } : (available || { devices: [] })
+    availability.value = {
+      ...normalized,
+      totalCount: normalized.totalCount ?? normalized.devices.length,
+      availableCount: normalized.availableCount ?? normalized.devices.length,
+    }
+    devices.value = normalized.devices
   } catch (e: any) {
     if (current === version) error.value = e.message || '设备信息加载失败'
   } finally {

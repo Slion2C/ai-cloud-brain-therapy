@@ -5,6 +5,12 @@ import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.config.AuthProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import static org.mockito.Mockito.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -118,5 +124,90 @@ class CaptchaServiceTest {
         assertThatThrownBy(() -> captchaService.verify("wrong-prefix", "666666"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("验证码不存在");
+    }
+
+    @Test
+    void enabledAlibabaProviderDoesNotSilentlyFallBackToMock() {
+        AuthProperties properties = new AuthProperties();
+        properties.setAliyunSmsEnabled(true);
+        properties.setJwtSecret("dummy-jwt-secret-for-init");
+        CaptchaService remoteService = new CaptchaService(properties);
+
+        assertThatThrownBy(() -> remoteService.send("13800138000"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("短信认证服务未配置完整");
+    }
+
+    private AuthProperties remoteProperties() {
+        AuthProperties properties = new AuthProperties();
+        properties.setCaptchaProvider("aliyun");
+        properties.setAliyunSmsAccessKeyId("test-id");
+        properties.setAliyunSmsAccessKeySecret("test-secret");
+        properties.setAliyunDypnsSignName("test-sign");
+        properties.setAliyunDypnsTemplateCode("100001");
+        return properties;
+    }
+
+    @Test
+    void rejectsRapidResendAndPreservesFirstToken() {
+        AlibabaDypnsCaptchaSender sender = mock(AlibabaDypnsCaptchaSender.class);
+        CaptchaService service = new CaptchaService(remoteProperties(), sender, Clock.systemUTC());
+        var first = service.send("13800138000");
+        assertThatThrownBy(() -> service.send("13800138000"))
+                .isInstanceOf(BusinessException.class)
+                .satisfies(error -> assertThat(((BusinessException) error).getCode()).isEqualTo(429));
+        service.verify(first.captchaToken(), "654321", "13800138000");
+        verify(sender, times(1)).send("13800138000");
+        verify(sender).verify("13800138000", "654321");
+        assertThatThrownBy(() -> service.verify(first.captchaToken(), "654321")).hasMessage("验证码不存在");
+    }
+
+    @Test
+    void failedSendAllowsRetryAndCooldownExpires() {
+        AlibabaDypnsCaptchaSender sender = mock(AlibabaDypnsCaptchaSender.class);
+        Clock clock = mock(Clock.class);
+        Instant start = Instant.parse("2026-10-08T07:00:00Z");
+        when(clock.instant()).thenReturn(start);
+        doThrow(new BusinessException(503, "unavailable")).doNothing().when(sender).send("13800138000");
+        CaptchaService service = new CaptchaService(remoteProperties(), sender, clock);
+        assertThatThrownBy(() -> service.send("13800138000")).hasMessage("unavailable");
+        service.send("13800138000");
+        when(clock.instant()).thenReturn(start.plusSeconds(60));
+        service.send("13800138000");
+        verify(sender, times(3)).send("13800138000");
+    }
+
+    @Test
+    void overlappingRequestsOnlyCallProviderOnce() throws Exception {
+        AlibabaDypnsCaptchaSender sender = mock(AlibabaDypnsCaptchaSender.class);
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        doAnswer(invocation -> { entered.countDown(); release.await(5, TimeUnit.SECONDS); return null; })
+                .when(sender).send("13800138000");
+        CaptchaService service = new CaptchaService(remoteProperties(), sender, Clock.systemUTC());
+        var first = CompletableFuture.supplyAsync(() -> service.send("13800138000"));
+        try {
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThatThrownBy(() -> service.send("13800138000"))
+                    .isInstanceOf(BusinessException.class);
+        } finally { release.countDown(); }
+        assertThat(first.get(5, TimeUnit.SECONDS).captchaToken()).isNotBlank();
+        verify(sender, times(1)).send("13800138000");
+    }
+
+    @Test
+    void expiredOrMismatchedRemoteTokenDoesNotCallProvider() {
+        AlibabaDypnsCaptchaSender sender = mock(AlibabaDypnsCaptchaSender.class);
+        Clock clock = mock(Clock.class);
+        Instant start = Instant.parse("2026-10-08T07:00:00Z");
+        when(clock.instant()).thenReturn(start);
+        CaptchaService service = new CaptchaService(remoteProperties(), sender, clock);
+        var sent = service.send("13800138000");
+        assertThatThrownBy(() -> service.verify(sent.captchaToken(), "654321", "13900139000"))
+                .hasMessage("验证码与手机号不匹配");
+        when(clock.instant()).thenReturn(start.plusSeconds(300));
+        assertThatThrownBy(() -> service.verify(sent.captchaToken(), "654321", "13800138000"))
+                .hasMessage("验证码已过期");
+        verify(sender, never()).verify(anyString(), anyString());
     }
 }

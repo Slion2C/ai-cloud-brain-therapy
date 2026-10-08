@@ -27,6 +27,13 @@ public class MedicalDevice {
     @Column(name = "device_name", nullable = false, length = 120)
     private String deviceName;
 
+    /** Stable capability group used to match an ordered exam to a real device. */
+    @Column(name = "group_code", length = 64)
+    private String groupCode;
+
+    @Column(name = "group_name", length = 120)
+    private String groupName;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
     private MedicalDeviceCategory category;
@@ -87,6 +94,12 @@ public class MedicalDevice {
         touch();
     }
 
+    public void setCapabilityGroup(String groupCode, String groupName) {
+        this.groupCode = groupCode;
+        this.groupName = groupName;
+        touch();
+    }
+
     public void setStatus(String status) {
         this.status = status;
         touch();
@@ -99,6 +112,8 @@ public class MedicalDevice {
     public Long getId() { return id; }
     public String getDeviceCode() { return deviceCode; }
     public String getDeviceName() { return deviceName; }
+    public String getGroupCode() { return groupCode; }
+    public String getGroupName() { return groupName; }
     public MedicalDeviceCategory getCategory() { return category; }
     public Long getDepartmentId() { return departmentId; }
     public String getDepartmentName() { return departmentName; }

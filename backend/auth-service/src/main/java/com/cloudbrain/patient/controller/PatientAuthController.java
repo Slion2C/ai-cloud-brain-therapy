@@ -7,6 +7,8 @@ import com.cloudbrain.patient.dto.PatientLoginResponse;
 import com.cloudbrain.patient.dto.PatientProfile;
 import com.cloudbrain.patient.dto.PatientRegisterRequest;
 import com.cloudbrain.patient.dto.PatientInfoUpdateRequest;
+import com.cloudbrain.patient.dto.PatientAccountSecurity;
+import com.cloudbrain.patient.dto.PatientAccountCredentialsRequest;
 import com.cloudbrain.patient.service.PatientAuthService;
 import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
@@ -62,6 +64,28 @@ public class PatientAuthController {
         }
         try {
             return Result.success(patientAuthService.updateProfile(Long.parseLong(tokenSubject), request));
+        } catch (NumberFormatException exception) {
+            throw new BusinessException(401, "Token 无效");
+        }
+    }
+
+    @GetMapping("/account-security")
+    public Result<PatientAccountSecurity> accountSecurity(@RequestAttribute("tokenSubject") String tokenSubject,
+                                                          @RequestAttribute("tokenRole") String tokenRole) {
+        return Result.success(patientAuthService.accountSecurity(requirePatientId(tokenSubject, tokenRole)));
+    }
+
+    @PostMapping("/account-credentials")
+    public Result<PatientLoginResponse> accountCredentials(@RequestAttribute("tokenSubject") String tokenSubject,
+                                                           @RequestAttribute("tokenRole") String tokenRole,
+                                                           @Valid @RequestBody PatientAccountCredentialsRequest request) {
+        return Result.success(patientAuthService.configureAccountCredentials(requirePatientId(tokenSubject, tokenRole), request));
+    }
+
+    private Long requirePatientId(String tokenSubject, String tokenRole) {
+        if (!"PATIENT".equals(tokenRole)) throw new BusinessException(403, "仅患者账号可访问");
+        try {
+            return Long.parseLong(tokenSubject);
         } catch (NumberFormatException exception) {
             throw new BusinessException(401, "Token 无效");
         }

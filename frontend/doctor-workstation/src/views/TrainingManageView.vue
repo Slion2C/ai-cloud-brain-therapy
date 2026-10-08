@@ -2,6 +2,57 @@
   <section class="manage">
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
+    <section v-if="isOutpatientTeacher" class="panel real-capture" aria-labelledby="real-capture-title">
+      <header class="panel-head">
+        <div><h3 id="real-capture-title">从真实就诊创建实训</h3><p class="small">选择自己负责且已完成的挂号记录，系统会汇总 AI 分诊、线下问诊、影像和检验，先服务器扫描再交给 AI 教学化脱敏。</p></div>
+        <button type="button" :disabled="busy" @click="loadSourceVisits">刷新就诊记录</button>
+      </header>
+      <div class="capture-entry-hint" role="note">
+        <strong>推荐流程</strong>
+        <span>从病历首页点击患者，打开具体病历后使用“转为实训项目”；本页用于查看脱敏进度和复核结果，无需手动输入患者或挂号 ID。</span>
+        <router-link to="/medical-history">打开病历首页</router-link>
+      </div>
+      <div class="capture-filter">
+        <label>搜索患者或科室 <input v-model="sourceKeyword" placeholder="姓名、科室" @keyup.enter="querySourceVisits" /></label>
+        <label>就诊起始日 <input v-model="sourceFrom" type="date" @change="querySourceVisits" /></label>
+        <label>就诊结束日 <input v-model="sourceTo" type="date" @change="querySourceVisits" /></label>
+        <label>流程完成度 <select v-model="sourceCompletion" @change="querySourceVisits"><option value="ALL">全部已完成就诊</option><option value="READY">可创建完整病例</option><option value="MISSING">缺少阶段</option></select></label>
+        <button type="button" :disabled="busy || sourceLoading" @click="querySourceVisits">查询</button>
+      </div>
+      <p v-if="sourceLoading" class="small" role="status">正在读取已完成就诊…</p>
+      <p v-if="!sourceVisits.length && !sourceLoading" class="small">暂无可采集的已完成挂号记录。完整病例需要 AI 分诊、医生问诊、已确认影像和已完成检验。</p>
+      <div v-for="visit in sourceVisits" :key="visit.registrationId" class="source-visit" :class="{ selected: selectedVisit === visit.registrationId }">
+        <div class="source-main">
+          <strong>{{ visit.patientName }}</strong><span>{{ visit.age ?? '—' }}岁 · {{ visit.gender || '—' }} · {{ visit.departmentName || '未分科' }}</span>
+          <small>{{ visit.visitDate }} · 已完成就诊</small>
+        </div>
+        <div class="source-progress" aria-label="流程完成度">
+          <span :class="visit.triageReady ? 'ok' : 'missing'">AI分诊</span>
+          <span :class="visit.consultationReady ? 'ok' : 'missing'">医生问诊</span>
+          <span :class="visit.confirmedExamCount > 0 ? 'ok' : 'missing'">已确认影像 {{ visit.confirmedExamCount }}/{{ visit.examCount }}</span>
+          <span :class="visit.completedLabCount > 0 ? 'ok' : 'missing'">已完成检验 {{ visit.completedLabCount }}/{{ visit.labCount }}</span>
+        </div>
+        <div class="source-action">
+          <p v-if="visit.missingStages.length" class="small">缺少：{{ visit.missingStages.join('、') }}</p>
+          <router-link v-if="visit.missingStages.length" class="source-open-visit" :to="`/patient-detail?registrationId=${visit.registrationId}`">打开病历补齐流程</router-link>
+          <button type="button" class="primary" :disabled="busy || !visit.ready || captureLoading || captureRunning" :title="visit.ready ? '创建真实实训病例' : '请先补齐缺少的就诊阶段，再创建完整实训病例'" @click="captureVisit(visit)">创建真实实训病例</button>
+        </div>
+      </div>
+      <nav v-if="sourceVisits.length || sourcePage > 0" class="row" aria-label="来源就诊分页">
+        <button type="button" :disabled="sourceLoading || sourcePage === 0" @click="changeSourcePage(-1)">上一页</button>
+        <span>第 {{ sourcePage + 1 }} 页</span>
+        <button type="button" :disabled="sourceLoading || sourceVisits.length < sourcePageSize" @click="changeSourcePage(1)">下一页</button>
+      </nav>
+      <div v-if="captureJob" class="capture-job" role="status" aria-live="polite">
+        <div class="panel-head"><strong>采集任务 #{{ captureJob.captureJobId }}</strong><span>{{ captureStatusLabel[captureJob.status] }} · {{ captureJob.progress }}%</span></div>
+        <p class="small">{{ captureJob.currentStage }}</p><progress :value="captureJob.progress" max="100" aria-label="真实病例采集进度" />
+        <ol class="capture-timeline"><li v-for="event in captureJob.timeline" :key="`${event.eventType}-${event.createdAt}`"><b>{{ captureEventLabel[event.eventType] || event.eventType }}</b>：{{ event.summary }} <small>来源 {{ event.sourceCount }} 项 · {{ fmt(event.createdAt) }}<template v-if="event.versionHash"> · 版本 {{ event.versionHash.slice(0, 12) }}</template></small></li></ol>
+        <p v-if="captureJob.status === 'FAILED'" class="error">{{ captureJob.failureReason }}</p>
+        <button v-if="captureJob.status === 'FAILED'" type="button" :disabled="captureLoading" @click="retryCaptureJob">重新采集</button>
+        <p v-if="captureJob.status === 'READY_FOR_REVIEW'" class="success">已生成脱敏草稿，请在下方案例列表完成人工核对、患者授权和医学审核后再发布。</p>
+      </div>
+    </section>
+
     <section class="panel" aria-labelledby="inv-title">
       <header class="panel-head">
         <h3 id="inv-title">场次邀请码</h3>
@@ -34,8 +85,9 @@
       </table>
     </section>
 
-    <section class="panel" aria-labelledby="new-title">
-      <h3 id="new-title">从已确认的检查任务发布案例</h3>
+    <details class="panel legacy-panel" aria-labelledby="new-title">
+      <summary id="new-title">高级兼容入口：从已确认的检查任务手动创建</summary>
+      <p class="small legacy-note">适用于旧数据或检查医生协作场景。门诊真实就诊请从患者病历中的“转为实训项目”进入，避免手动填写单号。</p>
       <p class="small">先在检查工作台完成 AI 识别并确认所见，再填写该检查单号与识别任务号。系统会复制当前确认版作为快照，之后改动原订单不影响案例。</p>
       <form class="grid" @submit.prevent="addCase">
         <label>检查单号 <input v-model.number="caseForm.orderId" type="number" min="1" required /></label>
@@ -63,10 +115,11 @@
         <label class="wide">派生说明（选填） <input v-model="caseForm.derivationNote" maxlength="255" placeholder="如 对原图做了裁剪或模糊" /></label>
         <button type="submit" class="primary" :disabled="busy">创建草稿</button>
       </form>
-    </section>
+    </details>
 
-    <section class="panel" aria-labelledby="staged-title">
-      <h3 id="staged-title">从一次挂号创建分阶段病例</h3>
+    <details class="panel legacy-panel" aria-labelledby="staged-title">
+      <summary id="staged-title">高级兼容入口：从挂号记录手动创建分阶段病例</summary>
+      <p class="small legacy-note">门诊医生可直接在患者病历中发起，系统会自动携带完整就诊上下文。</p>
       <p class="small">填写挂号记录编号。系统读取该次就诊的问诊记录、开立的检查检验、已确认的检查 AI 所见和已完成的检验结果，复制为快照，不保留患者、挂号和单号。只能使用虚构患者、公开数据或已授权脱敏的病例。</p>
       <form class="grid" @submit.prevent="addStaged">
         <label>挂号记录编号 <input v-model.number="stagedForm.registrationId" type="number" min="1" required /></label>
@@ -93,10 +146,11 @@
         <label class="wide">派生说明（选填） <input v-model="stagedForm.derivationNote" maxlength="255" /></label>
         <button type="submit" class="primary" :disabled="busy">创建草稿</button>
       </form>
-    </section>
+    </details>
 
-    <section class="panel" aria-labelledby="lab-title">
-      <h3 id="lab-title">从一次挂号创建检验判读题</h3>
+    <details class="panel legacy-panel" aria-labelledby="lab-title">
+      <summary id="lab-title">高级兼容入口：从挂号记录手动创建检验判读题</summary>
+      <p class="small legacy-note">门诊医生可直接在患者病历中发起，系统会自动带入该次就诊的检验结果。</p>
       <p class="small">系统读取该次就诊已完成的检验结果，只保留年龄、性别、主诉和检验数值，答案默认按报告标记和参考范围计算。学生只看报告，逐项判断偏高、偏低或正常。</p>
       <form class="grid" @submit.prevent="addLab">
         <label>挂号记录编号 <input v-model.number="labForm.registrationId" type="number" min="1" required /></label>
@@ -123,14 +177,16 @@
         <label>来源与授权说明 <input v-model="labForm.provenance" maxlength="255" placeholder="如 虚构数值，教学演示" required /></label>
         <button type="submit" class="primary" :disabled="busy">创建草稿</button>
       </form>
-    </section>
+    </details>
 
     <MedicalReviewPanel />
 
     <section class="panel" aria-labelledby="cases-title">
-      <h3 id="cases-title">案例与答案键</h3>
+      <header class="panel-head">
+        <div><h3 id="cases-title">病例与答案键</h3><p class="small">病例列表按页显示；每个病例的阶段内容、隐私核对、授权和答案键默认折叠。</p></div>
+      </header>
       <p v-if="!cases.length" class="small">还没有案例。</p>
-      <article v-for="c in cases" :key="c.id" class="case">
+      <article v-for="c in pagedCases" :id="`training-case-${c.id}`" :key="c.id" class="case" tabindex="-1" :class="{ 'captured-focus': c.id === captureJob?.caseId }">
         <header class="panel-head">
           <div><span class="code">{{ c.caseCode }}</span> <strong>{{ c.title }}</strong>
             <span class="small"> · {{ TYPE_LABEL[c.caseType] }} · {{ TRAINING_ORIGIN_LABEL[c.origin] }} · {{ TRAINING_TRACK_LABEL[c.track] }} / {{ c.group ? groupLabel(c.track, c.group) : '未选分组' }}
@@ -147,7 +203,9 @@
             <button v-if="c.status === 'PUBLISHED'" type="button" :disabled="busy" @click="setStatus(c.id, 'RETIRED')">下线</button>
           </div>
         </header>
-        <section v-if="c.origin === 'TEACHER'" class="assignment-box" aria-label="场次可见范围">
+        <details class="case-details" :open="openCaseIds.has(c.id)" @toggle="onCaseDetailsToggle(c.id, $event)">
+          <summary class="case-summary"><strong>查看病例详情</strong><span class="small">阶段内容、隐私核对、患者授权和答案键</span></summary>
+          <section v-if="c.origin === 'TEACHER'" class="assignment-box" aria-label="场次可见范围">
           <div class="assignment-head">
             <div><strong>可见场次</strong><span class="small">只有已分配场次的学生能看到并作答</span></div>
             <button type="button" :disabled="busy || !invites.length" @click="saveAssignments(c)">保存场次分配</button>
@@ -196,10 +254,15 @@
             </label>
             <p v-if="c.privacyHits?.length" class="hits" role="alert">以下内容可能含该患者的身份信息，请先修改：{{ c.privacyHits.join('、') }}</p>
             <p v-else class="small">自动扫描未发现该患者的姓名、电话、用户名或挂号号。扫描不能代替人工核对。</p>
+            <p v-if="c.mediaReviewIssues?.length" class="hits media-review" role="alert">影像需要人工复核：{{ c.mediaReviewIssues.join('、') }}。请确认影像中没有可识别文字后，再勾选下方隐私核对。</p>
             <label class="confirm">
               <input type="checkbox" :checked="!!c.privacyConfirmedAt" :disabled="c.status !== 'DRAFT' || busy || !!c.privacyHits?.length"
                 @change="confirmPrivacy(c.id, ($event.target as HTMLInputElement).checked)" />
               我已核对全部学生可见内容和图像，不含可识别患者身份的信息
+            </label>
+            <label v-if="c.mediaReviewIssues?.length" class="confirm">
+              <input type="checkbox" :checked="!!c.mediaReviewConfirmedAt" :disabled="c.status !== 'DRAFT' || busy || !!c.privacyHits?.length" @change="confirmMediaReview(c.id, ($event.target as HTMLInputElement).checked)" />
+              我已逐张核对影像，确认没有可识别患者文字
             </label>
             <p v-if="c.privacyConfirmedAt" class="small">已确认：{{ c.privacyConfirmedAt.replace('T', ' ').slice(0, 16) }}。之后任何修改都会清除确认。</p>
           </section>
@@ -216,26 +279,33 @@
             <input v-model="keyDraft(c)[i].note" class="key-note" maxlength="200" placeholder="一句说明，提交后展示给学生" />
           </fieldset>
         </div>
-        <label v-if="c.caseType !== 'LAB_READING'" class="wide small">AI 与教师版的差异说明
-          <textarea v-model="noteDraft[c.id]" rows="2" maxlength="500" :disabled="c.status !== 'DRAFT' || busy" />
-        </label>
+          <label v-if="c.caseType !== 'LAB_READING'" class="wide small">AI 与教师版的差异说明
+            <textarea v-model="noteDraft[c.id]" rows="2" maxlength="500" :disabled="c.status !== 'DRAFT' || busy" />
+          </label>
+        </details>
       </article>
+      <nav v-if="casePageCount > 1" class="case-pagination" aria-label="病例分页">
+        <button type="button" :disabled="casePage === 0" @click="casePage--">上一页</button>
+        <span>第 {{ casePage + 1 }} / {{ casePageCount }} 页，共 {{ cases.length }} 个病例</span>
+        <button type="button" :disabled="casePage >= casePageCount - 1" @click="casePage++">下一页</button>
+      </nav>
     </section>
   </section>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { getDoctorInfo } from '@/api/client'
 import StagedCaseEditor from '@/components/training/StagedCaseEditor.vue'
 import LabReadingEditor from '@/components/training/LabReadingEditor.vue'
 import ChallengeSettings from '@/components/training/ChallengeSettings.vue'
 import MedicalReviewPanel from '@/components/training/MedicalReviewPanel.vue'
-import { createInvite, createLabReadingCase, createStagedCase, createTeacherCase, downloadTrainingCsv, listInvites, listTeacherCases, requestTrainingConsent, updateCaseAssignments, updateInvite, updateTeacherCase } from '@/composables/useTraining'
+import { createInvite, createLabReadingCase, createStagedCase, createTeacherCase, downloadTrainingCsv, listInvites, listTeacherCases, requestTrainingConsent, updateCaseAssignments, updateInvite, updateTeacherCase, fetchTrainingSourceVisits, startTrainingCapture, fetchTrainingCapture, retryTrainingCapture, updateTrainingMediaReview, formatTrainingCaptureError } from '@/composables/useTraining'
 import {
   TRAINING_CATEGORY_LABEL, TRAINING_GROUPS, TRAINING_ORIGIN_LABEL, TRAINING_PROVENANCE_LABEL, TRAINING_REASON_LABEL, TRAINING_TOPICS, TRAINING_TOPIC_LABEL,
   TRAINING_TRACK_LABEL, groupLabel,
 } from '@/types/training'
-import type { TrainingAnswerKey, TrainingCaseStatus, TrainingCaseType, TrainingCategory, TrainingInvite, TrainingProvenanceType, TrainingTeacherCase, TrainingTopic } from '@/types/training'
+import type { TrainingAnswerKey, TrainingCaseStatus, TrainingCaseType, TrainingCategory, TrainingInvite, TrainingProvenanceType, TrainingTeacherCase, TrainingTopic, TrainingSourceVisit, TrainingCaptureJob } from '@/types/training'
 
 const STATUS_LABEL: Record<TrainingCaseStatus, string> = { DRAFT: '草稿', PUBLISHED: '已发布', RETIRED: '已下线' }
 const TYPE_LABEL: Record<TrainingCaseType, string> = { STAGED: '分阶段病例', EXAM_FINDINGS: '单次检查', LAB_READING: '检验判读' }
@@ -249,6 +319,20 @@ const labForm = reactive({ registrationId: undefined as number | undefined, case
 const keyDrafts = reactive<Record<number, TrainingAnswerKey[]>>({})
 const assignmentDrafts = reactive<Record<number, number[]>>({})
 const noteDraft = reactive<Record<number, string>>({})
+const openCaseIds = reactive(new Set<number>())
+const casePage = ref(0), casePageSize = 5
+const casePageCount = computed(() => Math.max(1, Math.ceil(cases.value.length / casePageSize)))
+const pagedCases = computed(() => cases.value.slice(casePage.value * casePageSize, (casePage.value + 1) * casePageSize))
+const sourceVisits = ref<TrainingSourceVisit[]>([]), sourceKeyword = ref(''), sourceFrom = ref(''), sourceTo = ref(''), sourceLoading = ref(false), selectedVisit = ref<number | null>(null)
+const isOutpatientTeacher = computed(() => (getDoctorInfo()?.roleId || localStorage.getItem('doctorRoleId')) === 'doctor')
+const sourcePage = ref(0), sourcePageSize = 10
+const sourceCompletion = ref<'ALL' | 'READY' | 'MISSING'>('ALL')
+let sourceRequest = 0
+const captureJob = ref<TrainingCaptureJob | null>(null), captureLoading = ref(false)
+const captureRunning = computed(() => !!captureJob.value && !['READY_FOR_REVIEW', 'FAILED'].includes(captureJob.value.status))
+let captureTimer: number | undefined, capturePollDelay = 1000, captureMounted = true
+const captureStatusLabel: Record<string, string> = { QUEUED: '排队中', COLLECTING: '采集中', REDACTING: '隐私扫描', AI_PROCESSING: 'AI脱敏', READY_FOR_REVIEW: '待医生复核', FAILED: '失败' }
+const captureEventLabel: Record<string, string> = { PATIENT_AI_TRIAGE: 'AI分诊', OFFLINE_REGISTRATION: '线下挂号', DOCTOR_CONSULTATION: '医生问诊', EXAM_ORDER: '检查开单', EXAM_CONFIRMED: '影像确认', LAB_ORDER: '检验开单', LAB_COMPLETED: '检验完成', DEIDENTIFICATION: '脱敏处理' }
 
 function defaultExpiry() {
   const d = new Date(Date.now() + 8 * 3600_000)
@@ -264,6 +348,7 @@ function publishBlock(c: TrainingTeacherCase): string | undefined {
   if (!c.provenanceType) return '请先选择数据来源类型'
   if (c.privacyHits?.length) return '请先清除隐私扫描命中项'
   if (!c.privacyConfirmedAt) return '请先完成隐私核对'
+  if (c.mediaReviewIssues?.length && !c.mediaReviewConfirmedAt) return '请先逐张完成影像媒体复核'
   if (consentRequired(c) && c.consentStatus !== 'CONSENTED') {
     if (c.consentStatus === 'PENDING') return '请等待患者确认授权'
     if (c.consentStatus === 'SUPERSEDED') return '版本已变化，需要重新授权'
@@ -289,6 +374,32 @@ function keyUnsaved(c: TrainingTeacherCase) {
 }
 function fmt(v: string) { return v ? v.replace('T', ' ').slice(0, 16) : '—' }
 
+function onCaseDetailsToggle(id: number, event: Event) {
+  const details = event.currentTarget as HTMLDetailsElement
+  if (details.open) openCaseIds.add(id)
+  else openCaseIds.delete(id)
+}
+
+function focusCase(id: number) {
+  const index = cases.value.findIndex(c => c.id === id)
+  if (index < 0) return
+  casePage.value = Math.floor(index / casePageSize)
+  openCaseIds.add(id)
+  void nextTick(() => {
+    const card = document.getElementById(`training-case-${id}`)
+    const details = card?.querySelector('details.case-details') as HTMLDetailsElement | null
+    if (!card) return
+    if (details) details.open = true
+    card.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+    ;(card as HTMLElement).focus({ preventScroll: true })
+  })
+}
+
+function handleCaseFocus(event: Event) {
+  const id = (event as CustomEvent<{ caseId?: number }>).detail?.caseId
+  if (typeof id === 'number' && Number.isSafeInteger(id)) focusCase(id)
+}
+
 function keyDraft(c: TrainingTeacherCase): TrainingAnswerKey[] {
   if (!keyDrafts[c.id]) {
     keyDrafts[c.id] = c.aiFindings.map((_, i) => {
@@ -312,12 +423,103 @@ function replaceCase(next: TrainingTeacherCase) {
 }
 
 async function load() {
-  await run(async () => {
+  // Loading the list must not lock the fields of cases that are already
+  // rendered. Mutations still use run(), while this read-only refresh has its
+  // own sourceLoading indicator above.
+  error.value = ''
+  try {
     const [inv, cs] = await Promise.all([listInvites(), listTeacherCases()])
     invites.value = inv || []; cases.value = cs || []
+    casePage.value = Math.min(casePage.value, casePageCount.value - 1)
+    await loadSourceVisits()
     Object.keys(assignmentDrafts).forEach(id => delete assignmentDrafts[Number(id)])
     cases.value.forEach(c => { if (c.assignedInviteIds) assignmentDrafts[c.id] = [...c.assignedInviteIds] })
-  })
+  } catch (e) {
+    error.value = (e as Error).message || '加载实训管理数据失败'
+  }
+}
+
+async function loadSourceVisits() {
+  if (!isOutpatientTeacher.value || typeof fetchTrainingSourceVisits !== 'function') return
+  sourceLoading.value = true
+  const request = ++sourceRequest
+  try {
+    const visits = await fetchTrainingSourceVisits({ keyword: sourceKeyword.value, from: sourceFrom.value, to: sourceTo.value, page: sourcePage.value, size: sourcePageSize, completion: sourceCompletion.value })
+    if (captureMounted && request === sourceRequest) sourceVisits.value = visits || []
+  } catch (e) { if (captureMounted && request === sourceRequest) error.value = (e as Error).message }
+  finally { if (captureMounted && request === sourceRequest) sourceLoading.value = false }
+}
+async function querySourceVisits() { sourcePage.value = 0; await loadSourceVisits() }
+async function changeSourcePage(delta: number) { sourcePage.value = Math.max(0, sourcePage.value + delta); await loadSourceVisits() }
+async function captureVisit(visit: TrainingSourceVisit) {
+  if (!visit.ready || captureLoading.value || captureRunning.value) return
+  selectedVisit.value = visit.registrationId; captureLoading.value = true; error.value = ''; capturePollDelay = 1000
+  try { captureJob.value = await startTrainingCapture(visit.registrationId); pollCapture() } catch (e) { error.value = formatTrainingCaptureError(e) } finally { captureLoading.value = false }
+}
+function pollCapture() {
+  if (captureTimer) window.clearTimeout(captureTimer)
+  if (!captureMounted || !captureJob.value) return
+  if (['READY_FOR_REVIEW', 'FAILED'].includes(captureJob.value.status)) { void finishCapture(); return }
+  const jobId = captureJob.value.captureJobId
+  captureTimer = window.setTimeout(async () => {
+    if (!captureMounted || !captureJob.value || captureJob.value.captureJobId !== jobId) return
+    try {
+      const next = await fetchTrainingCapture(jobId)
+      if (!captureMounted || captureJob.value?.captureJobId !== jobId) return
+      captureJob.value = next
+      capturePollDelay = Math.min(8000, Math.round(capturePollDelay * 1.5))
+    } catch (e) {
+      error.value = formatTrainingCaptureError(e)
+      capturePollDelay = Math.min(8000, capturePollDelay * 2)
+    }
+    if (captureMounted) pollCapture()
+  }, capturePollDelay)
+}
+async function retryCaptureJob() {
+  if (!captureJob.value || captureLoading.value) return
+  captureLoading.value = true
+  capturePollDelay = 1000
+  try { captureJob.value = await retryTrainingCapture(captureJob.value.captureJobId); pollCapture() } catch (e) { error.value = formatTrainingCaptureError(e) } finally { captureLoading.value = false }
+}
+async function finishCapture() {
+  if (captureJob.value?.status !== 'READY_FOR_REVIEW' || !captureMounted) return
+  const id = captureJob.value.caseId
+  await load()
+  if (!captureMounted || !id) return
+  focusCase(id)
+}
+
+/**
+ * A medical record can send the doctor here with ?captureJobId=… after starting
+ * the conversion. Restore that task so the doctor never needs to copy an ID
+ * into this page. Only the opaque capture job number is read from the URL; the
+ * server remains responsible for authorisation and the patient data itself is
+ * never placed in the query string.
+ */
+function queryCaptureJobId(): number | null {
+  if (typeof window === 'undefined') return null
+  const raw = new URLSearchParams(window.location.search).get('captureJobId')
+  if (!raw || !/^\d+$/.test(raw)) return null
+  const id = Number(raw)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+async function restoreCaptureFromQuery() {
+  const jobId = queryCaptureJobId()
+  if (!jobId || typeof fetchTrainingCapture !== 'function') return
+  captureLoading.value = true
+  error.value = ''
+  capturePollDelay = 1000
+  try {
+    captureJob.value = await fetchTrainingCapture(jobId)
+    selectedVisit.value = captureJob.value.registrationId
+    if (captureRunning.value) pollCapture()
+    else if (captureJob.value.status === 'READY_FOR_REVIEW') await finishCapture()
+  } catch (e) {
+    error.value = (e as Error).message || '无法读取这次实训转换任务'
+  } finally {
+    captureLoading.value = false
+  }
 }
 
 function addInvite() {
@@ -409,6 +611,9 @@ function setProvenance(id: number, provenanceType: TrainingProvenanceType) {
 function confirmPrivacy(id: number, checked: boolean) {
   return run(async () => { replaceCase(await updateTeacherCase(id, { privacyConfirmed: checked })) })
 }
+function confirmMediaReview(id: number, checked: boolean) {
+  return run(async () => { replaceCase(await updateTrainingMediaReview(id, checked)) })
+}
 
 function assignmentDraft(c: TrainingTeacherCase) {
   return assignmentDrafts[c.id] ?? (assignmentDrafts[c.id] = [...(c.assignedInviteIds || [])])
@@ -431,7 +636,17 @@ function requestConsent(c: TrainingTeacherCase) {
 
 function exportCsv() { return run(downloadTrainingCsv) }
 
-onMounted(load)
+onMounted(async () => {
+  captureMounted = true
+  window.addEventListener('training-case-focus', handleCaseFocus)
+  await load()
+  await restoreCaptureFromQuery()
+})
+onBeforeUnmount(() => {
+  captureMounted = false
+  window.removeEventListener('training-case-focus', handleCaseFocus)
+  if (captureTimer) window.clearTimeout(captureTimer)
+})
 </script>
 
 <style scoped>
@@ -468,6 +683,15 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--bord
 .share-link-row { display: flex; gap: 8px; margin: 8px 0 5px; }
 .share-link-row input { flex: 1; min-width: 0; font: 12px var(--font-mono); }
 .case { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
+.captured-focus { border: 2px solid var(--accent); padding: 12px; border-radius: var(--radius-sm); scroll-margin-top: 72px; }
+.case-details { margin-top: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.case-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 12px; cursor: pointer; background: var(--surface-muted, #f7faf8); color: var(--fg); }
+.case-summary::marker { color: var(--accent); }
+.case-summary .small { margin-left: auto; }
+.case-details > :not(summary) { margin-left: 12px; margin-right: 12px; }
+.case-details > .assignment-box { margin-left: 0; margin-right: 0; border-radius: 0; border-left: 0; border-right: 0; }
+.case-pagination { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; }
+.case-pagination span { min-width: 180px; text-align: center; font-size: 12px; color: var(--muted); }
 .code { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 .small { font-size: 12px; color: var(--muted); margin: 4px 0; }
 .row { display: flex; gap: 8px; }
@@ -487,5 +711,35 @@ fieldset label { flex-direction: row; align-items: center; gap: 4px; }
 .inline-select { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; }
 .confirm { flex-direction: row; align-items: center; gap: 6px; color: var(--fg); font-size: 14px; }
 .error { color: var(--danger); margin: 0; }
+.success { color: var(--success, #21663c); margin: 8px 0 0; }
+.capture-filter { display: flex; gap: 10px; align-items: flex-end; margin: 8px 0 12px; }
+.capture-filter label { flex: 1 1 260px; }
+.capture-entry-hint { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 12px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--fg); font-size: 13px; line-height: 1.5; }
+.capture-entry-hint strong { color: var(--accent); white-space: nowrap; }
+.capture-entry-hint a { margin-left: auto; color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.capture-entry-hint a:hover { text-decoration: underline; }
+.legacy-panel { padding: 12px 16px; }
+.legacy-panel summary { cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 600; }
+.legacy-panel summary::marker { color: var(--accent); }
+.legacy-panel[open] summary { margin-bottom: 10px; color: var(--fg); }
+.legacy-note { color: var(--accent); }
+.source-visit { display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(240px, 2fr) minmax(180px, 1fr); gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+.source-visit.selected { background: var(--surface-muted, #f7faf8); }
+.source-main { display: flex; flex-direction: column; gap: 3px; }
+.source-main span, .source-main small { color: var(--muted); font-size: 12px; }
+.source-progress { display: flex; flex-wrap: wrap; gap: 6px; }
+.source-progress span { padding: 4px 7px; border-radius: 999px; font-size: 12px; background: var(--surface-muted, #f7faf8); }
+.source-progress .ok { color: var(--success, #21663c); background: #e7f5eb; }
+.source-progress .missing { color: var(--warning, #9a6700); background: #fff5d7; }
+.source-action { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.source-action .small { margin: 0; text-align: right; }
+.source-open-visit { color: var(--accent); font-size: 12px; text-decoration: none; }
+.source-open-visit:hover { text-decoration: underline; }
+.capture-job { margin-top: 12px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface-muted, #f7faf8); }
+.capture-job progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.capture-timeline { margin: 10px 0 0; padding-left: 20px; font-size: 13px; }
+.capture-timeline li { margin: 5px 0; }
+.capture-timeline small { color: var(--muted); margin-left: 4px; }
+@media (max-width: 720px) { .source-visit { grid-template-columns: 1fr; gap: 8px; } .source-action { align-items: flex-start; } .source-action .small { text-align: left; } .capture-filter { align-items: stretch; flex-direction: column; } .capture-filter label { flex-basis:auto; } .capture-entry-hint { align-items: flex-start; flex-direction: column; } .capture-entry-hint a { margin-left: 0; } .row { flex-wrap:wrap; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

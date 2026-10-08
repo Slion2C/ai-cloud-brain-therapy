@@ -8,6 +8,7 @@ import type {
   TrainingCaseReview, TrainingCoverage, TrainingReview, TrainingReviewVerdict,
   TrainingConsentScope, TrainingConsentSummary,
   TrainingAiDraft,
+  TrainingSourceVisit, TrainingCaptureJob,
 } from '@/types/training'
 
 // ===== 学生端 =====
@@ -102,11 +103,55 @@ export function updateStudentProfile(displayName: string) {
 export function createStagedCase(input: TrainingCreateStaged) {
   return trainingRequest<TrainingTeacherCase>('teacher/cases/staged', input, 'POST')
 }
+export function fetchTrainingSourceVisits(params: { keyword?: string; from?: string; to?: string; page?: number; size?: number; completion?: 'ALL' | 'READY' | 'MISSING' } = {}) {
+  const q = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => { if (value !== undefined && value !== '') q.set(key, String(value)) })
+  return trainingRequest<TrainingSourceVisit[]>(`teacher/source-visits${q.toString() ? `?${q}` : ''}`)
+}
+export function startTrainingCapture(registrationId: number) {
+  return trainingRequest<TrainingCaptureJob>('teacher/capture', { registrationId }, 'POST')
+}
+
+/** Turn capture validation errors into an actionable message for the doctor. */
+export function formatTrainingCaptureError(error: unknown): string {
+  const raw = error instanceof Error ? error.message.trim() : String(error || '').trim()
+  if (!raw) return '实训草稿暂时无法生成，请稍后重试。'
+  if (raw.includes('该次就诊尚缺少')) {
+    return `${raw}。请回到当前挂号，完成缺少的分诊、问诊、影像或检验步骤后再试。`
+  }
+  if (raw.includes('只能选择自己负责')) {
+    return '当前挂号不属于这名门诊医生，不能生成实训草稿。请从自己负责且已完成的就诊记录进入。'
+  }
+  if (raw.includes('请选择已完成的挂号记录')) {
+    return '请先选择一条自己负责且已完成的挂号记录。'
+  }
+  if (/请求失败:\s*400/.test(raw)) {
+    return '当前就诊资料还不完整，暂时不能生成实训草稿。请先完成分诊、问诊、影像确认和检验结果。'
+  }
+  return raw
+}
+
+export function fetchTrainingCapture(jobId: number) {
+  return trainingRequest<TrainingCaptureJob>(`teacher/capture/${jobId}`)
+}
+/** Restore the latest capture task while viewing its source medical record. */
+export function fetchTrainingCaptureForRegistration(registrationId: number) {
+  return trainingRequest<TrainingCaptureJob | null>(`teacher/capture/registration/${registrationId}`)
+}
+export function retryTrainingCapture(jobId: number) {
+  return trainingRequest<TrainingCaptureJob>(`teacher/capture/${jobId}/retry`, {}, 'POST')
+}
 export function createLabReadingCase(input: TrainingCreateLabReading) {
   return trainingRequest<TrainingTeacherCase>('teacher/cases/lab-reading', input, 'POST')
 }
 export function updateTeacherStage(id: number, stageNo: number, input: TrainingStageEdit) {
   return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}/stages/${stageNo}`, input, 'PUT')
+}
+export function updateTrainingMediaReview(id: number, confirmed: boolean) {
+  return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}/media-review`, { confirmed }, 'PUT')
+}
+export function previewTeacherTrainingSource(id: number, ref: string) {
+  return trainingRequest<ExamPreview>(`teacher/cases/${id}/sources/${encodeURIComponent(ref)}/preview`)
 }
 export function generateTrainingAiDraft(id: number) {
   return trainingRequest<TrainingAiDraft>(`teacher/cases/${id}/ai-draft`, {}, 'POST')

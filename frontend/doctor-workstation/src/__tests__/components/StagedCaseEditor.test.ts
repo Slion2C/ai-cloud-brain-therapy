@@ -23,7 +23,7 @@ describe('StagedCaseEditor AI first-pass', () => {
     const saved = vi.fn()
     const run = async (task: () => Promise<void>) => task()
     const w = mount(StagedCaseEditor, { props: { c, busy: false, run }, onSaved: saved })
-    await w.get('button').trigger('click')
+    await w.findAll('button').find(b => b.text() === '生成 AI 草案')!.trigger('click')
     await flushPromises()
     expect(api.generateTrainingAiDraft).toHaveBeenCalledWith(2)
     expect(w.text()).toContain('医生发布前复核清单')
@@ -36,5 +36,32 @@ describe('StagedCaseEditor AI first-pass', () => {
     expect(api.applyTrainingAiDraft).toHaveBeenCalledWith(2, expect.objectContaining({ modelUsed: true }))
     expect(w.emitted('saved')).toHaveLength(1)
     expect(stagedMock.teacherCase().status).toBe('DRAFT')
+  })
+
+  it('allows draft doctors to fill both triage summaries', async () => {
+    const c = { ...stagedMock.teacherCase(), status: 'DRAFT' as const }
+    api.updateTeacherStage.mockResolvedValue(c)
+    const run = async (task: () => Promise<void>) => task()
+    const w = mount(StagedCaseEditor, { props: { c, busy: false, run } })
+    const triage = w.findAll('label').find(label => label.text().includes('AI 分诊摘要'))!.find('textarea')
+    const teaching = w.findAll('label').find(label => label.text().includes('脱敏问诊摘要'))!.find('textarea')
+    expect(triage.attributes('disabled')).toBeUndefined()
+    expect(teaching.attributes('disabled')).toBeUndefined()
+    await triage.setValue('建议优先评估呼吸道症状')
+    await teaching.setValue('已去除身份信息的问诊摘要')
+    await w.findAll('button').find(button => button.text() === '保存阶段 1')!.trigger('click')
+    await flushPromises()
+    expect(api.updateTeacherStage).toHaveBeenCalledWith(2, 1, expect.objectContaining({
+      content: expect.objectContaining({ triageSummary: '建议优先评估呼吸道症状', teachingSummary: '已去除身份信息的问诊摘要' }),
+    }))
+  })
+
+  it('explains why published cases cannot edit the summaries', () => {
+    const c = { ...stagedMock.teacherCase(), status: 'PUBLISHED' as const }
+    const run = async (task: () => Promise<void>) => task()
+    const w = mount(StagedCaseEditor, { props: { c, busy: false, run } })
+    expect(w.text()).toContain('当前案例不是草稿，问诊内容已锁定')
+    const triage = w.findAll('label').find(label => label.text().includes('AI 分诊摘要'))!.find('textarea')
+    expect(triage.element.closest('fieldset')?.hasAttribute('disabled')).toBe(true)
   })
 })

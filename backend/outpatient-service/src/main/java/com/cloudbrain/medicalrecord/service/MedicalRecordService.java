@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -66,13 +67,29 @@ public class MedicalRecordService {
         if (patientId == null) {
             throw new BusinessException(400, "患者 ID 不能为空");
         }
-        return medicalRecordRepository
-                .findByPatientIdAndDoctorIdOrderByVisitTimeDesc(patientId, account.linkedDoctorId())
-                .stream()
-                .filter(record -> registrationId == null || (record.getRegistration() != null
-                        && record.getRegistration().getId().equals(registrationId)))
-                .map(MedicalRecordResponse::of)
-                .toList();
+        List<MedicalRecord> records;
+        if (registrationId == null) {
+            // Keep the legacy contract for callers that do not identify the
+            // visit: only records authored by the current doctor are returned.
+            records = medicalRecordRepository
+                    .findByPatientIdAndDoctorIdOrderByVisitTimeDesc(patientId, account.linkedDoctorId());
+        } else {
+            Registration registration = registrationRepository.findById(registrationId)
+                    .orElseThrow(() -> new BusinessException(404, "挂号记录不存在"));
+            if (registration.getPatient() == null
+                    || !patientId.equals(registration.getPatient().getId())
+                    || registration.getDoctor() == null
+                    || !account.linkedDoctorId().equals(registration.getDoctor().getId())) {
+                throw new BusinessException(403, "无权访问该患者挂号记录");
+            }
+            // A doctor responsible for a recent visit may review the patient's
+            // recent clinical history, including records authored by another
+            // department. Keep the seven-day retention window server-side.
+            LocalDateTime from = LocalDate.now().minusDays(6).atStartOfDay();
+            records = medicalRecordRepository
+                    .findByPatientIdAndVisitTimeGreaterThanEqualOrderByVisitTimeDesc(patientId, from);
+        }
+        return records.stream().map(MedicalRecordResponse::of).toList();
     }
 
     @Transactional(readOnly = true)

@@ -113,6 +113,15 @@ const handlers: Record<string, MockHandler> = {
     }
   },
 
+  'GET /api/registration/doctor/history': async () => {
+    await delay(300)
+    return {
+      data: [
+        { registrationId: 4, patientId: 4, patientName: '赵丽华', age: 35, gender: '女', chiefComplaint: '睡眠障碍 2 月', riskLevel: '低风险', queueNo: 'A004', status: 'COMPLETED', statusText: '已完成', triageId: 4 },
+      ],
+    }
+  },
+
   'GET /api/registration/doctor/detail/*': async (params?: { registrationId?: number }) => {
     await delay(300)
     const regId = params?.registrationId || 1

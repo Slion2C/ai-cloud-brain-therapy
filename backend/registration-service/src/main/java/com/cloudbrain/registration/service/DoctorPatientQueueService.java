@@ -69,6 +69,30 @@ public class DoctorPatientQueueService {
                 .toList();
     }
 
+    /**
+     * Returns the doctor's completed visits from the requested recent window
+     * for the medical-history page.  The window is calendar-day based and is
+     * capped at seven days so this endpoint cannot become an unrestricted
+     * historical patient directory.  Today's queue semantics remain unchanged.
+     */
+    @Transactional(readOnly = true)
+    public List<DoctorPatientQueueResponse> recentHistory(DoctorAccount account, Integer requestedDays) {
+        Doctor doctor = requireOutpatientDoctor(account);
+        int days = requestedDays == null ? 7 : requestedDays;
+        if (days < 1 || days > 7) {
+            throw new BusinessException(400, "病历查询范围只能是 1-7 天");
+        }
+        LocalDate today = LocalDate.now();
+        LocalDate from = today.minusDays(days - 1L);
+        List<Registration> completed = registrationRepository
+                .findByDoctorIdAndVisitDateBetweenAndStatusOrderByVisitDateDescQueueNoAsc(
+                        doctor.getId(), from, today, "COMPLETED");
+        Map<Long, TriageContracts.Handoff> triage = triageFor(completed);
+        return completed.stream()
+                .map(r -> toQueueResponse(r, r.getTriageResultId() == null ? null : triage.get(r.getTriageResultId())))
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public DoctorPatientDetailResponse detail(DoctorAccount account, Long registrationId) {
         Doctor doctor = requireOutpatientDoctor(account);

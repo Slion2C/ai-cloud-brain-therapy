@@ -15,8 +15,23 @@ public record PatientProfile(
         String allergyHistory,
         String pastHistory,
         String currentMedication,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        boolean profileCompleted,
+        boolean passwordLoginEnabled
 ) {
+    public PatientProfile(Long patientId, String username, String name, String phone, String role,
+                          Integer age, String gender, String allergyHistory, String pastHistory,
+                          String currentMedication, LocalDateTime updatedAt, boolean profileCompleted) {
+        this(patientId, username, name, phone, role, age, gender, allergyHistory, pastHistory,
+                currentMedication, updatedAt, profileCompleted, true);
+    }
+    public PatientProfile(Long patientId, String username, String name, String phone, String role,
+                          Integer age, String gender, String allergyHistory, String pastHistory,
+                          String currentMedication, LocalDateTime updatedAt) {
+        this(patientId, username, name, phone, role, age, gender, allergyHistory, pastHistory,
+                currentMedication, updatedAt, true);
+    }
+
     public PatientProfile(Long patientId, String username, String name, String phone, String role) {
         this(patientId, username, name, phone, role, null, null, null, null, null, null);
     }
@@ -41,7 +56,9 @@ public record PatientProfile(
                 patient.getAllergyHistory(),
                 patient.getPastHistory(),
                 patient.getCurrentMedication(),
-                patient.getUpdatedAt()
+                patient.getUpdatedAt(),
+                patient.isProfileCompleted(),
+                patient.isPasswordLoginEnabled()
         );
     }
 

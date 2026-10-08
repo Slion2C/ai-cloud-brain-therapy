@@ -103,6 +103,9 @@ export interface TrainingTeacherCase {
   publishedAt: string | null; submittedCount: number
   caseType: TrainingCaseType; provenanceType: TrainingProvenanceType | null; privacyConfirmedAt: string | null
   stages: TrainingTeacherStage[] | null; privacyHits: string[] | null
+  mediaReviewIssues?: string[] | null; mediaReviewConfirmedAt?: string | null
+  capturedVisit?: boolean; deidentifyReport?: { consultation: string; reports: string; reviewPrompts: string[]; modelUsed: boolean } | null
+  captureTimeline?: TrainingCaptureEvent[]
   /** difficulty is the confirmed star count; difficultyAi* is only the latest AI suggestion. */
   topic: TrainingTopic | null; difficulty: number | null; difficultyNote: string | null
   difficultyAi: number | null; difficultyAiReasons: string[]; difficultyAiAt: string | null
@@ -111,6 +114,20 @@ export interface TrainingTeacherCase {
   contentRevision?: number; consentStatus?: TrainingConsentStatus | null; consentExpiresAt?: string | null; consentDecidedAt?: string | null
   /** Sessions that can see this case. Optional for old local fixtures. */
   assignedInviteIds?: number[]
+}
+
+export interface TrainingSourceVisit {
+  registrationId: number; patientName: string; age: number | null; gender: string | null; visitDate: string
+  departmentName: string; status: string; triageReady: boolean; consultationReady: boolean
+  examCount: number; confirmedExamCount: number; labCount: number; completedLabCount: number
+  missingStages: string[]; ready: boolean
+}
+export type TrainingCaptureStatus = 'QUEUED' | 'COLLECTING' | 'REDACTING' | 'AI_PROCESSING' | 'READY_FOR_REVIEW' | 'FAILED'
+export interface TrainingCaptureEvent { eventType: string; status: string; sourceCount: number; versionHash: string | null; summary: string | null; createdAt: string }
+export interface TrainingCaptureJob {
+  captureJobId: number; registrationId: number; status: TrainingCaptureStatus; currentStage: string; progress: number
+  failureReason: string | null; caseId: number | null; sourceVersionHash: string | null; timeline: TrainingCaptureEvent[]
+  createdAt: string; updatedAt: string
 }
 
 /** AI generated teaching proposal. It is never publishable until a doctor reviews and applies it. */
@@ -164,7 +181,7 @@ export const TRAINING_LAB_FLAG_LABEL: Record<TrainingLabFlag, string> = { HIGH: 
 export interface ConsultContent {
   age: number | null; gender: string | null; allergyHistory: string | null; chiefComplaint: string | null
   presentIllness: string | null; pastHistory: string | null; physicalExam: string | null
-  questions?: ConsultQuestion[] | null
+  questions?: ConsultQuestion[] | null; triageSummary?: string | null; teachingSummary?: string | null
 }
 export type ConsultQuestionCategory = '问诊' | '查体'
 /** after: the question unlocks once any of these ids was asked; omitted for opening questions and in the student view before submit. */

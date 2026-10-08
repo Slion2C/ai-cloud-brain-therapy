@@ -49,6 +49,7 @@ export function useLandingAuth() {
   }
 
   async function requestCaptcha(phone: string) {
+    error.value = ''
     try { return await sendCaptcha(phone) }
     catch (cause) {
       error.value = cause instanceof Error ? cause.message : '验证码发送失败'

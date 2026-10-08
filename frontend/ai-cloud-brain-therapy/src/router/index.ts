@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { getPatientToken } from '@/api/client'
+import { patientProfileCompletionRequired, safePatientRedirect } from '@/utils/patientNavigation'
 
 import '@/types/router'
 
@@ -20,6 +21,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/records/prescriptions', name: 'Prescriptions', component: () => import('@/views/records/PrescriptionsView.vue'), meta: { navId: 'records', title: '处方记录' } },
   { path: '/records/test-results', name: 'TestResults', component: () => import('@/views/records/TestResultsView.vue'), meta: { navId: 'records', title: '检查结果' } },
   { path: '/profile', name: 'Profile', component: () => import('@/views/profile/ProfileView.vue'), meta: { navId: 'profile', title: '个人资料' } },
+  { path: '/profile/account-security', name: 'AccountSecurity', component: () => import('@/views/profile/AccountSecurityView.vue'), meta: { navId: 'profile', title: '账号与安全' } },
   { path: '/profile/training-consents', name: 'TrainingConsents', component: () => import('@/views/profile/TrainingConsentView.vue'), meta: { navId: 'profile', title: '教学案例使用申请' } },
   { path: '/profile/health-trends', name: 'HealthTrends', component: () => import('@/views/profile/HealthTrendsView.vue'), meta: { navId: 'health', title: '健康趋势' } },
   { path: '/profile/lifestyle', name: 'Lifestyle', component: () => import('@/views/profile/LifestyleView.vue'), meta: { navId: 'health', title: '健康建议' } },
@@ -39,6 +41,9 @@ router.beforeEach((to) => {
   // 无 token 时跳转登录
   if (!getPatientToken()) {
     return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  if (patientProfileCompletionRequired() && to.name !== 'Profile') {
+    return { path: '/profile', query: { onboarding: '1', redirect: safePatientRedirect(to.fullPath) } }
   }
   return true
 })

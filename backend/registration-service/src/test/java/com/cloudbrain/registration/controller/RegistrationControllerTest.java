@@ -7,6 +7,7 @@ import com.cloudbrain.doctor.service.CurrentDoctorService;
 import com.cloudbrain.registration.dto.AvailableScheduleResponse;
 import com.cloudbrain.registration.dto.AvailableScheduleResponse.ScheduleSlotResponse;
 import com.cloudbrain.registration.dto.QueueEstimateResponse;
+import com.cloudbrain.registration.dto.DoctorPatientQueueResponse;
 import com.cloudbrain.registration.service.DoctorPatientQueueService;
 import com.cloudbrain.registration.service.RegistrationService;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 class RegistrationControllerTest {
 
@@ -54,5 +56,20 @@ class RegistrationControllerTest {
 
         assertThat(result.code()).isEqualTo(200);
         assertThat(result.data().estimatedWaitMinutes()).isEqualTo(30);
+    }
+
+    @Test
+    void doctorHistoryUsesRequestedSevenDayWindow() {
+        var account = mock(com.cloudbrain.doctor.domain.DoctorAccount.class);
+        when(currentDoctorService.requireDoctor("Bearer doctor-token")).thenReturn(account);
+        when(doctorPatientQueueService.recentHistory(account, 7)).thenReturn(List.of(
+                new DoctorPatientQueueResponse(9L, 4L, "患者", 32, "F", "咳嗽", "低风险",
+                        "A001", "COMPLETED", "已完成", null)));
+
+        var result = controller.doctorHistory("Bearer doctor-token", 7);
+
+        assertThat(result.code()).isEqualTo(200);
+        assertThat(result.data()).hasSize(1);
+        verify(doctorPatientQueueService).recentHistory(account, 7);
     }
 }

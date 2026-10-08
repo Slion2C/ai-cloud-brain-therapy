@@ -307,6 +307,18 @@ export function fetchDoctorPatientQueue(): Promise<QueuePatient[]> {
   return apiRequest<QueuePatient[]>('/api/registration/doctor/list')
 }
 
+/**
+ * Patients with a visit in the recent history window.  The history page uses
+ * this endpoint so the live today's queue remains scoped to today's work.
+ */
+export function fetchDoctorPatientHistory(days = 7): Promise<QueuePatient[]> {
+  if (!isOutpatientDoctorSession()) {
+    return Promise.resolve([])
+  }
+  const windowDays = Math.max(1, Math.min(7, Math.trunc(Number(days) || 7)))
+  return apiRequest<QueuePatient[]>(`/api/registration/doctor/history?days=${windowDays}`)
+}
+
 function isOutpatientDoctorSession(): boolean {
   const doctor = getDoctorInfo()
   const roleId = doctor?.roleId || localStorage.getItem('doctorRoleId')
@@ -787,6 +799,23 @@ export interface ExamDeviceOption {
   categoryName: string
   departmentName: string
   location: string
+  /** The device group matched to the ordered examination. Older services omit these fields. */
+  groupCode?: string
+  groupName?: string
+  status?: string
+  available?: boolean
+}
+
+export interface ExamDeviceAvailability {
+  itemName?: string
+  requiredGroupCode?: string
+  requiredGroupName?: string
+  requiredDeviceCount?: number
+  totalCount?: number
+  availableCount?: number
+  busyCount?: number
+  unavailableCount?: number
+  devices: ExamDeviceOption[]
 }
 
 export interface ExamDeviceUsage {
@@ -797,8 +826,11 @@ export interface ExamDeviceUsage {
   completedAt: string | null
 }
 
-export function fetchExamDevices(): Promise<ExamDeviceOption[]> {
+export function fetchExamDevices(orderId?: number): Promise<ExamDeviceOption[] | ExamDeviceAvailability> {
   if (config.useMock) return Promise.reject(new Error('设备登记需要连接真实后端'))
+  if (orderId != null) {
+    return apiRequest<ExamDeviceAvailability>(`/api/exam-order/exam-doctor/devices/availability?orderId=${encodeURIComponent(orderId)}`)
+  }
   return apiRequest<ExamDeviceOption[]>('/api/exam-order/exam-doctor/devices')
 }
 

@@ -32,6 +32,8 @@ import type {
   NotificationListResponse,
   MarkNotificationReadResponse,
   PatientInfo,
+  PatientAccountSecurity,
+  PatientAccountCredentialsRequest,
   TrainingConsentDetail,
   TrainingConsentScope,
   TrainingConsentSummary,
@@ -61,6 +63,11 @@ let trainingConsent: TrainingConsentSummary = {
   decidedAt: null,
   decisionReason: null,
 }
+let mockProfileCompleted = true
+let mockProfilePhone = '13800138000'
+let mockSecurityUsername = 'patient001'
+let mockPasswordLoginEnabled = true
+let mockUsernameConfigurable = false
 
 function trainingConsentDetail(): TrainingConsentDetail {
   return { ...trainingConsent, previewText: '该案例由教师整理为脱敏教学材料，仅供登录学生端内部实训使用。预览不包含患者姓名、联系方式、挂号信息或原始附件位置。', mediaCount: 1,
@@ -96,6 +103,7 @@ const handlers: Record<string, MockHandler> = {
       throw new Error('请先同意隐私与敏感个人信息处理说明')
     }
     if (body?.sensitiveDataConsent !== true) throw new Error('请单独同意敏感个人信息处理')
+    if (!body?.captchaToken || !/^\d{6}$/.test(body?.captchaCode || '')) throw new Error('请先获取并输入6位短信验证码')
     return {
       data: {
         patientId: 1,
@@ -110,19 +118,28 @@ const handlers: Record<string, MockHandler> = {
 
   'POST /api/patient/login': async (body?: any): Promise<{ data: LoginResponse }> => {
     await delay(800)
+    const phoneLogin = body?.loginMode === 'PHONE_CODE'
+    mockProfileCompleted = !phoneLogin
+    if (phoneLogin && typeof body?.username === 'string') mockProfilePhone = body.username
+    mockSecurityUsername = phoneLogin ? 'p_0123456789abcdef0123456789abcdef' : body?.username || 'patient001'
+    mockPasswordLoginEnabled = !phoneLogin
+    mockUsernameConfigurable = phoneLogin
     return {
       data: {
         token: 'patient-jwt-mock-' + Date.now(),
+        newlyRegistered: phoneLogin,
+        profileCompletionRequired: phoneLogin,
         patient: {
           id: 1,
-          username: body?.username || 'patient001',
-          name: '王小明',
-          gender: '男',
-          age: 22,
-          phone: '138****5678',
+          username: mockSecurityUsername,
+          name: phoneLogin ? '' : '王小明',
+          gender: phoneLogin ? '' : '男',
+          age: phoneLogin ? null : 22,
+          phone: phoneLogin ? body?.username : '138****5678',
           allergyHistory: '青霉素过敏',
           pastHistory: '无重大既往史',
           currentMedication: '无',
+          profileCompleted: mockProfileCompleted,
         },
       },
     }
@@ -135,28 +152,62 @@ const handlers: Record<string, MockHandler> = {
     return {
       data: {
         id: 1,
-        username: 'patient001',
-        name: '王小明',
+        username: mockSecurityUsername,
+        name: mockProfileCompleted ? '王小明' : '',
         gender: '男',
         age: 22,
-        phone: '138****5678',
+        phone: mockProfilePhone,
         allergyHistory: '青霉素过敏',
         pastHistory: '无重大既往史',
         currentMedication: '无',
+        profileCompleted: mockProfileCompleted,
       },
     }
   },
 
+  'GET /api/patient/account-security': async (): Promise<{ data: PatientAccountSecurity }> => {
+    await delay(200)
+    return { data: { username: mockSecurityUsername, phone: mockProfilePhone,
+      passwordLoginEnabled: mockPasswordLoginEnabled, usernameConfigurable: mockUsernameConfigurable,
+      phoneBindingRequired: !/^1\d{10}$/.test(mockProfilePhone), phoneEditable: !/^1\d{10}$/.test(mockProfilePhone) } }
+  },
+
+  'POST /api/patient/account-credentials': async (body?: PatientAccountCredentialsRequest): Promise<{ data: LoginResponse }> => {
+    await delay(300)
+    if (!mockProfileCompleted) throw new Error('请先完善患者信息')
+    if (!body?.captchaToken || !/^\d{6}$/.test(body?.captchaCode || '')) throw new Error('请先获取并输入6位短信验证码')
+    let verifiedPhone = mockProfilePhone
+    if (!/^1\d{10}$/.test(mockProfilePhone)) {
+      if (!body?.phone || !/^1\d{10}$/.test(body.phone)) throw new Error('请填写有效的11位手机号')
+      verifiedPhone = body.phone
+    } else if (body?.phone && body.phone !== mockProfilePhone) throw new Error('请验证当前患者账号的手机号，更换手机号请前往个人资料')
+    if (!body?.password || body.password.length < 8 || body.password.length > 64 || !/[A-Za-z]/.test(body.password) || !/\d/.test(body.password)) throw new Error('密码需为8–64位，且包含字母和数字')
+    if (new TextEncoder().encode(body.password).length > 72) throw new Error('密码过长，请减少中文或特殊字符后重试')
+    if (mockUsernameConfigurable) {
+      if (!body.username || !/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(body.username)) throw new Error('登录账号格式不正确')
+      mockSecurityUsername = body.username
+    } else if (body.username && body.username !== mockSecurityUsername) throw new Error('登录账号已确定，不能修改')
+    mockProfilePhone = verifiedPhone
+    mockUsernameConfigurable = false
+    mockPasswordLoginEnabled = true
+    return { data: { token: 'patient-jwt-mock-' + Date.now(), profileCompletionRequired: false,
+      patient: { id: 1, username: mockSecurityUsername, name: '王小明', phone: mockProfilePhone, profileCompleted: true } } }
+  },
+
   'PUT /api/patient/info': async (body?: any): Promise<{ data: any }> => {
     await delay(400)
+    mockProfileCompleted = true
+    if (body?.phone) mockProfilePhone = body.phone
     return {
       data: {
         id: 1,
+        username: mockSecurityUsername,
         name: body?.name || '王小明',
         phone: body?.phone || '13800000000',
         allergyHistory: body?.allergyHistory || '青霉素过敏',
         pastHistory: body?.pastHistory || '无重大既往史',
         currentMedication: body?.currentMedication || '无',
+        profileCompleted: true,
       },
     }
   },
@@ -769,7 +820,7 @@ export function getMockHandler(method: string, path: string): any {
   return async (params?: any) => {
     try {
       const result = await handler!(params)
-      console.log(`[Mock] ${method} ${cleanPath}`, result?.data ?? result)
+      if (!cleanPath.startsWith('/api/patient/account-')) console.log(`[Mock] ${method} ${cleanPath}`, result?.data ?? result)
       return result
     } catch (err) {
       console.error(`[Mock] ❌ ${method} ${cleanPath}`, err)

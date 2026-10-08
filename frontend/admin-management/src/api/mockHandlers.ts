@@ -13,7 +13,7 @@ import { mockDocuments } from '@/mock/documents'
 import { mockAiLogs } from '@/mock/ai-logs'
 import { mockExamItems, mockLabItems } from '@/mock/exam-lab'
 import { mockNotificationTemplates, mockNotificationAudit } from '@/mock/notification'
-import { mockDeviceCategories, mockDevices, mockDeviceMaintenanceRecords, mockDeviceUsageRecords, mockDeviceStatistics } from '@/mock/device'
+import { mockDeviceCategories, mockDeviceGroups, mockDevices, mockDeviceMaintenanceRecords, mockDeviceUsageRecords, mockDeviceStatistics } from '@/mock/device'
 import { mockDashboardStats, mockStatisticsOverview, mockDoctorRankings, mockDepartmentStats, mockPharmacyStats } from '@/mock/statistics'
 import { mockAdminAccounts } from '@/mock/admin-accounts'
 import { mockAiPrompts, mockDiseaseRules, mockIndicatorRules } from '@/mock/system'
@@ -682,6 +682,9 @@ const handlers: Record<string, Handler> = {
   // ================================================================
   // EXT-ADEV 设备管理
   // ================================================================
+  'GET /api/admin/devices/groups': (p) => ({
+    items: mockDeviceGroups.filter((group: any) => !p.kind || group.resourceKind === p.kind),
+  }),
   'GET /api/admin/devices/categories': () => ({
     items: mockDeviceCategories.map((c: any) => ({
       categoryId: c.categoryId,
@@ -710,6 +713,9 @@ const handlers: Record<string, Handler> = {
       deviceId: d.deviceId,
       deviceCode: d.deviceCode,
       deviceName: d.deviceName,
+      groupCode: d.groupCode,
+      groupName: d.groupName,
+      resourceKind: d.resourceKind,
       categoryId: d.categoryId,
       categoryName: d.categoryName,
       departmentId: d.departmentId,
@@ -732,6 +738,7 @@ const handlers: Record<string, Handler> = {
     const d = mockDevices.find((d: any) => d.deviceId === Number(p.deviceId))
     return d ? {
       deviceId: d.deviceId, deviceCode: d.deviceCode, deviceName: d.deviceName,
+      groupCode: d.groupCode, groupName: d.groupName, resourceKind: d.resourceKind,
       categoryId: d.categoryId, categoryName: d.categoryName, departmentId: d.departmentId,
       departmentName: d.departmentName, manufacturer: d.manufacturer, model: d.model,
       location: d.location, status: d.status, purchaseDate: d.purchaseDate,
@@ -744,6 +751,8 @@ const handlers: Record<string, Handler> = {
     deviceId: p.deviceId || Date.now(),
     deviceCode: p.deviceCode,
     deviceName: p.deviceName,
+    groupCode: p.groupCode,
+    groupName: mockDeviceGroups.find((group: any) => group.groupCode === p.groupCode)?.groupName || '',
     categoryName: '影像设备',
     departmentName: '影像科',
     status: 'ENABLED',
@@ -1089,9 +1098,11 @@ const handlers: Record<string, Handler> = {
 }
 
 export function getMockHandler(method: string, path: string): Handler | undefined {
+  const [pathname, query = ''] = path.split('?', 2)
+  const queryParams = Object.fromEntries(new URLSearchParams(query))
   // 精确匹配
-  const key = `${method} ${path}`
-  if (handlers[key]) return handlers[key]
+  const key = `${method} ${pathname}`
+  if (handlers[key]) return (body: any) => handlers[key]({ ...queryParams, ...body })
 
   // 带路径参数匹配
   for (const [pattern, handler] of Object.entries(handlers)) {
@@ -1102,7 +1113,7 @@ export function getMockHandler(method: string, path: string): Handler | undefine
       const paramValues = match.slice(1)
       const params: Record<string, string> = {}
       paramNames.forEach((name, i) => { params[name] = paramValues[i] })
-      return (body: any) => handler({ ...body, ...params })
+      return (body: any) => handler({ ...queryParams, ...body, ...params })
     }
   }
 

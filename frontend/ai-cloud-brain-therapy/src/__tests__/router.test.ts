@@ -24,6 +24,7 @@ describe('router', () => {
     expect(router.hasRoute('Prescriptions')).toBe(true)
     expect(router.hasRoute('TestResults')).toBe(true)
     expect(router.hasRoute('Profile')).toBe(true)
+    expect(router.hasRoute('AccountSecurity')).toBe(true)
     expect(router.hasRoute('HealthTrends')).toBe(true)
     expect(router.hasRoute('Lifestyle')).toBe(true)
     expect(router.hasRoute('NotFound')).toBe(true)
@@ -146,6 +147,30 @@ describe('router', () => {
     const router = mod.default
     const resolved = router.resolve('/profile/health-trends')
     expect(resolved.name).toBe('HealthTrends')
+  })
+
+  it('requires a session and prioritises incomplete profile before account security', async () => {
+    const { default: router } = await import('@/router/index')
+    const savedToken = localStorage.getItem('patientToken')
+    const savedInfo = localStorage.getItem('patientInfo')
+    try {
+      localStorage.removeItem('patientToken')
+      await router.push('/profile/account-security')
+      expect(router.currentRoute.value.name).toBe('Login')
+      expect(router.currentRoute.value.query.redirect).toBe('/profile/account-security')
+      localStorage.setItem('patientToken', 'test-token')
+      localStorage.setItem('patientInfo', JSON.stringify({ profileCompleted: false }))
+      await router.push('/profile/account-security')
+      expect(router.currentRoute.value.name).toBe('Profile')
+      expect(router.currentRoute.value.query.onboarding).toBe('1')
+      localStorage.setItem('patientInfo', JSON.stringify({ profileCompleted: true }))
+      await router.push('/profile/account-security')
+      expect(router.currentRoute.value.name).toBe('AccountSecurity')
+      expect(router.currentRoute.value.meta.navId).toBe('profile')
+    } finally {
+      if (savedToken == null) localStorage.removeItem('patientToken'); else localStorage.setItem('patientToken', savedToken)
+      if (savedInfo == null) localStorage.removeItem('patientInfo'); else localStorage.setItem('patientInfo', savedInfo)
+    }
   })
 
   it('resolves /profile/lifestyle route', async () => {

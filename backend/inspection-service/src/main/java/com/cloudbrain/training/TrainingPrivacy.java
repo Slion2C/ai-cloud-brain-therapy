@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.*;
+import java.util.regex.Pattern;
 
 /**
  * Checks that student-visible text of a staged case does not contain the source patient's identifiers.
@@ -46,6 +47,35 @@ public final class TrainingPrivacy {
         }
         return false;
     }
+
+    /** Redacts the normal identifier patterns and the exact identifiers read from the source visit. */
+    public static String redact(String text, TrainingVisitReader.Identifiers ids) {
+        if (text == null || text.isBlank()) return text;
+        String out = Normalizer.normalize(text, Normalizer.Form.NFKC);
+        // Source visits can legitimately omit one or more optional identifiers.  Use
+        // an array here instead of List.of(), which rejects null elements, so a
+        // partially populated visit is still safely redacted.
+        for (String value : ids==null ? new String[0] : new String[]{ids.name(), ids.phone(), ids.username(), ids.registrationNo()}) {
+            if (value == null || value.isBlank() || canonical(value).length() < 2) continue;
+            StringBuilder pattern = new StringBuilder();
+            canonical(value).codePoints().forEach(cp -> pattern.append(Pattern.quote(new String(Character.toChars(cp))))
+                    .append("[\\s\\p{Z}\\p{P}\\p{S}\\p{Cf}]*"));
+            out = Pattern.compile(pattern.toString(), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
+                    .matcher(out).replaceAll("[患者信息已隐去]");
+        }
+        out = out.replaceAll("(?<!\\d)(?:\\+?86[- ]?)?1[3-9]\\d[- ]?\\d{4}[- ]?\\d{4}(?!\\d)", "[电话已隐去]");
+        out = out.replaceAll("(?<![0-9A-Za-z])(?:\\d{17}[0-9Xx]|\\d{15})(?![0-9A-Za-z])", "[身份证号已隐去]");
+        out = out.replaceAll("(?i)(?:https?://|s3://|file://|(?:orders|attachments|uploads|confirmed|training)/)[^\\s，；。<>\"]+", "[媒体位置已隐去]");
+        out = out.replaceAll("(?i)(?:患者\\s*(?:ID|编号)|patient[_ ]?id|订单\\s*(?:ID|号|编号)|order[_ ]?id|挂号\\s*(?:号|编号)|账号|用户名)\\s*[:：=]\\s*[A-Za-z0-9_-]+", "[内部标识已隐去]");
+        return out;
+    }
+    /** Generic identifiers are checked too, including AI-invented ones. */
+    public static boolean unsafe(String text) {
+        if(text==null || text.isBlank()) return false;
+        String value=Normalizer.normalize(text,Normalizer.Form.NFKC);
+        return Pattern.compile("(?i)(?<!\\d)1[3-9]\\d[- ]?\\d{4}[- ]?\\d{4}(?!\\d)|(?<![0-9A-Za-z])\\d{17}[0-9Xx](?![0-9A-Za-z])|https?://|s3://|file://|(?:orders|attachments|uploads|confirmed|training)/|(?:patient[_ ]?id|order[_ ]?id|object[_ ]?key|患者\\s*(?:ID|编号)|订单\\s*(?:ID|号|编号)|挂号\\s*(?:号|编号))\\s*[:：=]\\s*[A-Za-z0-9_-]+")
+                .matcher(value).find();
+    }
     /** Walks a JSON tree and returns the paths of text values that contain an identifier. */
     public static List<String> hits(Privacy p,String label,JsonNode node) {
         List<String> out=new ArrayList<>();
@@ -54,7 +84,7 @@ public final class TrainingPrivacy {
     }
     private static void walk(Privacy p,String path,JsonNode node,List<String> out) {
         if(node==null) return;
-        if(node.isTextual()) { if(contains(p,node.asText())) out.add(path); return; }
+        if(node.isTextual()) { if(contains(p,node.asText()) || unsafe(node.asText())) out.add(path); return; }
         if(node.isArray()) { for(int i=0;i<node.size();i++) walk(p,path+"["+(i+1)+"]",node.get(i),out); return; }
         if(node.isObject()) node.fields().forEachRemaining(e -> walk(p,path+"."+e.getKey(),e.getValue(),out));
     }

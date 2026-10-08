@@ -24,7 +24,24 @@
                 class="feature-item"
                 :style="{ animationDelay: `${0.15 * (i + 1)}s` }"
               >
-                <div class="feature-icon" v-html="item.icon"></div>
+                <div class="feature-icon" aria-hidden="true">
+                  <svg v-if="item.icon === 'triage'" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="10" cy="10" r="8" />
+                    <path d="M10 6v8M6 10h8" />
+                  </svg>
+                  <svg v-else-if="item.icon === 'registration'" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="4" width="14" height="12" rx="2" />
+                    <path d="M3 8h14M8 4v12M3 12h14" />
+                  </svg>
+                  <svg v-else-if="item.icon === 'records'" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M4 4h16v16H4z" />
+                    <path d="M8 4v16M16 4v16M4 8h16M4 16h16" />
+                  </svg>
+                  <svg v-else viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M10 18s7-3.5 7-9V4.5L10 2 3 4.5V9c0 5.5 7 9 7 9Z" />
+                    <path d="m7 10 2 2 4-4" />
+                  </svg>
+                </div>
                 <div>
                   <div class="feature-title">{{ item.title }}</div>
                   <div class="feature-desc">{{ item.desc }}</div>
@@ -46,8 +63,9 @@
 
             <!-- Tab: 手机号登录 / 账号密码 -->
             <el-tabs v-model="tab" class="login-tabs">
-              <el-tab-pane label="手机号登录" name="phone">
+              <el-tab-pane label="手机号登录 / 注册" name="phone">
                 <el-form class="login-form">
+                  <p class="phone-login-hint">验证码验证后直接登录；首次使用会创建患者账号，并引导您完善就诊信息。</p>
                   <div class="form-field">
                     <label>手机号</label>
                     <div class="input-wrapper">
@@ -67,17 +85,21 @@
                       <button
                         type="button"
                         class="captcha-btn"
-                        :disabled="codeCountdown > 0 || loading"
+                        :disabled="codeCountdown > 0 || loading || captchaSending"
                         @click="sendVerificationCode"
                       >
-                        {{ codeCountdown > 0 ? `${codeCountdown}s` : '获取验证码' }}
+                        {{ captchaSending ? '发送中…' : codeCountdown > 0 ? `${codeCountdown}s` : '获取验证码' }}
                       </button>
                     </div>
                   </div>
+                  <label class="login-consent">
+                    <input v-model="privacyConsent" type="checkbox" :disabled="loading" />
+                    <span>我已阅读并同意<router-link to="/privacy" target="_blank">《隐私与个人信息处理说明》</router-link>，首次使用此手机号时创建患者账号。</span>
+                  </label>
                   <button type="button" class="login-btn" :disabled="loading" @click="handleLogin">
                     <span v-if="loading" class="spinner"></span>
                     <span v-else class="btn-shine"></span>
-                    {{ loading ? '登录中...' : '登 录' }}
+                    {{ loading ? '验证中...' : '登录 / 注册' }}
                   </button>
                 </el-form>
               </el-tab-pane>
@@ -137,9 +159,10 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { safePatientRedirect } from '@/utils/patientNavigation'
 
 const REMEMBER_KEY = 'patient_login_remember'
 
@@ -157,7 +180,7 @@ const { sendCaptcha, login } = useAuth()
 
 const router = useRouter()
 const route = useRoute()
-const tab = ref('account')
+const tab = ref('phone')
 const phone = ref('')
 const code = ref('')
 const username = ref('')
@@ -167,47 +190,63 @@ const codeCountdown = ref(0)
 const errorMsg = ref('')
 const loading = ref(false)
 const captchaToken = ref('')
+const captchaPhone = ref('')
+const captchaSending = ref(false)
+const privacyConsent = ref(false)
 let codeTimer = null
 
 const features = [
   {
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="M10 6v8M6 10h8"/></svg>',
+    icon: 'triage',
     title: 'AI 智能分诊',
     desc: '90 秒精准推荐科室',
   },
   {
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14M8 4v12M3 12h14"/></svg>',
+    icon: 'registration',
     title: '在线挂号',
     desc: '3 步完成，到院就诊',
   },
   {
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16v16H4z"/><path d="M8 4v16M16 4v16M4 8h16M4 16h16"/></svg>',
+    icon: 'records',
     title: '电子病历',
     desc: '全流程数字化，云端存档',
   },
   {
-    icon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
+    icon: 'care',
     title: '诊后关怀',
     desc: '用药提醒、复诊推送',
   },
 ]
 
 async function sendVerificationCode() {
-  if (!/^1\d{10}$/.test(phone.value)) {
+  if (captchaSending.value || codeCountdown.value > 0 || loading.value) return
+  const candidate = phone.value.trim()
+  if (!/^1\d{10}$/.test(candidate)) {
     errorMsg.value = '请输入正确的手机号'
     return
   }
   errorMsg.value = ''
+  captchaSending.value = true
   try {
-    captchaToken.value = await sendCaptcha(phone.value)
-    code.value = '123456'
+    const token = await sendCaptcha(candidate)
+    if (!token) throw new Error('验证码服务未返回有效凭证')
+    captchaToken.value = token
+    captchaPhone.value = candidate
+    startCodeCountdown()
   } catch (error) {
     errorMsg.value = error.message || '验证码发送失败'
-    return
+    if (error.status === 429 || error.code === 429) startCodeCountdown()
+  } finally {
+    captchaSending.value = false
   }
+}
+
+function startCodeCountdown() {
+  clearInterval(codeTimer)
+  const deadline = Date.now() + 60000
   codeCountdown.value = 60
   codeTimer = setInterval(() => {
-    codeCountdown.value--
+    codeCountdown.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
     if (codeCountdown.value <= 0) {
       clearInterval(codeTimer)
     }
@@ -215,39 +254,49 @@ async function sendVerificationCode() {
 }
 
 async function ensureCaptchaToken() {
-  if (captchaToken.value) return captchaToken.value
-  captchaToken.value = await sendCaptcha(phone.value || '13812345678')
-  return captchaToken.value
+  if (tab.value === 'account') return ''
+  if (!/^1\d{10}$/.test(phone.value.trim())) throw new Error('请输入正确的手机号')
+  if (!/^\d{6}$/.test(code.value.trim())) throw new Error('请输入6位验证码')
+  if (captchaToken.value && captchaPhone.value === phone.value.trim()) return captchaToken.value
+  throw new Error('请先为当前手机号获取验证码')
 }
 
 async function handleLogin() {
+  if (loading.value || captchaSending.value) return
   errorMsg.value = ''
   loading.value = true
   try {
     const loginUsername = tab.value === 'account' ? username.value.trim() : phone.value.trim()
-    const loginPassword = password.value.trim() || '123456'
+    const loginPassword = tab.value === 'account' ? password.value : ''
     if (!loginUsername) {
       throw new Error(tab.value === 'account' ? '请输入账号' : '请输入手机号')
     }
-    if (!loginPassword) {
+    if (tab.value === 'account' && !loginPassword) {
       throw new Error('请输入密码')
     }
     const token = await ensureCaptchaToken()
-    await login({
+    if (tab.value === 'phone' && !privacyConsent.value) throw new Error('请先阅读并同意隐私与个人信息处理说明')
+    const result = await login({
       username: loginUsername,
+      loginMode: tab.value === 'phone' ? 'PHONE_CODE' : 'PASSWORD',
       password: loginPassword,
-      captchaCode: code.value.trim() || '123456',
+      captchaCode: tab.value === 'phone' ? code.value.trim() : '',
       captchaToken: token,
       deviceId: getDeviceId(),
       rememberPassword: remember.value,
+      ...(tab.value === 'phone' ? { privacyConsent: privacyConsent.value } : {}),
     })
-    if (remember.value) {
+    if (tab.value === 'account' && remember.value) {
       localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username: loginUsername, password: loginPassword }))
     } else {
       localStorage.removeItem(REMEMBER_KEY)
     }
-    const redirect = (route.query.redirect as string) || '/'
-    router.push(redirect)
+    const redirect = safePatientRedirect(route.query.redirect)
+    if (result.profileCompletionRequired === true || result.patient?.profileCompleted === false) {
+      router.push({ path: '/profile', query: { onboarding: '1', ...(redirect !== '/' ? { redirect } : {}) } })
+    } else {
+      router.push(redirect)
+    }
   } catch (error) {
     errorMsg.value = error.message || '登录失败'
   } finally {
@@ -264,6 +313,15 @@ onMounted(() => {
       password.value = p || ''
       remember.value = true
     } catch { /* ignore */ }
+  }
+})
+onUnmounted(() => clearInterval(codeTimer))
+watch(phone, (value) => {
+  if (value.trim() !== captchaPhone.value) {
+    captchaToken.value = ''
+    code.value = ''
+    codeCountdown.value = 0
+    clearInterval(codeTimer)
   }
 })
 </script>
@@ -390,6 +448,9 @@ onMounted(() => {
 .feature-icon svg {
   width: 18px;
   height: 18px;
+  display: block;
+  flex: 0 0 auto;
+  stroke: currentColor;
 }
 
 .feature-title {
@@ -475,6 +536,11 @@ onMounted(() => {
   gap: 20px;
 }
 
+.phone-login-hint { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.login-consent { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.login-consent input { flex: 0 0 auto; margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
+.login-consent a { color: var(--accent); }
+
 .form-field label {
   display: block;
   font-size: 13px;
@@ -529,6 +595,11 @@ onMounted(() => {
 
 .input-row :deep(.el-input__wrapper) {
   flex: 1;
+}
+
+.input-row > :deep(.el-input) {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .captcha-btn {
@@ -692,12 +763,13 @@ onMounted(() => {
   }
 
   .brand-side {
-    padding: 32px 28px;
-    min-height: 280px;
+    align-items: flex-start;
+    padding: 28px 24px 26px;
+    min-height: 0;
   }
 
   .brand-logo {
-    margin-bottom: 28px;
+    margin-bottom: 22px;
   }
 
   .brand-title {
@@ -705,14 +777,17 @@ onMounted(() => {
   }
 
   .brand-desc {
-    margin-bottom: 28px;
+    margin-bottom: 22px;
   }
 
   .brand-features {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
+    gap: 12px 10px;
   }
+
+  .feature-item { gap: 10px; }
+  .feature-icon { width: 34px; height: 34px; border-radius: 9px; }
 
   .form-side {
     padding: 32px 24px;
@@ -721,32 +796,98 @@ onMounted(() => {
 
 @media (max-width: 480px) {
   .login-page {
-    padding: 12px;
+    align-items: flex-start;
+    padding: 0;
+    min-height: 100dvh;
+  }
+
+  .login-container { max-width: none; }
+  .login-split {
+    min-height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .brand-side {
-    padding: 24px 20px;
-    min-height: 220px;
+    padding: 16px 18px 18px;
+  }
+
+  .brand-logo {
+    margin-bottom: 14px;
+    font-size: 16px;
+  }
+
+  .brand-logo svg {
+    width: 24px;
+    height: 24px;
   }
 
   .brand-title {
     font-size: 22px;
+    line-height: 1.28;
+    margin-bottom: 8px;
+  }
+
+  .brand-desc {
+    margin-bottom: 14px;
+    font-size: 12px;
   }
 
   .brand-features {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .feature-item {
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    /* The mobile layout must remain readable even when animations are disabled. */
+    opacity: 1;
+    animation: none;
+  }
+  .feature-icon { width: 30px; height: 30px; border-radius: 8px; }
+  .feature-icon svg { width: 16px; height: 16px; }
+  .feature-item > div:last-child { min-width: 0; }
+  .feature-title {
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .feature-desc {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    line-height: 1.3;
   }
 
   .form-side {
-    padding: 24px 16px;
+    align-items: flex-start;
+    padding: 24px 18px 30px;
   }
 
   .input-row {
-    flex-direction: column;
+    flex-direction: row;
+    gap: 8px;
   }
 
   .captcha-btn {
-    width: 100%;
+    width: auto;
+    padding: 0 10px;
+    font-size: 12px;
   }
+}
+
+@media (max-width: 350px) {
+  .brand-side { padding-inline: 14px; }
+  .feature-item { gap: 5px; }
+  .feature-title { font-size: 12px; }
+  .feature-desc { font-size: 10px; }
+  .form-side { padding-inline: 14px; }
+  .input-row { gap: 6px; }
+  .captcha-btn { padding-inline: 7px; }
 }
 </style>

@@ -101,7 +101,7 @@ const refCards = [
 .screen-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; display: flex; flex-direction: column; transition: box-shadow 0.2s, border-color 0.2s; text-decoration: none; color: var(--fg); }
 .screen-card:hover { box-shadow: var(--shadow-sm); border-color: var(--muted); text-decoration: none; color: var(--fg); }
 .screen-card .card-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; color: var(--accent); background: var(--accent-soft); }
-.screen-card .card-icon svg { width: 18px; height: 18px; }
+.screen-card .card-icon :deep(svg) { display: block; width: 18px; height: 18px; flex: 0 0 auto; }
 .screen-card h3 { font: 500 14px/1.3 var(--font-display); letter-spacing: -0.01em; }
 .screen-card p { font: 400 12px/1.4 var(--font-body); color: var(--muted); margin-top: 4px; flex: 1; }
 .screen-card .tag { display: inline-block; margin-top: 8px; align-self: flex-start; font: 500 10px/1 var(--font-body); padding: 3px 8px; border-radius: 999px; color: var(--muted); background: var(--bg); }
@@ -111,4 +111,21 @@ const refCards = [
 .screen-card.reference:hover { border-style: solid; background: var(--surface); }
 .screen-card.reference .card-icon { width: 32px; height: 32px; }
 .screen-card.reference h3 { font-weight: 450; }
+
+@media (max-width: 760px) {
+  .doctor-end { padding-top: 0; }
+  .launcher { padding: 0 14px; }
+  .launcher-hero { padding: 34px 8px 26px; }
+  .launcher-hero .emblem { width: 54px; height: 54px; margin-bottom: 16px; border-radius: 14px; }
+  .launcher-hero .emblem svg { width: 26px; height: 26px; }
+  .launcher-hero h1 { font-size: 22px; line-height: 1.35; }
+  .launcher-hero p { font-size: 12px; }
+  .workflow-bar { padding: 18px 16px; margin-bottom: 30px; }
+  .workflow-steps { gap: 6px; }
+  .workflow-arrow { display: none; }
+  .workflow-step { padding: 6px 9px; font-size: 11px; }
+  .section-label:not(:first-of-type) { margin-top: 28px; }
+  .screen-grid, .screen-grid.two-col { grid-template-columns: 1fr; gap: 10px; }
+  .screen-card { padding: 16px; }
+}
 </style>

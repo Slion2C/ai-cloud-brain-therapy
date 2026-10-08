@@ -27,8 +27,15 @@
     </Teleport>
   </div>
 
-  <div v-else class="app-shell">
-    <nav class="sidebar" :class="{ collapsed: sidebarCollapsed }">
+  <div v-else class="app-shell" @keydown.esc="mobileNavOpen = false">
+    <button
+      v-if="mobileNavOpen"
+      class="mobile-nav-backdrop"
+      type="button"
+      aria-label="关闭导航菜单"
+      @click="mobileNavOpen = false"
+    ></button>
+    <nav id="doctor-navigation" class="sidebar" :class="{ collapsed: sidebarCollapsed, 'mobile-open': mobileNavOpen }">
       <div class="sidebar-header">
         <div class="sidebar-logo">+</div>
         <h1>云脑诊疗</h1>
@@ -40,6 +47,7 @@
           :key="item.id"
           :to="item.to"
           class="nav-item"
+          :class="{ active: isNavItemActive(item), 'pharmacy-nav-item': currentRole === 'pharmacy' }"
           @click="onNavClick"
         >
           <svg v-html="item.icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -55,6 +63,18 @@
 
     <div class="main-area">
       <header class="top-header">
+        <button
+          class="mobile-nav-toggle"
+          type="button"
+          :aria-expanded="mobileNavOpen"
+          aria-controls="doctor-navigation"
+          :aria-label="mobileNavOpen ? '关闭导航菜单' : '打开导航菜单'"
+          @click="mobileNavOpen = !mobileNavOpen"
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M3 5h14M3 10h14M3 15h14" />
+          </svg>
+        </button>
         <span class="page-title">{{ title }}</span>
         <span class="breadcrumb" v-if="breadcrumb.length">
           <template v-for="(cr, i) in breadcrumb" :key="i">
@@ -96,10 +116,12 @@ import { DOCTOR_INFO_EVENT, getDoctorInfo, fetchNotifications } from '@/api/clie
 
 const route = useRoute()
 const sidebarCollapsed = ref(false)
+const mobileNavOpen = ref(false)
 const toastVisible = ref(false)
 const toastMsg = ref('')
 const toastType = ref('info')
 const unreadCount = ref(0)
+const shellDocumentClass = 'doctor-shell-page'
 
 const title = computed(() => route.meta?.title || '')
 const breadcrumb = computed<Array<{ to: string; label: string }>>(() => (route.meta?.breadcrumb as any) || [])
@@ -108,7 +130,15 @@ const { currentRole } = useRole()
 const doctorInfo = ref(getDoctorInfo())
 const reloadDoctorInfo = () => { doctorInfo.value = getDoctorInfo() }
 window.addEventListener(DOCTOR_INFO_EVENT, reloadDoctorInfo)
-onBeforeUnmount(() => window.removeEventListener(DOCTOR_INFO_EVENT, reloadDoctorInfo))
+onMounted(() => {
+  document.documentElement.classList.add(shellDocumentClass)
+  document.body.classList.add(shellDocumentClass)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener(DOCTOR_INFO_EVENT, reloadDoctorInfo)
+  document.documentElement.classList.remove(shellDocumentClass)
+  document.body.classList.remove(shellDocumentClass)
+})
 
 const doctorName = computed(() => doctorInfo.value?.name || '张明远')
 const doctorTitle = computed(() => {
@@ -196,10 +226,25 @@ const ROLE_NAV = {
 const navLabel = computed(() => ROLE_NAV[currentRole.value]?.label || '门诊工作')
 const navItems = computed(() => ROLE_NAV[currentRole.value]?.items || ROLE_NAV.doctor.items)
 
+/**
+ * Pharmacy navigation uses one route with a query parameter for three views.
+ * Vue Router's inclusive active class ignores query values, so it marks all
+ * three links as active. Keep the active state tied to the actual view.
+ */
+function isNavItemActive(item: { id: string }): boolean {
+  if (currentRole.value !== 'pharmacy' || route.path !== '/pharmacy-workbench') return false
+  const view = typeof route.query.view === 'string' ? route.query.view : 'queue'
+  if (item.id === 'pharmacy-workbench') return view !== 'inventory' && view !== 'transactions'
+  if (item.id === 'pharmacy-inventory') return view === 'inventory'
+  if (item.id === 'pharmacy-transactions') return view === 'transactions'
+  return false
+}
+
 function toggleSidebar() { sidebarCollapsed.value = !sidebarCollapsed.value }
 
 function onNavClick() {
   if (window.innerWidth < 1024) sidebarCollapsed.value = true
+  if (window.innerWidth < 769) mobileNavOpen.value = false
 }
 
 function showToast(msg: string, type: string = 'info') {
@@ -213,11 +258,24 @@ defineExpose({ showToast })
 </script>
 
 <style scoped>
+.mobile-nav-toggle,
+.mobile-nav-backdrop { display: none; }
+
 /* 个人中心固定在侧边栏底部 */
 .nav-bottom { margin-top: auto; }
 
+/* All pharmacy links resolve to the same path and differ by ?view=. Reset
+   Vue Router's path-only active class for the two links that are not selected. */
+.nav-item.pharmacy-nav-item.router-link-active:not(.active) {
+  background: transparent;
+  color: var(--sidebar-fg);
+  font-weight: 500;
+}
+.nav-item.pharmacy-nav-item.router-link-active:not(.active)::before { display: none; }
+.nav-item.pharmacy-nav-item.router-link-active:not(.active) svg { opacity: 0.75; }
+
 /* ═══ 学生端：顶部导航 ═══ */
-.student-shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; background: var(--bg); }
+.student-shell { display: flex; flex-direction: column; height: 100vh; min-height: 0; overflow: hidden; background: var(--bg); }
 .student-topbar {
   height: var(--topnav-h); flex-shrink: 0;
   display: flex; align-items: center; gap: 28px;
@@ -248,7 +306,7 @@ defineExpose({ showToast })
 .student-user:hover, .student-user.on { background: var(--accent-soft); text-decoration: none; }
 .student-user-text { display: flex; flex-direction: column; gap: 3px; line-height: 1; }
 .student-brand:focus-visible, .student-nav-link:focus-visible, .student-user:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.student-main { flex: 1; overflow-y: auto; padding: 24px 28px 32px; }
+.student-main { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 28px 32px; overscroll-behavior: contain; }
 
 @media (max-width: 640px) {
   .student-topbar { gap: 8px; padding: 0 12px; }
@@ -257,5 +315,55 @@ defineExpose({ showToast })
   .student-nav-link.on::after { left: 9px; right: 9px; }
   .student-user { padding: 2px; }
   .student-main { padding: 14px 12px 24px; }
+}
+
+/* 手机上把桌面侧栏改为按需打开的抽屉，释放工作区宽度。 */
+@media (max-width: 768px) {
+  .mobile-nav-toggle {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--fg);
+    background: var(--surface);
+  }
+  .mobile-nav-toggle svg { width: 18px; height: 18px; }
+  .mobile-nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mobile-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    border: 0;
+    background: rgba(14, 31, 24, 0.28);
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(82vw, 248px);
+    transform: translateX(-102%);
+    transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+    box-shadow: 6px 0 24px rgba(0, 0, 0, 0.12);
+    z-index: 100;
+  }
+  .sidebar.mobile-open { transform: translateX(0); }
+  .sidebar .sidebar-header h1,
+  .sidebar .nav-text,
+  .sidebar .nav-label,
+  .sidebar .badge-count { display: revert; }
+  .sidebar .nav-item,
+  .sidebar.expanded .nav-item { justify-content: flex-start; padding: 10px 12px; }
+  .sidebar .sidebar-header { height: 60px; }
+  .sidebar .nav-item svg { width: 18px; height: 18px; }
+  .top-header { gap: 10px; padding: 0 12px; }
+  .top-header .breadcrumb { display: none; }
+  .top-header .page-title { font-size: 14px; }
+  .doctor-info { padding-left: 8px; }
+  .doctor-meta { display: none; }
+  .header-actions { margin-left: auto; }
+  .main-content { padding: 10px 12px 18px; }
 }
 </style>

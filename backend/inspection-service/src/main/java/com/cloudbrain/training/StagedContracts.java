@@ -26,9 +26,17 @@ public final class StagedContracts {
      * the whole record is shown as before.
      */
     public record ConsultContent(Integer age, String gender, String allergyHistory, String chiefComplaint, String presentIllness,
-            String pastHistory, String physicalExam, List<ConsultQuestion> questions) {
+            String pastHistory, String physicalExam, List<ConsultQuestion> questions, String triageSummary, String teachingSummary) {
+        public ConsultContent(Integer age,String gender,String allergyHistory,String chiefComplaint,String presentIllness,String pastHistory,String physicalExam,
+                              List<ConsultQuestion> questions,String triageSummary) {
+            this(age,gender,allergyHistory,chiefComplaint,presentIllness,pastHistory,physicalExam,questions,triageSummary,null);
+        }
         public ConsultContent(Integer age,String gender,String allergyHistory,String chiefComplaint,String presentIllness,String pastHistory,String physicalExam) {
-            this(age,gender,allergyHistory,chiefComplaint,presentIllness,pastHistory,physicalExam,null);
+            this(age,gender,allergyHistory,chiefComplaint,presentIllness,pastHistory,physicalExam,null,null,null);
+        }
+        public ConsultContent(Integer age,String gender,String allergyHistory,String chiefComplaint,String presentIllness,
+                              String pastHistory,String physicalExam,List<ConsultQuestion> questions) {
+            this(age,gender,allergyHistory,chiefComplaint,presentIllness,pastHistory,physicalExam,questions,null,null);
         }
         public boolean interactive() { return questions!=null && !questions.isEmpty(); }
     }

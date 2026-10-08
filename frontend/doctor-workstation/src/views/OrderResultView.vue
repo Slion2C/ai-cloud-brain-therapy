@@ -19,7 +19,7 @@
       <div class="order-header">
         <div class="order-header-left">
           <div class="order-type-badge" :class="orderType === 'lab' ? 'type-lab' : 'type-exam'">
-            {{ orderType === 'lab' ? '检验' : '影像' }}
+            {{ orderType === 'lab' ? '检验' : examKindLabel(detail) }}
           </div>
           <div>
             <h2 class="order-title">{{ detail?.itemName || '未知项目' }}</h2>
@@ -66,8 +66,8 @@
     <div v-if="showAttachments && !dicomMode" class="section-card attachment-card">
       <div class="section-title">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/></svg>
-        影像工作区
-        <span class="section-caption">{{ attachments.length ? `已上传 ${attachments.length} 个附件` : '待上传影像' }}</span>
+        {{ examKindLabel(detail) }}工作区
+        <span class="section-caption">{{ attachments.length ? `已上传 ${attachments.length} 个附件` : `待上传${examKindLabel(detail)}资料` }}</span>
         <el-tag v-if="examType" size="small" type="info" effect="plain" class="type-tag">{{ examType }}</el-tag>
       </div>
       <div class="section-body">
@@ -215,7 +215,7 @@ import ExamLesionWorkspace from '@/components/exam/ExamLesionWorkspace.vue'
 import ArchiveComparisonEntry from '@/components/exam/ArchiveComparisonEntry.vue'
 import { archiveApi } from '@/api/examArchive'
 import type { ReportData } from '@/types/examAi'
-import { inferExamType } from '@/utils/examType'
+import { inferExamType, examTypeLabel } from '@/utils/examType'
 import type {
   ExamDoctorOrderDetail,
   ExamDoctorCompleteRequest,
@@ -237,6 +237,10 @@ const orderId = route.params.id as string
 const detail = ref<ExamDoctorOrderDetail | null>(null)
 const orderType = ref<'exam' | 'lab'>('exam')
 const resultData = ref<any>(null)
+function examKindLabel(value: ExamDoctorOrderDetail | null): string {
+  if (!value) return '检查'
+  return examTypeLabel(inferExamType(value.itemName, value.departmentName)).split(' / ')[0] || '检查'
+}
 
 const submitting = ref(false)
 const dicomMode = ref(false)

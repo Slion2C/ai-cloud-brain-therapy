@@ -69,16 +69,16 @@
           <el-button
             v-if="row.status === 'PENDING'"
             size="small" type="primary"
-            @click="handleStart(row)"
-          >开始检验</el-button>
+            @click="$router.push('/lab-orders/' + row.orderId + '/result')"
+          >选择设备并开始</el-button>
           <el-button
             v-else-if="row.status === 'PROCESSING'"
             size="small" type="warning" plain
-            @click="$router.push('/orders/' + row.orderId + '/result')"
+            @click="$router.push('/lab-orders/' + row.orderId + '/result')"
           >继续录入</el-button>
           <el-button
             v-else size="small" link
-            @click="$router.push('/orders/' + row.orderId + '/result')"
+            @click="$router.push('/lab-orders/' + row.orderId + '/result')"
           >查看详情</el-button>
         </template>
       </el-table-column>
@@ -90,11 +90,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
 import type { LabDoctorOrder } from '@/types'
 
-const { fetchLabDoctorOrders, startLabOrder } = useDoctorOrder()
+const { fetchLabDoctorOrders } = useDoctorOrder()
 
 const loading = ref(false)
 const keyword = ref('')
@@ -176,28 +175,6 @@ function loadOrders() {
     }).finally(() => {
       loading.value = false
     })
-  }
-}
-
-async function handleStart(order: LabDoctorOrder) {
-  try {
-    await startLabOrder(order.orderId)
-    ElMessage.success('已开始检验')
-    order.status = 'PROCESSING'
-    loadTab('PENDING')
-    loadTab('PROCESSING')
-    Promise.all([
-      fetchLabDoctorOrders({ status: 'PENDING' }),
-      fetchLabDoctorOrders({ status: 'PROCESSING' }),
-      fetchLabDoctorOrders({ status: 'COMPLETED' }),
-    ]).then(([pending, processing, completed]) => {
-      tabData.PENDING = pending || []
-      tabData.PROCESSING = processing || []
-      tabData.COMPLETED = completed || []
-      tabData.ALL = [...tabData.PENDING, ...tabData.PROCESSING, ...tabData.COMPLETED]
-    })
-  } catch (e: any) {
-    ElMessage.error(e.message || '操作失败')
   }
 }
 

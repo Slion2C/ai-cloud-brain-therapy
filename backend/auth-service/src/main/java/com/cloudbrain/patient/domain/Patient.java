@@ -47,6 +47,12 @@ public class Patient {
     private Boolean enabled = true;
 
     @Column(nullable = false)
+    private boolean profileCompleted = true;
+
+    @Column(nullable = false)
+    private boolean passwordLoginEnabled = true;
+
+    @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
     private LocalDateTime updatedAt;
@@ -113,6 +119,21 @@ public class Patient {
         return enabled;
     }
 
+    public boolean isProfileCompleted() { return profileCompleted; }
+
+    public void requireProfileCompletion() { this.profileCompleted = false; }
+
+    public void completeProfile() { this.profileCompleted = true; }
+
+    public boolean isPasswordLoginEnabled() { return passwordLoginEnabled; }
+
+    public void disablePasswordLogin() { this.passwordLoginEnabled = false; }
+
+    public void configureUsername(String username) {
+        this.username = username;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
     }
@@ -136,6 +157,12 @@ public class Patient {
 
     public void updatePassword(String passwordHash) {
         this.passwordHash = passwordHash;
+        this.passwordLoginEnabled = true;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void updatePhone(String phone) {
+        this.phone = phone;
         this.updatedAt = LocalDateTime.now();
     }
 
@@ -149,10 +176,14 @@ public class Patient {
     }
 
     public void recordPrivacyConsent(String policyVersion, String sensitivePolicyVersion) {
-        this.privacyPolicyVersion = policyVersion;
-        this.privacyConsentAt = LocalDateTime.now();
+        recordAccountPrivacyConsent(policyVersion);
         this.sensitiveDataPolicyVersion = sensitivePolicyVersion;
         this.sensitiveDataConsentAt = LocalDateTime.now();
+    }
+
+    public void recordAccountPrivacyConsent(String policyVersion) {
+        this.privacyPolicyVersion = policyVersion;
+        this.privacyConsentAt = LocalDateTime.now();
     }
 
     public String getPrivacyPolicyVersion() { return privacyPolicyVersion; }

@@ -16,6 +16,8 @@ public interface MedicalDeviceRepository extends JpaRepository<MedicalDevice, Lo
 
     Optional<MedicalDevice> findFirstByStatusAndCategory_CategoryCodeOrderByIdAsc(String status, String categoryCode);
 
+    Optional<MedicalDevice> findFirstByStatusAndGroupCodeOrderByIdAsc(String status, String groupCode);
+
     boolean existsByCategoryId(Long categoryId);
 
     long countByCategoryId(Long categoryId);

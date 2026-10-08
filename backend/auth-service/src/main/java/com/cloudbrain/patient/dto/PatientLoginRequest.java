@@ -6,19 +6,30 @@ public record PatientLoginRequest(
         @NotBlank(message = "账号不能为空")
         String username,
 
-        @NotBlank(message = "密码不能为空")
         String password,
 
-        @NotBlank(message = "验证码不能为空")
         String captchaCode,
 
-        @NotBlank(message = "验证码凭证不能为空")
         String captchaToken,
 
         Boolean rememberPassword,
 
-        String deviceId
+        String deviceId,
+
+        String loginMode,
+
+        Boolean privacyConsent
 ) {
+    public PatientLoginRequest(String username, String password, String captchaCode, String captchaToken,
+                               Boolean rememberPassword, String deviceId, String loginMode) {
+        this(username, password, captchaCode, captchaToken, rememberPassword, deviceId, loginMode, null);
+    }
+
+    public PatientLoginRequest(String username, String password, String captchaCode, String captchaToken,
+                               Boolean rememberPassword, String deviceId) {
+        this(username, password, captchaCode, captchaToken, rememberPassword, deviceId, null, null);
+    }
+
     public boolean rememberPasswordEnabled() {
         return Boolean.TRUE.equals(rememberPassword);
     }

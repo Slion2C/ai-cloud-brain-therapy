@@ -7,6 +7,12 @@ public record PatientLoginResponse(
         String tokenType,
         Long expiresIn,
         PatientProfile patient,
-        RbacDtos.LoginUserInfo userInfo
+        RbacDtos.LoginUserInfo userInfo,
+        boolean newlyRegistered,
+        boolean profileCompletionRequired
 ) {
+    public PatientLoginResponse(String token, String tokenType, Long expiresIn, PatientProfile patient,
+                                RbacDtos.LoginUserInfo userInfo) {
+        this(token, tokenType, expiresIn, patient, userInfo, false, patient != null && !patient.profileCompleted());
+    }
 }

@@ -227,6 +227,10 @@ services:
         condition: service_started
       mysql:
         condition: service_healthy
+      # admin-service owns the shared Flyway migrations. Wait for V71 before
+      # Hibernate validates profile_completed and patient_phone_binding.
+      admin-service:
+        condition: service_healthy
     environment:
       SERVICE_NAME: auth-service
       AUTH_SERVICE_PORT: 8082

@@ -4,12 +4,14 @@ export type LandingRole = 'patient' | 'doctor'
 export type DoctorRoleId = 'doctor' | 'exam' | 'lab' | 'pharmacy' | 'student'
 
 export interface PatientLoginRequest {
+  loginMode?: 'PASSWORD' | 'PHONE_CODE'
   username: string
   password: string
   captchaCode: string
   captchaToken: string
   deviceId: string
   rememberPassword?: boolean
+  privacyConsent?: boolean
 }
 
 export interface PatientLoginResponse {
@@ -17,6 +19,8 @@ export interface PatientLoginResponse {
   tokenType?: string
   expiresIn?: number
   patient?: Record<string, unknown>
+  newlyRegistered?: boolean
+  profileCompletionRequired?: boolean
   [key: string]: unknown
 }
 
@@ -242,7 +246,12 @@ function joinAppUrl(base: string, path: string): string {
 }
 
 export function continueUrl(role: LandingRole, requestedRedirect?: string): string {
-  if (role === 'patient') return joinAppUrl(config.patientAppUrl, safeRedirect(requestedRedirect) || '/')
+  if (role === 'patient') {
+    let incomplete = false
+    try { incomplete = JSON.parse(localStorage.getItem('patientInfo') || '{}').profileCompleted === false }
+    catch { /* Corrupt cached profiles will be reloaded by the patient app. */ }
+    return joinAppUrl(config.patientAppUrl, incomplete ? '/profile?onboarding=1' : safeRedirect(requestedRedirect) || '/')
+  }
   const roleId = getDoctorRoleId() as DoctorRoleId | null
   const path = roleId === 'doctor' ? safeRedirect(requestedRedirect) || ROLE_HOME.doctor : ROLE_HOME[roleId || 'doctor']
   return joinAppUrl(config.doctorAppUrl, path)

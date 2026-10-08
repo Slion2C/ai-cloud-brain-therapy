@@ -1,8 +1,31 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import AccessSection from '@/components/AccessSection.vue'
 
 describe('AccessSection.vue', () => {
+  it('prevents double clicks while sending and waits 60 seconds after success', async () => {
+    vi.useFakeTimers()
+    let resolveSend: () => void = () => {}
+    const requestCaptcha = vi.fn(() => new Promise<void>(resolve => { resolveSend = resolve }))
+    const wrapper = mount(AccessSection, { props: { auth: { patient: { requestCaptcha } } } })
+    try {
+      await wrapper.get('button[aria-controls="patient-login"]').trigger('click')
+      await wrapper.get('#patient-login [role="tab"]:nth-child(2)').trigger('click')
+      await wrapper.get('#patient-phone').setValue('13800138000')
+      await wrapper.get('.captcha-btn').trigger('click')
+      expect(wrapper.get('.captcha-btn').attributes('disabled')).toBeDefined()
+      await wrapper.get('.captcha-btn').trigger('click')
+      expect(requestCaptcha).toHaveBeenCalledTimes(1)
+      resolveSend()
+      await flushPromises()
+      expect(wrapper.get('.captcha-btn').text()).toContain('60s')
+      await vi.advanceTimersByTimeAsync(60000)
+      expect(wrapper.get('.captcha-btn').attributes('disabled')).toBeUndefined()
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
   it('renders patient and doctor entry cards', () => {
     const wrapper = mount(AccessSection)
     expect(wrapper.get('#patient-title').text()).toContain('患者入口')
@@ -14,6 +37,7 @@ describe('AccessSection.vue', () => {
     const wrapper = mount(AccessSection)
     await wrapper.get('button[aria-controls="patient-login"]').trigger('click')
     expect(wrapper.find('#patient-security-code').exists()).toBe(false)
+    await wrapper.get('#patient-login [role="tab"]:nth-child(1)').trigger('click')
     await wrapper.get('#patient-username').setValue('patient-1')
     await wrapper.get('#patient-password').setValue('secret')
     await wrapper.get('#patient-login form').trigger('submit')

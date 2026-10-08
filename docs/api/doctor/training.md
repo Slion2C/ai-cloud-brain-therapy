@@ -8,7 +8,7 @@
 | 路径 | 允许 |
 |---|---|
 | `POST /api/doctor/student-register` | 公开（网关 publicPaths），同一 IP 每分钟 5 次 |
-| `/api/training/teacher/**` | roleId=`doctor` / `exam` / `lab`（教师） |
+| `/api/training/teacher/**` | roleId=`doctor` / `exam` / `lab`（教师）；真实就诊来源列表和一键采集仅 roleId=`doctor` 且必须关联执业医生档案 |
 | `/api/training/**`（其余） | roleId=`student` |
 | 学生 token 访问其他任何接口 | 网关 403；只额外放行 `/api/notifications/**` |
 
@@ -183,6 +183,12 @@
 | POST | `/api/training/teacher/cases` | 从已确认任务复制快照为 DRAFT：`{ orderId, taskId, caseCode, title, category, scenarioId?, provenanceType, provenance, derivationNote?, sortOrder?, topic?, group? }` |
 | PUT | `/api/training/teacher/cases/{id}` | 编辑元数据、`answerKey`、`disagreementNote`、`status`（`PUBLISHED` / `RETIRED`），以及挑战设置 `topic`、`difficulty`（1–5）、`difficultyNote`（最多 500 字）、`group`（须属于该题专栏，传空串清除）、`origin`（`LIBRARY` / `TEACHER`） |
 | POST | `/api/training/teacher/cases/staged` | 从一次挂号冻结分阶段病例（DRAFT）：`{ registrationId, caseCode, title, category, provenanceType, provenance, derivationNote?, sortOrder?, topic?, group? }` |
+| GET | `/api/training/teacher/source-visits` | 仅门诊医生分页查询自己负责且已完成的挂号记录；支持 `keyword`、`from`、`to`、`page`、`size` 和 `completion=ALL\|READY\|MISSING`，返回患者展示信息、流程完成度和缺失阶段；学生、检查/检验医生返回 403 |
+| POST | `/api/training/teacher/capture` | `{ registrationId }`。服务端再次校验挂号归属和 `COMPLETED` 状态；满足 AI 分诊、医生问诊、已确认影像和已完成检验后创建异步真实病例采集任务，返回 `captureJobId` |
+| GET | `/api/training/teacher/capture/{jobId}` | 查询采集状态、进度、失败原因、生成的案例 ID 和教师可见来源时间线 |
+| POST | `/api/training/teacher/capture/{jobId}/retry` | 失败任务重新读取原始就诊记录；运行中的任务不会重复创建。状态依次为 `QUEUED`、`COLLECTING`、`REDACTING`、`AI_PROCESSING`、`READY_FOR_REVIEW`，失败为 `FAILED` |
+
+真实采集的影像先写入 `training-quarantine/` 私有前缀。由于栅格图像不能仅靠 PDF 文本层证明没有烧录身份信息，教师必须在教师端逐页预览并完成媒体复核；复核通过后才复制到学生可见的 `training/` 前缀。失败任务的隔离副本会清理，学生接口不会返回隔离路径或内部来源编号。真实采集案例的医学审核顺序为：隐私扫描与媒体复核 → 患者同意 `TEXT`、`MEDIA`、`AI_PROCESSING` → 其他临床教师审核 → 场次分配 → 发布。
 | POST | `/api/training/teacher/cases/lab-reading` | 从一次挂号已完成的检验结果冻结检验判读题（DRAFT，一个 LAB 阶段）：字段同上，`category` 默认 `ABNORMAL`，`group` 须属于 LAB 专栏。阶段 1 的 content 只能改 `{ context }`（最多 500 字），key 为 `{ labs: [{ index, expected, note }], note }` |
 | POST | `/api/training/teacher/cases/{id}/difficulty/ai` | AI 初评难度，返回 `TeacherCase`。建议写入 `difficultyAi`、`difficultyAiReasons`、`difficultyAiAt`，不改已确认的 `difficulty` |
 | POST | `/api/training/teacher/cases/{id}/ai-draft` | 仅案例作者的分阶段草稿可用。服务端先完成隐私扫描，再把不含患者、挂号、订单和媒体位置的脱敏快照交给 AI，返回模拟医患对话、关键问题、首要判断、难度建议和医生复核清单。AI 结果只是草案。 |

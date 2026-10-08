@@ -99,6 +99,27 @@ describe('TrainingManageView single-exam publishing', () => {
     expect(w.find('.privacy select').exists()).toBe(false)
   })
 
+  it('keeps case details collapsed until the doctor opens them', async () => {
+    const w = await render(draft())
+    const details = w.find('details.case-details')
+    expect(details.exists()).toBe(true)
+    expect((details.element as HTMLDetailsElement).open).toBe(false)
+    await details.find('summary').trigger('click')
+    expect((details.element as HTMLDetailsElement).open).toBe(true)
+  })
+
+  it('paginates the case list', async () => {
+    const cases = Array.from({ length: 6 }, (_, i) => draft({ id: 20 + i, caseCode: `EX-CT-${20 + i}` }))
+    api.listTeacherCases.mockResolvedValue(cases)
+    const w = mount(TrainingManageView)
+    await flushPromises()
+    expect(w.findAll('article.case')).toHaveLength(5)
+    expect(w.find('.case-pagination').text()).toContain('第 1 / 2 页')
+    await w.find('.case-pagination button:last-child').trigger('click')
+    expect(w.findAll('article.case')).toHaveLength(1)
+    expect(w.find('article.case').text()).toContain('EX-CT-25')
+  })
+
   it('shows a student registration link after creating an invite', async () => {
     api.listTeacherCases.mockResolvedValue([])
     api.listInvites.mockResolvedValue([])

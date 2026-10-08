@@ -46,6 +46,7 @@ public class LabOrderService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final DoctorAccountRepository doctorAccountRepository;
     private final NotificationService notificationService;
+    private final LabDeviceService labDeviceService;
 
     public LabOrderService(LabOrderRepository labOrderRepository,
                            LabItemRepository labItemRepository,
@@ -54,7 +55,8 @@ public class LabOrderService {
                            ClinicalResultAiInterpretationService aiInterpretationService,
                            MedicalRecordRepository medicalRecordRepository,
                            DoctorAccountRepository doctorAccountRepository,
-                           NotificationService notificationService) {
+                           NotificationService notificationService,
+                           LabDeviceService labDeviceService) {
         this.labOrderRepository = labOrderRepository;
         this.labItemRepository = labItemRepository;
         this.registrationRepository = registrationRepository;
@@ -63,6 +65,7 @@ public class LabOrderService {
         this.medicalRecordRepository = medicalRecordRepository;
         this.doctorAccountRepository = doctorAccountRepository;
         this.notificationService = notificationService;
+        this.labDeviceService = labDeviceService;
     }
 
     @Transactional(readOnly = true)
@@ -105,12 +108,13 @@ public class LabOrderService {
     }
 
     @Transactional
-    public LabDoctorOrderDetailResponse startLab(DoctorAccount account, Long orderId) {
+    public LabDoctorOrderDetailResponse startLab(DoctorAccount account, Long orderId, Long deviceId) {
         requireLabDoctor(account);
         LabOrder order = requireOrder(orderId);
         if (!LabOrder.STATUS_PENDING.equals(order.getStatus())) {
             throw new BusinessException(400, "只有待处理检验申请可以开始检验");
         }
+        labDeviceService.start(account, orderId, deviceId);
         order.startProcessing();
         return LabDoctorOrderDetailResponse.of(labOrderRepository.save(order));
     }
@@ -123,6 +127,7 @@ public class LabOrderService {
         if (LabOrder.STATUS_COMPLETED.equals(order.getStatus()) || LabOrder.STATUS_CANCELLED.equals(order.getStatus())) {
             throw new BusinessException(400, "检验申请已完成，不能重复录入结果");
         }
+        labDeviceService.complete(account, order.getId());
         LabResult result = labResultRepository.save(new LabResult(
                 order.getPatient(),
                 order.getDoctor(),

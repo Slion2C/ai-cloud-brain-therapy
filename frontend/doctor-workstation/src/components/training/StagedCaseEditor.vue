@@ -1,5 +1,20 @@
 <template>
   <div class="staged-editor">
+    <section v-if="c.capturedVisit" class="stage" aria-label="AI 脱敏复核结果">
+      <h4>真实病例脱敏结果 · 待医生复核</h4>
+      <p class="small">原始临床数值和证据关系保留在各阶段，AI 摘要需要与下方记录核对。</p>
+      <p v-if="c.deidentifyReport?.reports">{{ c.deidentifyReport.reports }}</p>
+      <ul><li v-for="prompt in c.deidentifyReport?.reviewPrompts" :key="prompt">{{ prompt }}</li></ul>
+      <details v-if="c.captureTimeline?.length"><summary>教师内部来源时间线</summary>
+        <ol><li v-for="event in c.captureTimeline" :key="`${event.eventType}-${event.createdAt}`">{{ event.summary }} · 来源 {{ event.sourceCount }} 项 · {{ event.createdAt.replace('T', ' ').slice(0, 16) }}<small v-if="event.versionHash"> · 版本 {{ event.versionHash.slice(0, 12) }}</small></li></ol>
+      </details>
+    </section>
+    <fieldset :disabled="!editable || busy" class="stage">
+      <legend>脱敏标题与教学提示</legend>
+      <label>脱敏标题 <input v-model="caseText.title" maxlength="128" /></label>
+      <label>教学提示 <textarea v-model="caseText.derivationNote" rows="2" maxlength="500" /></label>
+      <button v-if="editable" type="button" @click="saveCaseText">保存标题与教学提示</button>
+    </fieldset>
     <section v-if="editable" class="ai-draft" aria-labelledby="ai-draft-title">
       <div class="ai-head">
         <div>
@@ -37,6 +52,7 @@
     </section>
     <fieldset :disabled="!editable || busy" class="stage">
       <legend>阶段 1 · 问诊记录（学生可见，可修改以去除身份信息）</legend>
+      <p v-if="!editable" class="lock-note" role="note">当前案例不是草稿，问诊内容已锁定。只有草稿可以填写 AI 分诊摘要和脱敏问诊摘要；已发布内容如需修改，请基于当前案例新建草稿版本。</p>
       <div class="grid">
         <label>年龄 <input v-model.number="consult.age" type="number" min="0" max="150" /></label>
         <label>性别 <input v-model="consult.gender" maxlength="8" /></label>
@@ -44,6 +60,10 @@
         <label v-for="f in CONSULT_FIELDS" :key="f.key" class="wide">{{ f.label }}
           <textarea v-model="consult[f.key]" rows="2" maxlength="2000" />
         </label>
+        <label class="wide">AI 分诊摘要（仅供参考，不参与评分）
+          <textarea v-model="consult.triageSummary" rows="2" maxlength="1200" placeholder="填写 AI 分诊建议、推荐科室和风险依据" />
+        </label>
+        <label class="wide">脱敏问诊摘要 <textarea v-model="consult.teachingSummary" rows="3" maxlength="4000" placeholder="填写已去除姓名、电话、账号和挂号号的教学化问诊摘要" /></label>
         <label class="wide">教师的初步判断（答案） <input v-model="consultKey.impression" maxlength="500" /></label>
         <label class="wide">说明（选填） <input v-model="consultKey.note" maxlength="500" /></label>
       </div>
@@ -114,9 +134,18 @@
     <section class="privacy" aria-label="隐私核对">
       <p v-if="c.privacyHits?.length" class="hits" role="alert">以下内容可能含该患者的身份信息，请先修改：{{ c.privacyHits.join('、') }}</p>
       <p v-else class="small">自动扫描未发现该患者的姓名、电话、用户名或挂号号。扫描不能代替人工核对。</p>
+      <p v-if="c.mediaReviewIssues?.length" class="hits media-review" role="alert">影像需要人工复核：{{ c.mediaReviewIssues.join('、') }}。确认图像中没有可识别文字后，再勾选下方隐私核对。</p>
+      <div v-if="c.capturedVisit && c.sources.length" class="media-pages">
+        <button v-for="(source, index) in c.sources" :key="source.ref" type="button" :disabled="busy" @click="previewSource(source.ref)">复核影像 {{ index + 1 }}（第 {{ source.page }} 页）</button>
+        <figure v-if="mediaPreview"><img :src="mediaPreview.dataUrl" alt="教师正在复核的教学影像" /><figcaption>第 {{ mediaPreview.page }} / {{ mediaPreview.pageCount }} 页。请检查图像内姓名、号码和标注。</figcaption></figure>
+      </div>
       <label class="confirm">
         <input type="checkbox" :checked="!!c.privacyConfirmedAt" :disabled="!editable || busy || !!c.privacyHits?.length" @change="confirmPrivacy(($event.target as HTMLInputElement).checked)" />
         我已核对全部学生可见内容和图像，不含可识别患者身份的信息
+      </label>
+      <label v-if="c.mediaReviewIssues?.length" class="confirm">
+        <input type="checkbox" :checked="!!c.mediaReviewConfirmedAt" :disabled="!editable || busy || !!c.privacyHits?.length" @change="confirmMediaReview(($event.target as HTMLInputElement).checked)" />
+        我已逐张核对影像，确认没有可识别患者文字
       </label>
       <p v-if="c.privacyConfirmedAt" class="small">已确认：{{ c.privacyConfirmedAt.replace('T', ' ').slice(0, 16) }}。之后任何修改都会清除确认。</p>
     </section>
@@ -125,7 +154,8 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { applyTrainingAiDraft, generateTrainingAiDraft, updateTeacherCase, updateTeacherStage } from '@/composables/useTraining'
+import { applyTrainingAiDraft, generateTrainingAiDraft, updateTeacherCase, updateTeacherStage, updateTrainingMediaReview, previewTeacherTrainingSource } from '@/composables/useTraining'
+import type { ExamPreview } from '@/types/examAi'
 import { TRAINING_LAB_FLAG_LABEL, TRAINING_LEVEL_LABEL } from '@/types/training'
 import type {
   ConsultContent, ConsultKey, ConsultQuestion, LabKey, OrderContent, OrderKey, OrderKeyItem, ResultContent, ResultKey, TrainingAiDraft, TrainingStageEdit, TrainingTeacherCase,
@@ -140,6 +170,8 @@ const CONSULT_FIELDS = [
 ] as const
 
 const editable = computed(() => props.c.status === 'DRAFT')
+const caseText = reactive({ title: '', derivationNote: '' })
+const mediaPreview = ref<ExamPreview | null>(null)
 const stage = (no: number) => props.c.stages?.find(s => s.stageNo === no)
 
 const consult = reactive<ConsultContent>({ age: null, gender: null, allergyHistory: null, chiefComplaint: null, presentIllness: null, pastHistory: null, physicalExam: null })
@@ -170,6 +202,7 @@ function labKeyOf(index: number) {
 
 // Reload drafts whenever the server returns a new version of this case.
 watch(() => props.c, c => {
+  Object.assign(caseText, { title: c.title, derivationNote: c.derivationNote || '' })
   Object.assign(consult, stage(1)?.content as ConsultContent)
   Object.assign(consultKey, { impression: null, note: null }, stage(1)?.key as ConsultKey)
   questions.value = ((stage(1)?.content as ConsultContent | undefined)?.questions || []).map(q => ({ ...q }))
@@ -183,6 +216,12 @@ watch(() => props.c, c => {
 
 function saveStage(no: number, edit: TrainingStageEdit) {
   return props.run(async () => { emit('saved', await updateTeacherStage(props.c.id, no, edit)) })
+}
+function saveCaseText() {
+  return props.run(async () => { emit('saved', await updateTeacherCase(props.c.id, { title: caseText.title.trim(), derivationNote: caseText.derivationNote.trim() })) })
+}
+function previewSource(ref: string) {
+  return props.run(async () => { mediaPreview.value = await previewTeacherTrainingSource(props.c.id, ref) })
 }
 function addQuestion() {
   let n = questions.value.length + 1
@@ -210,6 +249,9 @@ function saveLabs() {
 function confirmPrivacy(checked: boolean) {
   return props.run(async () => { emit('saved', await updateTeacherCase(props.c.id, { privacyConfirmed: checked })) })
 }
+function confirmMediaReview(checked: boolean) {
+  return props.run(async () => { emit('saved', await updateTrainingMediaReview(props.c.id, checked)) })
+}
 function generateDraft() {
   return props.run(async () => { draft.value = await generateTrainingAiDraft(props.c.id); reviewChecks.value = draft.value.reviewChecklist.map(() => false) })
 }
@@ -221,6 +263,9 @@ function applyDraft() {
 
 <style scoped>
 .staged-editor { display: flex; flex-direction: column; gap: 12px; margin: 10px 0; }
+.media-pages { display:flex; flex-wrap:wrap; gap:8px; }
+.media-pages figure { flex-basis:100%; margin:0; }
+.media-pages img { display:block; max-width:100%; max-height:480px; object-fit:contain; }
 .stage { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
 .grid { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -238,6 +283,7 @@ th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--bord
 th { color: var(--muted); font-weight: 500; }
 td input { width: 100%; }
 .small { font-size: 12px; color: var(--muted); margin: 0; }
+.lock-note { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--warning-soft); color: var(--warning, #8a5a00); font-size: 13px; line-height: 1.5; }
 .q-head { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 td input.id { width: 72px; }
 td textarea { width: 100%; }

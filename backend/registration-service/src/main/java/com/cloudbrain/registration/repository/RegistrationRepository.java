@@ -30,6 +30,15 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     List<Registration> findByDoctorIdAndVisitDateOrderByQueueNoAsc(Long doctorId, LocalDate visitDate);
 
+    /**
+     * Completed visits for a doctor's recent medical-history view.  This query
+     * deliberately scopes by both doctor and date range so callers cannot use
+     * the history endpoint to enumerate another doctor's patients.
+     */
+    @EntityGraph(attributePaths = {"patient", "department", "doctor", "schedule", "slot"})
+    List<Registration> findByDoctorIdAndVisitDateBetweenAndStatusOrderByVisitDateDescQueueNoAsc(
+            Long doctorId, LocalDate dateFrom, LocalDate dateTo, String status);
+
     @EntityGraph(attributePaths = {"patient", "department", "doctor", "schedule", "slot"})
     List<Registration> findByVisitDateBetweenOrderByVisitDateAscQueueNoAsc(LocalDate dateFrom, LocalDate dateTo);
 }

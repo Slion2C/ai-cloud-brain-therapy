@@ -40,6 +40,7 @@ class PatientPortalRegistrationTest {
     @BeforeEach
     void setup() {
         when(patient.getId()).thenReturn(1L);
+        when(patient.isProfileCompleted()).thenReturn(true);
         when(department.getId()).thenReturn(2L);
         when(department.getEnabled()).thenReturn(true);
         when(doctor.getId()).thenReturn(3L);
@@ -56,6 +57,16 @@ class PatientPortalRegistrationTest {
         ReflectionTestUtils.setField(item, "id", id);
         ReflectionTestUtils.setField(item, "createdAt", LocalDateTime.of(2026,1,1,0,0).plusMinutes(id));
         return item;
+    }
+
+    @Test
+    void incompleteProfileCannotCreateOrRescheduleBeforeAccessingAnyQuota() {
+        when(patient.isProfileCompleted()).thenReturn(false);
+        assertThatThrownBy(() -> service.create(patient, null))
+                .isInstanceOf(BusinessException.class).hasMessage("请先完善患者信息后再预约就诊");
+        assertThatThrownBy(() -> service.reschedule(patient, 1L, null))
+                .isInstanceOf(BusinessException.class).hasMessage("请先完善患者信息后再预约就诊");
+        verifyNoInteractions(registrations, slots, schedules, departments, doctors);
     }
 
     @Test

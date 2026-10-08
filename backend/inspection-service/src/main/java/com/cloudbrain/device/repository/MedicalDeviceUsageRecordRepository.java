@@ -9,7 +9,9 @@ import java.util.List;
 public interface MedicalDeviceUsageRecordRepository extends JpaRepository<MedicalDeviceUsageRecord, Long> {
 
     java.util.Optional<MedicalDeviceUsageRecord> findByExamOrderIdAndSource(Long orderId, String source);
+    java.util.Optional<MedicalDeviceUsageRecord> findByLabOrderIdAndSource(Long orderId, String source);
     boolean existsByDeviceIdAndSourceAndResultStatus(Long deviceId, String source, String resultStatus);
+    boolean existsByDeviceIdAndResultStatus(Long deviceId, String resultStatus);
     long countByDeviceIdAndSource(Long deviceId, String source);
 
     long countByDeviceId(Long deviceId);

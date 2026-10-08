@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { get, post } from '@/api/client'
-import type { DeviceCategory, Device, DeviceMaintenanceRecord, DeviceUsageRecord } from '@/types'
+import type { DeviceCategory, Device, DeviceGroup, DeviceMaintenanceRecord, DeviceUsageRecord } from '@/types'
 
 function responseItems<T>(response: any): T[] {
   if (Array.isArray(response?.data)) return response.data
@@ -36,7 +36,7 @@ export function useDevices() {
   const items = ref<Device[]>([])
   const loading = ref(false)
 
-  async function fetch(params?: { keyword?: string; categoryId?: number; departmentId?: number | string; status?: string; page?: number; pageSize?: number }) {
+  async function fetch(params?: { keyword?: string; categoryId?: number; departmentId?: number | string; status?: string; groupCode?: string; page?: number; pageSize?: number }) {
     loading.value = true
     try {
       const query = new URLSearchParams()
@@ -44,6 +44,7 @@ export function useDevices() {
       if (params?.categoryId) query.set('categoryId', String(params.categoryId))
       if (params?.departmentId) query.set('departmentId', String(params.departmentId))
       if (params?.status) query.set('status', params.status)
+      if (params?.groupCode) query.set('groupCode', params.groupCode)
       if (params?.page) query.set('page', String(params.page))
       if (params?.pageSize) query.set('pageSize', String(params.pageSize))
       const qs = query.toString()
@@ -61,6 +62,20 @@ export function useDevices() {
   }
 
   return { items, loading, fetch, save, changeStatus }
+}
+
+export function useDeviceGroups() {
+  const items = ref<DeviceGroup[]>([])
+  const loading = ref(false)
+  async function fetch(kind?: 'EXAM' | 'LAB') {
+    loading.value = true
+    try {
+      const suffix = kind ? `?kind=${kind}` : ''
+      const res = await get<any>(`/api/admin/devices/groups${suffix}`)
+      items.value = responseItems<DeviceGroup>(res)
+    } finally { loading.value = false }
+  }
+  return { items, loading, fetch }
 }
 
 export function useDeviceMaintenance() {

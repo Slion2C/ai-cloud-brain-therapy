@@ -25,6 +25,41 @@ export interface CaptchaVerifyResponse {
 export interface LoginResponse {
   token: string
   patient: PatientInfo
+  newlyRegistered?: boolean
+  profileCompletionRequired?: boolean
+}
+
+export interface PatientAccountSecurity {
+  username: string
+  phone: string
+  passwordLoginEnabled: boolean
+  usernameConfigurable: boolean
+  phoneBindingRequired: boolean
+  phoneEditable: boolean
+}
+
+export interface PatientAccountCredentialsRequest {
+  username?: string
+  phone?: string
+  password: string
+  captchaToken: string
+  captchaCode: string
+}
+
+export interface PatientRegisterRequest {
+  username: string
+  password: string
+  name: string
+  phone: string
+  age?: number
+  gender?: string
+  allergyHistory?: string
+  pastHistory?: string
+  currentMedication?: string
+  privacyConsent: boolean
+  sensitiveDataConsent: boolean
+  captchaToken: string
+  captchaCode: string
 }
 
 // ===== 患者资料 =====
@@ -41,6 +76,8 @@ export interface PatientInfo {
   pastHistory?: string | null
   currentMedication?: string | null
   updatedAt?: string | null
+  /** Absent on legacy accounts, which are treated as complete. */
+  profileCompleted?: boolean
 }
 
 export interface PatientInfoUpdate {
@@ -51,6 +88,10 @@ export interface PatientInfoUpdate {
   allergyHistory?: string
   pastHistory?: string
   currentMedication?: string
+  captchaToken?: string
+  captchaCode?: string
+  privacyConsent?: boolean
+  sensitiveDataConsent?: boolean
 }
 
 // ===== 实训案例患者授权 =====

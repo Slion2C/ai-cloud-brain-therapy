@@ -38,6 +38,12 @@ artifacts/doctor-web-asr-20261004/
 *.tgz
 *.tar
 doctor-dist-*.tar
+/doctor-workstation-dist-*.tar.gz
+/patient-dist-*.tar.gz
+
+# Accidental local command output
+/CURDATE()-INTERVAL
+/NOW()-INTERVAL
 
 # 训练影像库与本地生成的教学素材不进入源码仓库
 deploy/training-library/

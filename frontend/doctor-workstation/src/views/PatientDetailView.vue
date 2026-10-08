@@ -24,9 +24,23 @@
             申请检查
           </router-link>
           <router-link :to="'/prescription?patientId=' + patient.patientId" class="btn btn-primary" v-if="visitActions?.canCreatePrescription">开具处方</router-link>
+          <button
+            type="button"
+            class="btn btn-outline training-capture-button"
+            :disabled="captureBusy || !registrationId || captureReadinessLoading || !captureReady"
+            :aria-busy="captureBusy || captureReadinessLoading"
+            :title="captureBlockReason || '生成当前挂号的脱敏实训草稿'"
+            @click="convertToTraining"
+          >
+            <span v-if="captureBusy" class="capture-spinner" aria-hidden="true"></span>
+            {{ captureBusy ? '正在准备实训…' : captureReadinessLoading ? '正在检查流程…' : captureReady ? '转换为实训项目' : '流程未完成' }}
+          </button>
           <router-link to="/patient-list" class="btn btn-secondary">返回列表</router-link>
         </div>
       </div>
+      <p v-if="captureError" class="capture-feedback error" role="alert">{{ captureError }}</p>
+      <p v-else-if="captureHint" class="capture-feedback" role="status">{{ captureHint }}</p>
+      <p v-else-if="captureBlockReason" class="capture-feedback capture-block" role="status">{{ captureBlockReason }}</p>
       <div class="section-body">
         <div class="grid-2">
           <div>
@@ -45,7 +59,6 @@
       </div>
     </div>
 
-    <BodyMarkerWorkspace v-if="registrationId" :key="registrationId" :registration-id="registrationId" mode="doctor" :patient-name="patient.name" />
     <!-- Complaint + Triage -->
     <div class="grid-2">
       <div class="section-card">
@@ -126,14 +139,15 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import BodyMarkerWorkspace from '@/components/BodyMarkerWorkspace.vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useDoctorPatient } from '@/composables/useDoctorPatient'
 import { useDoctorConsultation } from '@/composables/useDoctorConsultation'
 import { useDoctorOrder } from '@/composables/useDoctorOrder'
+import { fetchTrainingSourceVisits, startTrainingCapture, formatTrainingCaptureError } from '@/composables/useTraining'
 import EvidenceGateBadge from '@/components/EvidenceGateBadge.vue'
 
 const route = useRoute()
+const router = useRouter()
 const { fetchDoctorPatientDetail } = useDoctorPatient()
 const { fetchDoctorMedicalRecords } = useDoctorConsultation()
 const { fetchDoctorExamResults, fetchDoctorLabResults } = useDoctorOrder()
@@ -148,6 +162,56 @@ const medicalRecords = ref([])
 const prescriptionsList = ref([])
 const patientOrders = ref([])
 const loading = ref(true)
+const captureBusy = ref(false)
+const captureError = ref('')
+const captureHint = ref('')
+const captureReadiness = ref(null)
+const captureReadinessLoading = ref(false)
+const captureReadinessError = ref('')
+
+const captureReady = computed(() => captureReadiness.value?.ready === true)
+const captureBlockReason = computed(() => {
+  if (!registrationId.value) return '当前页面没有有效挂号，无法生成实训草稿。'
+  if (captureReadinessLoading.value) return '正在检查当前挂号的分诊、问诊、影像和检验流程。'
+  if (captureReadinessError.value) return captureReadinessError.value
+  if (!captureReadiness.value) return '当前挂号暂未找到可转换的就诊流程。'
+  if (!captureReadiness.value.ready) {
+    return `当前就诊尚缺少：${(captureReadiness.value.missingStages || []).join('、')}。完成这些阶段后才能生成实训草稿。`
+  }
+  return ''
+})
+
+/**
+ * Start the server-side capture for this visit and hand the job to the
+ * training management screen. The server remains responsible for checking
+ * that the visit is complete and for privacy/consent gates.
+ */
+async function convertToTraining() {
+  if (!registrationId.value || captureBusy.value || !captureReady.value) {
+    if (!captureReady.value && !captureReadinessLoading.value) captureError.value = captureBlockReason.value
+    return
+  }
+  captureBusy.value = true
+  captureError.value = ''
+  captureHint.value = ''
+  try {
+    const job = await startTrainingCapture(registrationId.value)
+    const jobId = Number(job?.captureJobId)
+    if (!Number.isFinite(jobId) || jobId <= 0) throw new Error('未能创建实训采集任务，请稍后重试')
+    captureHint.value = '已创建采集任务，正在进入实训管理查看脱敏进度…'
+    await router.push({
+      path: '/training-manage',
+      query: {
+        captureJobId: String(jobId),
+        registrationId: String(registrationId.value),
+      },
+    })
+  } catch (err) {
+    captureError.value = formatTrainingCaptureError(err)
+  } finally {
+    captureBusy.value = false
+  }
+}
 
 let detailRequest = 0
 watch(registrationId, async (id) => {
@@ -160,6 +224,9 @@ watch(registrationId, async (id) => {
   medicalRecords.value = []
   prescriptionsList.value = []
   patientOrders.value = []
+  captureReadiness.value = null
+  captureReadinessError.value = ''
+  captureReadinessLoading.value = false
   if (!id) {
     loading.value = false
     return
@@ -183,9 +250,11 @@ watch(registrationId, async (id) => {
     medicalRecords.value = records || (detail.medicalRecords || [])
 
     // Fetch exam + lab results
-    const [examResults, labResults] = await Promise.all([
+    captureReadinessLoading.value = true
+    const [examResults, labResults, sourceVisits] = await Promise.all([
       fetchDoctorExamResults({ patientId: detail.patient.patientId, registrationId: detail.registration.registrationId }),
       fetchDoctorLabResults({ patientId: detail.patient.patientId, registrationId: detail.registration.registrationId }),
+      fetchTrainingSourceVisits({ size: 100, completion: 'ALL' }).catch(() => []),
     ])
 
     if (request !== detailRequest) return
@@ -219,9 +288,12 @@ watch(registrationId, async (id) => {
       })
     }
     patientOrders.value = combined
+    captureReadiness.value = (sourceVisits || []).find(v => Number(v.registrationId) === Number(id)) || null
   } catch (err) {
     console.error('Failed to load patient detail:', err)
+    captureReadinessError.value = '暂时无法检查实训流程，请刷新后重试。'
   } finally {
+    captureReadinessLoading.value = false
     if (request === detailRequest) loading.value = false
   }
 }, { immediate: true })
@@ -311,6 +383,13 @@ const prescriptions = computed(() => {
 .patient-header-info .meta { font: 400 13px/1.5 var(--font-body); color: var(--muted); margin-top: 4px; }
 .triage-suggestion { margin-top: 6px; }
 .patient-header-actions { display: flex; gap: 8px; }
+.training-capture-button { display: inline-flex; align-items: center; gap: 6px; }
+.training-capture-button:disabled { cursor: not-allowed; opacity: .65; }
+.capture-spinner { width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: capture-spin .7s linear infinite; }
+.capture-feedback { margin: 0; padding: 9px 20px; border-top: 1px solid var(--border); font: 400 12px/1.45 var(--font-body); color: var(--accent); }
+.capture-feedback.error { color: var(--danger); }
+.capture-feedback.capture-block { color: var(--muted); background: var(--surface-muted, #f7faf8); }
+@keyframes capture-spin { to { transform: rotate(360deg); } }
 .text-danger { color: var(--danger); }
 
 .chief-complaint-text { font: 400 15px/1.6 var(--font-body); }

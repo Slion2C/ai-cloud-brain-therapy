@@ -10,9 +10,12 @@ import com.cloudbrain.device.repository.MedicalDeviceCategoryRepository;
 import com.cloudbrain.device.repository.MedicalDeviceMaintenanceRepository;
 import com.cloudbrain.device.repository.MedicalDeviceRepository;
 import com.cloudbrain.device.repository.MedicalDeviceUsageRecordRepository;
+import com.cloudbrain.examorder.domain.ExamDeviceRequirement;
+import com.cloudbrain.examorder.repository.ExamDeviceRequirementRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -22,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
+import jakarta.persistence.EntityManager;
 
 @Service
 public class MedicalDeviceManagementService {
@@ -33,17 +37,33 @@ public class MedicalDeviceManagementService {
     private final MedicalDeviceMaintenanceRepository maintenanceRepository;
     private final MedicalDeviceUsageRecordRepository usageRecordRepository;
     private final RegistrationInternalClient registrationInternalClient;
+    private final ExamDeviceRequirementRepository examRequirements;
+    private final EntityManager entityManager;
+
+    @Autowired
+    public MedicalDeviceManagementService(MedicalDeviceCategoryRepository categoryRepository,
+                                          MedicalDeviceRepository deviceRepository,
+                                          MedicalDeviceMaintenanceRepository maintenanceRepository,
+                                          MedicalDeviceUsageRecordRepository usageRecordRepository,
+                                          RegistrationInternalClient registrationInternalClient,
+                                          ExamDeviceRequirementRepository examRequirements,
+                                          EntityManager entityManager) {
+        this.categoryRepository = categoryRepository;
+        this.deviceRepository = deviceRepository;
+        this.maintenanceRepository = maintenanceRepository;
+        this.usageRecordRepository = usageRecordRepository;
+        this.registrationInternalClient = registrationInternalClient;
+        this.examRequirements = examRequirements;
+        this.entityManager = entityManager;
+    }
 
     public MedicalDeviceManagementService(MedicalDeviceCategoryRepository categoryRepository,
                                           MedicalDeviceRepository deviceRepository,
                                           MedicalDeviceMaintenanceRepository maintenanceRepository,
                                           MedicalDeviceUsageRecordRepository usageRecordRepository,
                                           RegistrationInternalClient registrationInternalClient) {
-        this.categoryRepository = categoryRepository;
-        this.deviceRepository = deviceRepository;
-        this.maintenanceRepository = maintenanceRepository;
-        this.usageRecordRepository = usageRecordRepository;
-        this.registrationInternalClient = registrationInternalClient;
+        this(categoryRepository, deviceRepository, maintenanceRepository, usageRecordRepository,
+                registrationInternalClient, null, null);
     }
 
     public List<DeviceCategoryResponse> categories(Boolean enabled) {
@@ -99,6 +119,12 @@ public class MedicalDeviceManagementService {
     @Transactional(readOnly = true)
     public DevicePageResponse devices(String keyword, Long categoryId, Long departmentId, String status,
                                       Integer page, Integer pageSize) {
+        return devices(keyword, categoryId, departmentId, status, null, page, pageSize);
+    }
+
+    @Transactional(readOnly = true)
+    public DevicePageResponse devices(String keyword, Long categoryId, Long departmentId, String status,
+                                      String groupCode, Integer page, Integer pageSize) {
         String normalizedKeyword = optional(keyword);
         String normalizedStatus = optional(status) == null ? null : normalizeStatus(status);
         int currentPage = page == null || page < 1 ? 1 : page;
@@ -107,6 +133,7 @@ public class MedicalDeviceManagementService {
                 .filter(device -> categoryId == null || device.getCategory().getId().equals(categoryId))
                 .filter(device -> departmentId == null || device.getDepartmentId().equals(departmentId))
                 .filter(device -> normalizedStatus == null || normalizedStatus.equals(device.getStatus()))
+                .filter(device -> groupCode == null || groupCode.equals(device.getGroupCode()))
                 .filter(device -> matchesKeyword(device, normalizedKeyword))
                 .map(this::toDeviceResponse)
                 .toList();
@@ -136,6 +163,15 @@ public class MedicalDeviceManagementService {
                 .findFirst()
                 .orElseThrow(() -> new BusinessException(404, "Department not found"));
         String status = normalizeStatus(request.status() == null ? "ENABLED" : request.status());
+        String groupCode = required(request.groupCode(), "groupCode is required").toUpperCase(Locale.ROOT);
+        java.util.List<?> groups = entityManager.createNativeQuery(
+                        "select group_name, resource_kind from diagnostic_device_group where group_code=?1 and enabled=true")
+                .setParameter(1, groupCode).getResultList();
+        if (groups.isEmpty()) {
+            throw new BusinessException(400, "能力分组不存在或已停用");
+        }
+        Object[] group = (Object[]) groups.get(0);
+        String groupName = String.valueOf(group[0]);
 
         MedicalDevice device;
         if (request.deviceId() == null) {
@@ -157,7 +193,31 @@ public class MedicalDeviceManagementService {
                     optional(request.manufacturer()), optional(request.model()), optional(request.location()),
                     status, request.purchaseDate(), optional(request.remark()));
         }
+        device.setCapabilityGroup(groupCode, groupName);
         return DeviceSaveResponse.from(deviceRepository.save(device));
+    }
+
+    @Transactional(readOnly = true)
+    public List<DeviceGroupResponse> groups(String kind) {
+        String normalized = optional(kind);
+        if (normalized != null) normalized = normalized.toUpperCase(Locale.ROOT);
+        if (normalized != null && !Set.of("EXAM", "LAB").contains(normalized)) throw new BusinessException(400, "Invalid resource kind");
+        String sql = "select group_code, group_name, resource_kind, required_device_count from diagnostic_device_group "
+                + (normalized == null ? "" : "where resource_kind=?1 ") + "order by resource_kind, group_code";
+        var query = entityManager.createNativeQuery(sql);
+        if (normalized != null) query.setParameter(1, normalized);
+        List<DeviceGroupResponse> result = new java.util.ArrayList<>();
+        for (Object rowObject : query.getResultList()) {
+            Object[] row = (Object[]) rowObject;
+            String code = String.valueOf(row[0]);
+            List<MedicalDevice> members = deviceRepository.findAll().stream().filter(d -> code.equals(d.getGroupCode())).toList();
+            long available = members.stream().filter(d -> "ENABLED".equals(d.getStatus()) && Boolean.TRUE.equals(d.getCategory().getEnabled())
+                    && !usageRecordRepository.existsByDeviceIdAndResultStatus(d.getId(), "PROCESSING")).count();
+            long busy = members.stream().filter(d -> usageRecordRepository.existsByDeviceIdAndResultStatus(d.getId(), "PROCESSING")).count();
+            result.add(new DeviceGroupResponse(code, String.valueOf(row[1]), String.valueOf(row[2]), ((Number) row[3]).intValue(),
+                    members.size(), available, busy, members.size() - available - busy));
+        }
+        return result;
     }
 
     @Transactional
@@ -218,12 +278,13 @@ public class MedicalDeviceManagementService {
         if (examOrderId == null || usageRecordRepository.existsByExamOrderId(examOrderId)) {
             return;
         }
-        String categoryCode = deviceCategoryCode(itemName, itemCategory);
-        if (categoryCode == null) {
+        if (examRequirements == null || itemName == null) {
             return;
         }
+        ExamDeviceRequirement requirement = examRequirements.findByExamItemName(itemName).orElse(null);
+        if (requirement == null) return;
         MedicalDevice device = deviceRepository
-                .findFirstByStatusAndCategory_CategoryCodeOrderByIdAsc("ENABLED", categoryCode)
+                .findFirstByStatusAndGroupCodeOrderByIdAsc("ENABLED", requirement.getGroupCode())
                 .orElse(null);
         if (device == null) {
             return;
@@ -302,7 +363,7 @@ public class MedicalDeviceManagementService {
     }
 
     private DeviceResponse toDeviceResponse(MedicalDevice device) {
-        return new DeviceResponse(device.getId(), device.getDeviceCode(), device.getDeviceName(),
+        return new DeviceResponse(device.getId(), device.getDeviceCode(), device.getDeviceName(), device.getGroupCode(), device.getGroupName(),
                 device.getCategory().getId(), device.getCategory().getCategoryName(), device.getDepartmentId(),
                 device.getDepartmentName(), device.getManufacturer(), device.getModel(), device.getLocation(),
                 device.getStatus(), device.getPurchaseDate(), lastMaintenanceAt(device.getId()),
@@ -312,7 +373,7 @@ public class MedicalDeviceManagementService {
 
     private DeviceDetailResponse toDeviceDetail(MedicalDevice device) {
         DeviceResponse base = toDeviceResponse(device);
-        return new DeviceDetailResponse(base.deviceId(), base.deviceCode(), base.deviceName(), base.categoryId(),
+        return new DeviceDetailResponse(base.deviceId(), base.deviceCode(), base.deviceName(), base.groupCode(), base.groupName(), base.categoryId(),
                 base.categoryName(), base.departmentId(), base.departmentName(), base.manufacturer(), base.model(),
                 base.location(), base.status(), base.purchaseDate(), base.lastMaintenanceAt(), base.usageCount(),
                 base.maintenanceCount(), base.abnormalCount(), device.getRemark(), device.getCreatedAt(),
@@ -353,20 +414,6 @@ public class MedicalDeviceManagementService {
             throw new BusinessException(400, "Invalid device status");
         }
         return status;
-    }
-
-    private String deviceCategoryCode(String itemName, String itemCategory) {
-        String text = ((itemName == null ? "" : itemName) + " "
-                + (itemCategory == null ? "" : itemCategory)).toLowerCase(Locale.ROOT);
-        if (text.contains("ecg") || text.contains("心电") || text.contains("肺功能")
-                || text.contains("electrocardio")) {
-            return "FUNCTION";
-        }
-        if (text.contains("ct") || text.contains("mri") || text.contains("超声")
-                || text.contains("x光") || text.contains("影像") || text.contains("imaging")) {
-            return "IMG";
-        }
-        return null;
     }
 
     private Long requiredId(Long value, String message) {
@@ -416,14 +463,14 @@ public class MedicalDeviceManagementService {
     public record DevicePageResponse(int total, List<DeviceResponse> items) {
     }
 
-    public record DeviceResponse(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+    public record DeviceResponse(Long deviceId, String deviceCode, String deviceName, String groupCode, String groupName, Long categoryId,
                                  String categoryName, Long departmentId, String departmentName, String manufacturer,
                                  String model, String location, String status, LocalDate purchaseDate,
                                  LocalDateTime lastMaintenanceAt, long usageCount, long maintenanceCount,
                                  long abnormalCount) {
     }
 
-    public record DeviceDetailResponse(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+    public record DeviceDetailResponse(Long deviceId, String deviceCode, String deviceName, String groupCode, String groupName, Long categoryId,
                                        String categoryName, Long departmentId, String departmentName,
                                        String manufacturer, String model, String location, String status,
                                        LocalDate purchaseDate, LocalDateTime lastMaintenanceAt, long usageCount,
@@ -431,7 +478,7 @@ public class MedicalDeviceManagementService {
                                        LocalDateTime createdAt, LocalDateTime updatedAt) {
     }
 
-    public record DeviceSaveRequest(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+    public record DeviceSaveRequest(Long deviceId, String deviceCode, String deviceName, String groupCode, Long categoryId,
                                     Long departmentId, String manufacturer, String model, String location,
                                     String status, LocalDate purchaseDate, String remark) {
     }
@@ -444,6 +491,9 @@ public class MedicalDeviceManagementService {
                     device.getUpdatedAt());
         }
     }
+
+    public record DeviceGroupResponse(String groupCode, String groupName, String resourceKind, int requiredDeviceCount,
+                                      long totalCount, long availableCount, long busyCount, long unavailableCount) {}
 
     public record DeviceStatusRequest(Long deviceId, String status, String remark) {
     }

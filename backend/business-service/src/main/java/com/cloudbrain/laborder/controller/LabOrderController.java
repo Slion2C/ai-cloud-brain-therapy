@@ -12,6 +12,7 @@ import com.cloudbrain.laborder.dto.LabOrderCompleteRequest;
 import com.cloudbrain.laborder.dto.LabOrderCreateRequest;
 import com.cloudbrain.laborder.dto.LabOrderResponse;
 import com.cloudbrain.laborder.service.LabOrderService;
+import com.cloudbrain.laborder.service.LabDeviceService;
 import com.cloudbrain.labresult.dto.LabResultResponse;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,13 +34,16 @@ public class LabOrderController {
     private final CurrentDoctorService currentDoctorService;
     private final LabOrderService labOrderService;
     private final SseStreamService sseStreamService;
+    private final LabDeviceService labDeviceService;
 
     public LabOrderController(CurrentDoctorService currentDoctorService,
                               LabOrderService labOrderService,
-                              SseStreamService sseStreamService) {
+                              SseStreamService sseStreamService,
+                              LabDeviceService labDeviceService) {
         this.currentDoctorService = currentDoctorService;
         this.labOrderService = labOrderService;
         this.sseStreamService = sseStreamService;
+        this.labDeviceService = labDeviceService;
     }
 
     @PostMapping("/create")
@@ -89,7 +93,15 @@ public class LabOrderController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody LabOrderCompleteRequest request) {
         DoctorAccount account = currentDoctorService.requireDoctor(authorization);
-        return Result.success(labOrderService.startLab(account, request.orderId()));
+        return Result.success(labOrderService.startLab(account, request.orderId(), request.deviceId()));
+    }
+
+    @GetMapping("/lab-doctor/orders/{orderId}/device-availability")
+    public Result<LabDeviceService.Availability> deviceAvailability(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable Long orderId) {
+        DoctorAccount account = currentDoctorService.requireDoctor(authorization);
+        return Result.success(labDeviceService.availability(account, orderId));
     }
 
     @PostMapping("/lab-doctor/complete")

@@ -12,8 +12,22 @@ public record InternalPatientSummary(
         String allergyHistory,
         String pastHistory,
         String currentMedication,
-        Boolean enabled
+        Boolean enabled,
+        boolean profileCompleted,
+        boolean passwordLoginEnabled
 ) {
+    public InternalPatientSummary(Long patientId, String username, String name, String phone, Integer age,
+                                  String gender, String allergyHistory, String pastHistory,
+                                  String currentMedication, Boolean enabled, boolean profileCompleted) {
+        this(patientId, username, name, phone, age, gender, allergyHistory, pastHistory,
+                currentMedication, enabled, profileCompleted, true);
+    }
+    public InternalPatientSummary(Long patientId, String username, String name, String phone, Integer age,
+                                  String gender, String allergyHistory, String pastHistory,
+                                  String currentMedication, Boolean enabled) {
+        this(patientId, username, name, phone, age, gender, allergyHistory, pastHistory,
+                currentMedication, enabled, true);
+    }
     public static InternalPatientSummary from(Patient patient) {
         return new InternalPatientSummary(
                 patient.getId(),
@@ -25,7 +39,9 @@ public record InternalPatientSummary(
                 patient.getAllergyHistory(),
                 patient.getPastHistory(),
                 patient.getCurrentMedication(),
-                patient.getEnabled()
+                patient.getEnabled(),
+                patient.isProfileCompleted(),
+                patient.isPasswordLoginEnabled()
         );
     }
 }

@@ -19,12 +19,18 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import jakarta.annotation.PreDestroy;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.context.event.EventListener;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.concurrent.*;
 
 /**
  * Student practice on published case snapshots. The server decides what a student may see:
@@ -125,11 +131,15 @@ public class TrainingService {
                     topic,difficulty,difficultyNote,null,null);
         }
     }
+    public record MediaReviewInput(Boolean confirmed) {}
     public record TeacherCase(Long id, String caseCode, String title, String profile, String category, String scenarioId,
             String status, Long sourceOrderId, Long sourceTaskId, int sourceVersion, String provenance, String derivationNote,
             int sortOrder, List<Source> sources, List<Finding> aiFindings, List<Finding> teacherFindings,
             List<AnswerKey> answerKey, String disagreementNote, LocalDateTime publishedAt, long submittedCount,
             String caseType, String provenanceType, LocalDateTime privacyConfirmedAt, List<TeacherStage> stages, List<String> privacyHits,
+            List<String> mediaReviewIssues,
+            LocalDateTime mediaReviewConfirmedAt,
+            boolean capturedVisit, JsonNode deidentifyReport, List<CaptureEventView> captureTimeline,
             String topic, Integer difficulty, String difficultyNote, Integer difficultyAi, List<String> difficultyAiReasons, LocalDateTime difficultyAiAt,
             String track, String group, String origin, int contentRevision, String consentStatus,
             LocalDateTime consentExpiresAt, LocalDateTime consentDecidedAt, List<Long> assignedInviteIds) {}
@@ -183,6 +193,14 @@ public class TrainingService {
     public record AdminCase(Long id, String caseCode, String title, String caseType, String category, String provenanceType, String status,
             Long createdBy, String createdByName, LocalDateTime publishedAt, Long privacyConfirmedBy, String privacyConfirmedByName,
             LocalDateTime privacyConfirmedAt, long startedCount, long submittedCount, LocalDateTime updatedAt) {}
+    public record SourceVisitView(Long registrationId, String patientName, Integer age, String gender, LocalDate visitDate,
+            String departmentName, String status, boolean triageReady, boolean consultationReady, int examCount,
+            int confirmedExamCount, int labCount, int completedLabCount, List<String> missingStages, boolean ready) {}
+    public record CaptureEventView(String eventType, String status, int sourceCount, String versionHash, String summary, LocalDateTime createdAt) {}
+    public record CaptureJobView(Long captureJobId, Long registrationId, String status, String currentStage, int progress,
+            String failureReason, Long caseId, String sourceVersionHash, List<CaptureEventView> timeline,
+            LocalDateTime createdAt, LocalDateTime updatedAt) {}
+    public record CaptureRequest(Long registrationId) {}
 
     private static final char[] CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789".toCharArray();
     private final SecureRandom random = new SecureRandom();
@@ -201,6 +219,12 @@ public class TrainingService {
     private final AiInternalClient ai;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
+    @Autowired private TrainingVisitReader visits;
+    @Autowired private TrainingCaptureJobRepository captureJobs;
+    @Autowired private TrainingCaptureEventRepository captureEvents;
+    @PersistenceContext private EntityManager entityManager;
+    private final Object captureMutex = new Object();
+    private final ExecutorService captureWorkers = Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "training-capture"); t.setDaemon(true); return t; });
     /** Null in isolated unit tests written before session scoping was introduced. Production always injects it. */
     @Autowired(required = false)
     private TrainingCaseAssignmentStore assignmentStore;
@@ -216,6 +240,12 @@ public class TrainingService {
         this.cases=cases; this.attempts=attempts; this.answers=answers; this.events=events; this.invites=invites; this.students=students;
         this.workflow=workflow; this.attachments=attachments; this.media=media;
         this.stages=stages; this.stageAnswers=stageAnswers; this.builder=builder; this.ai=ai; this.json=json; this.tx=new TransactionTemplate(tm);
+    }
+    @PreDestroy void stopCaptureWorkers() { captureWorkers.shutdownNow(); }
+    @EventListener(ApplicationReadyEvent.class) void recoverCaptureJobs() {
+        if (captureJobs == null) return;
+        tx.executeWithoutResult(s -> captureJobs.findByStatusIn(List.of(TrainingCaptureJob.QUEUED, TrainingCaptureJob.COLLECTING, TrainingCaptureJob.REDACTING, TrainingCaptureJob.AI_PROCESSING))
+                .forEach(j -> j.fail("服务重启中断了采集任务，请重新发起")));
     }
 
     // ---------- student ----------
@@ -506,6 +536,282 @@ public class TrainingService {
             return cases.findAllByOrderBySortOrderAscIdAsc().stream().map(c -> teacherView(c,submitted.getOrDefault(c.getId(),0L))).toList();
         });
     }
+
+    public List<SourceVisitView> sourceVisits(DoctorAccount d, String keyword, LocalDate from, LocalDate to, int page, int size) {
+        return sourceVisits(d,keyword,from,to,page,size,"ALL");
+    }
+    public List<SourceVisitView> sourceVisits(DoctorAccount d,String keyword,LocalDate from,LocalDate to,int page,int size,String completion) {
+        requireOutpatientTeacher(d);
+        if(!Set.of("ALL","READY","MISSING").contains(completion)) throw new BusinessException("流程完成状态无效");
+        if(from!=null && to!=null && from.isAfter(to)) throw new BusinessException("就诊起始日不能晚于结束日");
+        Long linkedDoctorId = d.getLinkedDoctor() == null ? null : d.getLinkedDoctor().getId();
+        return visits.sourceVisits(linkedDoctorId, keyword, from, to, page, size,completion).stream()
+                .map(v -> new SourceVisitView(v.registrationId(), v.patientName(), v.age(), v.gender(), v.visitDate(), v.departmentName(), v.status(),
+                        v.triageReady(), v.consultationReady(), v.examCount(), v.confirmedExamCount(), v.labCount(), v.completedLabCount(), v.missingStages(), v.ready())).toList();
+    }
+
+    public CaptureJobView startCapture(DoctorAccount d, CaptureRequest request) {
+        requireOutpatientTeacher(d);
+        if (request == null || request.registrationId() == null) throw new BusinessException("请选择已完成的挂号记录");
+        Long linkedDoctorId = d.getLinkedDoctor().getId();
+        if (!visits.ownsCompletedVisit(linkedDoctorId, request.registrationId()))
+            throw new BusinessException(403, "只能选择自己负责且已完成的挂号记录");
+        SourceVisitView source = visits.sourceVisit(linkedDoctorId, request.registrationId()).map(v -> new SourceVisitView(v.registrationId(), v.patientName(), v.age(), v.gender(), v.visitDate(), v.departmentName(), v.status(),
+                        v.triageReady(), v.consultationReady(), v.examCount(), v.confirmedExamCount(), v.labCount(), v.completedLabCount(), v.missingStages(), v.ready()))
+                .orElseThrow(() -> new BusinessException(403, "只能选择自己负责且已完成的挂号记录"));
+        if (!source.ready()) throw new BusinessException("该次就诊尚缺少：" + String.join("、", source.missingStages()));
+        Set<String> reusable = Set.of(TrainingCaptureJob.QUEUED, TrainingCaptureJob.COLLECTING, TrainingCaptureJob.REDACTING,
+                TrainingCaptureJob.AI_PROCESSING, TrainingCaptureJob.READY_FOR_REVIEW);
+        TrainingCaptureJob job;
+        synchronized (captureMutex) {
+            job = tx.execute(s -> {
+                if (!visits.lockCompletedVisit(linkedDoctorId, request.registrationId()))
+                    throw new BusinessException(403,"只能选择自己负责且已完成的挂号记录");
+                return captureJobs.findFirstByRegistrationIdAndDoctorAccountIdAndStatusInOrderByIdDesc(request.registrationId(), d.getId(), reusable)
+                        .orElseGet(() -> captureJobs.saveAndFlush(new TrainingCaptureJob(request.registrationId(), d.getId())));
+            });
+        }
+        if (TrainingCaptureJob.QUEUED.equals(job.getStatus())) captureWorkers.submit(() -> processCapture(job.getId(), d.getId(), request.registrationId()));
+        return captureView(job.getId(), d.getId());
+    }
+
+    public CaptureJobView capture(DoctorAccount d, Long jobId) {
+        requireOutpatientTeacher(d);
+        return captureView(jobId, d.getId());
+    }
+
+    /**
+     * Looks up the latest capture task for one completed visit.  This is used
+     * by the medical-history page when the doctor returns to a record after
+     * starting a capture in another view.  The visit ownership check remains
+     * the security boundary; the response is the same metadata-only view as
+     * the normal job-status endpoint and never includes patient content.
+     */
+    public CaptureJobView captureForRegistration(DoctorAccount d, Long registrationId) {
+        requireOutpatientTeacher(d);
+        if (registrationId == null) throw new BusinessException("挂号记录不能为空");
+        Long linkedDoctorId = d.getLinkedDoctor() == null ? null : d.getLinkedDoctor().getId();
+        if (!visits.ownsCompletedVisit(linkedDoctorId, registrationId)) {
+            throw new BusinessException(403, "只能查看自己负责且已完成挂号的实训任务");
+        }
+        return tx.execute(s -> captureJobs
+                .findFirstByRegistrationIdAndDoctorAccountIdOrderByIdDesc(registrationId, d.getId())
+                .map(job -> captureView(job.getId(), d.getId()))
+                .orElse(null));
+    }
+
+    public CaptureJobView retryCapture(DoctorAccount d, Long jobId) {
+        requireOutpatientTeacher(d);
+        TrainingCaptureJob snapshot = tx.execute(s -> captureJobs.findByIdAndDoctorAccountId(jobId, d.getId()).orElseThrow(() -> new BusinessException(404, "采集任务不存在")));
+        TrainingCaptureJob job;
+        synchronized(captureMutex) {
+            job = tx.execute(s -> {
+                if (!visits.lockCompletedVisit(d.getLinkedDoctor().getId(), snapshot.getRegistrationId()))
+                    throw new BusinessException(403,"原挂号记录已不再属于当前门诊医生或未完成");
+                TrainingCaptureJob current = captureJobs.findByIdAndDoctorAccountId(jobId,d.getId()).orElseThrow(() -> new BusinessException(404,"采集任务不存在"));
+                if(!TrainingCaptureJob.FAILED.equals(current.getStatus())) throw new BusinessException("只有失败任务可以重试");
+                var running = captureJobs.findFirstByRegistrationIdAndDoctorAccountIdAndStatusInOrderByIdDesc(current.getRegistrationId(),d.getId(),
+                        Set.of(TrainingCaptureJob.QUEUED,TrainingCaptureJob.COLLECTING,TrainingCaptureJob.REDACTING,TrainingCaptureJob.AI_PROCESSING,TrainingCaptureJob.READY_FOR_REVIEW));
+                if(running.isPresent()) return running.get();
+                captureEvents.deleteByJobId(jobId);
+                current.queue();
+                return current;
+            });
+        }
+        if(TrainingCaptureJob.QUEUED.equals(job.getStatus())) captureWorkers.submit(() -> processCapture(job.getId(), d.getId(), job.getRegistrationId()));
+        return captureView(job.getId(), d.getId());
+    }
+
+    private void processCapture(Long jobId, Long doctorAccountId, Long registrationId) {
+        String failureStage = "就诊来源采集";
+        List<Media> quarantineCopies=List.of();
+        try {
+            if(!Boolean.TRUE.equals(tx.execute(s -> captureJobs.claimQueued(jobId)==1))) return;
+            DoctorAccount doctor = tx.execute(s -> {
+                DoctorAccount found = entityManager.find(DoctorAccount.class,doctorAccountId);
+                requireOutpatientTeacher(found);
+                if(!visits.ownsCompletedVisit(found.getLinkedDoctor().getId(),registrationId))
+                    throw new BusinessException(403,"来源挂号归属或状态已变化");
+                return found;
+            });
+            TrainingVisitReader.Visit visit = visits.read(registrationId);
+            if (visit.triageSummary() == null || visit.triageSummary().isBlank())
+                throw new BusinessException("该次就诊缺少 AI 分诊结果");
+            if (visit.examOrders().isEmpty()) throw new BusinessException("该次就诊缺少影像检查");
+            if (visit.labOrders().isEmpty()) throw new BusinessException("该次就诊缺少检验结果");
+            updateCapture(jobId, TrainingCaptureJob.REDACTING, "服务器隐私扫描与身份字段替换", 45);
+            failureStage = "服务器隐私扫描";
+            StagedCaseBuilder.Built sourceBuilt = builder.buildCapture(visit);
+            quarantineCopies=sourceBuilt.media();
+            // Do not persist the source snapshot as-is. The builder has to read
+            // the live record, but every student-visible text field is redacted
+            // before the staged case is written. The salted token set remains
+            // attached so a later teacher edit can be scanned again.
+            StagedCaseBuilder.Built built = redactBuilt(sourceBuilt, visit.identifiers());
+            tx.executeWithoutResult(s -> captureJobs.findById(jobId).ifPresent(j -> j.linkPatient(visit.patientId())));
+            String scrubbed = scrubSnapshot(visit, built);
+            if(TrainingPrivacy.contains(built.privacy(),scrubbed) || TrainingPrivacy.unsafe(scrubbed) || containsForbiddenGeneratedReference(scrubbed))
+                throw new BusinessException("服务器身份信息替换后仍未通过扫描");
+            if(built.privacy().mediaIssues().stream().anyMatch(i -> !i.endsWith("MEDIA_REVIEW_REQUIRED")))
+                throw new BusinessException("影像文字层隐私扫描未通过");
+            String sourceHash = sha256(scrubbed);
+            addCaptureEvent(jobId, "PATIENT_AI_TRIAGE", visit.triageSummary()==null?"MISSING":"READY", 1, "分诊摘要已关联", sourceHash);
+            addCaptureEvent(jobId, "OFFLINE_REGISTRATION", "COMPLETED", 1, "已完成挂号", sourceHash);
+            addCaptureEvent(jobId, "DOCTOR_CONSULTATION", "COMPLETED", 1, "已读取医生问诊记录", sourceHash);
+            addCaptureEvent(jobId, "EXAM_ORDER", "COMPLETED", visit.examOrders().size(), "已读取检查开单", sourceHash);
+            addCaptureEvent(jobId, "EXAM_CONFIRMED", "COMPLETED", built.result().exams().size(), "已读取确认影像所见", sourceHash);
+            addCaptureEvent(jobId, "LAB_ORDER", "COMPLETED", visit.labOrders().size(), "已读取检验开单", sourceHash);
+            addCaptureEvent(jobId, "LAB_COMPLETED", "COMPLETED", built.result().labs().size(), "已读取完成检验", sourceHash);
+            updateCapture(jobId, TrainingCaptureJob.AI_PROCESSING, "AI 教学化脱敏重写", 70);
+            failureStage = "AI 脱敏重写与输出复核";
+            String safeTriage = scrub(visit.identifiers(), visit.triageSummary());
+            var aiRequest = new com.cloudbrain.common.training.TrainingDeidentifyContracts.Request(
+                    "真实就诊教学病例", safeTriage, scrub(visit.identifiers(), visit.consult().chiefComplaint()),
+                    visit.examOrders().stream().map(TrainingVisitReader.OrderRef::itemName).map(x -> scrub(visit.identifiers(), x)).toList(),
+                    visit.labOrders().stream().map(TrainingVisitReader.LabRef::itemName).map(x -> scrub(visit.identifiers(), x)).toList(),
+                    encode(resultSnapshot(built.result())), scrubbed);
+            String requestJson=encode(aiRequest);
+            if(TrainingPrivacy.contains(built.privacy(),requestJson) || TrainingPrivacy.unsafe(requestJson) || containsForbiddenGeneratedReference(requestJson))
+                throw new BusinessException("AI 输入未通过隐私扫描");
+            var draft = ai.deidentifyTraining(aiRequest);
+            com.cloudbrain.common.training.TrainingDeidentifyContracts.requireComplete(draft);
+            String aiOutput = String.join(" ", Objects.toString(draft.sanitizedTitle(),""),
+                    Objects.toString(draft.triageSummary(),""), Objects.toString(draft.consultation(),""),
+                    Objects.toString(draft.sceneNotes(),""), Objects.toString(draft.reports(),""),
+                    String.join(" ", Objects.requireNonNullElse(draft.reviewPrompts(), List.of())));
+            if (TrainingPrivacy.contains(built.privacy(), aiOutput) || TrainingPrivacy.unsafe(aiOutput) || containsForbiddenGeneratedReference(aiOutput))
+                throw new BusinessException("AI 脱敏结果仍包含身份信息或内部来源标识");
+            // The deterministic clinical values and flags are kept in the
+            // source stages. Reject a rewrite that introduces a new number;
+            // qualitative medical wording is still reviewed by the doctor.
+            Set<String> sourceNumbers=numbersIn(requestJson);
+            if(!sourceNumbers.containsAll(numbersIn(String.join(" ",draft.consultation(),draft.reports(),draft.triageSummary()))))
+                throw new BusinessException("AI 脱敏结果包含来源中没有的数值");
+            String reviewSummary = "服务器扫描通过，AI 脱敏结果待教师复核";
+            if (draft.reviewPrompts() != null && !draft.reviewPrompts().isEmpty()) {
+                String prompts = String.join("；", draft.reviewPrompts());
+                reviewSummary += "。AI 复核提示：" + (prompts.length() > 600 ? prompts.substring(0, 600) : prompts);
+            }
+            addCaptureEvent(jobId, "DEIDENTIFICATION", "COMPLETED", 1, reviewSummary);
+            String code = "REAL-" + jobId;
+            failureStage = "保存脱敏草稿";
+            // Case creation, the teaching rewrite and completion of the job are
+            // atomic. A retry cannot be stranded behind a half-created REAL id.
+            tx.executeWithoutResult(s -> {
+                TeacherCase created = createStagedFromBuilt(doctor, new CreateStaged(registrationId, code,
+                        draft.sanitizedTitle(), "ABNORMAL", "AUTHORIZED_DEIDENTIFIED", "院内脱敏教学草稿，待患者授权", draft.sceneNotes(), 0, "GENERAL", null), built);
+                applyCaptureDeidentified(doctor, created.id(), draft);
+                TrainingCase captured=lockCase(created.id());
+                captured.captured(jobId,encode(draft));
+                TrainingCaptureJob j=captureJobs.findById(jobId).orElseThrow();
+                j.ready(created.id(), sourceHash, timelineJson(jobId));
+            });
+        } catch (Exception e) {
+            builder.discardQuarantine(quarantineCopies);
+            // Exception text can include SQL, raw clinical text or object keys.
+            // Store only a controlled phase-level reason for the front end.
+            String reason = controlledCaptureFailure(failureStage, e);
+            tx.executeWithoutResult(s -> captureJobs.findById(jobId).ifPresent(j -> j.fail(reason)));
+        }
+    }
+
+    /** Keep capture failures actionable without persisting model output, patient text, SQL, or object keys. */
+    private String controlledCaptureFailure(String stage, Exception error) {
+        String detail = error instanceof BusinessException ? Objects.toString(error.getMessage(), "") : "";
+        String hint = switch (detail) {
+            case "AI 脱敏结果无效，请由教师手工复核", "AI 脱敏结果不完整",
+                    "AI 脱敏结果结构或长度无效", "AI 脱敏复核提示不完整" -> "AI 输出结构未通过校验";
+            case "AI 脱敏结果仍包含身份信息或内部来源标识", "AI 输入未通过隐私扫描",
+                    "服务器身份信息替换后仍未通过扫描" -> "隐私扫描未通过";
+            case "AI 脱敏结果包含来源中没有的数值" -> "AI 输出包含来源中没有的数值";
+            default -> "";
+        };
+        return stage + "失败" + (hint.isBlank() ? "或超时" : "：" + hint)
+                + "，未生成可发布内容；请检查来源完整性和 AI 服务后重试";
+    }
+
+    private Set<String> numbersIn(String text) {
+        Set<String> out=new HashSet<>();
+        var matcher=java.util.regex.Pattern.compile("(?<![A-Za-z0-9_])\\d+(?:\\.\\d+)?").matcher(Objects.toString(text,""));
+        while(matcher.find()) out.add(matcher.group());
+        return out;
+    }
+
+    private String scrubSnapshot(TrainingVisitReader.Visit visit, StagedCaseBuilder.Built built) {
+        // Build an allowlist rather than serializing the complete clinical DTO.
+        // In particular lesion IDs, option IDs, attachment references and
+        // storage locations cannot enter a prompt through future DTO fields.
+        return encode(obj("triage",scrub(visit.identifiers(),visit.triageSummary()),"consult",built.consult(),
+                "impression",built.consultKey().impression(),
+                "orders",built.order().options().stream().map(o -> obj("kind",o.kind(),"name",o.name(),"category",o.category())).toList(),
+                "result",resultSnapshot(built.result()),
+                "labFlags",built.resultKey().labs().stream().map(l -> obj("index",l.index(),"flag",l.expected())).toList()));
+    }
+    private StagedCaseBuilder.Built redactBuilt(StagedCaseBuilder.Built b, TrainingVisitReader.Identifiers ids) {
+        ConsultContent c = b.consult();
+        ConsultContent consult = c == null ? null : new ConsultContent(c.age(), redact(ids, c.gender()), redact(ids, c.allergyHistory()),
+                redact(ids, c.chiefComplaint()), redact(ids, c.presentIllness()), redact(ids, c.pastHistory()),
+                redact(ids, c.physicalExam()), redactQuestions(b.consult() == null ? null : c.questions(), ids), redact(ids, c.triageSummary()));
+        ConsultKey ck = b.consultKey();
+        ConsultKey consultKey = ck == null ? null : new ConsultKey(redact(ids, ck.impression()), redact(ids, ck.note()),
+                ck.keyQuestions());
+        OrderContent oc = b.order();
+        OrderContent order = oc == null ? null : new OrderContent(Objects.requireNonNullElse(oc.options(), List.<OrderOption>of()).stream()
+                .map(o -> new OrderOption(o.code(), redact(ids, o.kind()), redact(ids, o.name()), redact(ids, o.category()))).toList());
+        OrderKey ok = b.orderKey();
+        OrderKey orderKey = ok == null ? null : new OrderKey(Objects.requireNonNullElse(ok.items(), List.<OrderKeyItem>of()).stream()
+                .map(i -> new OrderKeyItem(i.code(), redact(ids, i.level()), redact(ids, i.reason()))).toList(), redact(ids, ok.note()));
+        ResultContent rc = b.result();
+        ResultContent result = rc == null ? null : new ResultContent(
+                Objects.requireNonNullElse(rc.exams(), List.<ExamBlock>of()).stream().map(e -> new ExamBlock(redact(ids, e.itemName()), redact(ids, e.profile()), e.firstIndex(),
+                        Objects.requireNonNullElse(e.sources(), List.<Source>of()).stream().map(s -> new Source(s.ref(), null, s.page(), redact(ids, s.purpose()), redact(ids, s.view()), redact(ids, s.organ()))).toList(),
+                        redactFindings(e.findings(), ids), redactList(e.qualityIssues(), ids), redactList(e.missingInformation(), ids))).toList(),
+                Objects.requireNonNullElse(rc.labs(), List.<LabBlock>of()).stream().map(l -> new LabBlock(redact(ids, l.itemName()),
+                        Objects.requireNonNullElse(l.metrics(), List.<LabMetric>of()).stream().map(m -> new LabMetric(m.index(), redact(ids, m.name()), redact(ids, m.value()), redact(ids, m.unit()), redact(ids, m.reference()))).toList())).toList());
+        ResultKey rk = b.resultKey();
+        ResultKey resultKey = rk == null ? null : new ResultKey(rk.labs(), Objects.requireNonNullElse(rk.teacherFindings(), List.<TeacherExam>of()).stream()
+                .map(e -> new TeacherExam(redact(ids, e.itemName()), redactFindings(e.findings(), ids))).toList());
+        return new StagedCaseBuilder.Built(b.profile(), consult, consultKey, order, orderKey, result, resultKey,
+                redactFindings(b.aiFindings(), ids), redactFindings(b.teacherFindings(), ids),
+                Objects.requireNonNullElse(b.findingKey(), List.<AnswerKey>of()).stream().map(k -> new AnswerKey(k.findingIndex(), k.expected(), k.keyReasons(), redact(ids, k.note()))).toList(),
+                b.media(), b.privacy(), b.patientId(), b.registrationId());
+    }
+    private List<ConsultQuestion> redactQuestions(List<ConsultQuestion> values, TrainingVisitReader.Identifiers ids) {
+        return values == null ? null : values.stream().map(q -> new ConsultQuestion(q.id(), redact(ids, q.category()), redact(ids, q.prompt()), redact(ids, q.answer()), q.after())).toList();
+    }
+    private List<Finding> redactFindings(List<Finding> values, TrainingVisitReader.Identifiers ids) {
+        return Objects.requireNonNullElse(values, List.<Finding>of()).stream().map(f -> {
+            Lesion3d l = f.lesion3d();
+            Lesion3d lesion = l == null ? null : new Lesion3d(null, redact(ids, l.organ()), redact(ids, l.side()), redact(ids, l.positionLabel()),
+                    l.coordinates(), redact(ids, l.measurementText()), redact(ids, l.doctorNote()), redact(ids, l.source()), redact(ids, l.status()));
+            return new Finding(redact(ids, f.structure()), redact(ids, f.status()), redact(ids, f.description()), redact(ids, f.measurement()), redact(ids, f.origin()),
+                    f.sourceRefs(), redact(ids, f.limitation()), lesion);
+        }).toList();
+    }
+    private List<String> redactList(List<String> values, TrainingVisitReader.Identifiers ids) {
+        return Objects.requireNonNullElse(values, List.<String>of()).stream().map(v -> redact(ids, v)).toList();
+    }
+    private String redact(TrainingVisitReader.Identifiers ids, String value) { return TrainingPrivacy.redact(value, ids); }
+    private String scrub(TrainingVisitReader.Identifiers ids, String value) { return TrainingPrivacy.redact(value, ids); }
+    /** AI output must never reintroduce internal identifiers or object locations. */
+    private boolean containsForbiddenGeneratedReference(String text) {
+        if (text == null || text.isBlank()) return false;
+        return java.util.regex.Pattern.compile(
+                "(?i)(患者\\s*(?:id|编号)|挂号\\s*(?:号|编号)|订单\\s*(?:号|编号)|患者ID|订单ID|附件\\s*(?:路径|地址)|object[_ ]?key|(?:/|\\\\)(?:orders?|attachments?|uploads?|training|confirmed)(?:/|\\\\)|\\b(?:REG|EXO|LAB|ORDER)[-_][A-Z0-9-]{3,})")
+                .matcher(text).find();
+    }
+    private String sha256(String value) { try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); } catch(Exception e) { throw new IllegalStateException(e); } }
+    private void updateCapture(Long id,String status,String stage,int progress){ tx.executeWithoutResult(s -> captureJobs.findById(id).ifPresent(j -> j.progress(status,stage,progress))); }
+    private void addCaptureEvent(Long jobId,String type,String status,int count,String summary){ addCaptureEvent(jobId,type,status,count,summary,null); }
+    private void addCaptureEvent(Long jobId,String type,String status,int count,String summary,String versionHash){
+        tx.executeWithoutResult(s -> captureEvents.save(new TrainingCaptureEvent(jobId,type,status,count,versionHash,summary)));
+    }
+    private String timelineJson(Long jobId){ try { return json.writeValueAsString(captureEvents.findByJobIdOrderByIdAsc(jobId)); } catch(Exception e) { return "[]"; } }
+    private CaptureJobView captureView(Long id, Long doctorId){
+        TrainingCaptureJob job=tx.execute(s -> captureJobs.findByIdAndDoctorAccountId(id,doctorId).orElseThrow(() -> new BusinessException(404,"采集任务不存在")));
+        List<CaptureEventView> events=captureEvents.findByJobIdOrderByIdAsc(id).stream().map(e -> new CaptureEventView(e.getEventType(),e.getStatus(),e.getSourceCount(),e.getVersionHash(),e.getSummary(),e.getCreatedAt())).toList();
+        return new CaptureJobView(job.getId(),job.getRegistrationId(),job.getStatus(),job.getCurrentStage(),job.getProgress(),job.getFailureReason(),job.getCaseId(),job.getSourceVersionHash(),events,job.getCreatedAt(),job.getUpdatedAt());
+    }
     /** Freezes one confirmed exam analysis into a DRAFT single-exam case. Images are copied before the transaction, as in {@link #createStaged}. */
     public TeacherCase createCase(DoctorAccount d,CreateCase input) {
         requireTeacher(d);
@@ -544,6 +850,9 @@ public class TrainingService {
         return tx.execute(s -> {
             TrainingCase c=lockCase(id);
             if(!Objects.equals(c.getCreatedBy(), d.getId())) throw new BusinessException(403,"只能操作自己创建的案例");
+            if(c.isCapturedVisit() && ((input.provenanceType()!=null && !"AUTHORIZED_DEIDENTIFIED".equals(input.provenanceType()))
+                    || (input.origin()!=null && !"TEACHER".equals(input.origin()))))
+                throw new BusinessException("真实采集病例必须保留患者授权脱敏来源和教师来源");
             if ("AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType()) && !"DRAFT".equals(c.getStatus())) {
                 boolean retireOnly = "PUBLISHED".equals(c.getStatus()) && "RETIRED".equals(input.status()) && !hasCaseEdits(input);
                 if (!retireOnly) throw new BusinessException("真实脱敏案例发布后内容已冻结，请下线后创建新版本并重新授权");
@@ -598,15 +907,27 @@ public class TrainingService {
                 if(!input.provenanceType().equals(c.getProvenanceType())) { textChanged=true; studentVisibleChanged=true; }
                 c.provenanceType(input.provenanceType());
             }
+            // Invalidate previous acknowledgements before applying a new one in
+            // this request. This lets a teacher edit and re-confirm in one save;
+            // contentChanged() itself deliberately clears both acknowledgements.
+            if(textChanged || studentVisibleChanged) {
+                if(textChanged) c.contentChanged(); else c.configurationChanged();
+                if(consentService!=null) consentService.supersedeForRevision(c.getId(), c.getContentRevision());
+            }
             if(Boolean.TRUE.equals(input.privacyConfirmed())) {
                 List<String> hits=privacyHits(c);
                 if(!hits.isEmpty()) throw new BusinessException("以下内容可能含患者身份信息，请先修改："+String.join("、",hits));
                 c.confirmPrivacy(d.getId());
+                // The existing privacy acknowledgement explicitly covers all student-visible
+                // images. Preserve that compatible path while exposing the dedicated media
+                // review control for newly captured cases.
+                // Legacy hand-created cases used this acknowledgement as their
+                // combined image/privacy check. A real captured case has a
+                // patient consent target and must use the dedicated media
+                // checkbox before it can request consent or publish.
+                if(!mediaReviewIssues(c).isEmpty() && !c.isCapturedVisit())
+                    c.confirmMediaReview(d.getId());
             } else if(Boolean.FALSE.equals(input.privacyConfirmed()) || textChanged) c.confirmPrivacy(null);
-            if(textChanged || studentVisibleChanged) {
-                c.contentChanged();
-                if(consentService!=null) consentService.supersedeForRevision(c.getId(), c.getContentRevision());
-            }
             if(input.status()!=null && !input.status().equals(c.getStatus())) {
                 switch(input.status()) {
                     case "PUBLISHED" -> {
@@ -628,6 +949,50 @@ public class TrainingService {
             return teacherView(c,submitted);
         });
     }
+    /** Acknowledge the manual review required for copied raster media. */
+    public TeacherCase updateMediaReview(DoctorAccount d, Long id, MediaReviewInput input) {
+        requireTeacher(d);
+        if(input == null || input.confirmed() == null) throw new BusinessException("请明确影像媒体复核状态");
+        return tx.execute(s -> {
+            TrainingCase c = lockCase(id);
+            if(!Objects.equals(c.getCreatedBy(), d.getId())) throw new BusinessException(403,"只能操作自己创建的案例");
+            if(!"DRAFT".equals(c.getStatus())) throw new BusinessException("只有草稿案例可以修改影像复核状态");
+            List<String> issues = mediaReviewIssues(c);
+            if(Boolean.TRUE.equals(input.confirmed()) && issues.isEmpty()) throw new BusinessException("当前案例没有待人工复核的影像");
+            if(Boolean.TRUE.equals(input.confirmed())) {
+                if(privacyHits(c).stream().anyMatch(hit -> !hit.endsWith("MEDIA_REVIEW_REQUIRED")))
+                    throw new BusinessException("请先清除隐私扫描命中项");
+                List<Media> current=decode(Objects.toString(c.getMediaJson(),"[]"),new TypeReference<List<Media>>(){});
+                List<Media> released=builder.releaseMedia(current);
+                if(!current.equals(released)) c.reviewedMedia(encode(released));
+                if(!current.equals(released)) {
+                    c.contentChanged();
+                    if(consentService!=null) consentService.supersedeForRevision(c.getId(),c.getContentRevision());
+                }
+            }
+            c.confirmMediaReview(Boolean.TRUE.equals(input.confirmed()) ? d.getId() : null);
+            if(Boolean.FALSE.equals(input.confirmed())) c.confirmPrivacy(null);
+            long submitted=attempts.findAll().stream().filter(a -> a.getCaseId().equals(id) && a.submitted()).count();
+            return teacherView(c,submitted);
+        });
+    }
+    /** Authenticated owner preview, including quarantined copies, so the
+     * teacher can actually inspect each page before acknowledging media. */
+    public ExamMediaService.Preview teacherMediaPreview(DoctorAccount d, Long id, String ref) {
+        requireTeacher(d);
+        return tx.execute(s -> {
+            TrainingCase c=lockCase(id);
+            if(!Objects.equals(c.getCreatedBy(),d.getId())) throw new BusinessException(403,"只能复核自己创建案例的影像");
+            Source source=sources(c).stream().filter(x -> Objects.equals(x.ref(),ref)).findFirst()
+                    .orElseThrow(() -> new BusinessException(404,"教学影像页不存在"));
+            String mediaId=ref.contains(":")?ref.substring(0,ref.indexOf(':')):ref;
+            Media m=decode(Objects.toString(c.getMediaJson(),"[]"),new TypeReference<List<Media>>(){}).stream()
+                    .filter(x -> x.id().equals(mediaId)).findFirst().orElseThrow(() -> new BusinessException(404,"教学影像不存在"));
+            if(!m.key().startsWith("training/") && !m.key().startsWith("training-quarantine/"))
+                throw new BusinessException(403,"影像来源不属于教学复核范围");
+            return media.preview(m.bucket(),m.key(),m.mime(),source.page());
+        });
+    }
     /** Freezes one visit into a DRAFT staged case. Images are copied before the transaction; a failed save leaves orphan copies only. */
     public TeacherCase createStaged(DoctorAccount d,CreateStaged input) {
         requireTeacher(d);
@@ -645,6 +1010,24 @@ public class TrainingService {
         String group=input.group()==null || input.group().isBlank()?null:requireGroup("CLINICAL",input.group());
         if(tx.execute(s -> cases.existsByCaseCode(code))) throw new BusinessException("案例编号已存在");
         StagedCaseBuilder.Built b=builder.build(input.registrationId());
+        return createStagedFromBuilt(d,input,b);
+    }
+
+    /** Used by the asynchronous real-visit capture job after it has completed its single source freeze. */
+    TeacherCase createStagedFromBuilt(DoctorAccount d,CreateStaged input,StagedCaseBuilder.Built b) {
+        requireTeacher(d);
+        if (input==null || input.registrationId()==null) throw new BusinessException("请填写挂号记录编号");
+        String code=Objects.toString(input.caseCode(),"").strip().toUpperCase(Locale.ROOT);
+        if (!code.matches("[A-Z0-9-]{1,32}")) throw new BusinessException("案例编号只能用大写字母、数字和连字符，最多32位");
+        String title=required(input.title(),128,"标题");
+        String category=Objects.toString(input.category(),"");
+        if (!CATEGORIES.contains(category)) throw new BusinessException("案例分类无效");
+        String type=Objects.toString(input.provenanceType(),"");
+        if (!StagedContracts.PROVENANCE_TYPES.contains(type)) throw new BusinessException("请选择数据来源类型");
+        String provenance=required(input.provenance(),500,"来源与授权说明");
+        String derivation=optional(input.derivationNote(),500,"派生说明");
+        String topic=topicOrNull(input.topic());
+        String group=input.group()==null || input.group().isBlank()?null:requireGroup("CLINICAL",input.group());
         List<Source> allSources=b.result().exams().stream().flatMap(e -> e.sources().stream()).toList();
         List<String> quality=b.result().exams().stream().flatMap(e -> e.qualityIssues().stream()).toList();
         List<String> missing=b.result().exams().stream().flatMap(e -> e.missingInformation().stream()).toList();
@@ -718,10 +1101,11 @@ public class TrainingService {
                 content=encode(new ReadingContent(old.age(),old.gender(),opt(x.context(),500,"场景说明"),old.labs(),LabScripts.validatePriors(x.priors())));
             } else if(input.content()!=null) {
                 if(!"CONSULT".equals(stage.getStageType())) throw new BusinessException("开单和结果阶段的内容来自原始记录，不能修改");
+                ConsultContent old=decode(stage.getContentJson(),new TypeReference<ConsultContent>(){});
                 ConsultContent x=convert(input.content(),ConsultContent.class);
                 content=encode(new ConsultContent(x.age(),opt(x.gender(),16,"性别"),opt(x.allergyHistory(),1000,"过敏史"),opt(x.chiefComplaint(),1000,"主诉"),
                         opt(x.presentIllness(),4000,"现病史"),opt(x.pastHistory(),2000,"既往史"),opt(x.physicalExam(),2000,"体格检查"),
-                        validateQuestions(x.questions())));
+                        validateQuestions(x.questions()), opt(x.triageSummary(),1200,"AI 分诊摘要"), opt(x.teachingSummary(),4000,"脱敏问诊摘要")));
             }
             if(input.key()!=null) key=encode((Object)switch(stage.getStageType()) {
                 case "CONSULT" -> {
@@ -747,6 +1131,29 @@ public class TrainingService {
             c.confirmPrivacy(null);
             c.contentChanged();
             if(consentService!=null) consentService.supersedeForRevision(c.getId(), c.getContentRevision());
+            long submitted=attempts.findAll().stream().filter(a -> a.getCaseId().equals(id) && a.submitted()).count();
+            return teacherView(c,submitted);
+        });
+    }
+
+    /** Applies the AI teaching rewrite produced during a real-visit capture. */
+    TeacherCase applyCaptureDeidentified(DoctorAccount d, Long id, com.cloudbrain.common.training.TrainingDeidentifyContracts.Result draft) {
+        requireTeacher(d);
+        if (draft == null || !draft.modelUsed()) throw new BusinessException("AI 脱敏草案无效");
+        return tx.execute(s -> {
+            TrainingCase c = lockCase(id);
+            if (!Objects.equals(c.getCreatedBy(), d.getId())) throw new BusinessException(403,"只能操作自己创建的案例");
+            if (!"DRAFT".equals(c.getStatus()) || !c.isStaged()) throw new BusinessException("只有分阶段草稿可以应用脱敏结果");
+            TrainingCaseStage stage = stages.findByCaseIdAndStageNo(id, StagedContracts.CONSULT).orElseThrow(() -> new BusinessException("问诊阶段不存在"));
+            ConsultContent old = decode(stage.getContentJson(), new TypeReference<ConsultContent>(){});
+            ConsultContent next = new ConsultContent(old.age(), old.gender(), old.allergyHistory(), old.chiefComplaint(),
+                    old.presentIllness(), old.pastHistory(), old.physicalExam(), old.questions(),
+                    draft.triageSummary(), draft.consultation());
+            stage.edit(encode(next), stage.getKeyJson()); stages.save(stage);
+            c.edit(required(draft.sanitizedTitle(),128,"脱敏标题"),null,null,null,
+                    draft.sceneNotes()==null?null:limit(draft.sceneNotes(),500,"教学说明"),null,null,null);
+            c.confirmPrivacy(null); c.contentChanged();
+            if (consentService != null) consentService.supersedeForRevision(c.getId(), c.getContentRevision());
             long submitted=attempts.findAll().stream().filter(a -> a.getCaseId().equals(id) && a.submitted()).count();
             return teacherView(c,submitted);
         });
@@ -790,7 +1197,7 @@ public class TrainingService {
                     .map(q -> new ConsultQuestion(q.id(), q.category(), q.prompt(), q.answer(), q.after()))
                     .toList();
             ConsultContent content = new ConsultContent(old.age(), old.gender(), old.allergyHistory(), old.chiefComplaint(),
-                    old.presentIllness(), old.pastHistory(), old.physicalExam(), questions);
+                    old.presentIllness(), old.pastHistory(), old.physicalExam(), questions, old.triageSummary(), old.teachingSummary());
             ConsultKey key = new ConsultKey(draft.impression(), draft.note(), draft.questions().stream().filter(TrainingDraftContracts.Question::key)
                     .map(TrainingDraftContracts.Question::id).toList());
             stage.edit(encode(content), encode(key));
@@ -1387,7 +1794,7 @@ public class TrainingService {
         // follow-up questions appear only once a question that unlocks them was asked; after itself is never sent
         List<ConsultQuestion> qs=c.questions().stream().filter(q -> q.unlocked(asked))
                 .map(q -> new ConsultQuestion(q.id(),q.category(),q.prompt(),asked.contains(q.id())?q.answer():null)).toList();
-        return json.valueToTree(new ConsultContent(c.age(),c.gender(),c.allergyHistory(),c.chiefComplaint(),null,null,null,qs));
+        return json.valueToTree(new ConsultContent(c.age(),c.gender(),c.allergyHistory(),c.chiefComplaint(),null,null,null,qs,c.triageSummary(),null));
     }
     static ConsultScore scoreConsult(ConsultContent content,ConsultKey key,ConsultAnswer answer) {
         Set<String> ids=content.questions().stream().map(ConsultQuestion::id).collect(Collectors.toSet());
@@ -1655,7 +2062,13 @@ public class TrainingService {
             throw new BusinessException("真实脱敏案例发布前必须完成隐私扫描");
         List<String> hits=privacyHits(c);
         if(!hits.isEmpty()) throw new BusinessException("以下内容可能含患者身份信息，请先修改："+String.join("、",hits));
+        // Keep the privacy gate first so existing teacher workflows receive the
+        // actionable confirmation message before the additional media check. A
+        // case that has already passed the privacy acknowledgement is then
+        // stopped by the dedicated media review gate when needed.
         if(c.getPrivacyConfirmedAt()==null) throw new BusinessException("发布前请确认已核对学生可见内容无可识别信息");
+        if(!mediaReviewIssues(c).isEmpty() && c.getMediaReviewConfirmedAt()==null)
+            throw new BusinessException("发布前请完成影像媒体人工复核");
         if("AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType()) && medicalReview!=null && !medicalReview.approved(c.getId()))
             throw new BusinessException("发布前必须完成其他教师的医学审核");
         if(consentService!=null) consentService.requirePublishable(c);
@@ -1703,8 +2116,17 @@ public class TrainingService {
             out.addAll(TrainingPrivacy.hits(p,"阶段"+st.getStageNo()+"内容",tree(st.getContentJson())));
             out.addAll(TrainingPrivacy.hits(p,"阶段"+st.getStageNo()+"答案",tree(st.getKeyJson())));
         }
-        out.addAll(p.mediaIssues());
+        out.addAll(Objects.requireNonNullElse(p.mediaIssues(),List.<String>of()).stream()
+                .filter(issue -> !issue.endsWith("MEDIA_REVIEW_REQUIRED")).toList());
         return out.stream().distinct().toList();
+    }
+    /** Media with no machine-verifiable text layer needs an explicit teacher check before publication. */
+    private List<String> mediaReviewIssues(TrainingCase c) {
+        if(c.getPrivacyJson()==null || c.getPrivacyJson().isBlank()) return List.of();
+        Privacy p=decode(c.getPrivacyJson(),new TypeReference<Privacy>(){});
+        return Objects.requireNonNullElse(p.mediaIssues(),List.<String>of()).stream()
+                .filter(issue -> issue.endsWith("MEDIA_REVIEW_REQUIRED"))
+                .distinct().toList();
     }
     private List<TeacherStage> teacherStages(TrainingCase c) {
         if(!c.hasStages()) return List.of();
@@ -1718,6 +2140,8 @@ public class TrainingService {
         String id=source.ref().contains(":")?source.ref().substring(0,source.ref().indexOf(':')):source.ref();
         Media m=decode(Objects.toString(c.getMediaJson(),"[]"),new TypeReference<List<Media>>(){}).stream()
                 .filter(x -> x.id().equals(id)).findFirst().orElseThrow(() -> new BusinessException("案例原图已不可用，请联系教师"));
+        if(m.key().startsWith("training-quarantine/") || (c.getMediaReviewConfirmedAt()==null && !mediaReviewIssues(c).isEmpty()))
+            throw new BusinessException(403,"教学媒体尚未通过人工复核");
         return media.preview(m.bucket(),m.key(),m.mime(),source.page());
     }
     private static int labTotal(ResultContent content) { return labTotal(content.labs()); }
@@ -1794,11 +2218,16 @@ public class TrainingService {
         return new TeacherCase(c.getId(),c.getCaseCode(),c.getTitle(),c.getProfile(),c.getCategory(),c.getScenarioId(),c.getStatus(),
                 c.getSourceOrderId(),c.getSourceTaskId(),c.getSourceVersion(),c.getProvenance(),c.getDerivationNote(),c.getSortOrder(),
                 sources(c),aiFindings(c),teacherFindings(c),answerKey(c),c.getDisagreementNote(),c.getPublishedAt(),submitted,
-                c.getCaseType(),c.getProvenanceType(),c.getPrivacyConfirmedAt(),teacherStages(c),c.getPrivacyJson()!=null?privacyHits(c):List.of(),
+            c.getCaseType(),c.getProvenanceType(),c.getPrivacyConfirmedAt(),teacherStages(c),c.getPrivacyJson()!=null?privacyHits(c):List.of(),mediaReviewIssues(c),c.getMediaReviewConfirmedAt(),c.isCapturedVisit(),tree(c.getDeidentifyReportJson()),captureTimeline(c),
                 c.getTopic(),c.getDifficulty(),c.getDifficultyNote(),c.getDifficultyAi(),
                 c.getDifficultyAiReason()==null?List.of():decode(c.getDifficultyAiReason(),new TypeReference<List<String>>(){}),c.getDifficultyAiAt(),
                 trackOf(c),c.getGroupCode(),c.getOrigin(),c.getContentRevision(),consent==null?null:consent.getStatus(),
                 consent==null?null:consent.getExpiresAt(),consent==null?null:consent.getDecidedAt(),assignmentIds(c.getId()));
+    }
+    private List<CaptureEventView> captureTimeline(TrainingCase c) {
+        if(c.getCaptureJobId()==null || captureEvents==null) return List.of();
+        return captureEvents.findByJobIdOrderByIdAsc(c.getCaptureJobId()).stream()
+                .map(e -> new CaptureEventView(e.getEventType(),e.getStatus(),e.getSourceCount(),e.getVersionHash(),e.getSummary(),e.getCreatedAt())).toList();
     }
     private InviteView inviteView(TrainingInvite i,String code) {
         return new InviteView(i.getId(),i.getLabel(),i.getMaxUses(),i.getUsedCount(),i.getExpiresAt(),Boolean.TRUE.equals(i.getEnabled()),i.getCreatedAt(),code,i.getCreatorType());
@@ -1869,6 +2298,10 @@ public class TrainingService {
     /** Outpatient, exam and lab doctors may all author cases; a staged case combines their three views. */
     private void requireTeacher(DoctorAccount d) {
         if(d==null || !Boolean.TRUE.equals(d.getEnabled()) || !TEACHER_ROLES.contains(d.getRoleId())) throw new BusinessException(403,"需要临床医生（教师）权限");
+    }
+    private void requireOutpatientTeacher(DoctorAccount d) {
+        if(d==null || !Boolean.TRUE.equals(d.getEnabled()) || !"doctor".equals(d.getRoleId())) throw new BusinessException(403,"只有门诊医生可以从真实就诊创建实训");
+        if(d.getLinkedDoctor()==null || d.getLinkedDoctor().getId()==null) throw new BusinessException(403,"当前门诊医生未关联执业医生档案");
     }
     private static String required(String value,int max,String name) {
         String v=Objects.toString(value,"").strip();

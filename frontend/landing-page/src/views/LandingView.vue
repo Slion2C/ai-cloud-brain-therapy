@@ -34,13 +34,8 @@ useReveal(mainRef)
 const patientAuth = useLandingAuth()
 const doctorAuth = useLandingAuth()
 const patientCaptchaToken = ref('')
+const patientCaptchaPhone = ref('')
 const captchaSending = ref(false)
-// The auth service still verifies a captcha for account/password login. In
-// the local mock setup it accepts this valid-format phone and the configured
-// MOCK_CAPTCHA_CODE (default: 123456), so an account name is never sent to a
-// phone-only endpoint.
-const defaultCaptchaPhone = '13812345678'
-let patientCaptchaMode = ''
 const requestedRedirect = new URLSearchParams(window.location.search).get('redirect') || undefined
 
 function getDeviceId() {
@@ -57,10 +52,12 @@ async function requestPatientCaptcha({ phone } = {}) {
   const candidate = String(phone || '').trim()
   if (!candidate) throw new Error('请输入手机号或账号后再获取验证码')
   if (!/^1\d{10}$/.test(candidate)) throw new Error('请输入11位手机号')
+  if (captchaSending.value) throw new Error('验证码正在发送，请稍候')
   captchaSending.value = true
   try {
     const result = await patientAuth.requestCaptcha(candidate)
     patientCaptchaToken.value = result.captchaToken || ''
+    patientCaptchaPhone.value = candidate
     if (!patientCaptchaToken.value) throw new Error('验证码服务未返回有效凭证')
     return result
   } finally {
@@ -69,27 +66,30 @@ async function requestPatientCaptcha({ phone } = {}) {
 }
 
 async function submitPatient(form) {
-  if (patientCaptchaMode !== form.mode) {
-    patientCaptchaToken.value = ''
-    patientCaptchaMode = form.mode
-  }
   const username = String(form.mode === 'captcha' ? form.phone : form.username || '').trim()
   if (!username) throw new Error(form.mode === 'captcha' ? '请输入手机号' : '请输入账号')
   if (!form.password && form.mode === 'password') throw new Error('请输入密码')
-  const captchaPhone = form.mode === 'captcha' ? String(form.phone || '').trim() : defaultCaptchaPhone
-  const captchaCode = form.mode === 'captcha' ? String(form.captchaCode || '').trim() : config.mockCaptchaCode
+  const captchaPhone = form.mode === 'captcha' ? String(form.phone || '').trim() : ''
+  const captchaCode = form.mode === 'captcha' ? String(form.captchaCode || '').trim() : ''
   if (form.mode === 'captcha' && !/^1\d{10}$/.test(captchaPhone)) throw new Error('请输入11位手机号')
-  if (form.mode === 'captcha' && !captchaCode) throw new Error('请输入验证码')
-  if (!patientCaptchaToken.value) await requestPatientCaptcha({ phone: captchaPhone })
-  await patientAuth.loginPatient({
+  if (form.mode === 'captcha' && !/^\d{6}$/.test(captchaCode)) throw new Error('请输入6位验证码')
+  if (form.mode === 'captcha'
+      && (!patientCaptchaToken.value || patientCaptchaPhone.value !== captchaPhone)) {
+    throw new Error('请先为当前手机号获取验证码')
+  }
+  if (form.mode === 'captcha' && !form.privacyConsent) throw new Error('请先阅读并同意隐私说明')
+  const result = await patientAuth.loginPatient({
     username,
-    password: form.password || '123456',
+    loginMode: form.mode === 'captcha' ? 'PHONE_CODE' : 'PASSWORD',
+    password: form.mode === 'password' ? form.password : '',
     captchaCode,
-    captchaToken: patientCaptchaToken.value,
+    captchaToken: form.mode === 'captcha' ? patientCaptchaToken.value : '',
     deviceId: getDeviceId(),
     rememberPassword: Boolean(form.rememberPassword),
+    privacyConsent: form.mode === 'captcha' ? form.privacyConsent === true : undefined,
   })
-  navigateTo('patient')
+  const completionRequired = result.profileCompletionRequired === true || result.patient?.profileCompleted === false
+  navigateTo('patient', completionRequired ? '/profile?onboarding=1' : undefined)
 }
 
 async function submitDoctor(form) {
@@ -101,9 +101,9 @@ function continueAs(role) {
   navigateTo(role)
 }
 
-function navigateTo(role) {
+function navigateTo(role, overrideRedirect) {
   const auth = role === 'patient' ? patientAuth : doctorAuth
-  const target = addLocalSessionHandoff(auth.continueUrl(role, requestedRedirect), role)
+  const target = addLocalSessionHandoff(auth.continueUrl(role, overrideRedirect || requestedRedirect), role)
   window.location.href = target
 }
 

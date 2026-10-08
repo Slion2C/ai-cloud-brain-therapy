@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/api/client', () => ({
   fetchDoctorPatientQueue: vi.fn(),
+  fetchDoctorPatientHistory: vi.fn(),
   fetchDoctorPatientDetail: vi.fn(),
   saveCurrentPatientContext: vi.fn(),
   getCurrentPatientContext: vi.fn(),
@@ -22,6 +23,11 @@ describe('useDoctorPatient()', () => {
   it('delegates fetchDoctorPatientQueue', () => {
     useDoctorPatient().fetchDoctorPatientQueue()
     expect(client.fetchDoctorPatientQueue).toHaveBeenCalledTimes(1)
+  })
+
+  it('delegates fetchDoctorPatientHistory with the requested window', () => {
+    useDoctorPatient().fetchDoctorPatientHistory(7)
+    expect(client.fetchDoctorPatientHistory).toHaveBeenCalledWith(7)
   })
 
   it('delegates fetchDoctorPatientDetail with registrationId', () => {
@@ -89,11 +95,11 @@ describe('useDoctorPatient()', () => {
 
   // ── STRUCTURE ──
 
-  it('returns all 7 expected keys', () => {
+  it('returns all expected keys', () => {
     const keys = Object.keys(useDoctorPatient()).sort()
     expect(keys).toEqual([
       'clearCurrentPatientContext', 'completeDoctorVisit',
-      'fetchDoctorPatientDetail', 'fetchDoctorPatientQueue',
+      'fetchDoctorPatientDetail', 'fetchDoctorPatientHistory', 'fetchDoctorPatientQueue',
       'getCurrentPatientContext', 'saveCurrentPatientContext',
     ])
   })

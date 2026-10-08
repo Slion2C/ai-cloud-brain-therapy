@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -27,8 +28,16 @@ public class ExamDeviceController {
 
     @GetMapping
     public Result<List<ExamDeviceUsageService.DeviceOption>> available(
-            @RequestHeader("Authorization") String token) {
-        return Result.success(usage.available(currentDoctor.requireDoctor(token)));
+            @RequestHeader("Authorization") String token,
+            @RequestParam(required = false) Long orderId) {
+        return Result.success(usage.available(currentDoctor.requireDoctor(token), orderId));
+    }
+
+    @GetMapping("/availability")
+    public Result<ExamDeviceUsageService.DeviceAvailability> availability(
+            @RequestHeader("Authorization") String token,
+            @RequestParam Long orderId) {
+        return Result.success(usage.availability(currentDoctor.requireDoctor(token), orderId));
     }
 
     @GetMapping("/usage/{orderId}")

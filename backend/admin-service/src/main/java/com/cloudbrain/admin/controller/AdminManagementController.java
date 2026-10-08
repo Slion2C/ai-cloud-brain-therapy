@@ -452,11 +452,19 @@ public class AdminManagementController {
                                               @RequestParam(required = false) Long categoryId,
                                               @RequestParam(required = false) Long departmentId,
                                               @RequestParam(required = false) String status,
+                                              @RequestParam(required = false) String groupCode,
                                               @RequestParam(required = false) Integer page,
                                               @RequestParam(required = false) Integer pageSize) {
         requireAdmin(authorization);
         return Result.success(DevicePageResponse.from(
-                adminFacadeService.devices(keyword, categoryId, departmentId, status, page, pageSize)));
+                adminFacadeService.devices(keyword, categoryId, departmentId, status, groupCode, page, pageSize)));
+    }
+
+    @GetMapping("/devices/groups")
+    public Result<List<DeviceGroupResponse>> deviceGroups(@RequestHeader("Authorization") String authorization,
+                                                           @RequestParam(required = false) String kind) {
+        requireAdmin(authorization);
+        return Result.success(adminFacadeService.deviceGroups(kind).stream().map(DeviceGroupResponse::from).toList());
     }
 
     @GetMapping("/devices/{deviceId}")
@@ -1199,11 +1207,11 @@ public class AdminManagementController {
         }
     }
 
-    public record DeviceSaveRequest(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+    public record DeviceSaveRequest(Long deviceId, String deviceCode, String deviceName, String groupCode, Long categoryId,
                                     Long departmentId, String manufacturer, String model, String location,
                                     String status, LocalDate purchaseDate, String remark) {
         InspectionInternalClient.DeviceSaveRequest toInternal() {
-            return new InspectionInternalClient.DeviceSaveRequest(deviceId, deviceCode, deviceName, categoryId,
+            return new InspectionInternalClient.DeviceSaveRequest(deviceId, deviceCode, deviceName, groupCode, categoryId,
                     departmentId, manufacturer, model, location, status, purchaseDate, remark);
         }
     }
@@ -1436,21 +1444,29 @@ public class AdminManagementController {
         }
     }
 
-    public record DeviceResponse(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+    public record DeviceResponse(Long deviceId, String deviceCode, String deviceName, String groupCode, String groupName, Long categoryId,
                                  String categoryName, Long departmentId, String departmentName, String manufacturer,
                                  String model, String location, String status, LocalDate purchaseDate,
                                  LocalDateTime lastMaintenanceAt, long usageCount, long maintenanceCount,
                                  long abnormalCount) {
         static DeviceResponse from(InspectionInternalClient.DeviceSummary device) {
             return new DeviceResponse(device.deviceId(), device.deviceCode(), device.deviceName(),
-                    device.categoryId(), device.categoryName(), device.departmentId(), device.departmentName(),
+                    device.groupCode(), device.groupName(), device.categoryId(), device.categoryName(), device.departmentId(), device.departmentName(),
                     device.manufacturer(), device.model(), device.location(), device.status(),
                     device.purchaseDate(), device.lastMaintenanceAt(), device.usageCount(),
                     device.maintenanceCount(), device.abnormalCount());
         }
     }
 
-    public record DeviceDetailResponse(Long deviceId, String deviceCode, String deviceName, Long categoryId,
+    public record DeviceGroupResponse(String groupCode, String groupName, String resourceKind, int requiredDeviceCount,
+                                      long totalCount, long availableCount, long busyCount, long unavailableCount) {
+        static DeviceGroupResponse from(InspectionInternalClient.DeviceGroupSummary group) {
+            return new DeviceGroupResponse(group.groupCode(), group.groupName(), group.resourceKind(),
+                    group.requiredDeviceCount(), group.totalCount(), group.availableCount(), group.busyCount(), group.unavailableCount());
+        }
+    }
+
+    public record DeviceDetailResponse(Long deviceId, String deviceCode, String deviceName, String groupCode, String groupName, Long categoryId,
                                        String categoryName, Long departmentId, String departmentName,
                                        String manufacturer, String model, String location, String status,
                                        LocalDate purchaseDate, LocalDateTime lastMaintenanceAt, long usageCount,
@@ -1458,7 +1474,7 @@ public class AdminManagementController {
                                        LocalDateTime createdAt, LocalDateTime updatedAt) {
         static DeviceDetailResponse from(InspectionInternalClient.DeviceDetailResponse device) {
             return new DeviceDetailResponse(device.deviceId(), device.deviceCode(), device.deviceName(),
-                    device.categoryId(), device.categoryName(), device.departmentId(), device.departmentName(),
+                    device.groupCode(), device.groupName(), device.categoryId(), device.categoryName(), device.departmentId(), device.departmentName(),
                     device.manufacturer(), device.model(), device.location(), device.status(),
                     device.purchaseDate(), device.lastMaintenanceAt(), device.usageCount(),
                     device.maintenanceCount(), device.abnormalCount(), device.remark(), device.createdAt(),

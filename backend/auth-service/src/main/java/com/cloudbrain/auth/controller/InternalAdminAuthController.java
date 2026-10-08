@@ -13,7 +13,9 @@ import com.cloudbrain.doctor.repository.DoctorAccountRepository;
 import com.cloudbrain.doctor.repository.DoctorRepository;
 import com.cloudbrain.doctor.service.StudentAccountQuery;
 import com.cloudbrain.patient.domain.Patient;
+import com.cloudbrain.patient.domain.PatientPhoneBinding;
 import com.cloudbrain.patient.repository.PatientRepository;
+import com.cloudbrain.patient.repository.PatientPhoneBindingRepository;
 import com.cloudbrain.admin.domain.AdminAccount;
 import com.cloudbrain.rbac.domain.RbacRole;
 import com.cloudbrain.rbac.repository.RbacRoleRepository;
@@ -42,6 +44,7 @@ public class InternalAdminAuthController {
     );
 
     private final PatientRepository patientRepository;
+    private final PatientPhoneBindingRepository patientPhoneBindings;
     private final DoctorAccountRepository doctorAccountRepository;
     private final DoctorRepository doctorRepository;
     private final AdminAccountRepository adminAccountRepository;
@@ -51,6 +54,7 @@ public class InternalAdminAuthController {
     private final StudentAccountQuery studentAccountQuery;
 
     public InternalAdminAuthController(PatientRepository patientRepository,
+                                       PatientPhoneBindingRepository patientPhoneBindings,
                                        DoctorAccountRepository doctorAccountRepository,
                                        DoctorRepository doctorRepository,
                                        AdminAccountRepository adminAccountRepository,
@@ -59,6 +63,7 @@ public class InternalAdminAuthController {
                                        RbacRoleRepository rbacRoleRepository,
                                        StudentAccountQuery studentAccountQuery) {
         this.patientRepository = patientRepository;
+        this.patientPhoneBindings = patientPhoneBindings;
         this.doctorAccountRepository = doctorAccountRepository;
         this.doctorRepository = doctorRepository;
         this.adminAccountRepository = adminAccountRepository;
@@ -76,6 +81,7 @@ public class InternalAdminAuthController {
     }
 
     @PostMapping("/patients/save")
+    @Transactional
     public Result<InternalPatientSummary> savePatient(@RequestBody PatientSaveRequest request) {
         String username = normalizeRequired(request.username(), "患者账号不能为空");
         String name = normalizeRequired(request.name(), "患者姓名不能为空");
@@ -86,14 +92,24 @@ public class InternalAdminAuthController {
         }
 
         Patient patient;
+        PatientPhoneBinding phoneBinding = null;
         if (request.patientId() == null) {
             if (patientRepository.existsByUsername(username)) {
                 throw new BusinessException(400, "患者账号已存在");
             }
+            if (!phone.matches("1[0-9]{10}")) {
+                throw new BusinessException(400, "请输入11位手机号");
+            }
+            patientPhoneBindings.reserve(phone);
+            phoneBinding = patientPhoneBindings.findLockedByPhone(phone)
+                    .orElseThrow(() -> new BusinessException(503, "手机号绑定暂不可用，请稍后重试"));
+            if (phoneBinding.getPatientId() != null || !patientRepository.findTop2ByPhone(phone).isEmpty()) {
+                throw new BusinessException(400, "该手机号已绑定患者账号，不能重复使用");
+            }
             String password = normalizeRequired(request.password(), "新建患者账号必须填写密码");
             patient = new Patient(username, passwordEncoder.encode(password), name, phone);
         } else {
-            patient = patientRepository.findById(request.patientId())
+            patient = patientRepository.findLockedById(request.patientId())
                     .orElseThrow(() -> new BusinessException(404, "患者账号不存在"));
             patientRepository.findByUsername(username)
                     .filter(existing -> !existing.getId().equals(request.patientId()))
@@ -103,6 +119,9 @@ public class InternalAdminAuthController {
             if (!patient.getUsername().equals(username)) {
                 throw new BusinessException(400, "患者账号用户名不允许修改");
             }
+            if (!phone.equals(patient.getPhone())) {
+                throw new BusinessException(400, "修改登录手机号需要患者本人在患者端完成短信验证");
+            }
             String password = normalizeOptional(request.password());
             if (password != null && !password.isBlank()) {
                 patient.updatePassword(passwordEncoder.encode(password));
@@ -111,7 +130,12 @@ public class InternalAdminAuthController {
         patient.updateProfile(name, age, normalizeOptional(request.gender()), phone,
                 normalizeOptional(request.allergyHistory()), normalizeOptional(request.pastHistory()),
                 normalizeOptional(request.currentMedication()));
-        return Result.success(InternalPatientSummary.from(patientRepository.save(patient)));
+        patient = patientRepository.saveAndFlush(patient);
+        if (phoneBinding != null) {
+            phoneBinding.bind(patient.getId());
+            patientPhoneBindings.save(phoneBinding);
+        }
+        return Result.success(InternalPatientSummary.from(patient));
     }
 
     @PostMapping("/patients/status")

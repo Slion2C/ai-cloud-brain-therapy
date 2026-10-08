@@ -39,6 +39,9 @@ public class CurrentPatientService {
         if (!Boolean.TRUE.equals(summary.enabled())) {
             throw new BusinessException(403, "账号不可用");
         }
+        if (!summary.profileCompleted()) {
+            throw new BusinessException(409, "请先完善患者信息后再进行就诊操作");
+        }
         return entityManager.getReference(Patient.class, patientToken.patientId());
     }
 

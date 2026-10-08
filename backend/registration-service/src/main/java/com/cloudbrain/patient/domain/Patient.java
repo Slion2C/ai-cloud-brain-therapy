@@ -46,6 +46,10 @@ public class Patient {
     @Column(nullable = false)
     private Boolean enabled = true;
 
+    /** Set false only for a newly verified phone account until onboarding is saved. */
+    @Column(nullable = false)
+    private boolean profileCompleted = true;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -104,6 +108,8 @@ public class Patient {
     public Boolean getEnabled() {
         return enabled;
     }
+
+    public boolean isProfileCompleted() { return profileCompleted; }
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;

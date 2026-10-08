@@ -6,8 +6,10 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [vue()],
-    // The patient SPA can be hosted at /patient/ beside the public landing page.
-    base: env.VITE_APP_BASE || '/',
+    // The patient SPA is published below /patient/ in the shared admin-web
+    // image. Keep the standalone dev server at the origin root, while making
+    // a plain production build safe to deploy without an extra env file.
+    base: env.VITE_APP_BASE || (mode === 'production' ? '/patient/' : '/'),
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))

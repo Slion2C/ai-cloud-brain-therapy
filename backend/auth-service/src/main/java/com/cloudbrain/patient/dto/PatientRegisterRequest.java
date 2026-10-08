@@ -36,11 +36,21 @@ public record PatientRegisterRequest(
         Boolean privacyConsent,
 
         @AssertTrue(message = "请单独同意敏感个人信息处理")
-        Boolean sensitiveDataConsent
+        Boolean sensitiveDataConsent,
+
+        String captchaToken,
+        String captchaCode
 ) {
+    public PatientRegisterRequest(String username, String password, String name, String phone, Integer age,
+                                  String gender, String allergyHistory, String pastHistory, String currentMedication,
+                                  Boolean privacyConsent, Boolean sensitiveDataConsent) {
+        this(username, password, name, phone, age, gender, allergyHistory, pastHistory, currentMedication,
+                privacyConsent, sensitiveDataConsent, null, null);
+    }
+
     /** Source compatibility for internal callers created before the explicit consent field was added. */
     public PatientRegisterRequest(String username, String password, String name, String phone, Integer age,
                                   String gender, String allergyHistory, String pastHistory, String currentMedication) {
-        this(username, password, name, phone, age, gender, allergyHistory, pastHistory, currentMedication, true, true);
+        this(username, password, name, phone, age, gender, allergyHistory, pastHistory, currentMedication, true, true, null, null);
     }
 }
