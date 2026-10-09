@@ -11,6 +11,23 @@ export interface AiEvidenceSummary {
   conflict: boolean
   reasonCodes: string[]
   traceId: string
+  claims?: AiEvidenceClaim[] | null
+}
+
+/** Claim-level provenance returned by AI workflows. IDs are internal, non-PHI references. */
+export interface AiEvidenceClaim {
+  claimId: string
+  claimType: string
+  claimText: string
+  sourceId?: string | null
+  sourceVersion?: string | null
+  reviewStatus?: string | null
+  patientScope?: string | null
+  orderScope?: string | null
+  observedAt?: string | null
+  unit?: string | null
+  supportStatus?: string | null
+  conflictType?: string | null
 }
 
 export type RoleId = 'doctor' | 'exam' | 'lab' | 'pharmacy' | 'student'
@@ -171,6 +188,7 @@ export interface PatientDetailTriage {
   mockUsed?: boolean
   ragUsed?: boolean
   evidenceSummary?: AiEvidenceSummary | null
+  claims?: AiEvidenceClaim[] | null
 }
 
 export interface VisitActions {
@@ -258,6 +276,7 @@ export interface GenerateMedicalRecordResponse {
   mockUsed: boolean
   /** Evidence is optional for old deployments; absent means review is required. */
   evidenceSummary?: AiEvidenceSummary | null
+  claims?: AiEvidenceClaim[] | null
 }
 
 export interface SaveMedicalRecordRequest {
@@ -583,6 +602,7 @@ export interface ExamAiInterpretResponse {
   mockUsed: boolean
   sources?: ClinicalKnowledgeSource[]
   evidenceSummary?: AiEvidenceSummary | null
+  claims?: AiEvidenceClaim[] | null
 }
 
 export interface ClinicalKnowledgeSource {

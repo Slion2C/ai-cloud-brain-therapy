@@ -15,7 +15,7 @@ public class AiEvidenceTraceService {
         List<String> safeRules = ruleHits == null ? List.of() : ruleHits.stream()
                 .filter(value -> value != null && value.matches("[A-Z0-9_:-]{1,80}"))
                 .distinct().toList();
-        return new AiEvidenceTrace(summary, modelVersion, safeRules,
+        return new AiEvidenceTrace(summary == null ? null : summary.metadataOnly(), modelVersion, safeRules,
                 summary == null ? 0 : summary.validSourceCount(), latencyMillis,
                 summary == null ? "PENDING_REVIEW" : summary.gate());
     }

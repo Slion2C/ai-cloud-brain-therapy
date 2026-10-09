@@ -40,7 +40,7 @@
         <div class="section-card fade-in">
           <div class="section-title">AI 审核结论</div>
           <div class="section-body">
-            <EvidenceGateBadge :summary="evidenceSummary" :model-used="modelUsed" />
+            <EvidenceGateBadge :summary="evidenceSummary" :claims="evidenceClaims" :model-used="modelUsed" />
             <div class="ai-verdict" :class="'verdict-' + verdict.level">
               <div class="verdict-icon" aria-hidden="true">{{ verdict.icon }}</div>
               <div class="verdict-text">
@@ -87,6 +87,7 @@ const verdict = ref({ level: 'low', icon: '✓', title: '审核通过', desc: ''
 const allowSubmit = ref(false)
 const confirmed = ref(false)
 const evidenceSummary = ref(null)
+const evidenceClaims = ref([])
 const modelUsed = ref(undefined)
 const toastVisible = ref(false)
 const toastMsg = ref('')
@@ -127,6 +128,7 @@ onMounted(async () => {
 
     const checkResult = await checkPrescription(checkPayload)
     evidenceSummary.value = checkResult.evidenceSummary || null
+    evidenceClaims.value = checkResult.claims || []
     modelUsed.value = checkResult.modelUsed
     allowSubmit.value = checkResult.allowSubmit !== false
 

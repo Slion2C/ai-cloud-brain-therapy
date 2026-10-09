@@ -96,3 +96,43 @@ def test_single_expert_repeat_annotation_requires_seven_day_gap_and_timezone():
     payload["repeatAnnotations"][0]["annotatedAt"] = "2026-01-08T10:00:00Z"
     result = validate(payload)
     assert result["repeatExactAgreement"] == 1
+
+
+def test_v2_labels_require_two_raters_adjudication_and_zero_training_overlap():
+    payload = {
+        "schema": "aic-clinical-labels-v2", "labelVersion": "labels-v2", "domain": "triage", "split": "test",
+        "expert": {"id": "clinician-1", "role": "clinician"},
+        "annotationAudit": {"raterIds": ["rater-a", "rater-b"], "adjudicatorRequired": True,
+                             "adjudicationStatus": "COMPLETE", "adjudicatorId": "rater-c",
+                             "checkedAt": "2026-01-10T10:00:00Z"},
+        "trainingOverlap": {"status": "VALIDATED", "overlapCount": 0,
+                            "checkedAt": "2026-01-10T10:00:00Z", "method": "sha256"},
+        "annotations": [{"annotationId": "a1", "caseId": "c1", "subjectId": "s1", "source": "fixture",
+                          "reason": "technical fixture", "labelVersion": "labels-v2",
+                          "status": "LABELED", "annotatedAt": "2026-01-01T10:00:00Z", "split": "test",
+                          "label": {"redFlag": True}}],
+        "repeatAnnotations": [], "splitAudit": {"patientDisjoint": True, "checkedAt": "2026-01-10T10:00:00Z"},
+    }
+    assert validate(payload)["metricsMayRun"] is True
+    payload["trainingOverlap"]["overlapCount"] = 1
+    with pytest.raises(ValueError, match="overlapCount"):
+        validate(payload)
+
+
+def test_v2_repeat_row_cannot_be_counted_as_primary_annotation():
+    payload = {
+        "schema": "aic-clinical-labels-v2", "labelVersion": "labels-v2", "domain": "triage", "split": "test",
+        "expert": {"id": "clinician-1", "role": "clinician"},
+        "annotationAudit": {"raterIds": ["rater-a", "rater-b"], "adjudicatorRequired": True,
+                             "adjudicationStatus": "COMPLETE", "adjudicatorId": "rater-c",
+                             "checkedAt": "2026-01-10T10:00:00Z"},
+        "trainingOverlap": {"status": "VALIDATED", "overlapCount": 0,
+                            "checkedAt": "2026-01-10T10:00:00Z", "method": "sha256"},
+        "annotations": [{"annotationId": "a1", "caseId": "c1", "subjectId": "s1", "source": "fixture",
+                          "reason": "technical fixture", "labelVersion": "labels-v2", "repeatOf": "old",
+                          "status": "LABELED", "annotatedAt": "2026-01-01T10:00:00Z", "split": "test",
+                          "label": {"redFlag": True}}],
+        "repeatAnnotations": [], "splitAudit": {"patientDisjoint": True, "checkedAt": "2026-01-10T10:00:00Z"},
+    }
+    with pytest.raises(ValueError, match="repeatOf"):
+        validate(payload)

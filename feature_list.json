@@ -465,6 +465,18 @@
       "status": "completed",
       "evidence": "2026-10-06：V69 采集任务与来源时间线、/teacher/source-visits 与 capture 接口、AI deidentify 内部契约及前端入口完成；inspection-service/common/ai-service compile、inspection-service tests、doctor-workstation vitest 317、vue-tsc、build 通过",
       "scope": "admin-service(Flyway V69) + common-service-lib + ai-service + inspection-service + doctor-workstation + docs"
+    },
+    {
+      "id": "feat-aic-p0-evidence-gates",
+      "name": "AIC P0 证据约束、患者级评测与复现门禁",
+      "description": "声明级证据门控、隐私安全、患者级标签契约、固定分母与 UNSCORABLE 评测、版本校验和 CI 复现门禁。",
+      "dependencies": [
+        "feat-medical-corpus-batch-2",
+        "feat-training-real-visit-capture"
+      ],
+      "status": "completed",
+      "evidence": "2026-10-09：声明级门控与证据面板完成；common 127、ai 296、inspection 186 后端测试通过；doctor 324、患者端 276、landing 38、admin 158 前端测试通过；四端类型检查/构建通过；P0 静态门禁通过；当前无临床标注，指标保持 UNSCORABLE。",
+      "scope": "common-service-lib + ai-service + inspection-service + business-service + 四个前端 + scripts + docs + CI"
     }
   ]
 }

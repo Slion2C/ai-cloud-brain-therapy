@@ -5,6 +5,7 @@ import com.cloudbrain.ai.llm.service.LlmClientService;
 import com.cloudbrain.ai.log.service.AiCallLogService;
 import com.cloudbrain.ai.prompt.service.AiPromptTemplateService;
 import com.cloudbrain.common.ai.AiEvidenceSummary;
+import com.cloudbrain.common.ai.AiEvidenceClaim;
 import com.cloudbrain.consultation.domain.ConsultationRecord;
 import com.cloudbrain.examresult.domain.ExamResult;
 import com.cloudbrain.examresult.repository.ExamResultRepository;
@@ -178,7 +179,10 @@ public class MedicalRecordAiService {
                 0,
                 false,
                 List.of("SOURCE_TRACE_UNAVAILABLE"),
-                "medical-record-" + consultation.getId()
+                AiEvidenceClaim.opaqueReference("medical-record", consultation.getId()),
+                List.of(new AiEvidenceClaim("medical-record-context", "MEDICAL_RECORD_CONTEXT",
+                        "病历草稿使用了当前问诊及既有临床上下文", "encounter-context", null,
+                        "UNREVIEWED", "CURRENT_ENCOUNTER", "CURRENT_RECORD", null, null, "UNKNOWN", "NONE"))
         );
     }
 

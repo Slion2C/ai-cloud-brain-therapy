@@ -2,6 +2,7 @@ package com.cloudbrain.triage.dto;
 
 import com.cloudbrain.triage.domain.TriageResult;
 import com.cloudbrain.common.ai.AiEvidenceSummary;
+import com.cloudbrain.common.ai.AiEvidenceClaim;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -53,14 +54,23 @@ public record TriageResultResponse(
 
     private static AiEvidenceSummary evidence(TriageResult result) {
         // The persisted triage record has no source list yet. Do not turn ragUsed into a fake citation.
-        String traceId = "triage-" + String.valueOf(result.getId());
+        // Keep scope metadata semantic and opaque; registration/database IDs must not be exposed in
+        // an evidence claim returned through the API.
+        String traceId = AiEvidenceClaim.opaqueReference("triage", result.getId());
+        String claimReference = AiEvidenceClaim.opaqueReference("triage-claim", result.getId());
         if (Boolean.TRUE.equals(result.getRagUsed())) {
             return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED,
                     Boolean.TRUE.equals(result.getModelUsed()) ? "MIXED" : "RAG", 1, null, 0,
-                    false, List.of("SOURCE_TRACE_UNAVAILABLE"), traceId);
+                    false, List.of("SOURCE_TRACE_UNAVAILABLE"), traceId,
+                    List.of(new AiEvidenceClaim(claimReference, "TRIAGE_RECOMMENDATION",
+                            result.getReason(), null, null, "UNREVIEWED", "CURRENT_ENCOUNTER", null,
+                            result.getCreatedAt() == null ? null : result.getCreatedAt().toString(), null, "UNKNOWN", "NONE")));
         }
         return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED, "NONE", 1, 0, 0,
-                false, List.of("NO_VERIFIABLE_SOURCE"), traceId);
+                false, List.of("NO_VERIFIABLE_SOURCE"), traceId,
+                List.of(new AiEvidenceClaim(claimReference, "TRIAGE_RECOMMENDATION",
+                        result.getReason(), null, null, "UNREVIEWED", "CURRENT_ENCOUNTER", null,
+                        result.getCreatedAt() == null ? null : result.getCreatedAt().toString(), null, "UNKNOWN", "NONE")));
     }
 
     private static List<String> suggestions(String suggestionsJson, ObjectMapper objectMapper) {

@@ -6,6 +6,7 @@ import com.cloudbrain.ai.llm.service.PromptRedactor;
 import com.cloudbrain.ai.security.EvidenceGateService;
 import com.cloudbrain.examai.ExamModelClient;
 import com.cloudbrain.common.ai.AiEvidenceSummary;
+import com.cloudbrain.common.ai.AiEvidenceClaim;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -83,8 +84,14 @@ public class LabModelService {
         if (validSources==0) reasons.add(context.status().equals("NO_MATCH") ? "NO_RAG_SOURCE" : "NO_VERIFIABLE_SOURCE");
         else if (validSources < cited.size()) reasons.add("SOURCE_NOT_MEDICALLY_REVIEWED");
         if ("UNAVAILABLE".equals(context.status())) reasons.add("RAG_UNAVAILABLE");
-        AiEvidenceSummary evidence=evidenceGate.evaluate(cited.isEmpty()?"NONE":"RAG",1,
-                validSources>0?1:0,validSources,false,reasons);
+        List<AiEvidenceClaim> claims = cited.stream().map(c -> new AiEvidenceClaim(
+                "lab-interpretation", "LAB_INTERPRETATION", report.interpretation(),
+                c.evidenceId() == null || c.evidenceId().isBlank()
+                        ? (c.chunkId() == null ? null : "chunk:" + c.chunkId()) : c.evidenceId(),
+                c.version(), c.reviewStatus(), "CURRENT_PATIENT", "CURRENT_ORDER", null, null,
+                "UNKNOWN", "NONE")).toList();
+        AiEvidenceSummary evidence=evidenceGate.evaluate(cited.isEmpty()?"NONE":"RAG",claims);
+        if (!reasons.isEmpty()) evidence=evidenceGate.evaluate(cited.isEmpty()?"NONE":"RAG",claims,reasons);
         return new Report(report.summary(),report.interpretation(),guideline?report.recommendations():"",report.limitations(),report.citationIds(),cited,context.status(),evidence);
     }
     public Comparison compare(ComparisonRequest request){

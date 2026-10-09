@@ -28,7 +28,7 @@
     <p v-if="error" class="warning" role="alert">{{ error }}</p>
     <template v-if="analysis?.status === 'SUCCEEDED'">
       <div class="quality"><strong>资料质量与待补信息</strong><ul><li v-for="text in issues" :key="text">{{ text }}</li></ul></div>
-      <EvidenceGateBadge :summary="data?.analysis.evidenceSummary" :model-used="true" />
+      <EvidenceGateBadge :summary="data?.analysis.evidenceSummary" :claims="data?.analysis.claims" :model-used="true" />
       <p class="muted">逐条核对部位、侧别、数值与来源。修改内容将撤销确认并使旧草稿失效。</p>
       <fieldset :disabled="busy">
         <div v-if="findings.length" class="paged-panel">
@@ -77,7 +77,7 @@
     <div v-if="generating" class="processing-status" role="status" aria-live="polite"><span class="loading-spinner" aria-hidden="true" /><div><strong>正在生成报告草稿</strong><p>正在检索依据并整理已确认所见，请稍候。可继续手工录入报告。</p></div></div>
     <div v-if="report" class="report">
       <p class="rag-status">{{ ragLabel }}</p>
-      <EvidenceGateBadge :summary="report.evidenceSummary" />
+      <EvidenceGateBadge :summary="report.evidenceSummary" :claims="report.claims" />
       <div class="paged-panel">
         <div :key="reportIndex" class="report-scroll" role="region" :aria-label="currentReportPage?.label" tabindex="0">
           <template v-if="currentReportPage"><strong>{{ currentReportPage.label }}</strong><p class="pre">{{ currentReportPage.text || '无' }}</p>

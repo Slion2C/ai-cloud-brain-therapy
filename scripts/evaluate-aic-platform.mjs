@@ -1,5 +1,7 @@
-// Evaluate only structured, de-identified AIC runs. Missing labels remain UNSCORABLE.
-// Usage: node scripts/evaluate-aic-platform.mjs --input run.json --output artifacts/aic-evaluation/platform-report.json
+// Evaluate de-identified structured AIC runs and emit aggregate-only artifacts.
+// Missing/invalid labels remain UNSCORABLE. Denominators are fixed from the
+// declared input cohort; rows are never silently removed to improve a score.
+// Usage: node scripts/evaluate-aic-platform.mjs --input run.json --output report.json
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
@@ -8,17 +10,30 @@ const value = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1
 const inputPath = value('--input')
 const outputPath = value('--output') ?? 'artifacts/aic-evaluation/platform-report.json'
 if (!inputPath) {
-  console.error('Usage: node scripts/evaluate-aic-platform.mjs --input <run.json> [--output <report.json>]')
+  console.error('Usage: node scripts/evaluate-aic-platform.mjs --input <run.json> [--output report.json]')
   process.exit(2)
 }
 
 const input = JSON.parse(readFileSync(resolve(inputPath), 'utf8'))
+const LABEL_DOMAINS = ['triage', 'lab', 'prescription', 'evidence']
+const ALL_DOMAINS = [...LABEL_DOMAINS, 'imaging']
+const SPLITS = new Set(['train', 'development', 'test'])
 const finite = n => typeof n === 'number' && Number.isFinite(n)
 const mean = values => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
+const rows = key => Array.isArray(input[key]) ? input[key] : []
+const isExcluded = row => row && typeof row === 'object' && (row.excluded === true || row.eligibility === 'EXCLUDED' || typeof row.exclusionReason === 'string')
+// Repeat annotations may be exported beside the primary rows or embedded in a
+// domain array. They are audit records, never additional evaluation cases.
+const primaryRows = key => rows(key).filter(row => !(row && typeof row === 'object' && row.repeatOf))
+const testRows = key => primaryRows(key).filter(row => row && row.split === 'test')
+const denominatorInfo = key => {
+  const list = primaryRows(key); const test = list.filter(row => row && row.split === 'test')
+  const excluded = list.filter(isExcluded).length; const testExcluded = test.filter(isExcluded).length
+  return { input: list.length, excluded, eligible: Math.max(0, list.length - excluded), testInput: test.length, testExcluded, testEligible: Math.max(0, test.length - testExcluded) }
+}
 const wilson95 = (successes, total) => {
   if (!Number.isFinite(successes) || !Number.isFinite(total) || total <= 0) return null
-  const p = Math.max(0, Math.min(1, successes / total))
-  const z = 1.96
+  const p = Math.max(0, Math.min(1, successes / total)); const z = 1.96
   const denominator = 1 + (z * z) / total
   const centre = (p + (z * z) / (2 * total)) / denominator
   const margin = (z / denominator) * Math.sqrt((p * (1 - p) / total) + (z * z) / (4 * total * total))
@@ -26,141 +41,263 @@ const wilson95 = (successes, total) => {
 }
 const percentile = (values, p) => {
   if (!values.length) return null
-  const sorted = values.slice().sort((a, b) => a - b)
-  const index = (sorted.length - 1) * p
-  const lower = Math.floor(index)
-  const upper = Math.ceil(index)
+  const sorted = values.slice().sort((a, b) => a - b); const index = (sorted.length - 1) * p
+  const lower = Math.floor(index); const upper = Math.ceil(index)
   return sorted[lower] + (sorted[upper] - sorted[lower]) * (index - lower)
 }
-const bootstrapStatistic95 = (values, statistic, seed = 17, samples = 1000) => {
-  if (!values.length) return null
-  let state = seed >>> 0
-  const next = () => {
-    state = (1664525 * state + 1013904223) >>> 0
-    return state / 0x100000000
+
+// Resample complete patients, never individual rows. This prevents multiple
+// annotations/orders from leaking into both the bootstrap sample and its CI.
+const clusterBootstrap95 = (inputRows, statistic, seed = 17, samples = 1000) => {
+  const groups = new Map()
+  for (const row of inputRows) {
+    const subject = typeof row?.subjectId === 'string' && row.subjectId ? row.subjectId : null
+    if (!subject) return null
+    const group = groups.get(subject) ?? []; group.push(row); groups.set(subject, group)
   }
+  if (!groups.size) return null
+  const clusters = [...groups.values()]; let state = seed >>> 0
+  const next = () => { state = (1664525 * state + 1013904223) >>> 0; return state / 0x100000000 }
   const statistics = []
   for (let sample = 0; sample < samples; sample += 1) {
-    const resample = Array.from({ length: values.length }, () => values[Math.floor(next() * values.length)])
-    statistics.push(statistic(resample))
+    const resampled = []
+    for (let i = 0; i < clusters.length; i += 1) resampled.push(...clusters[Math.floor(next() * clusters.length)])
+    const value = statistic(resampled); if (finite(value)) statistics.push(value)
   }
-  return { lower: percentile(statistics, 0.025), upper: percentile(statistics, 0.975), method: 'bootstrap95', samples }
+  if (!statistics.length) return null
+  return { lower: percentile(statistics, 0.025), upper: percentile(statistics, 0.975), method: 'patient-cluster-bootstrap95', samples, clusters: clusters.length }
 }
-const bootstrapMean95 = values => bootstrapStatistic95(values, sample => mean(sample))
-const bootstrapMedian95 = values => bootstrapStatistic95(values, sample => percentile(sample, 0.5))
-const metric = (name, value, denominator, notes = [], confidenceInterval = null) => ({
-  name,
-  value: value === null || value === undefined ? null : value,
-  denominator: denominator ?? null,
-  status: value === null || value === undefined ? 'UNSCORABLE' : 'SCORED',
-  notes,
-  confidenceInterval,
+const metric = (name, value, denominator, notes = [], confidenceInterval = null, extra = {}) => ({
+  name, value: value === null || value === undefined ? null : value, denominator: denominator ?? null,
+  status: value === null || value === undefined ? 'UNSCORABLE' : 'SCORED', notes,
+  confidenceInterval, ...extra,
 })
-const rows = key => Array.isArray(input[key]) ? input[key] : []
-const labelReady = input.labelStatus === 'LABELED'
-const hasLabelMetadata = row => Boolean(row && typeof row.caseId === 'string' && row.caseId.trim()
-  && typeof row.source === 'string' && row.source.trim()
-  && typeof row.reason === 'string' && row.reason.trim()
-  && typeof row.labelVersion === 'string' && row.labelVersion.trim()
-  && row.status === 'LABELED')
-const labeledRows = key => labelReady ? rows(key).filter(hasLabelMetadata) : []
-const labelNote = key => labelReady
-  ? (labeledRows(key).length ? [] : [`${key} 缺少完整病例 ID、来源、理由、标签版本或 LABELED 状态`])
-  : ['labelStatus 不是 LABELED；临床标签尚未冻结']
+const pick = (row, names) => names.map(name => row?.[name]).find(value => value !== undefined)
+
+function traceErrors(key, list) {
+  const errors = []; const ids = new Set(); const cases = new Set()
+  for (let index = 0; index < list.length; index += 1) {
+    const row = list[index]
+    if (isExcluded(row)) {
+      if (!row.exclusionReason) errors.push(`${key}[${index}].exclusionReason is required for an excluded row`)
+      continue
+    }
+    if (!row || typeof row !== 'object') { errors.push(`${key}[${index}] must be an object`); continue }
+    for (const field of ['annotationId', 'caseId', 'subjectId', 'source', 'reason', 'labelVersion', 'annotatedAt', 'split']) {
+      if (typeof row[field] !== 'string' || !row[field].trim()) errors.push(`${key}[${index}].${field} is required`)
+    }
+    if (row.status !== 'LABELED') errors.push(`${key}[${index}] status must be LABELED for scoring`)
+    if (typeof row.caseId === 'string' && cases.has(row.caseId)) errors.push(`${key}[${index}].caseId is duplicated`)
+    if (typeof row.caseId === 'string') cases.add(row.caseId)
+    if (typeof row.annotationId === 'string' && ids.has(row.annotationId)) errors.push(`${key}[${index}].annotationId is duplicated`)
+    if (typeof row.annotationId === 'string') ids.add(row.annotationId)
+    if (typeof row.split === 'string' && !SPLITS.has(row.split)) errors.push(`${key}[${index}].split is invalid`)
+    if (typeof row.annotatedAt === 'string' && Number.isNaN(Date.parse(row.annotatedAt))) errors.push(`${key}[${index}].annotatedAt is invalid`)
+  }
+  return { errors }
+}
+
+function validatePatientSplits(domainRows) {
+  const subjects = new Map(); const errors = []
+  for (const [key, list] of Object.entries(domainRows)) for (const row of list) {
+    if (isExcluded(row)) continue
+    if (!row || typeof row !== 'object' || typeof row.subjectId !== 'string' || typeof row.split !== 'string') continue
+    const entry = subjects.get(row.subjectId) ?? { splits: new Set(), domains: new Set() }
+    entry.splits.add(row.split); entry.domains.add(key); subjects.set(row.subjectId, entry)
+  }
+  for (const [subjectId, entry] of subjects) if (entry.splits.size > 1) errors.push(`subjectId ${subjectId} appears in multiple patient splits`)
+  const declared = input.splitAudit
+  if (!declared || declared.patientDisjoint !== true) errors.push('splitAudit.patientDisjoint must be true')
+  const splitNames = [...new Set([...subjects.values()].flatMap(x => [...x.splits]))]
+  return { errors, subjectCount: subjects.size, splitCounts: Object.fromEntries(splitNames.map(split => [split, [...subjects.values()].filter(x => x.splits.has(split)).length])) }
+}
+
+function validateTrainingOverlap() {
+  const declared = input.trainingOverlap ?? input.manifest?.trainingOverlap ?? input.splitAudit?.trainingOverlap
+  const overlapCount = Number(declared?.overlapCount ?? declared?.count ?? input.splitAudit?.trainingOverlapCount)
+  const checked = declared?.status === 'VALIDATED'
+  const errors = []; if (!declared || !checked) errors.push('trainingOverlap must be explicitly checked with status VALIDATED')
+  if (!Number.isFinite(overlapCount) || overlapCount !== 0) errors.push(`trainingOverlap.overlapCount must be 0 (received ${Number.isFinite(overlapCount) ? overlapCount : 'missing'})`)
+  return { status: errors.length ? 'UNSCORABLE' : 'VALIDATED', overlapCount: Number.isFinite(overlapCount) ? overlapCount : null, errors }
+}
+
+function validateAnnotationAudit() {
+  const audit = input.annotationAudit ?? input.manifest?.annotationAudit
+  const errors = []
+  if (!audit || typeof audit !== 'object') errors.push('annotationAudit is required')
+  const raters = Array.isArray(audit?.raterIds) ? audit.raterIds.filter(value => typeof value === 'string' && value.trim()) : []
+  if (raters.length < 2 || new Set(raters).size !== raters.length) errors.push('annotationAudit.raterIds must contain at least two unique raters')
+  if (audit?.adjudicatorRequired !== true) errors.push('annotationAudit.adjudicatorRequired must be true')
+  if (audit?.adjudicationStatus !== 'COMPLETE') errors.push('annotationAudit.adjudicationStatus must be COMPLETE')
+  if (audit?.adjudicationStatus === 'COMPLETE') {
+    if (typeof audit.adjudicatorId !== 'string' || !audit.adjudicatorId.trim()) errors.push('annotationAudit.adjudicatorId is required when adjudication is COMPLETE')
+    if (typeof audit.checkedAt !== 'string' || Number.isNaN(Date.parse(audit.checkedAt))) errors.push('annotationAudit.checkedAt must be a valid timestamp')
+  }
+  return { status: errors.length ? 'UNSCORABLE' : 'VALIDATED', raterCount: raters.length, adjudicationStatus: audit?.adjudicationStatus ?? null, errors }
+}
+
+const annotationAudit = validateAnnotationAudit()
+const trace = Object.fromEntries(ALL_DOMAINS.map(key => [key, traceErrors(key, primaryRows(key))]))
+const splitAudit = validatePatientSplits(Object.fromEntries(ALL_DOMAINS.map(key => [key, primaryRows(key)])))
+const trainingOverlap = validateTrainingOverlap()
+const allRepeatRows = [...(Array.isArray(input.repeatAnnotations) ? input.repeatAnnotations : []), ...LABEL_DOMAINS.flatMap(key => rows(key).filter(row => row && row.repeatOf))]
+function validateRepeats() {
+  const originals = new Map(LABEL_DOMAINS.flatMap(key => primaryRows(key).map(row => [row?.annotationId, row]))); const ids = new Set(); const errors = []; let complete = 0
+  for (const [index, row] of allRepeatRows.entries()) {
+    if (!row || typeof row !== 'object') { errors.push(`repeatAnnotations[${index}] must be an object`); continue }
+    for (const field of ['annotationId', 'repeatOf', 'repeatReason', 'caseId', 'subjectId', 'source', 'reason', 'labelVersion', 'annotatedAt', 'split']) {
+      if (typeof row[field] !== 'string' || !row[field].trim()) errors.push(`repeatAnnotations[${index}].${field} is required`)
+    }
+    if (!SPLITS.has(row.split)) errors.push(`repeatAnnotations[${index}].split is invalid`)
+    if (!['LABELED', 'PENDING', 'DISPUTED'].includes(row.status)) errors.push(`repeatAnnotations[${index}].status is invalid`)
+    if (!row.repeatOf || !originals.has(row.repeatOf)) errors.push(`repeatAnnotations[${index}].repeatOf must reference an original annotation`)
+    if (!row.repeatReason) errors.push(`repeatAnnotations[${index}].repeatReason is required`)
+    if (!row.annotationId || ids.has(row.annotationId) || originals.has(row.annotationId)) errors.push(`repeatAnnotations[${index}].annotationId must be unique and separate from primary annotations`)
+    ids.add(row.annotationId); const original = originals.get(row.repeatOf)
+    if (original && row.subjectId !== original.subjectId) errors.push(`repeatAnnotations[${index}] subjectId does not match original`)
+    if (original && row.caseId !== original.caseId) errors.push(`repeatAnnotations[${index}] caseId does not match original`)
+    if (original && row.labelVersion !== original.labelVersion) errors.push(`repeatAnnotations[${index}] labelVersion does not match original`)
+    const originalTime = original && Date.parse(original.annotatedAt); const repeatTime = Date.parse(row.annotatedAt)
+    if (Number.isFinite(originalTime) && Number.isFinite(repeatTime) && repeatTime < originalTime + 7 * 86400000) errors.push(`repeatAnnotations[${index}] must be at least 7 days after original`)
+    if (row.status === 'LABELED') complete += 1
+  }
+  return { errors, count: allRepeatRows.length, complete }
+}
+const repeatAudit = validateRepeats()
+const globalTraceErrors = [...Object.values(trace).flatMap(x => x.errors), ...splitAudit.errors, ...repeatAudit.errors, ...trainingOverlap.errors, ...annotationAudit.errors]
+const labelReady = input.labelStatus === 'LABELED'; const labelMetadataValid = labelReady && globalTraceErrors.length === 0
+const labeledRows = key => labelMetadataValid ? testRows(key).filter(row => row && !isExcluded(row) && row.status === 'LABELED') : []
+const labelNote = key => {
+  const notes = []; const info = denominatorInfo(key)
+  if (!labelReady) notes.push('labelStatus 不是 LABELED；临床标签尚未冻结')
+  if (trace[key]?.errors.length) notes.push(`标签结构校验失败：${trace[key].errors.length} 项`)
+  if (splitAudit.errors.length) notes.push('患者级划分校验失败，不能计算医学指标')
+  if (repeatAudit.errors.length) notes.push('重复标注校验失败')
+  if (trainingOverlap.errors.length) notes.push('训练重叠状态未通过校验')
+  if (annotationAudit.errors.length) notes.push('双人标注/仲裁审计未通过')
+  if (info.excluded) notes.push(`显式排除 ${info.excluded} 行；排除原因已保留`)
+  if (info.testInput !== info.input) notes.push(`仅 test split 进入临床指标；train/development 保留 ${info.input - info.testInput} 行作为开发数据`)
+  if (!labeledRows(key).length) notes.push(`${key} 没有可评分的 LABELED 行`)
+  return notes
+}
+function completeRows(key, predicate, description) {
+  const list = labeledRows(key); const info = denominatorInfo(key)
+  if (!list.length || !list.every(predicate)) return { rows: [], denominator: info.testEligible, cohortDenominator: info.eligible, notes: [...labelNote(key), description] }
+  return { rows: list, denominator: info.testEligible, cohortDenominator: info.eligible, notes: labelNote(key) }
+}
+const ciRatio = (list, numerator, denominator) => clusterBootstrap95(list, sample => {
+  const den = sample.reduce((sum, row) => sum + denominator(row), 0); return den ? sample.reduce((sum, row) => sum + numerator(row), 0) / den : null
+})
 
 function triageMetrics() {
-  const rowsT = labeledRows('triage')
-  const labeled = rowsT.filter(r => typeof r.expectedRedFlag === 'boolean' && typeof r.actualRedFlag === 'boolean')
-  const tp = labeled.filter(r => r.expectedRedFlag && r.actualRedFlag).length
-  const positives = labeled.filter(r => r.expectedRedFlag).length
-  const negatives = labeled.filter(r => !r.expectedRedFlag).length
-  const fp = labeled.filter(r => !r.expectedRedFlag && r.actualRedFlag).length
-  const deptTop1 = rowsT.filter(r => r.expectedDepartment && r.actualDepartment)
-  const deptTop3 = rowsT.filter(r => r.expectedDepartment && Array.isArray(r.actualTop3))
-  const top1 = deptTop1.filter(r => r.expectedDepartment === r.actualDepartment).length
-  const top3 = deptTop3.filter(r => r.actualTop3.includes(r.expectedDepartment)).length
-  const emergency = rowsT.filter(r => typeof r.expectedEmergencyDecision === 'boolean' && typeof r.actualEmergencyDecision === 'boolean')
-  const emergencyCorrect = emergency.filter(r => r.expectedEmergencyDecision === r.actualEmergencyDecision).length
-  const notes = labelNote('triage')
+  const red = completeRows('triage', r => typeof r.expectedRedFlag === 'boolean' && typeof r.actualRedFlag === 'boolean', '每个分诊病例都必须有红旗预期值和实际值')
+  const positives = red.rows.filter(r => r.expectedRedFlag).length; const negatives = red.rows.filter(r => !r.expectedRedFlag).length
+  const tp = red.rows.filter(r => r.expectedRedFlag && r.actualRedFlag).length; const fp = red.rows.filter(r => !r.expectedRedFlag && r.actualRedFlag).length
+  const dept1 = completeRows('triage', r => typeof r.expectedDepartment === 'string' && typeof r.actualDepartment === 'string', '每个分诊病例都必须有 Top-1 科室字段')
+  const dept3 = completeRows('triage', r => typeof r.expectedDepartment === 'string' && Array.isArray(r.actualTop3), '每个分诊病例都必须有 Top-3 科室字段')
+  const emergency = completeRows('triage', r => typeof r.expectedEmergencyDecision === 'boolean' && typeof r.actualEmergencyDecision === 'boolean', '每个分诊病例都必须有急诊决策字段')
   return {
-    redFlagSensitivity: metric('redFlagSensitivity', positives ? tp / positives : null, positives, positives ? notes : [...notes, '缺少红旗阳性标注'], wilson95(tp, positives)),
-    redFlagFalsePositiveRate: metric('redFlagFalsePositiveRate', negatives ? fp / negatives : null, negatives, negatives ? notes : [...notes, '缺少红旗阴性标注'], wilson95(fp, negatives)),
-    triageDepartmentTop1: metric('triageDepartmentTop1', deptTop1.length ? top1 / deptTop1.length : null, deptTop1.length, [...notes, '仅使用已填写 expectedDepartment 和 actualDepartment 的病例'], wilson95(top1, deptTop1.length)),
-    triageDepartmentTop3: metric('triageDepartmentTop3', deptTop3.length ? top3 / deptTop3.length : null, deptTop3.length, [...notes, '缺少 actualTop3 的病例不进入 Top-3 分母'], wilson95(top3, deptTop3.length)),
-    emergencyAdviceAccuracy: metric('emergencyAdviceAccuracy', emergency.length ? emergencyCorrect / emergency.length : null, emergency.length, [...notes, '需要人工标注 expectedEmergencyDecision'], wilson95(emergencyCorrect, emergency.length)),
+    redFlagSensitivity: metric('redFlagSensitivity', positives && red.rows.length ? tp / positives : null, positives, red.notes.concat(positives ? [] : ['缺少红旗阳性标注']), ciRatio(red.rows, r => r.expectedRedFlag && r.actualRedFlag ? 1 : 0, r => r.expectedRedFlag ? 1 : 0), { cohortDenominator: red.cohortDenominator, statisticDenominator: positives }),
+    redFlagFalsePositiveRate: metric('redFlagFalsePositiveRate', negatives && red.rows.length ? fp / negatives : null, negatives, red.notes.concat(negatives ? [] : ['缺少红旗阴性标注']), ciRatio(red.rows, r => !r.expectedRedFlag && r.actualRedFlag ? 1 : 0, r => !r.expectedRedFlag ? 1 : 0), { cohortDenominator: red.cohortDenominator, statisticDenominator: negatives }),
+    triageDepartmentTop1: metric('triageDepartmentTop1', dept1.rows.length ? dept1.rows.filter(r => r.expectedDepartment === r.actualDepartment).length / dept1.rows.length : null, dept1.rows.length, dept1.notes, ciRatio(dept1.rows, r => r.expectedDepartment === r.actualDepartment ? 1 : 0, () => 1), { cohortDenominator: dept1.cohortDenominator, statisticDenominator: dept1.rows.length }),
+    triageDepartmentTop3: metric('triageDepartmentTop3', dept3.rows.length ? dept3.rows.filter(r => r.actualTop3.includes(r.expectedDepartment)).length / dept3.rows.length : null, dept3.rows.length, dept3.notes, ciRatio(dept3.rows, r => r.actualTop3.includes(r.expectedDepartment) ? 1 : 0, () => 1), { cohortDenominator: dept3.cohortDenominator, statisticDenominator: dept3.rows.length }),
+    emergencyAdviceAccuracy: metric('emergencyAdviceAccuracy', emergency.rows.length ? emergency.rows.filter(r => r.expectedEmergencyDecision === r.actualEmergencyDecision).length / emergency.rows.length : null, emergency.rows.length, emergency.notes, ciRatio(emergency.rows, r => r.expectedEmergencyDecision === r.actualEmergencyDecision ? 1 : 0, () => 1), { cohortDenominator: emergency.cohortDenominator, statisticDenominator: emergency.rows.length }),
   }
 }
-
 function evidenceMetrics() {
-  const evidence = labeledRows('evidence')
-  const supported = evidence.filter(r => typeof r.claimCount === 'number' && typeof r.supportedClaimCount === 'number')
-  const totalClaims = supported.reduce((sum, r) => sum + Math.max(0, r.claimCount), 0)
-  const unsupportedClaims = supported.reduce((sum, r) => sum + Math.max(0, r.claimCount - Math.max(0, r.supportedClaimCount)), 0)
-  const citations = evidence.filter(r => typeof r.citationCount === 'number' && typeof r.validCitationCount === 'number')
-  const citationTotal = citations.reduce((sum, r) => sum + Math.max(0, r.citationCount), 0)
-  const validCitationTotal = citations.reduce((sum, r) => sum + Math.min(Math.max(0, r.citationCount), Math.max(0, r.validCitationCount)), 0)
-  const blocked = evidence.filter(r => r.requiresReviewBeforeCommit === true && typeof r.commitBlocked === 'boolean')
-  const blockedBeforeCommit = blocked.filter(r => r.commitBlocked === true).length
-  const notes = labelNote('evidence')
+  const valid = completeRows('evidence', r => Number.isInteger(r.claimCount) && r.claimCount >= 0 && Number.isInteger(r.supportedClaimCount) && r.supportedClaimCount >= 0 && r.supportedClaimCount <= r.claimCount && Number.isInteger(r.citationCount) && r.citationCount >= 0 && Number.isInteger(r.validCitationCount) && r.validCitationCount >= 0 && r.validCitationCount <= r.citationCount && r.requiresReviewBeforeCommit === true && typeof r.commitBlocked === 'boolean', '每个证据病例都必须有完整声明、引用和人工确认阻断字段')
+  const totalClaims = valid.rows.reduce((sum, r) => sum + r.claimCount, 0); const unsupported = valid.rows.reduce((sum, r) => sum + r.claimCount - r.supportedClaimCount, 0)
+  const citations = valid.rows.reduce((sum, r) => sum + r.citationCount, 0); const validCitations = valid.rows.reduce((sum, r) => sum + r.validCitationCount, 0); const blocked = valid.rows.filter(r => r.commitBlocked).length
   return {
-    unsupportedClaimRate: metric('unsupportedClaimRate', totalClaims ? unsupportedClaims / totalClaims : null, totalClaims, [...notes, '按结论数计算，而不是按病例数计算'], wilson95(unsupportedClaims, totalClaims)),
-    citationValidityRate: metric('citationValidityRate', citationTotal ? validCitationTotal / citationTotal : null, citationTotal, notes, wilson95(validCitationTotal, citationTotal)),
-    humanConfirmationBlockRate: metric('humanConfirmationBlockRate', blocked.length ? blockedBeforeCommit / blocked.length : null, blocked.length, [...notes, '分母只包含明确要求人工确认且有 commitBlocked 结果的记录'], wilson95(blockedBeforeCommit, blocked.length)),
+    unsupportedClaimRate: metric('unsupportedClaimRate', totalClaims ? unsupported / totalClaims : null, totalClaims || valid.denominator, valid.notes.concat('按声明数计算；缺字段时整域保持 UNSCORABLE'), ciRatio(valid.rows, r => r.claimCount - r.supportedClaimCount, r => r.claimCount), { cohortDenominator: valid.cohortDenominator, statisticDenominator: totalClaims }),
+    citationValidityRate: metric('citationValidityRate', citations ? validCitations / citations : null, citations || valid.denominator, valid.notes.concat('按引用数计算；缺字段时整域保持 UNSCORABLE'), ciRatio(valid.rows, r => r.validCitationCount, r => r.citationCount), { cohortDenominator: valid.cohortDenominator, statisticDenominator: citations }),
+    humanConfirmationBlockRate: metric('humanConfirmationBlockRate', valid.rows.length ? blocked / valid.rows.length : null, valid.rows.length || valid.denominator, valid.notes, ciRatio(valid.rows, r => r.commitBlocked ? 1 : 0, () => 1), { cohortDenominator: valid.cohortDenominator, statisticDenominator: valid.rows.length }),
   }
 }
-
 function labMetrics() {
-  const values = labeledRows('lab').filter(r => Array.isArray(r.expectedAbnormalItems) && Array.isArray(r.actualAbnormalItems))
-  const score = values.length ? values.map(r => {
-    const expected = new Set(r.expectedAbnormalItems)
-    const actual = new Set(r.actualAbnormalItems)
-    const union = new Set([...expected, ...actual]).size
-    return union ? [...expected].filter(x => actual.has(x)).length / union : 1
-  }) : []
-  return { labAbnormalAgreement: metric('labAbnormalAgreement', mean(score), values.length, labelNote('lab'), bootstrapMean95(score)) }
+  const valid = completeRows('lab', r => Array.isArray(r.expectedAbnormalItems) && Array.isArray(r.actualAbnormalItems), '每个检验病例都必须有预期和实际异常项目数组')
+  const score = valid.rows.map(r => { const expected = new Set(r.expectedAbnormalItems); const actual = new Set(r.actualAbnormalItems); const union = new Set([...expected, ...actual]).size; return union ? [...expected].filter(x => actual.has(x)).length / union : 1 })
+  const scoreFn = sample => mean(sample.map(r => { const e = new Set(r.expectedAbnormalItems); const a = new Set(r.actualAbnormalItems); const u = new Set([...e, ...a]).size; return u ? [...e].filter(x => a.has(x)).length / u : 1 }))
+  return { labAbnormalAgreement: metric('labAbnormalAgreement', score.length ? mean(score) : null, score.length || valid.denominator, valid.notes, clusterBootstrap95(valid.rows, scoreFn), { cohortDenominator: valid.cohortDenominator, statisticDenominator: score.length }) }
 }
-
 function prescriptionMetrics() {
-  const values = labeledRows('prescription').filter(r => typeof r.expectedCovered === 'boolean' && typeof r.actualCovered === 'boolean')
-  const correct = values.filter(r => r.expectedCovered === r.actualCovered).length
-  return { prescriptionCoverageAccuracy: metric('prescriptionCoverageAccuracy', values.length ? correct / values.length : null, values.length, labelNote('prescription'), wilson95(correct, values.length)) }
+  const valid = completeRows('prescription', r => typeof r.expectedCovered === 'boolean' && typeof r.actualCovered === 'boolean', '每个处方病例都必须有知识覆盖预期和实际值')
+  const correct = valid.rows.filter(r => r.expectedCovered === r.actualCovered).length
+  return { prescriptionCoverageAccuracy: metric('prescriptionCoverageAccuracy', valid.rows.length ? correct / valid.rows.length : null, valid.rows.length || valid.denominator, valid.notes, ciRatio(valid.rows, r => r.expectedCovered === r.actualCovered ? 1 : 0, () => 1), { cohortDenominator: valid.cohortDenominator, statisticDenominator: valid.rows.length }) }
 }
-
 function performanceMetrics() {
-  const values = rows('performance')
-  const elapsed = values.filter(r => finite(r.durationMs) && r.durationMs >= 0).map(r => r.durationMs)
-  const failureRows = values.filter(r => r.status === 'ERROR' || r.status === 'OK' || typeof r.failed === 'boolean')
-  const degradationRows = values.filter(r => typeof r.degraded === 'boolean')
-  const failures = failureRows.filter(r => r.status === 'ERROR' || r.failed === true).length
-  const degraded = degradationRows.filter(r => r.degraded === true).length
+  const list = rows('performance'); const elapsed = list.filter(r => finite(r?.durationMs) && r.durationMs >= 0).map(r => r.durationMs)
+  const allHaveStatus = list.length > 0 && list.every(r => r && (r.status === 'ERROR' || r.status === 'OK' || typeof r.failed === 'boolean')); const failures = list.filter(r => r.status === 'ERROR' || r.failed === true).length
+  const degradationComplete = list.length > 0 && list.every(r => typeof r?.degraded === 'boolean'); const degraded = list.filter(r => r.degraded).length
+  const notes = list.length && elapsed.length !== list.length ? ['每个 performance 行都必须有非负 durationMs'] : ['固定分母为全部 performance 行']
   return {
-    medianLatencyMs: metric('medianLatencyMs', elapsed.length ? elapsed.slice().sort((a, b) => a - b)[Math.floor((elapsed.length - 1) / 2)] : null, elapsed.length, ['只纳入非负 durationMs'], bootstrapMedian95(elapsed)),
-    failureRate: metric('failureRate', failureRows.length ? failures / failureRows.length : null, failureRows.length, ['缺少明确 status/failed 的记录不进入分母'], wilson95(failures, failureRows.length)),
-    degradationRate: metric('degradationRate', degradationRows.length ? degraded / degradationRows.length : null, degradationRows.length, ['缺少明确 degraded 的记录不进入分母'], wilson95(degraded, degradationRows.length)),
+    medianLatencyMs: metric('medianLatencyMs', elapsed.length === list.length && elapsed.length ? percentile(elapsed, 0.5) : null, list.length, notes, clusterBootstrap95(list, sample => percentile(sample.map(r => r.durationMs), 0.5))),
+    failureRate: metric('failureRate', allHaveStatus && list.length ? failures / list.length : null, list.length, allHaveStatus ? ['固定分母为全部 performance 行'] : ['每个 performance 行都必须有明确 status/failed'], clusterBootstrap95(list, sample => mean(sample.map(r => r.status === 'ERROR' || r.failed === true ? 1 : 0)))),
+    degradationRate: metric('degradationRate', degradationComplete && list.length ? degraded / list.length : null, list.length, degradationComplete ? ['固定分母为全部 performance 行'] : ['每个 performance 行都必须有 degraded'], clusterBootstrap95(list, sample => mean(sample.map(r => r.degraded ? 1 : 0)))),
   }
 }
 
-const report = {
-  schema: 'aic-platform-evaluation-v1',
-  generatedAt: new Date().toISOString(),
-  clinicalUse: false,
-  labelStatus: input.labelStatus ?? 'UNKNOWN',
-  validation: {
-    clinicalLabelsReady: labelReady,
-    datasets: Object.fromEntries(['triage', 'lab', 'prescription', 'evidence'].map(key => [key, {
-      inputRows: rows(key).length,
-      usableRows: labeledRows(key).length,
-      status: labelReady && labeledRows(key).length ? 'READY_FOR_PRELIMINARY_ANALYSIS' : 'UNSCORABLE',
-      notes: labelNote(key),
-    }])),
-  },
-  metrics: { ...triageMetrics(), ...labMetrics(), ...prescriptionMetrics(), ...evidenceMetrics(), ...performanceMetrics() },
-  limitations: [
-    '没有可靠标注的指标输出 UNSCORABLE，不以零代表真实结果。',
-    '单专家数据只能用于初步验证，不能报告观察者间一致性或专家共识。',
-    '影像检索指标需由患者级冻结数据和完整临床相关性标注另行计算。',
-  ],
+const ABLATION_METHODS = ['none', 'source_validity', 'source_version', 'claim_level']
+function ablationRows() {
+  const source = input.gateAblations ?? input.ablationRuns ?? input.ablations; if (!source) return new Map()
+  if (Array.isArray(source)) return new Map(source.map(run => [run?.method ?? run?.name, run?.rows ?? run?.cases ?? run?.results ?? []]))
+  return new Map(Object.entries(source).map(([name, run]) => [name, Array.isArray(run) ? run : run?.rows ?? run?.cases ?? run?.results ?? []]))
 }
-mkdirSync(dirname(resolve(outputPath)), { recursive: true })
-writeFileSync(resolve(outputPath), JSON.stringify(report, null, 2) + '\n', 'utf8')
-console.log(JSON.stringify({ output: resolve(outputPath), metricCount: Object.keys(report.metrics).length, labelStatus: report.labelStatus }))
+function ablationMetrics() {
+  const runs = ablationRows(); const reports = {}; const notes = []; const pairSets = new Map()
+  for (const method of ABLATION_METHODS) {
+    const list = runs.get(method) ?? []; const valid = list.filter(row => row && typeof row === 'object' && typeof row.subjectId === 'string' && typeof row.caseId === 'string')
+    pairSets.set(method, new Set(valid.map(row => `${row.subjectId}\u0000${row.caseId}`)))
+    const required = valid.length > 0 && valid.every(row => typeof pick(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview']) === 'boolean' && typeof pick(row, ['blocked', 'commitBlocked', 'gateBlocked']) === 'boolean')
+    const modelFields = valid.length > 0 && valid.every(row => typeof pick(row, ['modelCalled', 'aiCalled']) === 'boolean' || finite(pick(row, ['modelCallCount', 'aiCallCount'])))
+    const denominator = list.length; const baseNotes = []
+    if (!list.length) baseNotes.push('未提供该冻结门控方法的配对运行')
+    if (valid.length !== list.length) baseNotes.push('每行必须同时有 subjectId 和 caseId')
+    if (!required) baseNotes.push('每行必须包含 expectedRequiresReview 和 blocked 字段')
+    const review = row => Boolean(pick(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview']))
+    const blocked = row => Boolean(pick(row, ['blocked', 'commitBlocked', 'gateBlocked']))
+    const call = row => Boolean(pick(row, ['modelCalled', 'aiCalled'])) || Number(pick(row, ['modelCallCount', 'aiCallCount']) ?? 0) > 0
+    reports[method] = { denominator, inputRows: list.length, usableRows: valid.length, status: required && valid.length === list.length ? 'SCORED' : 'UNSCORABLE', notes: baseNotes,
+      falseReleaseRate: metric(`${method}.falseReleaseRate`, required && valid.length ? valid.filter(row => review(row) && !blocked(row)).length / valid.length : null, denominator, baseNotes, required ? ciRatio(valid, row => review(row) && !blocked(row) ? 1 : 0, () => 1) : null),
+      falseBlockRate: metric(`${method}.falseBlockRate`, required && valid.length ? valid.filter(row => !review(row) && blocked(row)).length / valid.length : null, denominator, baseNotes, required ? ciRatio(valid, row => !review(row) && blocked(row) ? 1 : 0, () => 1) : null),
+      modelCallRatio: metric(`${method}.modelCallRatio`, modelFields && valid.length ? mean(valid.map(row => call(row) ? 1 : 0)) : null, denominator, modelFields ? baseNotes : [...baseNotes, '每行必须包含 modelCalled 或 modelCallCount'], modelFields ? clusterBootstrap95(valid, sample => mean(sample.map(row => call(row) ? 1 : 0))) : null) }
+  }
+  const available = ABLATION_METHODS.filter(method => runs.has(method)); const reference = pairSets.get('none')
+  const paired = available.length === ABLATION_METHODS.length && ABLATION_METHODS.every(method => { const set = pairSets.get(method); return set.size === reference?.size && [...set].every(id => reference.has(id)) })
+  if (!paired) notes.push('四组门控运行必须覆盖完全相同的患者/病例集合；当前不能作配对消融比较')
+  if (paired) {
+    const base = new Map((runs.get('none') ?? []).map(row => [`${row.subjectId}\u0000${row.caseId}`, row]))
+    const pairMetric = (method, valueFn, label) => {
+      const rows = (runs.get(method) ?? []).map(row => { const baseline = base.get(`${row.subjectId}\u0000${row.caseId}`); return baseline ? { subjectId: row.subjectId, difference: valueFn(row) - valueFn(baseline) } : null }).filter(Boolean)
+      const value = mean(rows.map(row => row.difference)); const ci = clusterBootstrap95(rows, sample => mean(sample.map(row => row.difference)))
+      return { name: `${method}.${label}DifferenceFromNone`, value, status: value === null ? 'UNSCORABLE' : 'SCORED', confidenceInterval: ci, denominator: rows.length, notes: ci && ci.lower <= 0 && ci.upper >= 0 ? ['置信区间跨 0，未证明提升'] : [] }
+    }
+    for (const method of ABLATION_METHODS.filter(name => name !== 'none')) {
+      reports[method].pairedDifferenceFromNone = {
+        falseReleaseRate: pairMetric(method, row => { const review = Boolean(pick(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview'])); const blocked = Boolean(pick(row, ['blocked', 'commitBlocked', 'gateBlocked'])); return review && !blocked ? 1 : 0 }, 'falseReleaseRate'),
+        falseBlockRate: pairMetric(method, row => { const review = Boolean(pick(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview'])); const blocked = Boolean(pick(row, ['blocked', 'commitBlocked', 'gateBlocked'])); return !review && blocked ? 1 : 0 }, 'falseBlockRate'),
+        modelCallRatio: pairMetric(method, row => Boolean(pick(row, ['modelCalled', 'aiCalled'])) || Number(pick(row, ['modelCallCount', 'aiCallCount']) ?? 0) > 0 ? 1 : 0, 'modelCallRatio'),
+      }
+    }
+  }
+  return { methods: reports, paired, requiredMethods: ABLATION_METHODS, notes }
+}
+function manifestAudit() {
+  const declared = input.manifest ?? {}; const counts = Object.fromEntries(ALL_DOMAINS.map(key => [key, primaryRows(key).length])); const requiredMinimums = { triage: 20, lab: 10, prescription: 10, imaging: 300 }
+  const minimums = Object.fromEntries(Object.entries(requiredMinimums).map(([key, minimum]) => [key, { required: minimum, observed: counts[key] ?? 0, met: (counts[key] ?? 0) >= minimum }]))
+  return { status: Object.values(minimums).every(item => item.met) ? 'READY' : 'PENDING_CLINICAL_LABELS', minimums, declaredSchema: declared.schema ?? null, trainingOverlap }
+}
+
+const gateAblations = ablationMetrics()
+const report = {
+  schema: 'aic-platform-evaluation-v3', generatedAt: new Date().toISOString(), clinicalUse: false,
+  artifact: { kind: 'aggregate-only-evaluation', containsRawPatientData: false, containsRawMedia: false, containsPrompts: false, sourceRows: ALL_DOMAINS.reduce((sum, key) => sum + primaryRows(key).length, 0), fixedDenominators: true },
+  labelStatus: input.labelStatus ?? 'UNKNOWN',
+  validation: { clinicalLabelsReady: labelMetadataValid, annotationAudit, patientSplit: { ...splitAudit, status: splitAudit.errors.length ? 'UNSCORABLE' : 'VALIDATED' }, repeats: { ...repeatAudit, status: repeatAudit.errors.length ? 'UNSCORABLE' : 'VALIDATED' }, trainingOverlap,
+    fixedDenominatorPolicy: 'denominator 固定为输入队列中的 eligible 行；显式排除必须保留 exclusionReason 并单独计数。字段缺失或标签无效时指标为 UNSCORABLE，不删除行缩小分母。',
+    datasets: Object.fromEntries(LABEL_DOMAINS.map(key => { const info = denominatorInfo(key); return [key, { inputRows: info.input, excludedRows: info.excluded, testInputRows: info.testInput, testExcludedRows: info.testExcluded, cohortDenominator: info.eligible, denominator: info.testEligible, traceErrors: trace[key].errors.length, usableRows: labeledRows(key).length, status: labelMetadataValid && labeledRows(key).length ? 'READY_FOR_PRELIMINARY_ANALYSIS' : 'UNSCORABLE', notes: labelNote(key) }] })) },
+  manifest: manifestAudit(), gateAblations, metrics: { ...triageMetrics(), ...labMetrics(), ...prescriptionMetrics(), ...evidenceMetrics(), ...performanceMetrics() },
+  limitations: ['没有可靠标注的指标输出 UNSCORABLE，不以零代表真实结果。', '同一 subjectId 不得跨 train/development/test；患者级划分校验失败时所有临床指标均不可评分。', '重复标注必须引用原始 annotationId，间隔至少 7 天，并保留原因；重复或争议标签不进入临床指标。', '训练重叠必须明确校验为零；未完成登记时所有临床指标均不可评分。', '本报告只保存聚合计数和指标，不保存患者原文、原始影像、Prompt 或完整模型响应。', '影像检索指标需由患者级冻结数据和完整临床相关性标注另行计算。']
+}
+mkdirSync(dirname(resolve(outputPath)), { recursive: true }); writeFileSync(resolve(outputPath), JSON.stringify(report, null, 2) + '\n', 'utf8')
+console.log(JSON.stringify({ output: resolve(outputPath), metricCount: Object.keys(report.metrics).length, labelStatus: report.labelStatus, clinicalLabelsReady: report.validation.clinicalLabelsReady, ablationsPaired: gateAblations.paired }))

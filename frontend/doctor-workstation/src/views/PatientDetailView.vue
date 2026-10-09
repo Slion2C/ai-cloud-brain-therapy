@@ -70,7 +70,7 @@
       <div class="section-card">
         <div class="section-title">AI 分诊结果</div>
         <div class="section-body">
-          <EvidenceGateBadge :summary="triageResult?.evidenceSummary" :model-used="triageResult?.modelUsed" />
+          <EvidenceGateBadge :summary="triageResult?.evidenceSummary" :claims="triageResult?.claims" :model-used="triageResult?.modelUsed" />
           <div v-for="item in triageInfo" :key="item.label" class="detail-row" :class="{ 'no-border': item.last }">
             <span class="detail-label">{{ item.label }}</span>
             <span class="detail-value" v-html="item.value"></span>

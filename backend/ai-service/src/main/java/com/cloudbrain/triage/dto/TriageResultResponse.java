@@ -2,6 +2,7 @@ package com.cloudbrain.triage.dto;
 
 import com.cloudbrain.triage.domain.TriageResult;
 import com.cloudbrain.common.ai.AiEvidenceSummary;
+import com.cloudbrain.common.ai.AiEvidenceClaim;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -88,19 +89,33 @@ public record TriageResultResponse(
 
     private static AiEvidenceSummary evidence(TriageResult result) {
         // TriageResult predates persisted evidence traces. Keep this identifier stable across GETs
-        // and never infer support from the ragUsed boolean alone.
-        String traceId = "triage-" + String.valueOf(result.getId());
+        // and never infer support from the ragUsed boolean alone. The claim scope is deliberately
+        // a semantic label: registration/database IDs must not cross the API boundary as evidence
+        // metadata. The response already carries the authenticated result separately when needed.
+        String traceId = AiEvidenceClaim.opaqueReference("triage", result.getId());
+        String claimReference = AiEvidenceClaim.opaqueReference("triage-claim", result.getId());
+        String redFlagReference = AiEvidenceClaim.opaqueReference("triage-red-flag", result.getId());
         if (emergency(result)) {
             return new AiEvidenceSummary(AiEvidenceSummary.READY_FOR_REVIEW, "RULE", 1, 1, 1,
-                    false, List.of("RED_FLAG_RULE"), traceId);
+                    false, List.of("RED_FLAG_RULE"), traceId,
+                    List.of(new AiEvidenceClaim(redFlagReference, "TRIAGE_RED_FLAG",
+                            "规则命中分诊红旗", "triage-rules", "triage-rules-v1", "SYSTEM_VALIDATED",
+                            "CURRENT_ENCOUNTER", null, result.getCreatedAt() == null ? null : result.getCreatedAt().toString(),
+                            null, "RULE_SUPPORTED", "NONE")));
         }
         if (Boolean.TRUE.equals(result.getRagUsed())) {
             return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED,
                     Boolean.TRUE.equals(result.getModelUsed()) ? "MIXED" : "RAG", 1, null, 0,
-                    false, List.of("SOURCE_TRACE_UNAVAILABLE"), traceId);
+                    false, List.of("SOURCE_TRACE_UNAVAILABLE"), traceId,
+                    List.of(new AiEvidenceClaim(claimReference, "TRIAGE_RECOMMENDATION",
+                            result.getReason(), null, null, "UNREVIEWED", "CURRENT_ENCOUNTER", null,
+                            result.getCreatedAt() == null ? null : result.getCreatedAt().toString(), null, "UNKNOWN", "NONE")));
         }
         return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED, "NONE", 1, 0, 0,
-                false, List.of("NO_VERIFIABLE_SOURCE"), traceId);
+                false, List.of("NO_VERIFIABLE_SOURCE"), traceId,
+                List.of(new AiEvidenceClaim(claimReference, "TRIAGE_RECOMMENDATION",
+                        result.getReason(), null, null, "UNREVIEWED", "CURRENT_ENCOUNTER", null,
+                        result.getCreatedAt() == null ? null : result.getCreatedAt().toString(), null, "UNKNOWN", "NONE")));
     }
 
     private static boolean emergency(TriageResult result) {

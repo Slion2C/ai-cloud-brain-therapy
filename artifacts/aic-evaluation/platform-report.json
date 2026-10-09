@@ -1,0 +1,546 @@
+{
+  "schema": "aic-platform-evaluation-v3",
+  "generatedAt": "2026-10-09T10:05:20.415Z",
+  "clinicalUse": false,
+  "artifact": {
+    "kind": "aggregate-only-evaluation",
+    "containsRawPatientData": false,
+    "containsRawMedia": false,
+    "containsPrompts": false,
+    "sourceRows": 0,
+    "fixedDenominators": true
+  },
+  "labelStatus": "PENDING",
+  "validation": {
+    "clinicalLabelsReady": false,
+    "annotationAudit": {
+      "status": "UNSCORABLE",
+      "raterCount": 0,
+      "adjudicationStatus": "PENDING",
+      "errors": [
+        "annotationAudit.raterIds must contain at least two unique raters",
+        "annotationAudit.adjudicatorRequired must be true",
+        "annotationAudit.adjudicationStatus must be COMPLETE"
+      ]
+    },
+    "patientSplit": {
+      "errors": [],
+      "subjectCount": 0,
+      "splitCounts": {},
+      "status": "VALIDATED"
+    },
+    "repeats": {
+      "errors": [],
+      "count": 0,
+      "complete": 0,
+      "status": "VALIDATED"
+    },
+    "trainingOverlap": {
+      "status": "UNSCORABLE",
+      "overlapCount": null,
+      "errors": [
+        "trainingOverlap must be explicitly checked with status VALIDATED",
+        "trainingOverlap.overlapCount must be 0 (received missing)"
+      ]
+    },
+    "fixedDenominatorPolicy": "denominator 固定为输入队列中的 eligible 行；显式排除必须保留 exclusionReason 并单独计数。字段缺失或标签无效时指标为 UNSCORABLE，不删除行缩小分母。",
+    "datasets": {
+      "triage": {
+        "inputRows": 0,
+        "excludedRows": 0,
+        "testInputRows": 0,
+        "testExcludedRows": 0,
+        "cohortDenominator": 0,
+        "denominator": 0,
+        "traceErrors": 0,
+        "usableRows": 0,
+        "status": "UNSCORABLE",
+        "notes": [
+          "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "训练重叠状态未通过校验",
+          "双人标注/仲裁审计未通过",
+          "triage 没有可评分的 LABELED 行"
+        ]
+      },
+      "lab": {
+        "inputRows": 0,
+        "excludedRows": 0,
+        "testInputRows": 0,
+        "testExcludedRows": 0,
+        "cohortDenominator": 0,
+        "denominator": 0,
+        "traceErrors": 0,
+        "usableRows": 0,
+        "status": "UNSCORABLE",
+        "notes": [
+          "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "训练重叠状态未通过校验",
+          "双人标注/仲裁审计未通过",
+          "lab 没有可评分的 LABELED 行"
+        ]
+      },
+      "prescription": {
+        "inputRows": 0,
+        "excludedRows": 0,
+        "testInputRows": 0,
+        "testExcludedRows": 0,
+        "cohortDenominator": 0,
+        "denominator": 0,
+        "traceErrors": 0,
+        "usableRows": 0,
+        "status": "UNSCORABLE",
+        "notes": [
+          "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "训练重叠状态未通过校验",
+          "双人标注/仲裁审计未通过",
+          "prescription 没有可评分的 LABELED 行"
+        ]
+      },
+      "evidence": {
+        "inputRows": 0,
+        "excludedRows": 0,
+        "testInputRows": 0,
+        "testExcludedRows": 0,
+        "cohortDenominator": 0,
+        "denominator": 0,
+        "traceErrors": 0,
+        "usableRows": 0,
+        "status": "UNSCORABLE",
+        "notes": [
+          "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "训练重叠状态未通过校验",
+          "双人标注/仲裁审计未通过",
+          "evidence 没有可评分的 LABELED 行"
+        ]
+      }
+    }
+  },
+  "manifest": {
+    "status": "PENDING_CLINICAL_LABELS",
+    "minimums": {
+      "triage": {
+        "required": 20,
+        "observed": 0,
+        "met": false
+      },
+      "lab": {
+        "required": 10,
+        "observed": 0,
+        "met": false
+      },
+      "prescription": {
+        "required": 10,
+        "observed": 0,
+        "met": false
+      },
+      "imaging": {
+        "required": 300,
+        "observed": 0,
+        "met": false
+      }
+    },
+    "declaredSchema": null,
+    "trainingOverlap": {
+      "status": "UNSCORABLE",
+      "overlapCount": null,
+      "errors": [
+        "trainingOverlap must be explicitly checked with status VALIDATED",
+        "trainingOverlap.overlapCount must be 0 (received missing)"
+      ]
+    }
+  },
+  "gateAblations": {
+    "methods": {
+      "none": {
+        "denominator": 0,
+        "inputRows": 0,
+        "usableRows": 0,
+        "status": "UNSCORABLE",
+        "notes": [
+          "未提供该冻结门控方法的配对运行",
+          "每行必须包含 expectedRequiresReview 和 blocked 字段"
+        ],
+        "falseReleaseRate": {
+          "name": "none.falseReleaseRate",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          ],
+          "confidenceInterval": null
+        },
+        "falseBlockRate": {
+          "name": "none.falseBlockRate",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          ],
+          "confidenceInterval": null
+        },
+        "modelCallRatio": {
+          "name": "none.modelCallRatio",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段",
+            "每行必须包含 modelCalled 或 modelCallCount"
+          ],
+          "confidenceInterval": null
+        }
+      },
+      "source_validity": {
+        "denominator": 0,
+        "inputRows": 0,
+        "usableRows": 0,
+        "status": "UNSCORABLE",
+        "notes": [
+          "未提供该冻结门控方法的配对运行",
+          "每行必须包含 expectedRequiresReview 和 blocked 字段"
+        ],
+        "falseReleaseRate": {
+          "name": "source_validity.falseReleaseRate",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          ],
+          "confidenceInterval": null
+        },
+        "falseBlockRate": {
+          "name": "source_validity.falseBlockRate",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          ],
+          "confidenceInterval": null
+        },
+        "modelCallRatio": {
+          "name": "source_validity.modelCallRatio",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段",
+            "每行必须包含 modelCalled 或 modelCallCount"
+          ],
+          "confidenceInterval": null
+        }
+      },
+      "source_version": {
+        "denominator": 0,
+        "inputRows": 0,
+        "usableRows": 0,
+        "status": "UNSCORABLE",
+        "notes": [
+          "未提供该冻结门控方法的配对运行",
+          "每行必须包含 expectedRequiresReview 和 blocked 字段"
+        ],
+        "falseReleaseRate": {
+          "name": "source_version.falseReleaseRate",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          ],
+          "confidenceInterval": null
+        },
+        "falseBlockRate": {
+          "name": "source_version.falseBlockRate",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          ],
+          "confidenceInterval": null
+        },
+        "modelCallRatio": {
+          "name": "source_version.modelCallRatio",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段",
+            "每行必须包含 modelCalled 或 modelCallCount"
+          ],
+          "confidenceInterval": null
+        }
+      },
+      "claim_level": {
+        "denominator": 0,
+        "inputRows": 0,
+        "usableRows": 0,
+        "status": "UNSCORABLE",
+        "notes": [
+          "未提供该冻结门控方法的配对运行",
+          "每行必须包含 expectedRequiresReview 和 blocked 字段"
+        ],
+        "falseReleaseRate": {
+          "name": "claim_level.falseReleaseRate",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          ],
+          "confidenceInterval": null
+        },
+        "falseBlockRate": {
+          "name": "claim_level.falseBlockRate",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          ],
+          "confidenceInterval": null
+        },
+        "modelCallRatio": {
+          "name": "claim_level.modelCallRatio",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "未提供该冻结门控方法的配对运行",
+            "每行必须包含 expectedRequiresReview 和 blocked 字段",
+            "每行必须包含 modelCalled 或 modelCallCount"
+          ],
+          "confidenceInterval": null
+        }
+      }
+    },
+    "paired": false,
+    "requiredMethods": [
+      "none",
+      "source_validity",
+      "source_version",
+      "claim_level"
+    ],
+    "notes": [
+      "四组门控运行必须覆盖完全相同的患者/病例集合；当前不能作配对消融比较"
+    ]
+  },
+  "metrics": {
+    "redFlagSensitivity": {
+      "name": "redFlagSensitivity",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "训练重叠状态未通过校验",
+        "双人标注/仲裁审计未通过",
+        "triage 没有可评分的 LABELED 行",
+        "每个分诊病例都必须有红旗预期值和实际值",
+        "缺少红旗阳性标注"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "statisticDenominator": 0
+    },
+    "redFlagFalsePositiveRate": {
+      "name": "redFlagFalsePositiveRate",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "训练重叠状态未通过校验",
+        "双人标注/仲裁审计未通过",
+        "triage 没有可评分的 LABELED 行",
+        "每个分诊病例都必须有红旗预期值和实际值",
+        "缺少红旗阴性标注"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "statisticDenominator": 0
+    },
+    "triageDepartmentTop1": {
+      "name": "triageDepartmentTop1",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "训练重叠状态未通过校验",
+        "双人标注/仲裁审计未通过",
+        "triage 没有可评分的 LABELED 行",
+        "每个分诊病例都必须有 Top-1 科室字段"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "statisticDenominator": 0
+    },
+    "triageDepartmentTop3": {
+      "name": "triageDepartmentTop3",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "训练重叠状态未通过校验",
+        "双人标注/仲裁审计未通过",
+        "triage 没有可评分的 LABELED 行",
+        "每个分诊病例都必须有 Top-3 科室字段"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "statisticDenominator": 0
+    },
+    "emergencyAdviceAccuracy": {
+      "name": "emergencyAdviceAccuracy",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "训练重叠状态未通过校验",
+        "双人标注/仲裁审计未通过",
+        "triage 没有可评分的 LABELED 行",
+        "每个分诊病例都必须有急诊决策字段"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "statisticDenominator": 0
+    },
+    "labAbnormalAgreement": {
+      "name": "labAbnormalAgreement",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "训练重叠状态未通过校验",
+        "双人标注/仲裁审计未通过",
+        "lab 没有可评分的 LABELED 行",
+        "每个检验病例都必须有预期和实际异常项目数组"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "statisticDenominator": 0
+    },
+    "prescriptionCoverageAccuracy": {
+      "name": "prescriptionCoverageAccuracy",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "训练重叠状态未通过校验",
+        "双人标注/仲裁审计未通过",
+        "prescription 没有可评分的 LABELED 行",
+        "每个处方病例都必须有知识覆盖预期和实际值"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "statisticDenominator": 0
+    },
+    "unsupportedClaimRate": {
+      "name": "unsupportedClaimRate",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "训练重叠状态未通过校验",
+        "双人标注/仲裁审计未通过",
+        "evidence 没有可评分的 LABELED 行",
+        "每个证据病例都必须有完整声明、引用和人工确认阻断字段",
+        "按声明数计算；缺字段时整域保持 UNSCORABLE"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "statisticDenominator": 0
+    },
+    "citationValidityRate": {
+      "name": "citationValidityRate",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "训练重叠状态未通过校验",
+        "双人标注/仲裁审计未通过",
+        "evidence 没有可评分的 LABELED 行",
+        "每个证据病例都必须有完整声明、引用和人工确认阻断字段",
+        "按引用数计算；缺字段时整域保持 UNSCORABLE"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "statisticDenominator": 0
+    },
+    "humanConfirmationBlockRate": {
+      "name": "humanConfirmationBlockRate",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "训练重叠状态未通过校验",
+        "双人标注/仲裁审计未通过",
+        "evidence 没有可评分的 LABELED 行",
+        "每个证据病例都必须有完整声明、引用和人工确认阻断字段"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "statisticDenominator": 0
+    },
+    "medianLatencyMs": {
+      "name": "medianLatencyMs",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "固定分母为全部 performance 行"
+      ],
+      "confidenceInterval": null
+    },
+    "failureRate": {
+      "name": "failureRate",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "每个 performance 行都必须有明确 status/failed"
+      ],
+      "confidenceInterval": null
+    },
+    "degradationRate": {
+      "name": "degradationRate",
+      "value": null,
+      "denominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "每个 performance 行都必须有 degraded"
+      ],
+      "confidenceInterval": null
+    }
+  },
+  "limitations": [
+    "没有可靠标注的指标输出 UNSCORABLE，不以零代表真实结果。",
+    "同一 subjectId 不得跨 train/development/test；患者级划分校验失败时所有临床指标均不可评分。",
+    "重复标注必须引用原始 annotationId，间隔至少 7 天，并保留原因；重复或争议标签不进入临床指标。",
+    "训练重叠必须明确校验为零；未完成登记时所有临床指标均不可评分。",
+    "本报告只保存聚合计数和指标，不保存患者原文、原始影像、Prompt 或完整模型响应。",
+    "影像检索指标需由患者级冻结数据和完整临床相关性标注另行计算。"
+  ]
+}

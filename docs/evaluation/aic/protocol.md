@@ -11,7 +11,9 @@
 
 ## 平台指标
 
-`evaluate-aic-platform.mjs` 读取脱敏的结构化输入，输出红旗敏感度/误报率、急诊建议准确性、分诊 Top-1/Top-3、检验异常发现一致性、无依据结论率、引用有效率、处方知识覆盖说明准确率、人工确认前阻断率、耗时、失败率和降级率。临床指标只接受 `labelStatus=LABELED` 且每行包含病例 ID、来源、理由、标签版本和 `LABELED` 状态；比例指标附 Wilson 95% 置信区间，检验一致性和延迟附确定性 bootstrap 95% 区间。字段缺失时输出 `UNSCORABLE`，不以零代替。
+`evaluate-aic-platform.mjs` 读取脱敏的结构化输入，输出红旗敏感度/误报率、急诊建议准确性、分诊 Top-1/Top-3、检验异常发现一致性、无依据结论率、引用有效率、处方知识覆盖说明准确率、人工确认前阻断率、耗时、失败率和降级率。临床指标只接受 `labelStatus=LABELED`、双人标注审计完成、训练重叠校验为零，且每行包含病例 ID、患者级 subject、来源、理由、标签版本和 `LABELED` 状态；指标分母固定为输入队列的 eligible 行，显式排除必须带原因并单独计数。比例指标附 Wilson 95% 置信区间，患者级指标和延迟附患者 cluster bootstrap 95% 区间。字段缺失、训练重叠未核验或标签不完整时输出 `UNSCORABLE`，不以零代替。
+
+证据门控固定提供四组冻结的配对运行：`none`、`source_validity`、`source_version`、`claim_level`。四组必须覆盖完全相同的患者集合，报告 false release、false block 和 model call ratio；缺少任一组或患者集合不一致时只输出 `UNSCORABLE`，不能从本地服务状态重建或补齐运行。
 
 ## 影像指标
 

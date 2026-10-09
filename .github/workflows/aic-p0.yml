@@ -1,0 +1,131 @@
+name: AIC P0 evidence gates
+
+on:
+  push:
+    branches: [main, master, merge-mirror-20260927]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aic-p0-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-governance:
+    name: Schema, leakage and secret gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run AIC static gate
+        run: node scripts/verify-aic-p0.mjs
+      - name: Validate tracked JSON contracts
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for path in [Path('docs/evaluation/aic/clinical-labels.schema.json'),
+                       Path('docs/evaluation/aic/case-manifest.json'),
+                       Path('artifacts/aic-evaluation/platform-report.json'),
+                       Path('artifacts/aic-evaluation/checksums.json')]:
+              json.loads(path.read_text(encoding='utf-8'))
+              print(f'validated {path}')
+          PY
+      - name: Validate imaging review labels and patient split rules
+        run: |
+          if [ -f docs/evaluation/aic/clinical-labels.json ]; then
+            python services/lesion-imaging/scripts/validate_review_labels.py \
+              --input docs/evaluation/aic/clinical-labels.json \
+              --output /tmp/clinical-label-audit.json
+          else
+            echo "No clinical labels are committed; metrics remain UNSCORABLE."
+          fi
+      - name: Check reproducibility manifest is current
+        run: |
+          node scripts/create-aic-checksums.mjs /tmp/aic-checksums.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          current = json.loads(Path('/tmp/aic-checksums.json').read_text())['files']
+          tracked = json.loads(Path('artifacts/aic-evaluation/checksums.json').read_text())['files']
+          if current != tracked:
+              missing = sorted(set(current) ^ set(tracked))
+              changed = sorted(k for k in set(current) & set(tracked) if current[k] != tracked[k])
+              raise SystemExit(f'checksum manifest is stale; missing={missing}, changed={changed}')
+          print(f'validated {len(current)} checksums')
+          PY
+
+  backend:
+    name: Backend Maven tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run backend tests
+        working-directory: backend
+        run: mvn -B test
+
+  frontend:
+    name: Frontend ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - doctor-workstation
+          - ai-cloud-brain-therapy
+          - landing-page
+          - admin-management
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/${{ matrix.app }}/package-lock.json
+      - name: Install dependencies
+        working-directory: frontend/${{ matrix.app }}
+        run: npm ci
+      - name: Run tests
+        working-directory: frontend/${{ matrix.app }}
+        run: npm run test
+      - name: Type check where available
+        working-directory: frontend/${{ matrix.app }}
+        run: npm run type-check --if-present
+      - name: Build
+        working-directory: frontend/${{ matrix.app }}
+        run: npm run build
+
+  imaging:
+    name: Imaging Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/lesion-imaging/requirements.txt
+      - name: Install imaging dependencies
+        run: |
+          python -m pip install --disable-pip-version-check -r services/lesion-imaging/requirements.txt
+          # The slice-stack contract test imports the dataset class but does
+          # not need CUDA or model weights. Use the small CPU wheel in CI.
+          python -m pip install --disable-pip-version-check torch==2.4.0 \
+            --index-url https://download.pytorch.org/whl/cpu
+      - name: Run imaging tests
+        working-directory: services/lesion-imaging
+        env:
+          PYTHONPATH: .
+        run: python -m pytest -q tests

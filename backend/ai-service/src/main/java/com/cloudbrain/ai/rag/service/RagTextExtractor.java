@@ -11,6 +11,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Set;
@@ -41,7 +46,29 @@ public class RagTextExtractor {
     }
 
     private String readPlainText(MultipartFile file) throws Exception {
-        return new String(file.getBytes(), StandardCharsets.UTF_8).replace("\uFEFF", "");
+        byte[] bytes = file.getBytes();
+        // A UTF-8 BOM is a byte marker, so remove it before trying a fallback
+        // charset. This also handles legacy GBK/GB18030 uploads that contain
+        // Chinese text but have no declared encoding.
+        if (bytes.length >= 3
+                && (bytes[0] & 0xff) == 0xef
+                && (bytes[1] & 0xff) == 0xbb
+                && (bytes[2] & 0xff) == 0xbf) {
+            bytes = java.util.Arrays.copyOfRange(bytes, 3, bytes.length);
+        }
+        try {
+            return decodeStrict(bytes, StandardCharsets.UTF_8);
+        } catch (CharacterCodingException ignored) {
+            return new String(bytes, Charset.forName("GB18030"));
+        }
+    }
+
+    private String decodeStrict(byte[] bytes, Charset charset) throws CharacterCodingException {
+        CharBuffer decoded = charset.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes));
+        return decoded.toString();
     }
 
     private String extractWithTika(MultipartFile file, String originalFilename) throws Exception {

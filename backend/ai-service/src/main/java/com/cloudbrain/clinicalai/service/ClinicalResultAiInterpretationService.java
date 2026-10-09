@@ -7,6 +7,7 @@ import com.cloudbrain.ai.security.EvidenceGateService;
 import com.cloudbrain.ai.rag.dto.RagDocumentHit;
 import com.cloudbrain.ai.rag.service.RagDocumentSearchService;
 import com.cloudbrain.clinicalai.dto.ClinicalResultAiInterpretationResponse;
+import com.cloudbrain.common.ai.AiEvidenceClaim;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -50,9 +51,8 @@ public class ClinicalResultAiInterpretationService {
             if (!parsed.isBlank()) {
                 ClinicalResultAiInterpretationResponse response =
                         new ClinicalResultAiInterpretationResponse(parsed, true, false, sources(knowledge),
-                                evidenceGateService.evaluate(knowledge.isEmpty() ? "NONE" : "MIXED", 1,
-                                        knowledge.isEmpty() ? 0 : (validSourceCount(knowledge) > 0 ? 1 : 0),
-                                        validSourceCount(knowledge), false, sourceReasons(knowledge)));
+                                evidenceGateService.evaluate(knowledge.isEmpty() ? "NONE" : "MIXED",
+                                        modelClaims(parsed, knowledge), sourceReasons(knowledge)));
                 logBusinessResult(startedAt, context, response, modelResult.model(), null, !knowledge.isEmpty());
                 return response;
             }
@@ -62,17 +62,16 @@ public class ClinicalResultAiInterpretationService {
         List<Map<String, String>> fallbackSources = new java.util.ArrayList<>(sources(knowledge));
         fallback.rules().forEach(rule -> fallbackSources.add(ClinicalResultAiInterpretationResponse.source(
                 rule.getItemName() + " · " + rule.getIndicatorName() + " 解读规则", rule.getSource(), rule.getVersion(), "RULE", rule.getReviewStatus())));
-        int reviewedRules = (int) fallback.rules().stream()
-                .filter(rule -> "REVIEWED".equalsIgnoreCase(rule.getReviewStatus())).count();
+        List<AiEvidenceClaim> ruleClaims = fallback.rules().stream().map(rule -> new AiEvidenceClaim(
+                "clinical-result-rule", "CLINICAL_RESULT_INTERPRETATION", rule.getExplanation(),
+                rule.getId() == null ? rule.getSource() : AiEvidenceClaim.opaqueReference("indicator-rule", rule.getId()),
+                rule.getVersion(), rule.getReviewStatus(), "CURRENT_PATIENT", "CURRENT_ORDER",
+                null, null, "RULE_SUPPORTED", "NONE")).toList();
         ClinicalResultAiInterpretationResponse response =
                 new ClinicalResultAiInterpretationResponse(fallback.text(), false, true, List.copyOf(fallbackSources),
-                        evidenceGateService.evaluate(fallback.rules().isEmpty() && knowledge.isEmpty() ? "NONE" : "RULE",
-                                1, fallback.rules().isEmpty() && knowledge.isEmpty() ? 0 : 1,
-                                validSourceCount(knowledge) + reviewedRules, false,
-                                fallback.rules().isEmpty() && knowledge.isEmpty()
-                                        ? List.of("NO_VERIFIABLE_SOURCE")
-                                        : (validSourceCount(knowledge) < knowledge.size() || reviewedRules < fallback.rules().size()
-                                        ? List.of("SOURCE_NOT_MEDICALLY_REVIEWED") : List.of())));
+                        evidenceGateService.evaluate(fallback.rules().isEmpty() ? "NONE" : "RULE",
+                                ruleClaims.isEmpty() ? modelClaims(fallback.text(), List.of()) : ruleClaims,
+                                fallback.rules().isEmpty() ? List.of("NO_VERIFIABLE_SOURCE") : List.of()));
         String error = modelResult.success() ? "模型返回内容解析失败，已使用规则解读" : modelResult.errorMessage();
         logBusinessResult(startedAt, context, response, modelResult.model(), error, !knowledge.isEmpty());
         return response;
@@ -133,6 +132,21 @@ public class ClinicalResultAiInterpretationService {
     private List<Map<String, String>> sources(List<RagDocumentHit> knowledge) {
         return knowledge.stream().map(hit -> ClinicalResultAiInterpretationResponse.source(
                 hit.title(), hit.source(), hit.version(), hit.scene(), hit.reviewStatus())).toList();
+    }
+
+    private List<AiEvidenceClaim> modelClaims(String interpretation, List<RagDocumentHit> knowledge) {
+        if (knowledge.isEmpty()) {
+            return List.of(new AiEvidenceClaim("clinical-result-interpretation", "CLINICAL_RESULT_INTERPRETATION",
+                    interpretation, "clinical-context", null, "UNREVIEWED", "CURRENT_PATIENT", "CURRENT_ORDER",
+                    null, null, "UNKNOWN", "NONE"));
+        }
+        // Retrieval proves only that the reference was available. The parser
+        // has no claim-to-excerpt entailment contract, so support stays unknown.
+        return knowledge.stream().map(hit -> new AiEvidenceClaim("clinical-result-interpretation",
+                "CLINICAL_RESULT_INTERPRETATION", interpretation,
+                hit.chunkId() == null ? hit.source() : "chunk:" + hit.chunkId(),
+                hit.version(), hit.reviewStatus(), "CURRENT_PATIENT", "CURRENT_ORDER",
+                null, null, "UNKNOWN", "NONE")).toList();
     }
 
     private int validSourceCount(List<RagDocumentHit> knowledge) {

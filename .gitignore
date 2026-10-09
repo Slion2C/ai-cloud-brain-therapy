@@ -51,7 +51,16 @@ deploy/training-library/
 # 本地部署日志
 artifacts/admin-deploy/**/*.log
 artifacts/**/*.log
-artifacts/aic-evaluation/
+# AIC evaluation outputs are safe to submit only when they are aggregate metadata.
+# Keep any ad-hoc exports ignored by default; explicitly allow the reviewed files.
+artifacts/aic-evaluation/*
+!artifacts/aic-evaluation/
+!artifacts/aic-evaluation/README.md
+!artifacts/aic-evaluation/platform-report.json
+!artifacts/aic-evaluation/checksums.json
+!artifacts/aic-evaluation/dataset-staging/
+!artifacts/aic-evaluation/dataset-staging/README.md
+!artifacts/aic-evaluation/dataset-staging/*.py
 artifacts/eval-ai-safety/
 
 # lesion 服务内误嵌套的产物目录

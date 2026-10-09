@@ -27,6 +27,7 @@ ROOT = Path(os.getenv("LESION_DATA_DIR", "./data")).resolve()
 ROLE = os.getenv("LESION_ROLE", "gateway")
 ROOT.mkdir(parents=True, exist_ok=True)
 CORPUS_ROOT = Path(os.getenv("LESION_CORPUS_DIR", str(ROOT / "corpus"))).resolve()
+SOURCE_DATA_ROOT = Path(os.getenv("LESION_SOURCE_DATA_DIR", "")).resolve() if os.getenv("LESION_SOURCE_DATA_DIR", "").strip() else None
 LIBRARY_URL = os.getenv("LESION_LIBRARY_URL", "").rstrip("/")
 LIBRARY_TOKEN = os.getenv("LESION_LIBRARY_TOKEN", "")
 LIBRARY_REQUIRED = os.getenv("LESION_LIBRARY_REQUIRED", "false").lower() in {"1", "true", "yes", "on"}
@@ -106,12 +107,38 @@ def library_get(path):
 
 @app.get("/health", dependencies=[Depends(authorized)])
 def health():
+    source_inventory = {}
+    if SOURCE_DATA_ROOT and SOURCE_DATA_ROOT.is_dir():
+        for name, relative in {
+            "lidcCt": "lidc-idri-ct-300/provenance.json",
+            "lidcAnnotations": "lidc-idri-annotations-300/provenance.json",
+            "physionet": "physionet/selected-provenance.json",
+        }.items():
+            path = SOURCE_DATA_ROOT / relative
+            if path.is_file():
+                try:
+                    payload = json.loads(path.read_text(encoding="utf-8"))
+                    summary = payload.get("summary", payload)
+                    inventory = {
+                        key: summary[key] for key in (
+                            "patients", "completePatients", "actualBytes", "actualGiB",
+                            "selectedPatients", "annotationObjects", "bytes", "gigabytes",
+                        ) if key in summary
+                    }
+                    if name == "physionet":
+                        inventory["fileCount"] = len(payload.get("files", []))
+                        inventory["sourceNames"] = [item.get("name") for item in payload.get("sources", [])]
+                    source_inventory[name] = inventory
+                except (OSError, ValueError, TypeError):
+                    source_inventory[name] = {"status": "PROVENANCE_UNREADABLE"}
     return {"role": ROLE, "pipeline": PIPELINE_VERSION,
             "gpuConfigured": bool(os.getenv("LESION_GPU_URL")),
             "retrievalExecutionLocation": "LOCAL",
             "retrievalConfigured": Path(os.getenv("LESION_MODEL_MANIFEST", "/models/manifest.json")).is_file() and CORPUS_ROOT.is_dir(),
             "imageLibraryConfigured": bool(LIBRARY_URL and len(LIBRARY_TOKEN) >= 32),
-            "modelManifestConfigured": Path(os.getenv("LESION_MODEL_MANIFEST", "/models/manifest.json")).is_file()}
+            "modelManifestConfigured": Path(os.getenv("LESION_MODEL_MANIFEST", "/models/manifest.json")).is_file(),
+            "sourceDataConfigured": bool(source_inventory),
+            "sourceDataInventory": source_inventory}
 
 
 @app.post("/dicom/import", dependencies=[Depends(authorized)])

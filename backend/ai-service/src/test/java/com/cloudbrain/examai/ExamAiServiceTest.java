@@ -22,7 +22,14 @@ class ExamAiServiceTest {
     @ParameterizedTest @EnumSource(ExamProfile.class)
     void passesActualImageContentForEveryProfile(ExamProfile p) {
         when(model.vision(anyString(),anyList())).thenReturn(json.valueToTree(new AnalysisResult(List.of(finding("MODEL_OBSERVATION")),List.of(),List.of())));
-        assertThat(service.analyze(input(p,"ORIGINAL_IMAGE")).findings()).hasSize(1);
+        AnalysisResult result = service.analyze(input(p,"ORIGINAL_IMAGE"));
+        assertThat(result.findings()).hasSize(1);
+        assertThat(result.claims()).hasSize(1);
+        assertThat(result.claims().get(0).sourceId()).startsWith("exam-source-").doesNotContain("8:3");
+        // Legacy clients do not provide a source revision. The claim remains
+        // traceable but must stay REVIEW_REQUIRED until the caller supplies one.
+        assertThat(result.claims().get(0).sourceVersion()).isNull();
+        assertThat(result.claims().get(0).reviewStatus()).isEqualTo("PENDING_REVIEW");
         verify(model).vision(contains(p.recognitionPrompt()),argThat(content -> content.stream().anyMatch(part ->
                 "image_url".equals(part.get("type")) && ((Map<?,?>)part.get("image_url")).get("url").toString().startsWith("data:image/png;base64,"))));
         verifyNoInteractions(rag);
@@ -30,6 +37,22 @@ class ExamAiServiceTest {
     @Test void reportsCannotMasqueradeAsIndependentImageObservation() {
         when(model.vision(anyString(),anyList())).thenReturn(json.valueToTree(new AnalysisResult(List.of(finding("MODEL_OBSERVATION")),List.of(),List.of())));
         assertThatThrownBy(() -> service.analyze(input(ExamProfile.HEAD_CT,"EXISTING_REPORT"))).isInstanceOf(BusinessException.class);
+    }
+    @Test void countsOneFindingOnceWithMultipleSourceEdges() {
+        Finding fromTwoPages = new Finding("lung", "NOT_EVALUABLE", "limited", "",
+                "MODEL_OBSERVATION", List.of("8:3", "8:4"), "missing images");
+        when(model.vision(anyString(), anyList())).thenReturn(json.valueToTree(
+                new AnalysisResult(List.of(fromTwoPages), List.of(), List.of())));
+        List<ImageInput> pages = List.of(
+                new ImageInput(new Source("8:3", 8L, 3, "ORIGINAL_IMAGE", "unknown", "", "v1"), "data:image/png;base64,aGVsbG8=", "page 3"),
+                new ImageInput(new Source("8:4", 8L, 4, "ORIGINAL_IMAGE", "unknown", "", "v1"), "data:image/png;base64,aGVsbG8=", "page 4"));
+
+        AnalysisResult result = service.analyze(new AnalysisRequest("CHEST_CT", "context", "selected pages", pages));
+
+        assertThat(result.claims()).hasSize(2);
+        assertThat(result.claims()).extracting(c -> c.claimId()).containsOnly(result.claims().get(0).claimId());
+        assertThat(result.evidenceSummary().claimCount()).isEqualTo(1);
+        assertThat(result.claims()).extracting(c -> c.sourceId()).doesNotHaveDuplicates();
     }
     @Test void rejectsUnknownSourceReferences() {
         Finding bad=new Finding("brain","ABNORMAL","finding","","MODEL_OBSERVATION",List.of("999:1"),"");
@@ -112,6 +135,19 @@ class ExamAiServiceTest {
         assertThat(result.evidenceSummary().gate()).isEqualTo("REVIEW_REQUIRED");
         assertThat(result.evidenceSummary().reasonCodes()).contains("SOURCE_NOT_MEDICALLY_REVIEWED");
         assertThat(result.evidenceSummary().validSourceCount()).isZero();
+    }
+    @Test void countsOneReportImpressionOnceWithMultipleCitations() throws Exception {
+        when(rag.retrieve(any(), anyString(), anyList())).thenReturn(new ExamRagService.Context(
+                List.of(new Citation(3L, "guideline one", "https://one", "v1", "quote one"),
+                        new Citation(4L, "guideline two", "https://two", "v1", "quote two")), "outline", "HYBRID"));
+        when(model.text(anyString(), anyString())).thenReturn(json.readTree(
+                "{\"impression\":\"limited\",\"recommendations\":\"\",\"citationIds\":[3,4]}"));
+
+        ReportResult result = service.report(reportInput());
+
+        assertThat(result.claims()).hasSize(2);
+        assertThat(result.claims()).extracting(c -> c.claimId()).containsOnly(result.claims().get(0).claimId());
+        assertThat(result.evidenceSummary().claimCount()).isEqualTo(1);
     }
     @Test void malformedCorrectionStillCannotProduceReport() throws Exception {
         knowledge();

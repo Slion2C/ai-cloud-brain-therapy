@@ -2,6 +2,7 @@ package com.cloudbrain.prescription.service;
 
 import com.cloudbrain.ai.log.service.AiCallLogService;
 import com.cloudbrain.common.ai.AiEvidenceSummary;
+import com.cloudbrain.common.ai.AiEvidenceClaim;
 import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.prescription.dto.PrescriptionCheckRequest;
 import com.cloudbrain.prescription.dto.PrescriptionCheckResponse;
@@ -94,7 +95,11 @@ public class PrescriptionReviewService {
 
     private AiEvidenceSummary fallbackEvidence() {
         return new AiEvidenceSummary(AiEvidenceSummary.REVIEW_REQUIRED, "RULE", 1, 0, 0,
-                false, List.of("KNOWLEDGE_BASE_UNAVAILABLE"), "prescription-" + UUID.randomUUID());
+                false, List.of("KNOWLEDGE_BASE_UNAVAILABLE"),
+                AiEvidenceClaim.opaqueReference("prescription", UUID.randomUUID()),
+                List.of(new AiEvidenceClaim("prescription-rule", "PRESCRIPTION_SAFETY",
+                        "处方药品安全规则检查", null, null, "UNREVIEWED",
+                        "CURRENT_PATIENT", "CURRENT_PRESCRIPTION", null, null, "UNKNOWN", "NONE")));
     }
 
     private void logBusinessResult(long startedAt,

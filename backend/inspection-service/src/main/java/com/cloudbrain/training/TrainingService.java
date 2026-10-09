@@ -244,8 +244,25 @@ public class TrainingService {
     @PreDestroy void stopCaptureWorkers() { captureWorkers.shutdownNow(); }
     @EventListener(ApplicationReadyEvent.class) void recoverCaptureJobs() {
         if (captureJobs == null) return;
-        tx.executeWithoutResult(s -> captureJobs.findByStatusIn(List.of(TrainingCaptureJob.QUEUED, TrainingCaptureJob.COLLECTING, TrainingCaptureJob.REDACTING, TrainingCaptureJob.AI_PROCESSING))
-                .forEach(j -> j.fail("服务重启中断了采集任务，请重新发起")));
+        // A service can be restarted while another instance is still processing a
+        // job.  Do not mark every non-terminal row as failed: only rows that have
+        // stopped receiving heartbeats for a grace period can be considered
+        // abandoned.  This makes recovery safe during rolling deploys while
+        // still exposing crashed jobs for retry.
+        failExpiredCaptureJobs();
+    }
+
+    /** Also recover abandoned leases after startup; rolling restarts do not
+     * have to wait for a second restart before a crashed worker is retryable. */
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelayString = "${cloudbrain.training.capture.recovery-ms:60000}")
+    void recoverExpiredCaptureJobs() {
+        if (captureJobs != null) failExpiredCaptureJobs();
+    }
+
+    private void failExpiredCaptureJobs() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime staleBefore = now.minusMinutes(10);
+        tx.executeWithoutResult(s -> captureJobs.failExpired(now, staleBefore));
     }
 
     // ---------- student ----------
@@ -625,8 +642,10 @@ public class TrainingService {
     private void processCapture(Long jobId, Long doctorAccountId, Long registrationId) {
         String failureStage = "就诊来源采集";
         List<Media> quarantineCopies=List.of();
+        String workerToken = UUID.randomUUID().toString().replace("-", "");
         try {
-            if(!Boolean.TRUE.equals(tx.execute(s -> captureJobs.claimQueued(jobId)==1))) return;
+            LocalDateTime lease = LocalDateTime.now().plusMinutes(30);
+            if(!Boolean.TRUE.equals(tx.execute(s -> captureJobs.claimQueued(jobId, workerToken, lease)==1))) return;
             DoctorAccount doctor = tx.execute(s -> {
                 DoctorAccount found = entityManager.find(DoctorAccount.class,doctorAccountId);
                 requireOutpatientTeacher(found);
@@ -639,7 +658,7 @@ public class TrainingService {
                 throw new BusinessException("该次就诊缺少 AI 分诊结果");
             if (visit.examOrders().isEmpty()) throw new BusinessException("该次就诊缺少影像检查");
             if (visit.labOrders().isEmpty()) throw new BusinessException("该次就诊缺少检验结果");
-            updateCapture(jobId, TrainingCaptureJob.REDACTING, "服务器隐私扫描与身份字段替换", 45);
+            updateCapture(jobId, workerToken, TrainingCaptureJob.REDACTING, "服务器隐私扫描与身份字段替换", 45);
             failureStage = "服务器隐私扫描";
             StagedCaseBuilder.Built sourceBuilt = builder.buildCapture(visit);
             quarantineCopies=sourceBuilt.media();
@@ -662,7 +681,7 @@ public class TrainingService {
             addCaptureEvent(jobId, "EXAM_CONFIRMED", "COMPLETED", built.result().exams().size(), "已读取确认影像所见", sourceHash);
             addCaptureEvent(jobId, "LAB_ORDER", "COMPLETED", visit.labOrders().size(), "已读取检验开单", sourceHash);
             addCaptureEvent(jobId, "LAB_COMPLETED", "COMPLETED", built.result().labs().size(), "已读取完成检验", sourceHash);
-            updateCapture(jobId, TrainingCaptureJob.AI_PROCESSING, "AI 教学化脱敏重写", 70);
+            updateCapture(jobId, workerToken, TrainingCaptureJob.AI_PROCESSING, "AI 教学化脱敏重写", 70);
             failureStage = "AI 脱敏重写与输出复核";
             String safeTriage = scrub(visit.identifiers(), visit.triageSummary());
             var aiRequest = new com.cloudbrain.common.training.TrainingDeidentifyContracts.Request(
@@ -687,31 +706,41 @@ public class TrainingService {
             Set<String> sourceNumbers=numbersIn(requestJson);
             if(!sourceNumbers.containsAll(numbersIn(String.join(" ",draft.consultation(),draft.reports(),draft.triageSummary()))))
                 throw new BusinessException("AI 脱敏结果包含来源中没有的数值");
+            String clinicalFidelitySource = clinicalFidelitySource(built.result(), safeTriage,
+                    scrub(visit.identifiers(), visit.consult().chiefComplaint()));
+            validateDeidentifiedFidelity(clinicalFidelitySource, String.join(" ", draft.sanitizedTitle(), draft.triageSummary(),
+                    draft.consultation(), draft.sceneNotes(), draft.reports(), String.join(" ", Objects.requireNonNullElse(draft.reviewPrompts(), List.of()))));
+            TrainingDeidentifyFidelity.validate(built.result(), built.resultKey(), draft);
             String reviewSummary = "服务器扫描通过，AI 脱敏结果待教师复核";
             if (draft.reviewPrompts() != null && !draft.reviewPrompts().isEmpty()) {
                 String prompts = String.join("；", draft.reviewPrompts());
                 reviewSummary += "。AI 复核提示：" + (prompts.length() > 600 ? prompts.substring(0, 600) : prompts);
             }
+            reviewSummary += "。自动关键字段校验（仅文本一致性检查）：" + fidelityDiffSummary(clinicalFidelitySource, String.join(" ",
+                    draft.sanitizedTitle(), draft.triageSummary(), draft.consultation(), draft.sceneNotes(), draft.reports(),
+                    String.join(" ", Objects.requireNonNullElse(draft.reviewPrompts(), List.of()))));
             addCaptureEvent(jobId, "DEIDENTIFICATION", "COMPLETED", 1, reviewSummary);
             String code = "REAL-" + jobId;
             failureStage = "保存脱敏草稿";
             // Case creation, the teaching rewrite and completion of the job are
             // atomic. A retry cannot be stranded behind a half-created REAL id.
             tx.executeWithoutResult(s -> {
+                TrainingCaptureJob lockedJob = captureJobs.lock(jobId).orElseThrow(() -> new BusinessException("采集任务不存在"));
+                if (!lockedJob.ownedBy(workerToken))
+                    throw new BusinessException("采集任务执行租约已失效，请重新发起");
                 TeacherCase created = createStagedFromBuilt(doctor, new CreateStaged(registrationId, code,
                         draft.sanitizedTitle(), "ABNORMAL", "AUTHORIZED_DEIDENTIFIED", "院内脱敏教学草稿，待患者授权", draft.sceneNotes(), 0, "GENERAL", null), built);
                 applyCaptureDeidentified(doctor, created.id(), draft);
                 TrainingCase captured=lockCase(created.id());
                 captured.captured(jobId,encode(draft));
-                TrainingCaptureJob j=captureJobs.findById(jobId).orElseThrow();
-                j.ready(created.id(), sourceHash, timelineJson(jobId));
+                lockedJob.ready(created.id(), sourceHash, timelineJson(jobId));
             });
         } catch (Exception e) {
             builder.discardQuarantine(quarantineCopies);
             // Exception text can include SQL, raw clinical text or object keys.
             // Store only a controlled phase-level reason for the front end.
             String reason = controlledCaptureFailure(failureStage, e);
-            tx.executeWithoutResult(s -> captureJobs.findById(jobId).ifPresent(j -> j.fail(reason)));
+            tx.executeWithoutResult(s -> captureJobs.findById(jobId).filter(j -> Objects.equals(j.getWorkerToken(), workerToken)).ifPresent(j -> j.fail(reason)));
         }
     }
 
@@ -735,6 +764,114 @@ public class TrainingService {
         var matcher=java.util.regex.Pattern.compile("(?<![A-Za-z0-9_])\\d+(?:\\.\\d+)?").matcher(Objects.toString(text,""));
         while(matcher.find()) out.add(matcher.group());
         return out;
+    }
+
+    /**
+     * Validate facts that an AI rewrite is required to preserve.  This runs on
+     * the source snapshot and the generated prose, after the privacy scan.  It
+     * deliberately checks only deterministic clinical facts; wording and
+     * teaching tone remain editable by a doctor.
+     */
+    static void validateDeidentifiedFidelity(String source, String output) {
+        String src = Objects.toString(source, "");
+        String out = Objects.toString(output, "");
+        requireFactMultiset(src, out, UNIT_PATTERN, "单位");
+        requireFactMultiset(src, out, NUMBER_PATTERN, "数值");
+        requireFactMultiset(src, out, NUMBER_UNIT_PAIR_PATTERN, "数值和单位关系");
+        requireFactMultiset(src, out, ABNORMAL_PATTERN, "异常标记");
+        // Negation can be rewritten ("未见" -> "无"), therefore compare its
+        // semantic count instead of requiring the exact wording.
+        if (negationCount(out) < negationCount(src))
+            throw new BusinessException("AI 脱敏结果未保留否定关系");
+
+        // A rewrite may not introduce a new date/time, diagnosis assertion, or
+        // evidence relationship. Existing source wording is allowed and can be
+        // rearranged by the teaching editor.
+        if (matches(out, DATE_PATTERN).size() > matches(src, DATE_PATTERN).size())
+            throw new BusinessException("AI 脱敏结果新增了时间或日期");
+        if (matches(out, DIAGNOSIS_ASSERTION_PATTERN).size() > matches(src, DIAGNOSIS_ASSERTION_PATTERN).size())
+            throw new BusinessException("AI 脱敏结果新增了诊断性结论");
+        if (matches(out, EVIDENCE_RELATION_PATTERN).size() > matches(src, EVIDENCE_RELATION_PATTERN).size())
+            throw new BusinessException("AI 脱敏结果新增了未经来源支持的证据关系");
+    }
+
+    private static final java.util.regex.Pattern UNIT_PATTERN = java.util.regex.Pattern.compile(
+            "(?iu)(?:mg\\s*/\\s*dl|g\\s*/\\s*dl|g\\s*/\\s*l|mmol\\s*/\\s*l|mol\\s*/\\s*l|umol\\s*/\\s*l|μmol\\s*/\\s*l|ng\\s*/\\s*ml|pg\\s*/\\s*ml|mmhg|kpa|bpm|mg|mmol|umol|μmol|ml|cm|mm|%|℃|°c)");
+    private static final java.util.regex.Pattern NUMBER_PATTERN = java.util.regex.Pattern.compile(
+            "(?<![A-Za-z0-9_])[-+]?\\d+(?:\\.\\d+)?(?![A-Za-z0-9_])");
+    private static final java.util.regex.Pattern NUMBER_UNIT_PAIR_PATTERN = java.util.regex.Pattern.compile(
+            "(?iu)([-+]?\\d+(?:\\.\\d+)?)(?:\\s*[×x*]\\s*\\d+(?:\\^\\d+)?)?\\s*(mg\\s*/\\s*dl|g\\s*/\\s*dl|g\\s*/\\s*l|mmol\\s*/\\s*l|mol\\s*/\\s*l|umol\\s*/\\s*l|μmol\\s*/\\s*l|ng\\s*/\\s*ml|pg\\s*/\\s*ml|mmhg|kpa|bpm|mg|mmol|umol|μmol|ml|cm|mm|%|℃|°c)");
+    private static final java.util.regex.Pattern ABNORMAL_PATTERN = java.util.regex.Pattern.compile(
+            "(?iu)(?<![\\p{L}])(?:HIGH|LOW|NORMAL|ABNORMAL|高值|低值|正常|异常|升高|降低|阳性|阴性|危急|↑|↓)(?![\\p{L}])");
+    private static final java.util.regex.Pattern NEGATION_PATTERN = java.util.regex.Pattern.compile(
+            "(?iu)(?:未见|未发现|无|否认|不伴|未提示|阴性|negative|no evidence|without)");
+    private static final java.util.regex.Pattern DATE_PATTERN = java.util.regex.Pattern.compile(
+            "(?iu)(?:\\b20\\d{2}[-/.年]\\d{1,2}(?:[-/.月]\\d{1,2}日?)?|\\b\\d{1,2}:\\d{2}(?::\\d{2})?|\\b\\d{1,2}日(?:前|后))");
+    private static final java.util.regex.Pattern DIAGNOSIS_ASSERTION_PATTERN = java.util.regex.Pattern.compile(
+            "(?iu)(?:诊断为|确诊|初步诊断|考虑(?:为)?|疑似|符合(?:.*?诊断)?|diagnos(?:is|ed)|consistent with)");
+    private static final java.util.regex.Pattern EVIDENCE_RELATION_PATTERN = java.util.regex.Pattern.compile(
+            "(?iu)(?:依据|基于|来源显示|影像显示|检验显示|结果显示|提示|支持|证明|因此|因而|evidence shows|supports?)");
+
+    private static void requireFactMultiset(String source, String output, java.util.regex.Pattern pattern, String label) {
+        Map<String, Integer> expected = counts(source, pattern);
+        Map<String, Integer> actual = counts(output, pattern);
+        for (Map.Entry<String, Integer> e : expected.entrySet()) {
+            if (actual.getOrDefault(e.getKey(), 0) < e.getValue())
+                throw new BusinessException("AI 脱敏结果未保留" + label + "：" + e.getKey());
+        }
+    }
+
+    private static Map<String, Integer> counts(String text, java.util.regex.Pattern pattern) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        var m = pattern.matcher(Objects.toString(text, ""));
+        while (m.find()) out.merge(m.group().strip().toLowerCase(Locale.ROOT), 1, Integer::sum);
+        return out;
+    }
+
+    private static int negationCount(String text) {
+        var m = NEGATION_PATTERN.matcher(Objects.toString(text, "")); int count = 0;
+        while (m.find()) count++;
+        return count;
+    }
+
+    private static List<String> matches(String text, java.util.regex.Pattern pattern) {
+        List<String> out = new ArrayList<>(); var m = pattern.matcher(Objects.toString(text, ""));
+        while (m.find()) out.add(m.group());
+        return out;
+    }
+
+    private static String fidelityDiffSummary(String source, String output) {
+        return "数值" + counts(source, NUMBER_PATTERN).values().stream().mapToInt(Integer::intValue).sum()
+                + "→" + counts(output, NUMBER_PATTERN).values().stream().mapToInt(Integer::intValue).sum()
+                + "，单位" + counts(source, UNIT_PATTERN).values().stream().mapToInt(Integer::intValue).sum()
+                + "→" + counts(output, UNIT_PATTERN).values().stream().mapToInt(Integer::intValue).sum()
+                + "，异常标记" + counts(source, ABNORMAL_PATTERN).values().stream().mapToInt(Integer::intValue).sum()
+                + "→" + counts(output, ABNORMAL_PATTERN).values().stream().mapToInt(Integer::intValue).sum()
+                + "，否定词" + counts(source, NEGATION_PATTERN).values().stream().mapToInt(Integer::intValue).sum()
+                + "→" + counts(output, NEGATION_PATTERN).values().stream().mapToInt(Integer::intValue).sum()
+                + "；诊断、时间、证据关系未新增";
+    }
+
+    /** Extract only clinical value-bearing fields for the fidelity comparison.
+     * Structural indexes, option codes and display labels are intentionally
+     * excluded so an editor is free to reword or reorder them. */
+    private String clinicalFidelitySource(ResultContent result, String triage, String complaint) {
+        StringBuilder out = new StringBuilder(Objects.toString(triage, ""))
+                .append(' ').append(Objects.toString(complaint, ""));
+        for (ExamBlock exam : Objects.requireNonNullElse(result == null ? null : result.exams(), List.<ExamBlock>of())) {
+            for (Finding finding : Objects.requireNonNullElse(exam.findings(), List.<Finding>of())) {
+                out.append(' ').append(Objects.toString(finding.measurement(), ""))
+                        .append(' ').append(Objects.toString(finding.description(), ""));
+            }
+        }
+        for (LabBlock lab : Objects.requireNonNullElse(result == null ? null : result.labs(), List.<LabBlock>of())) {
+            for (LabMetric metric : Objects.requireNonNullElse(lab.metrics(), List.<LabMetric>of())) {
+                out.append(' ').append(Objects.toString(metric.value(), ""))
+                        .append(' ').append(Objects.toString(metric.unit(), ""))
+                        .append(' ').append(Objects.toString(metric.reference(), ""));
+            }
+        }
+        return out.toString();
     }
 
     private String scrubSnapshot(TrainingVisitReader.Visit visit, StagedCaseBuilder.Built built) {
@@ -801,7 +938,13 @@ public class TrainingService {
                 .matcher(text).find();
     }
     private String sha256(String value) { try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); } catch(Exception e) { throw new IllegalStateException(e); } }
-    private void updateCapture(Long id,String status,String stage,int progress){ tx.executeWithoutResult(s -> captureJobs.findById(id).ifPresent(j -> j.progress(status,stage,progress))); }
+    private void updateCapture(Long id,String worker,String status,String stage,int progress){
+        tx.executeWithoutResult(s -> {
+            if (captureJobs.heartbeat(id, worker, LocalDateTime.now().plusMinutes(30)) != 1)
+                throw new BusinessException("采集任务执行租约已失效，请重新发起");
+            captureJobs.findById(id).ifPresent(j -> j.progress(status,stage,progress));
+        });
+    }
     private void addCaptureEvent(Long jobId,String type,String status,int count,String summary){ addCaptureEvent(jobId,type,status,count,summary,null); }
     private void addCaptureEvent(Long jobId,String type,String status,int count,String summary,String versionHash){
         tx.executeWithoutResult(s -> captureEvents.save(new TrainingCaptureEvent(jobId,type,status,count,versionHash,summary)));

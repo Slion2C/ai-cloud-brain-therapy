@@ -12,6 +12,7 @@ from typing import Any
 
 VALID_STATUSES = {"PENDING_CLINICAL_ADJUDICATION", "BLINDED_REVIEW", "DISPUTED", "ADJUDICATED"}
 CLINICAL_LABEL_SCHEMA = "aic-clinical-labels-v1"
+CLINICAL_LABEL_SCHEMA_V2 = "aic-clinical-labels-v2"
 
 
 def _relevance(value: Any, field: str) -> int:
@@ -21,6 +22,8 @@ def _relevance(value: Any, field: str) -> int:
 
 
 def validate(payload: dict[str, Any]) -> dict[str, Any]:
+    if payload.get("schema") == CLINICAL_LABEL_SCHEMA_V2:
+        return _validate_clinical_labels_v2(payload)
     if payload.get("schema") == CLINICAL_LABEL_SCHEMA:
         return _validate_clinical_labels(payload)
     if payload.get("schema") != "lidc-relevance-review-queue-v1":
@@ -156,6 +159,138 @@ def _validate_clinical_labels(payload: dict[str, Any]) -> dict[str, Any]:
         "metricsMayRun": complete == len(annotations) and repeats_complete == len(repeats),
         "reason": None if complete == len(annotations) and repeats_complete == len(repeats)
         else "单专家标签或重复标注未完成，医学指标不可计算",
+    }
+
+
+def _validate_clinical_labels_v2(payload: dict[str, Any]) -> dict[str, Any]:
+    """Validate the patient-level v2 contract used by AIC clinical evaluation.
+
+    A row is never silently removed from a denominator: incomplete or disputed rows
+    are reported as unscorable. A subject may occur once in a split; repeat labels
+    must point to the original annotation and be at least seven days later.
+    """
+    version = payload.get("labelVersion")
+    domain = payload.get("domain")
+    split = payload.get("split")
+    expert = payload.get("expert")
+    annotations = payload.get("annotations")
+    repeats = payload.get("repeatAnnotations", [])
+    if not isinstance(version, str) or not version.strip():
+        raise ValueError("labelVersion is required")
+    if domain not in {"triage", "lab", "prescription", "imaging", "evidence"}:
+        raise ValueError("domain is invalid")
+    if split not in {"train", "development", "test"}:
+        raise ValueError("split is invalid")
+    if not isinstance(expert, dict) or not expert.get("id") or not expert.get("role"):
+        raise ValueError("expert.id and expert.role are required")
+    if not isinstance(annotations, list) or not annotations:
+        raise ValueError("annotations must be non-empty")
+    if not isinstance(repeats, list):
+        raise ValueError("repeatAnnotations must be a list")
+    split_audit = payload.get("splitAudit")
+    if not isinstance(split_audit, dict) or split_audit.get("patientDisjoint") is not True:
+        raise ValueError("splitAudit.patientDisjoint must be true")
+    annotation_audit = payload.get("annotationAudit")
+    if not isinstance(annotation_audit, dict):
+        raise ValueError("annotationAudit is required")
+    rater_ids = annotation_audit.get("raterIds")
+    if (not isinstance(rater_ids, list) or len(rater_ids) < 2
+            or any(not isinstance(rater_id, str) or not rater_id.strip() for rater_id in rater_ids)
+            or len(set(rater_ids)) != len(rater_ids)):
+        raise ValueError("annotationAudit.raterIds must contain at least two unique raters")
+    if annotation_audit.get("adjudicatorRequired") is not True:
+        raise ValueError("annotationAudit.adjudicatorRequired must be true")
+    if annotation_audit.get("adjudicationStatus") != "COMPLETE":
+        raise ValueError("annotationAudit.adjudicationStatus must be COMPLETE")
+    if not annotation_audit.get("adjudicatorId") or not annotation_audit.get("checkedAt"):
+        raise ValueError("completed annotationAudit requires adjudicatorId and checkedAt")
+    _parse_timestamp(annotation_audit["checkedAt"], 0, "annotationAudit")
+    training_overlap = payload.get("trainingOverlap")
+    if not isinstance(training_overlap, dict) or training_overlap.get("status") != "VALIDATED":
+        raise ValueError("trainingOverlap.status must be VALIDATED")
+    if training_overlap.get("overlapCount") != 0:
+        raise ValueError("trainingOverlap.overlapCount must be 0")
+    if not training_overlap.get("checkedAt") or not training_overlap.get("method"):
+        raise ValueError("trainingOverlap requires checkedAt and method")
+    _parse_timestamp(training_overlap["checkedAt"], 0, "trainingOverlap")
+
+    ids: set[str] = set()
+    cases: set[str] = set()
+    subjects: set[str] = set()
+    annotation_times: dict[str, datetime] = {}
+    complete = 0
+    for index, item in enumerate(annotations):
+        if not isinstance(item, dict):
+            raise ValueError(f"annotations[{index}] must be an object")
+        if item.get("repeatOf"):
+            raise ValueError(f"annotations[{index}] repeatOf must be placed in repeatAnnotations")
+        for field in ("annotationId", "caseId", "subjectId", "source", "reason", "labelVersion", "annotatedAt", "split"):
+            value = item.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"annotations[{index}].{field} is required")
+        if item["labelVersion"] != version or item["split"] != split:
+            raise ValueError(f"annotations[{index}] labelVersion/split must match the root")
+        if item["annotationId"] in ids:
+            raise ValueError(f"annotations[{index}].annotationId must be unique")
+        if item["caseId"] in cases:
+            raise ValueError(f"annotations[{index}].caseId must be unique")
+        if item["subjectId"] in subjects:
+            raise ValueError(f"annotations[{index}].subjectId must be unique; use repeatAnnotations for repeats")
+        ids.add(item["annotationId"])
+        cases.add(item["caseId"])
+        subjects.add(item["subjectId"])
+        annotation_times[item["annotationId"]] = _parse_timestamp(item["annotatedAt"], index, "annotations")
+        if item.get("status") not in {"LABELED", "PENDING", "DISPUTED"}:
+            raise ValueError(f"annotations[{index}].status is invalid")
+        if item.get("status") == "LABELED":
+            if not isinstance(item.get("label"), dict) or not item["label"]:
+                raise ValueError(f"annotations[{index}].label must be a non-empty object")
+            complete += 1
+
+    repeat_ids: set[str] = set()
+    repeats_complete = 0
+    repeat_subjects: set[str] = set()
+    for index, item in enumerate(repeats):
+        if not isinstance(item, dict):
+            raise ValueError(f"repeatAnnotations[{index}] must be an object")
+        for field in ("annotationId", "repeatOf", "caseId", "subjectId", "source", "reason", "labelVersion", "annotatedAt", "split", "repeatReason"):
+            value = item.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"repeatAnnotations[{index}].{field} is required")
+        if item["annotationId"] in ids or item["annotationId"] in repeat_ids:
+            raise ValueError(f"repeatAnnotations[{index}].annotationId must be unique")
+        if item["repeatOf"] not in annotation_times:
+            raise ValueError(f"repeatAnnotations[{index}].repeatOf must reference an original annotation")
+        original = next(row for row in annotations if row["annotationId"] == item["repeatOf"])
+        if item["caseId"] != original["caseId"] or item["subjectId"] != original["subjectId"]:
+            raise ValueError(f"repeatAnnotations[{index}] caseId/subjectId must match the original")
+        if item["labelVersion"] != version or item["split"] != split:
+            raise ValueError(f"repeatAnnotations[{index}] labelVersion/split must match the root")
+        repeat_time = _parse_timestamp(item["annotatedAt"], index, "repeatAnnotations")
+        if repeat_time < annotation_times[item["repeatOf"]] + timedelta(days=7):
+            raise ValueError(f"repeatAnnotations[{index}].annotatedAt must be at least 7 days after the original")
+        repeat_ids.add(item["annotationId"])
+        repeat_subjects.add(item["subjectId"])
+        if item.get("status") not in {"LABELED", "PENDING", "DISPUTED"}:
+            raise ValueError(f"repeatAnnotations[{index}].status is invalid")
+        if item.get("status") == "LABELED":
+            if not isinstance(item.get("label"), dict) or not item["label"]:
+                raise ValueError(f"repeatAnnotations[{index}].label must be a non-empty object")
+            repeats_complete += 1
+
+    complete_ready = complete == len(annotations) and repeats_complete == len(repeats)
+    return {
+        "schema": "aic-clinical-label-audit-v2",
+        "domain": domain,
+        "split": split,
+        "patientDisjoint": True,
+        "annotationCount": len(annotations),
+        "uniqueSubjectCount": len(subjects),
+        "completeAnnotations": complete,
+        "repeatAnnotationCount": len(repeats),
+        "completeRepeatAnnotations": repeats_complete,
+        "metricsMayRun": complete_ready,
+        "reason": None if complete_ready else "存在 PENDING 或 DISPUTED 标签，医学指标不可计算",
     }
 
 

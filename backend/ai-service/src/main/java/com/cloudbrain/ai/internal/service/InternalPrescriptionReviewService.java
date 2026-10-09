@@ -8,6 +8,7 @@ import com.cloudbrain.ai.llm.service.LlmClientService;
 import com.cloudbrain.ai.log.service.AiCallLogService;
 import com.cloudbrain.ai.security.EvidenceGateService;
 import com.cloudbrain.common.ai.AiEvidenceSummary;
+import com.cloudbrain.common.ai.AiEvidenceClaim;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -162,10 +163,7 @@ public class InternalPrescriptionReviewService {
         List<String> evidenceReasons = rule.knowledgeComplete()
                 ? (rule.medicallyReviewed() ? List.of() : List.of("SOURCE_NOT_MEDICALLY_REVIEWED"))
                 : List.of(rule.configured() ? "UNKNOWN_DRUG" : "KNOWLEDGE_BASE_UNAVAILABLE");
-        AiEvidenceSummary evidence = evidenceGateService.evaluate(
-                rule.knownDrugs() == 0 ? "NONE" : "RULE", 1,
-                rule.knowledgeComplete() ? 1 : 0,
-                rule.medicallyReviewed() ? rule.knownDrugs() : 0, false, evidenceReasons);
+        AiEvidenceSummary evidence = prescriptionEvidence(rule, rule.knownDrugs() == 0 ? "NONE" : "RULE", evidenceReasons);
         boolean allowSubmit = !"高风险".equals(riskLevel) && !evidence.requiresReview();
         return new InternalAiPrescriptionCheckResponse(
                 riskLevel,
@@ -190,10 +188,7 @@ public class InternalPrescriptionReviewService {
         List<String> evidenceReasons = rule.knowledgeComplete()
                 ? (rule.medicallyReviewed() ? List.of() : List.of("SOURCE_NOT_MEDICALLY_REVIEWED"))
                 : List.of(rule.configured() ? "UNKNOWN_DRUG" : "KNOWLEDGE_BASE_UNAVAILABLE");
-        AiEvidenceSummary evidence = evidenceGateService.evaluate(
-                rule.knownDrugs() == 0 ? "NONE" : "MIXED", 1,
-                rule.knowledgeComplete() ? 1 : 0,
-                rule.medicallyReviewed() ? rule.knownDrugs() : 0, false, evidenceReasons);
+        AiEvidenceSummary evidence = prescriptionEvidence(rule, rule.knownDrugs() == 0 ? "NONE" : "MIXED", evidenceReasons);
         boolean allowSubmit = llm.allowSubmit() && !"高风险".equals(riskLevel) && !evidence.requiresReview();
         return new InternalAiPrescriptionCheckResponse(
                 riskLevel,
@@ -217,6 +212,17 @@ public class InternalPrescriptionReviewService {
             if (i != null && i.message() != null) seen.putIfAbsent(i.message(), i);
         }
         return new ArrayList<>(seen.values());
+    }
+
+    private AiEvidenceSummary prescriptionEvidence(RuleScan rule, String mode, List<String> reasons) {
+        String sourceId = rule.knownDrugs() == 0 ? null : "drug-knowledge";
+        String sourceVersion = rule.knowledgeComplete() ? "drug-knowledge-v1" : null;
+        String reviewStatus = rule.medicallyReviewed() ? "SYSTEM_VALIDATED" : "UNREVIEWED";
+        String support = rule.knowledgeComplete() ? "RULE_SUPPORTED" : "UNKNOWN";
+        AiEvidenceClaim claim = new AiEvidenceClaim("prescription-rule", "PRESCRIPTION_SAFETY",
+                "处方药品的过敏、禁忌和相互作用规则检查", sourceId, sourceVersion, reviewStatus,
+                "CURRENT_PATIENT", "CURRENT_PRESCRIPTION", null, null, support, "NONE");
+        return evidenceGateService.evaluate(mode, List.of(claim), reasons);
     }
 
     private List<AllergyRisk> mergeAllergyRisks(List<AllergyRisk> llm, List<AllergyRisk> rule) {

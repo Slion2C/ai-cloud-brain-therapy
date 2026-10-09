@@ -267,11 +267,11 @@ public class KnowledgeUpdateService {
     static String htmlToText(String html) {
         if(html==null) return "";
         return html.replaceAll("(?is)<(script|style|noscript)[^>]*>.*?</\\1>", " ")
-                .replaceAll("(?i)<br\\s*/?>", "\\n")
-                .replaceAll("(?i)</(p|div|li|h[1-6]|tr|article|section)>", "\\n")
+                .replaceAll("(?i)<br\\s*/?>", "\n")
+                .replaceAll("(?i)</(p|div|li|h[1-6]|tr|article|section)>", "\n")
                 .replaceAll("<[^>]+>", " ")
                 .replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
-                .replaceAll("[ \\t\\r]+", " ").replaceAll("[ \\t]*\\n[ \\t]*", "\\n").replaceAll("\\n{3,}", "\\n\\n").trim();
+                .replaceAll("[ \\t\\r]+", " ").replaceAll("[ \\t]*\n[ \\t]*", "\n").replaceAll("\n{3,}", "\n\n").trim();
     }
     static String hash(String text) {try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
     private static long parseId(String key) {try{return Long.parseLong(key);}catch(Exception error){throw new BusinessException("内部文档ID无效");}}

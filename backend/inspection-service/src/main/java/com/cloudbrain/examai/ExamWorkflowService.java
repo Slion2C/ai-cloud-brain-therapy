@@ -301,8 +301,27 @@ public class ExamWorkflowService {
         int supported = summaries.stream().map(AiEvidenceSummary::supportedClaimCount).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
         int sources = summaries.stream().mapToInt(AiEvidenceSummary::validSourceCount).sum();
         List<String> reasons = summaries.stream().flatMap(s -> s.reasonCodes().stream()).distinct().toList();
-        return new AiEvidenceSummary(gate, "VISION", claims, supported, sources,
-                summaries.stream().anyMatch(AiEvidenceSummary::conflict), reasons, UUID.randomUUID().toString());
+        // Each summary stores one edge per source. Keep those edges for the
+        // doctor panel, but count logical claims by claimId and re-key the
+        // independent image batches so equal local indexes cannot collapse.
+        List<com.cloudbrain.common.ai.AiEvidenceClaim> claimEdges = new ArrayList<>();
+        int summaryIndex = 0;
+        for (AiEvidenceSummary summary : summaries) {
+            summaryIndex++;
+            for (var claim : summary.claims()) {
+                String claimId = claim.claimId() == null ? null
+                        : com.cloudbrain.common.ai.AiEvidenceClaim.opaqueReference("exam-batch-claim", summaryIndex + ":" + claim.claimId());
+                claimEdges.add(new com.cloudbrain.common.ai.AiEvidenceClaim(claimId, claim.claimType(), claim.claimText(),
+                        claim.sourceId(), claim.sourceVersion(), claim.reviewStatus(), claim.patientScope(), claim.orderScope(),
+                        claim.observedAt(), claim.unit(), claim.supportStatus(), claim.conflictType()));
+            }
+        }
+        long emittedClaims = claimEdges.stream().map(com.cloudbrain.common.ai.AiEvidenceClaim::claimId)
+                .filter(Objects::nonNull).distinct().count();
+        int emittedClaimCount = claimEdges.isEmpty() ? claims : Math.toIntExact(emittedClaims);
+        int emittedSupported = Math.min(emittedClaimCount, Math.max(0, supported));
+        return new AiEvidenceSummary(gate, "VISION", emittedClaimCount, emittedSupported, sources,
+                summaries.stream().anyMatch(AiEvidenceSummary::conflict), reasons, UUID.randomUUID().toString(), claimEdges);
     }
     /** Runs 6-image batches concurrently, returns them in image order, and fails the whole task if any batch fails. */
     List<AnalysisResult> analyzeBatches(ExamAiTask snapshot,List<ImageInput> images,LiveProgress progress) throws InterruptedException {

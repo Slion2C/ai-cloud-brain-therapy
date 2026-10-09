@@ -120,6 +120,14 @@ SSH 文件和 Compose 配置。`deploy/lesion.env.example` 只列出本功能的
 
 在现有 `deploy/.env` 配置两个不同的本地网关／GPU令牌，并通过相同覆盖文件重建已打包的 inspection-service。Dockerfile 只用于本地网关，与 AutoDL 的基础镜像选择无关。
 
+## 病例库与 AIC 评审口径
+
+线上活动索引当前使用 `PIPELINE_VERSION=ct-nodule-roi-v2-axial3-lung1500-600-margin10mm-w06-fit512`，生产入口调用 `crops()`。该流程会将 tight/context ROI 缩放到固定画布，保留检索通路但会损失绝对尺寸信息。
+
+`FOV_PIPELINE_VERSION=ct-nodule-roi-v3-axial3-lung1500-600-fov32-64mm-w06-512` 的固定物理视野裁剪、CT-DINO、RAD-DINO 和 strict-image learned fusion 均写入隔离研究快照，不能覆盖 active index，也不能在答辩中作为线上效果。只有完成独立患者级相关性标注、训练重叠证明和预注册阈值评测后，才可考虑切换生产索引。
+
+当前 AIC 主线是声明级证据门控与人工确认；影像结果只作为辅助研究分支。所有 proxyHit、source-SR suspicion 和技术 smoke 指标必须标注 `technicalOnly`，不得写成临床 Recall、病理准确率或 SOTA。
+
 ## 病例库
 
 用户最终方案的逐项实施及本轮检索规则见

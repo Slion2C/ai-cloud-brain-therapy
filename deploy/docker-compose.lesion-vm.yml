@@ -1,0 +1,35 @@
+# Azure VM overlay for the public, de-identified research sources staged on
+# the VM data disk. Raw datasets are read-only to the service; runtime state
+# stays on the data disk and is never exposed through the public web server.
+services:
+  lesion-gateway:
+    image: cloudbrain-lesion-gateway:latest
+    container_name: cloudbrain-lesion-gateway
+    restart: unless-stopped
+    environment:
+      LESION_ROLE: gateway
+      LESION_DATA_DIR: /data
+      LESION_SOURCE_DATA_DIR: /datasets
+      LESION_CORPUS_DIR: ${LESION_CORPUS_DIR:-/data/corpus}
+      LESION_MODEL_MANIFEST: ${LESION_MODEL_MANIFEST:-/models/manifest.json}
+      LESION_SERVICE_TOKEN: ${LESION_SERVICE_TOKEN:-}
+      LESION_LIBRARY_REQUIRED: ${LESION_LIBRARY_REQUIRED:-false}
+      LESION_MODEL_DEVICE: ${LESION_MODEL_DEVICE:-auto}
+    volumes:
+      - /data/lesion-runtime:/data
+      - /data/aic-datasets:/datasets:ro
+      - /data/lesion-models:/models:ro
+    networks:
+      - cloudbrain-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8096), timeout=2).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  inspection-service:
+    environment:
+      LESION_ENABLED: ${LESION_ENABLED:-false}
+      LESION_GATEWAY_URL: http://lesion-gateway:8096
+      LESION_SERVICE_TOKEN: ${LESION_SERVICE_TOKEN:-}

@@ -132,7 +132,7 @@
           <button class="audit-dismiss" @click="dismissAudit">×</button>
         </div>
         <div class="audit-body">{{ auditResult.reviewSuggestion }}</div>
-        <EvidenceGateBadge :summary="auditResult.evidenceSummary" :model-used="auditResult.modelUsed" />
+        <EvidenceGateBadge :summary="auditResult.evidenceSummary" :claims="auditResult.claims" :model-used="auditResult.modelUsed" />
         <div v-if="auditResult.interactions?.length" class="audit-section">
           <div class="audit-sub">药物相互作用</div>
           <div v-for="(item, idx) in auditResult.interactions" :key="idx" class="audit-warn" :class="'warn-' + item.risk">

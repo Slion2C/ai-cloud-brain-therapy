@@ -57,7 +57,13 @@ deploy/
 # 1. 进入 deploy 目录
 cd deploy
 
-# 2. （可选）编辑 .env 修改配置
+# 2. 编辑 .env 修改配置
+#    评测或公网部署必须开启内部鉴权，并替换示例密钥：
+#    INTERNAL_AUTH_ENABLED=true
+#    INTERNAL_SERVICE_AUTH_ENABLED=true
+#    INTERNAL_AUTH_SECRET=<secret-manager 注入>
+#    INTERNAL_SERVICE_SECRET=<secret-manager 注入>
+#    INTERNAL_SIGNATURE_SECRET=<secret-manager 注入>
 #    至少需要设置 AI API Key：
 #    LLM_API_KEY=your_siliconflow_api_key
 #    SILICONFLOW_API_KEY=your_siliconflow_api_key

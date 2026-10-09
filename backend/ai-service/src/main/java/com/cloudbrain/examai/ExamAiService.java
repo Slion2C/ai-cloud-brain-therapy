@@ -1,6 +1,7 @@
 package com.cloudbrain.examai;
 
 import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.common.ai.AiEvidenceClaim;
 import com.cloudbrain.common.ai.AiEvidenceSummary;
 import com.cloudbrain.common.examai.ExamAiContracts.*;
 import com.cloudbrain.common.examai.ExamProfile;
@@ -69,15 +70,15 @@ public class ExamAiService {
             if (report && !"EXISTING_REPORT".equals(finding.origin()))
                 throw new BusinessException("模型将已有报告误标为独立观察，请重试或人工记录");
         }
-        int supported = result.findings().stream().filter(f -> f != null && f.sourceRefs() != null && !f.sourceRefs().isEmpty()).toList().size();
-        java.util.Set<String> sourceRefs = result.findings().stream().filter(java.util.Objects::nonNull)
-                .flatMap(f -> f.sourceRefs() == null ? java.util.stream.Stream.empty() : f.sourceRefs().stream()).collect(java.util.stream.Collectors.toSet());
         java.util.List<String> gateReasons = new java.util.ArrayList<>();
         if (!result.qualityIssues().isEmpty()) gateReasons.add("IMAGE_QUALITY_LIMITATION");
         if (!result.missingInformation().isEmpty()) gateReasons.add("MISSING_INFORMATION");
-        AiEvidenceSummary evidence = evidenceGateService.evaluate("VISION", result.findings().size(), supported,
-                sourceRefs.size(), false, gateReasons);
-        return new AnalysisResult(result.findings(), result.qualityIssues(), result.missingInformation(), evidence);
+        List<AiEvidenceClaim> claims = imageClaims(result.findings(), sources);
+        AiEvidenceSummary evidence = evidenceGateService.evaluate("VISION", claims);
+        if (!gateReasons.isEmpty()) {
+            evidence = evidenceGateService.evaluate("VISION", claims, gateReasons);
+        }
+        return new AnalysisResult(result.findings(), result.qualityIssues(), result.missingInformation(), evidence, claims);
     }
 
     public ReportResult report(ReportRequest request) {
@@ -95,7 +96,7 @@ public class ExamAiService {
         if (knowledge.citations().isEmpty()) {
             AiEvidenceSummary evidence = evidenceGateService.evaluate("NONE", 1, 0, 0, false, List.of("NO_VERIFIABLE_SOURCE"));
             return new ReportResult(confirmed, "仅整理医生确认的所见，无匹配知识依据；请医生结合资料判断。", "",
-                    String.join("；", request.limitations()), List.of(), knowledge.status(), evidence);
+                    String.join("；", request.limitations()), List.of(), knowledge.status(), evidence, List.of());
         }
         String prompt = """
                 你为医学教学检查工作区整理报告草稿。患者事实仅来自医生确认所见，申请背景不能作为新病灶。
@@ -136,10 +137,59 @@ public class ExamAiService {
         List<String> evidenceReasons = new ArrayList<>();
         if (usedCitations.isEmpty()) evidenceReasons.add("NO_VERIFIABLE_SOURCE");
         else if (reviewedCitations < usedCitations.size()) evidenceReasons.add("SOURCE_NOT_MEDICALLY_REVIEWED");
-        AiEvidenceSummary evidence = evidenceGateService.evaluate("MIXED", 1,
-                reviewedCitations > 0 ? 1 : 0, reviewedCitations, false, evidenceReasons);
+        List<AiEvidenceClaim> claims = reportClaims(response.path("impression").asText(), request.profile(), usedCitations);
+        AiEvidenceSummary evidence = evidenceGateService.evaluate("MIXED", claims);
+        if (!evidenceReasons.isEmpty()) {
+            evidence = evidenceGateService.evaluate("MIXED", claims, evidenceReasons);
+        }
         return new ReportResult(confirmed, response.path("impression").asText(), recommendations,
-                String.join("；", request.limitations()), usedCitations, knowledge.status(), evidence);
+                String.join("；", request.limitations()), usedCitations, knowledge.status(), evidence, claims);
+    }
+
+    private List<AiEvidenceClaim> imageClaims(List<Finding> findings, Map<String, Source> sources) {
+        List<AiEvidenceClaim> claims = new ArrayList<>();
+        if (findings == null) return claims;
+        int index = 0;
+        for (Finding finding : findings) {
+            index++;
+            if (finding == null || finding.sourceRefs() == null) continue;
+            for (String ref : finding.sourceRefs()) {
+                Source source = sources.get(ref);
+                if (source == null) continue; // validateFinding reports the client error above
+                String version = source.sourceVersion();
+                String measurement = finding.measurement() == null ? "" : finding.measurement().trim();
+                String support = "EXISTING_REPORT".equals(finding.origin()) || "DEVICE_TEXT".equals(finding.origin())
+                        ? "DIRECT_FACT" : "UNKNOWN";
+                // All source edges for one finding share a logical claim id.
+                // The gate deduplicates by claimId, so a finding cited by two
+                // images counts once while retaining both source relationships.
+                String claimId = AiEvidenceClaim.opaqueReference("exam-claim", index + ":" + finding.description());
+                String sourceId = AiEvidenceClaim.opaqueReference("exam-source", source.ref());
+                claims.add(new AiEvidenceClaim(claimId,
+                        "IMAGING_FINDING", finding.description(), sourceId, version,
+                        "PENDING_REVIEW", "CURRENT_ENCOUNTER", source.purpose(), null,
+                        measurement, support, "NONE"));
+            }
+        }
+        return List.copyOf(claims);
+    }
+
+    private List<AiEvidenceClaim> reportClaims(String impression, String profile, List<Citation> citations) {
+        if (citations == null) return List.of();
+        List<AiEvidenceClaim> claims = new ArrayList<>();
+        for (Citation citation : citations) {
+            if (citation == null) continue;
+            String sourceId = citation.evidenceId();
+            if ((sourceId == null || sourceId.isBlank()) && citation.chunkId() != null)
+                sourceId = AiEvidenceClaim.opaqueReference("exam-chunk", citation.chunkId());
+            else if (sourceId != null && !sourceId.isBlank())
+                sourceId = AiEvidenceClaim.opaqueReference("exam-evidence", sourceId);
+            String version = citation.version();
+            claims.add(new AiEvidenceClaim(AiEvidenceClaim.opaqueReference("exam-report-claim", impression), "REPORT_EVIDENCE", impression,
+                    sourceId, version, citation.reviewStatus(), "CURRENT_ENCOUNTER", "CURRENT_ORDER",
+                    null, null, "UNKNOWN", "NONE"));
+        }
+        return List.copyOf(claims);
     }
 
     private Optional<Set<Long>> citationIds(JsonNode response, Set<Long> allowed) {

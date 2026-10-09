@@ -6,6 +6,7 @@ import com.cloudbrain.ai.llm.dto.LlmCallResult;
 import com.cloudbrain.ai.llm.service.LlmClientService;
 import com.cloudbrain.ai.log.service.AiCallLogService;
 import com.cloudbrain.common.ai.AiEvidenceSummary;
+import com.cloudbrain.common.ai.AiEvidenceClaim;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -130,6 +131,11 @@ public class InternalMedicalRecordDraftService {
      */
     private AiEvidenceSummary evidenceSummary(InternalAiMedicalRecordRequest request, boolean modelUsed) {
         boolean hasContext = hasContext(request);
+        java.util.List<AiEvidenceClaim> claims = hasContext
+                ? java.util.List.of(new AiEvidenceClaim("medical-record-context", "MEDICAL_RECORD_CONTEXT",
+                "病历草稿使用了已提供的分诊、历史病历或临床结果上下文", "encounter-context", null,
+                "UNREVIEWED", "CURRENT_ENCOUNTER", "CURRENT_RECORD", null, null, "UNKNOWN", "NONE"))
+                : java.util.List.of();
         return new AiEvidenceSummary(
                 AiEvidenceSummary.REVIEW_REQUIRED,
                 hasContext ? "MIXED" : "NONE",
@@ -138,7 +144,7 @@ public class InternalMedicalRecordDraftService {
                 0,
                 false,
                 java.util.List.of(hasContext ? "SOURCE_TRACE_UNAVAILABLE" : "NO_VERIFIABLE_SOURCE"),
-                "medical-record-" + request.consultationId()
+                AiEvidenceClaim.opaqueReference("medical-record", request.consultationId()), claims
         );
     }
 

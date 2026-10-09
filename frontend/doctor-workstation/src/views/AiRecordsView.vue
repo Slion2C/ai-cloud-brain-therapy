@@ -17,7 +17,7 @@
         <span>以下病历由 AI 根据问诊记录自动生成，请医生确认后签名。</span>
       </div>
 
-      <EvidenceGateBadge :summary="recordData.evidenceSummary" :model-used="recordData.modelUsed" />
+      <EvidenceGateBadge :summary="recordData.evidenceSummary" :claims="recordData.claims" :model-used="recordData.modelUsed" />
 
       <div class="section-card fade-in">
         <div class="section-title">病历草稿</div>
@@ -117,6 +117,7 @@ onMounted(async () => {
         diagnosis: result.diagnosis || '',
         treatmentAdvice: result.treatmentAdvice || '',
         evidenceSummary: result.evidenceSummary || null,
+        claims: result.claims || [],
         modelUsed: result.modelUsed === true,
       }
     }
