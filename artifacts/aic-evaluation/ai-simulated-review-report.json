@@ -1,0 +1,109 @@
+{
+  "schema": "aic-simulated-review-v1",
+  "status": "AI_SIMULATED",
+  "humanReviewed": false,
+  "clinicalMetricsEligible": false,
+  "sameModelCorrelatedRoleSimulation": true,
+  "perDomain": {
+    "imaging": {
+      "denominator": 300,
+      "success": 300,
+      "failed": 0,
+      "unknown": 1,
+      "abstain": 1,
+      "agreement": 283,
+      "adjudicated": 17,
+      "adjudicationAttempted": 17,
+      "labelCounts": {
+        "0": 233,
+        "1": 13,
+        "2": 53,
+        "UNKNOWN": 1
+      }
+    },
+    "lab": {
+      "denominator": 10,
+      "success": 10,
+      "failed": 0,
+      "unknown": 1,
+      "abstain": 1,
+      "agreement": 10,
+      "adjudicated": 0,
+      "adjudicationAttempted": 0,
+      "labelCounts": {
+        "ABNORMAL": 5,
+        "NORMAL": 4,
+        "UNKNOWN": 1
+      }
+    },
+    "prescription": {
+      "denominator": 10,
+      "success": 10,
+      "failed": 0,
+      "unknown": 0,
+      "abstain": 10,
+      "agreement": 10,
+      "adjudicated": 0,
+      "adjudicationAttempted": 0,
+      "labelCounts": {
+        "INSUFFICIENT_INFORMATION": 10
+      }
+    },
+    "triage": {
+      "denominator": 20,
+      "success": 20,
+      "failed": 0,
+      "unknown": 12,
+      "abstain": 12,
+      "agreement": 19,
+      "adjudicated": 1,
+      "adjudicationAttempted": 1,
+      "labelCounts": {
+        "TRUE": 5,
+        "UNKNOWN": 12,
+        "FALSE": 3
+      }
+    }
+  },
+  "thisRunRequestCount": 0,
+  "cumulativeRequestCount": 713,
+  "requestCount": 713,
+  "requestFailureCount": 15,
+  "requestFailureRate": 0.021037868162692847,
+  "cacheHits": 698,
+  "totalTokens": 889850,
+  "thisRunTokens": 0,
+  "workers": 16,
+  "models": [
+    "Qwen/Qwen2.5-72B-Instruct",
+    "Qwen/Qwen3-VL-32B-Instruct"
+  ],
+  "promptSha256": {
+    "imaging": {
+      "reviewerA": "7bbff8851fca1ca9d92b8ccd0e92b1618b067d01c4b0ef4f9b4a9288219cbda8",
+      "reviewerB": "4a17d2bdda84184db5d782737c8d3b337f09af262d2bf2ed0a7021bbbb0d8548",
+      "adjudicatorC": "18f6324f3d54b1e7e114c39a5b781f16aec9f9bc7fd384d6149c72fb32cc598b"
+    },
+    "lab": {
+      "reviewerA": "309c82a5c098bee425ca6fd52f4f70a3d84da6505b0f11bf9be8681f22ab992b",
+      "reviewerB": "eecffae565375ed45289821e3a8b3fb7fe4af669b584e5379cdf8423f95cabb4",
+      "adjudicatorC": "f6c02bed323b17e052e4c42be86b989769ac621783c974227d7300da04d65b1d"
+    },
+    "prescription": {
+      "reviewerA": "e96a02390a1893156730144c23b00cc6000c6ab510fa4cec4a8d728f5827491b",
+      "reviewerB": "d93e594334ff1ec92e2f34539bc543a0637a1975c20660b605c22b70f34684d9",
+      "adjudicatorC": "93a19adf08a4e00f8757a25ac1c63d9fcc2447442d42617d54ba43b5e9f421f5"
+    },
+    "triage": {
+      "reviewerA": "290003dca63494c38cea635f49925141599f5e3b86a18ae7c10a9d7b83d0d159",
+      "reviewerB": "dd47c353b63b3158b4b92e381a65361b628f848768e3101b6c038d37aeb1dd61",
+      "adjudicatorC": "53f93a025553b41d7693ac2f668b345d00b163091fd83e83f71cb61a87b959b8"
+    }
+  },
+  "toolSha256": "dd27d4199be4719c71092eac9da76d81729b05a0117ff83bacccd1bcd8d145f3",
+  "frozenManifestSha256": "943cf1f211b9b254ae2b99dea1aa4262ce84fa9ede029356f14f8ff1f9ddf139",
+  "pairManifestSha256": "e04a1f6a172acd6c5a94854092a6555a2b5af60bf9b48dd0ea8d7b867dfc3435",
+  "startedAt": "2026-10-10T15:23:09.923065+00:00",
+  "completedAt": "2026-10-10T15:23:15.413871+00:00",
+  "note": "agreement is AI role agreement only, not inter-rater reliability; unknown counts successful label UNKNOWN; abstain counts successful UNKNOWN/INSUFFICIENT_INFORMATION labels"
+}

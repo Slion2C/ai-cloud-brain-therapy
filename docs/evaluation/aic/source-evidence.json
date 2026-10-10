@@ -1,0 +1,127 @@
+{
+  "schema": "aic-public-source-evidence-v1",
+  "inspectedOn": "2026-10-10",
+  "clinicalUse": false,
+  "humanReviewer": null,
+  "scope": "Official source snapshots and aggregate observations; no patient-level records",
+  "sources": [
+    {
+      "id": "mimic-iv-demo-2.2",
+      "url": "https://physionet.org/content/mimic-iv-demo/2.2/",
+      "sha256": "fd03c089e12178a514eaf6d2c996ae6b6cc047cc727aee4681b5fcec065fd905",
+      "license": "ODbL-1.0",
+      "supports": "100 deidentified patients; source electronic records, not task-specific expert adjudication"
+    },
+    {
+      "id": "mimic-iv-ed-demo-2.2",
+      "url": "https://physionet.org/content/mimic-iv-ed-demo/2.2/",
+      "sha256": "77dad04a2eb6b98b15a0eb2ea7422304e58fac9f451a7c9f8bcf1bb7ba3cdca3",
+      "license": "ODbL-1.0",
+      "supports": "Shared MIMIC subject identifiers; sampling intentionally overlaps MIMIC-CXR. Local ED tables contain 64 subjects, not 100"
+    },
+    {
+      "id": "lidc-idri-tcia",
+      "url": "https://www.cancerimagingarchive.net/collection/lidc-idri/",
+      "sha256": "495fb5535591886da42a602bf4a4ef6e84ec7fb6606c3b11f21d2adcc11a2963",
+      "license": "CC-BY-3.0",
+      "supports": "Four radiologists, two-phase annotation without forced consensus; reader IDs not comparable across cases"
+    },
+    {
+      "id": "lidc-dicom-annotations-tcia",
+      "url": "https://www.cancerimagingarchive.net/analysis-result/dicom-lidc-idri-nodules/",
+      "sha256": "d56c7b415896254e7a26ddcb2625e38a3f078f095f7ffb699708a253d5368633",
+      "license": "CC-BY-3.0",
+      "supports": "SR/SEG conversion; volume and diameter computed by pylidc, distinct from source radiologist ratings"
+    },
+    {
+      "id": "monai-detector-card",
+      "url": "https://huggingface.co/MONAI/lung_nodule_ct_detection/raw/9d6622fda0e52be0a4155fed2e0afb9c17bcd80b/docs/README.md",
+      "revision": "9d6622fda0e52be0a4155fed2e0afb9c17bcd80b",
+      "sha256": "3f4473cf68095a522450d9af2d39f95cae985d877737440fbe9c84bc40d4464b",
+      "supports": "Checkpoint was trained and validated on LUNA16 fold0; LUNA16 derives from LIDC-IDRI"
+    },
+    {
+      "id": "monai-detector-training-config",
+      "url": "https://huggingface.co/MONAI/lung_nodule_ct_detection/raw/9d6622fda0e52be0a4155fed2e0afb9c17bcd80b/configs/train.json",
+      "sha256": "e7675a34a2ee7d5653e04d94e8c6931afb72d2fa39a85b80f6182c193839a8a2",
+      "supports": "Training data_list_file_path uses LUNA16_datasplit/dataset_fold0.json"
+    },
+    {
+      "id": "monai-official-luna-folds",
+      "url": "https://github.com/Project-MONAI/MONAI-extra-test-data/releases/download/0.8.1/LUNA16_datasplit-20220615T233840Z-001.zip",
+      "sha256": "0b7cfeae77cffdf02dad4fe194f5a23895390e6b0ae29c66df04f17730329a68",
+      "bytes": 1693915,
+      "members": [
+        {
+          "name": "LUNA16_datasplit/dataset_fold0.json",
+          "sha256": "598ce4761d36bbbc4e6707c2363733ccab8a724b321b258a82506c3ff6cc1507",
+          "trainingSeries": 534,
+          "validationSeries": 67
+        },
+        {
+          "name": "LUNA16_datasplit/dicom_original/dataset_fold0.json",
+          "sha256": "6d018dcde2dfd5cfbc4e8f6cf88496a446c65e2a9a5f37e8caa7788d68f4e153",
+          "trainingSubjects": 533,
+          "validationSubjects": 67
+        }
+      ],
+      "supports": "Checkable training/validation lists, not proof of all pretraining sources"
+    },
+    {
+      "id": "medimage-community-card",
+      "url": "https://huggingface.co/lion-ai/MedImageInsights/raw/8b332dbcc542ca6b84b955269e547533960ab197/README.md",
+      "sha256": "9b413cc47b2bc9705f9afa572eca1523b163291e8325907c50558eea55fe2ec8",
+      "trainingOverlapStatus": "UNKNOWN",
+      "supports": "Community wrapper; no patient-level pretraining manifest or original Microsoft weight-license verification"
+    },
+    {
+      "id": "medimage-original-paper",
+      "url": "https://arxiv.org/html/2410.06542v1",
+      "sha256": "cacccf444c6d668821dcf4171456ddc84b56e0cb0f1508c58fc53fe132042702",
+      "section": "3.1.1 and Table 8",
+      "datasetReuseStatus": "KNOWN_DATASET_REUSE",
+      "patientLevelOverlapStatus": "UNKNOWN",
+      "pretrainingImageCounts": { "LIDC-IDRI": 80201, "MIMIC-CXR": 203170 },
+      "supports": "Documented pretraining on these datasets; no current-cohort patient membership proof"
+    },
+    {
+      "id": "bge-card",
+      "url": "https://huggingface.co/BAAI/bge-reranker-v2-m3/raw/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/README.md",
+      "sha256": "c887aa6dd2598f908bf0582ca7068cc816585c7a1b6a07df305b631ede0cb174",
+      "license": "Apache-2.0",
+      "trainingOverlapStatus": "UNKNOWN",
+      "supports": "No patient-level training membership proof for this cohort"
+    },
+    {
+      "id": "qwen-text-model-card",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-72B-Instruct/raw/main/README.md",
+      "observedRepositoryRevision": "495f39366efef23836d0cfae4fbe635880d2be31",
+      "sha256": "62d6f2176c0925b7c7e5ec6c5ee06cad83868bb21a8e25d58283e3d7707d3f79",
+      "trainingOverlapStatus": "UNKNOWN",
+      "apiDeploymentRevision": null,
+      "supports": "Model name and upstream model card only; hosted API checkpoint membership remains undisclosed"
+    },
+    {
+      "id": "qwen-vision-model-card",
+      "url": "https://huggingface.co/Qwen/Qwen3-VL-32B-Instruct/raw/main/README.md",
+      "observedRepositoryRevision": "0cfaf48183f594c314753d30a4c4974bc75f3ccb",
+      "sha256": "edd67474bf6940a2f0a1204842faa8541ce75b1461f355acc1cc7572dd297ea8",
+      "trainingOverlapStatus": "UNKNOWN",
+      "apiDeploymentRevision": null
+    },
+    {
+      "id": "qwen-embedding-model-card",
+      "url": "https://huggingface.co/Qwen/Qwen3-Embedding-8B/raw/main/README.md",
+      "observedRepositoryRevision": "1d8ad4ca9b3dd8059ad90a75d4983776a23d44af",
+      "sha256": "1fd6f3583d642a3319efb3eb8c22b6aa6320e6ab92263447bd84fd92615206d4",
+      "trainingOverlapStatus": "UNKNOWN",
+      "apiDeploymentRevision": null
+    }
+  ],
+  "limitations": [
+    "HTML source hashes identify the downloaded snapshot; live pages can change.",
+    "Repository revisions are not deployed API weight revisions.",
+    "Source labels and AI_SIMULATED labels do not satisfy human clinical adjudication.",
+    "Zero local split intersections do not establish zero pretraining overlap."
+  ]
+}

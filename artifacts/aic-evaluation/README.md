@@ -10,6 +10,15 @@ This directory contains only de-identified aggregate evaluation outputs, frozen 
 - Gate ablations require the paired methods none, source_validity, source_version and claim_level on identical subjectId+caseId pairs; differences use patient-cluster bootstrap and an interval crossing zero is reported as 未证明提升.
 - A report is not evidence of clinical use or diagnostic performance until the manifest, labels, licenses and patient-level split audit are complete.
 
+Public-data preparation and AI role simulation are tracked separately from the clinical release report:
+
+- `public-evidence-freeze-report.json`: source observation counts and the 400-subject frozen split audit. Missing observations stay in the denominator.
+- `training-overlap-report.json`: published MONAI fold intersections, with archive/member checksums. Known overlap excludes an independent model-performance claim.
+- `ai-simulated-review-report.json`: actual model-call metadata and AI label counts, always `AI_SIMULATED`, `humanReviewed=false`, `clinicalMetricsEligible=false`.
+- [Freeze protocol and reproduction commands](../../docs/evaluation/aic/public-evidence-freeze.md): scope, patient split fingerprints, source limitations and private VM storage.
+
+These aggregate files contain no patient prose, source identifiers, images, complete model responses or credentials. A successful software check or agreement between two AI roles is not a human clinical annotation audit.
+
 Example:
 
     node scripts/evaluate-aic-platform.mjs --input <deidentified-run.json> --output artifacts/aic-evaluation/platform-report.json

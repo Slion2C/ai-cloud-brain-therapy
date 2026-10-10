@@ -30,6 +30,8 @@ jobs:
         run: node scripts/validate-aic-schemas.mjs
       - name: Run evaluator regression tests
         run: node --test scripts/tests/evaluate-aic-platform.test.mjs scripts/tests/validate-aic-schemas.test.mjs
+      - name: Run AIC Python unit tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*aic*.py' -v
       - name: Clinical release gate (technical CI stays green; failure is surfaced, not passed)
         run: |
           if node scripts/verify-aic-clinical-release.mjs > /tmp/clinical-release.json; then

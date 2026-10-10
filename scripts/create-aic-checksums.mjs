@@ -8,11 +8,17 @@ const root = resolve(process.cwd())
 const output = resolve(process.argv[2] || 'artifacts/aic-evaluation/checksums.json')
 const roots = [
   'docs/evaluation/aic',
+  'artifacts/aic-evaluation/public-evidence-freeze-report.json',
+  'artifacts/aic-evaluation/training-overlap-report.json',
+  'artifacts/aic-evaluation/ai-simulated-review-report.json',
   'scripts/evaluate-aic-platform.mjs',
   'scripts/create-aic-checksums.mjs',
   'scripts/verify-aic-p0.mjs',
   'scripts/verify-aic-clinical-release.mjs',
   'scripts/validate-aic-schemas.mjs',
+  'scripts/prepare_aic_evidence.py',
+  'scripts/audit_aic_training_overlap.py',
+  'scripts/run_aic_simulated_review.py',
   'scripts/tests',
   'scripts/ci',
   '.github/workflows/aic-p0.yml',
@@ -59,14 +65,30 @@ function filesUnder(relativePath) {
   return files
 }
 
+// Git stores these text files with LF; canonicalize CRLF on checkout so the
+// manifest matches the exact git index blob on every platform.
+const TEXT_EXTENSIONS = new Set([
+  '.java', '.vue', '.ts', '.js', '.mjs', '.py', '.md', '.json', '.yml', '.yaml',
+  '.sh', '.sql', '.txt', '.properties', '.xml', '.toml', '.cfg', '.ini', '.csv',
+  '.example',
+])
+
+function isTextFile(path) {
+  const lower = path.toLowerCase()
+  return TEXT_EXTENSIONS.has(lower.slice(lower.lastIndexOf('.')))
+}
+
 function sha256(path) {
-  return createHash('sha256').update(readFileSync(path)).digest('hex')
+  const buffer = readFileSync(path)
+  const data = isTextFile(path) ? buffer.toString('utf8').replace(/\r\n/g, '\n') : buffer
+  return createHash('sha256').update(data).digest('hex')
 }
 
 const files = roots.flatMap(filesUnder).sort()
 const manifest = {
   schema: 'aic-checksums-v1',
   generatedAt: new Date().toISOString(),
+  textLineEndings: 'LF',
   files: Object.fromEntries(files.map(path => [relative(root, path).replaceAll('\\', '/'), sha256(path)])),
 }
 mkdirSync(dirname(output), { recursive: true })

@@ -1,0 +1,56 @@
+{
+  "schema": "aic-training-overlap-audit-v1",
+  "modelId": "monai-luna16-fold0",
+  "revision": "9d6622fda0e52be0a4155fed2e0afb9c17bcd80b",
+  "proofSha": "0b7cfeae77cffdf02dad4fe194f5a23895390e6b0ae29c66df04f17730329a68",
+  "status": "KNOWN_OVERLAP",
+  "testIndependence": false,
+  "clinicalScorable": false,
+  "overlapCounts": {
+    "training": {
+      "train": 140,
+      "development": 24,
+      "test": 29
+    },
+    "validation": {
+      "train": 12,
+      "development": 5,
+      "test": 7
+    }
+  },
+  "testOverlapSubjects": 36,
+  "developmentOverlapSubjects": 29,
+  "cohortSubjects": 300,
+  "subjectsNotInPublishedFold": 83,
+  "missingCatalogSubjects": 0,
+  "unmatchedPublishedSeriesCount": 384,
+  "unmatchedPublishedPatientCount": 383,
+  "exclusionReason": "monai-luna16-fold0 trained/validated on LUNA16 fold0, which overlaps the evaluation cohort (test 36, development 29); the imaging test split is not independent for this model.",
+  "caveats": [
+    "subjects absent from the published fold are not evidence of no other pretraining overlap",
+    "LUNA16 derives from LIDC; this split cannot be presented as an independent training/test separation",
+    "384 published series and 383 published patient reference(s) do not resolve to the local catalog/cohort; these are references outside the local cohort, NOT selected patients missing from the cohort."
+  ],
+  "foldFile": {
+    "name": "dataset_fold0.json",
+    "sha256": "598ce4761d36bbbc4e6707c2363733ccab8a724b321b258a82506c3ff6cc1507",
+    "zipMember": "LUNA16_datasplit/dataset_fold0.json"
+  },
+  "patientFoldFile": {
+    "name": "dataset_fold0.json",
+    "sha256": "6d018dcde2dfd5cfbc4e8f6cf88496a446c65e2a9a5f37e8caa7788d68f4e153",
+    "zipMember": "LUNA16_datasplit/dicom_original/dataset_fold0.json"
+  },
+  "proofFile": {
+    "name": "luna-folds.zip",
+    "sha256": "0b7cfeae77cffdf02dad4fe194f5a23895390e6b0ae29c66df04f17730329a68"
+  },
+  "catalogFile": {
+    "name": "lidc-catalog-300.json",
+    "sha256": "c83955b9d802fc44b357cb24b695c3e735575affd61420ce17fe4587c6157e1e"
+  },
+  "patientSplitsFile": {
+    "name": "patient-splits.json",
+    "sha256": "735d95c1ad6625502d1e12d3355360bf65f1d9639167d819922c778cb62814af"
+  }
+}

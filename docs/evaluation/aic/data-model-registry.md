@@ -1,27 +1,37 @@
 # 数据与模型登记表
 
-本表是 AIC 评测提交的强制元数据。每个条目必须由负责人填写并由指定审核人确认；PENDING、空白或未核对的项不得用于宣称已合规或独立临床验证。登记表只保存聚合元数据，不保存患者原文、原始影像、Prompt、完整模型响应、令牌或部署 .env。
+核查日期：2026-10-10。本表记录官方文档与 VM 实物核查结果；软件核查不等于临床人员或许可负责人的签署。登记表只保存聚合元数据，不保存患者原文、原始影像、Prompt、完整模型响应、令牌或部署 .env。
 
 ## 数据集登记
 
 | 名称 | 来源与版本 | 许可证/用途限制 | 可派生 | 可商业使用 | 患者级划分证明 | 训练重叠 | 脱敏方式 | 审核人 | 状态 |
 |---|---|---|---|---|---|---|---|---|---|
-| LIDC-IDRI | 待填 | 待核对 | 待填 | 待核对 | 待填 SHA/报告 | 待独立证明 | 去标识规则待填 | 待填 | PENDING_COMPLIANCE_REVIEW |
-| LUNA16 | 待填 | 待核对 | 待填 | 待核对 | 待填 SHA/报告 | 待独立证明 | 去标识规则待填 | 待填 | PENDING_COMPLIANCE_REVIEW |
-| PTB-XL | 待填 | 待核对 | 待填 | 待核对 | 待填 SHA/报告 | 待独立证明 | 去标识规则待填 | 待填 | PENDING_COMPLIANCE_REVIEW |
-| CQ500 | 公开竞赛材料，版本待填 | 非商业边界待核对 | 待填 | 不能默认 | 待填 SHA/报告 | 待独立证明 | 去标识规则待填 | 待填 | PENDING_COMPLIANCE_REVIEW |
+| LIDC-IDRI CT | [TCIA](https://www.cancerimagingarchive.net/collection/lidc-idri/)，IDC v25，现有 300 名患者，每患者 1 个系列 | CC BY 3.0；须保留归属、引用和修改说明，不构成医疗用途授权 | 许可证允许，须遵守归属要求 | CC BY 3.0 不限定非商业；部署用途另审 | 保留原 gallery/development/test = 210/45/45；773 个 ROI 的标识泄漏审计通过 | MONAI 官方 fold0 训练命中 193 患者、验证命中 24；不能称独立检测测试集 | 沿用公开去标识数据；原始 ID/UID、图像及映射仅存 VM 私有目录 | 自动来源核查；人工签署待完成 | SOURCE_VERIFIED / KNOWN_MODEL_OVERLAP |
+| LIDC SR/SEG | [DICOM-LIDC-IDRI-Nodules](https://www.cancerimagingarchive.net/analysis-result/dicom-lidc-idri-nodules/)，IDC v25 下载快照 | CC BY 3.0；来源和转换流程必须引用 | 同上 | 同上 | 与 CT 同患者分区；273 患者有 ROI，192/41/40；其余 27 人保留缺失原因 | 同 CT | 原始读者属性与计算直径/体积分开；恶性评分不是病理诊断，不能当相似性金标 | 自动来源核查；ROI/临床复核待完成 | SOURCE_LABELS_AVAILABLE |
+| MIMIC-IV Demo | [PhysioNet 2.2](https://physionet.org/content/mimic-iv-demo/2.2/)，100 名公开去标识患者；当前下载的住院相关表 | ODbL 1.0；保留归属，派生数据库的共享义务按许可证处理 | 允许，遵守 ODbL | 不限定非商业；仍须履行许可义务 | 与 ED 共用 subject_id 空间，一次分配并跨域继承；见冻结报告 | API 模型训练清单未披露，UNKNOWN | 官方移除 PHI、替换标识、患者内一致日期偏移；本项目再次使用伪名，原文不入 Git | 自动来源核查；任务标签未获真人签署 | SOURCE_VERIFIED / TASK_LABELS_PENDING |
+| MIMIC-IV-ED Demo | [PhysioNet 2.2](https://physionet.org/content/mimic-iv-ed-demo/2.2/)，本地 222 次急诊记录、64 名患者 | ODbL 1.0；官方选择母体为同一 100 名 MIMIC Demo 患者，不把母体数量写成本地 ED 患者数 | 同上 | 同上 | 与住院表按同一患者划分 | 同上；官方还说明抽样刻意与 MIMIC-CXR 重合，不能推断预训练独立性 | 同上；15 条分诊等级缺失必须保留，不推断红旗/非红旗 | 自动来源核查；任务标签未获真人签署 | SOURCE_VERIFIED / TASK_LABELS_PENDING |
+| LUNA16 fold0 清单 | [MONAI 官方发布 0.8.1](https://github.com/Project-MONAI/MONAI-extra-test-data/releases/download/0.8.1/LUNA16_datasplit-20220615T233840Z-001.zip)，仅下载 1.7 MB 清单 | 仅用于训练来源比对；不能据此扩展原 CT 使用权 | 不生成新的病例 | 本次不涉及 | 534 个训练系列、533 个患者；67 个验证系列/患者 | 与现有 LIDC 交集已量化；详情及哈希见训练重叠报告 | 只提交聚合数；逐 UID/患者交集私有保存 | 自动交集核查 | AUDITED_KNOWN_OVERLAP |
+| PTB-XL / CQ500 | 未纳入本次冻结队列 | 需要纳入时再核实具体版本与许可 | 本次不适用 | 本次不作判断 | 本次不适用 | 本次不适用 | 本次不适用 | 未安排 | OUT_OF_SCOPE |
 | 真实脱敏病例 | 患者授权后内部使用 | 仅授权范围 | 禁止超范围派生 | 仅内部演示 | 患者级隔离 | 不进入训练 | 授权、令牌替换、版本哈希、撤回审计 | 待填 | PENDING_AUTHORIZATION_REVIEW |
 
 ## 模型、规则和索引登记
 
 | 类型 | 名称与版本/revision | 来源/许可证 | 权重或配置 SHA-256 | 训练数据重叠 | 服务区域/第三方留存 | 评测用途 | 审核人 | 状态 |
 |---|---|---|---|---|---|---|---|---|
-| 影像检测器 | 待填 | 待核对 | 待填 | 待填 | 待填 | 研究候选/线上基线需注明 | 待填 | PENDING_MODEL_REVIEW |
-| 影像编码器 | 待填 | 待核对 | 待填 | 待填 | 待填 | 研究候选/线上基线需注明 | 待填 | PENDING_MODEL_REVIEW |
-| 文本重排模型 | 待填 | 待核对 | 待填 | 待填 | 待填 | 研究候选/线上基线需注明 | 待填 | PENDING_MODEL_REVIEW |
-| 生成模型/API | 待填 | 服务条款待核对 | 不适用或待填 | 不适用 | 请求留存/训练用途待核对 | 仅候选组织，不作自动诊断 | 待填 | PENDING_PROVIDER_REVIEW |
-| 证据规则/知识库 | 待填 | 版本与许可证待填 | 待填 | 不适用 | 内部服务 | 门控/安全消融 | 待填 | PENDING_RULE_REVIEW |
-| 检索索引 | 待填 | 数据许可继承来源 | 待填 | 需记录建库病例 | 本地/私有存储 | 线上基线或研究候选 | 待填 | PENDING_INDEX_REVIEW |
+| 影像检测器（研究配置） | MONAI/lung_nodule_ct_detection，`9d6622fda0e52be0a4155fed2e0afb9c17bcd80b` | [固定版本 README](https://huggingface.co/MONAI/lung_nodule_ct_detection/blob/9d6622fda0e52be0a4155fed2e0afb9c17bcd80b/docs/README.md)；使用权重前另核许可 | VM 挂载模型目录为空，不能提供已部署权重 SHA；README/train 配置 SHA 已记录 | 官方明确 LUNA16 fold0 训练/验证；当前 test 45 人中分别命中 29/7 | 当前 VM 无该权重 | 只能按已知重叠标记研究结果 | 自动文献/清单核查 | KNOWN_OVERLAP / NOT_INSTALLED_ON_VM |
+| 影像编码器（研究配置） | lion-ai/MedImageInsights，`8b332dbcc542ca6b84b955269e547533960ab197` | [社区封装](https://huggingface.co/lion-ai/MedImageInsights/blob/8b332dbcc542ca6b84b955269e547533960ab197/README.md) 标 MIT；不能用封装标记替代 Microsoft 原始权重条款 | 当前 VM 无权重；模型卡及论文 SHA 已记录 | [原论文 §3.1.1/Table 8](https://arxiv.org/html/2410.06542v1) 明确预训练含 LIDC-IDRI 80,201 图像、MIMIC-CXR 203,170 图像；具体患者交集 UNKNOWN，不能称独立 | 计划本地；当前未安装 | 研究候选，不能记成 VM 已运行算法 | 自动文献核查；许可待复核 | KNOWN_DATASET_REUSE / SUBJECT_OVERLAP_UNKNOWN / NOT_INSTALLED_ON_VM |
+| 文本重排（研究配置） | BAAI/bge-reranker-v2-m3，`953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e` | [固定模型卡](https://huggingface.co/BAAI/bge-reranker-v2-m3/blob/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/README.md)，Apache-2.0 | 当前 VM 无权重；模型卡 SHA 已记录 | 没有可核对本次患者的训练清单，UNKNOWN | 计划本地；当前未安装 | 研究候选 | 自动来源核查 | UNKNOWN_PRETRAINING / NOT_INSTALLED_ON_VM |
+| 实际文本 API | SiliconFlow，Qwen/Qwen2.5-72B-Instruct | 模型卡为 Qwen 自定义许可证；托管服务受服务条款约束 | API 不暴露部署权重 SHA/revision；每次调用记录实际返回 model/request ID | 未提供逐患者训练清单，UNKNOWN | `api.siliconflow.cn`；具体地域、留存与训练用途未获服务方书面核实 | 公开脱敏数据的 AI 模拟候选标注 | 无真人签署 | AI_SIMULATION_ONLY / UNKNOWN_PRETRAINING |
+| 实际视觉 API | SiliconFlow，Qwen/Qwen3-VL-32B-Instruct | 上游模型卡 Apache-2.0；托管服务条款另计 | 同上；模型卡 revision 不当作 API 权重 revision | UNKNOWN | 同上 | 公开 ROI 的 AI 模拟相关性评审 | 无真人签署 | AI_SIMULATION_ONLY / UNKNOWN_PRETRAINING |
+| 实际向量 API | SiliconFlow，Qwen/Qwen3-Embedding-8B | 上游模型卡 Apache-2.0；托管服务条款另计 | 同上 | UNKNOWN | 同上 | 已配置的文本向量服务；本次模拟标签无需调用 | 无真人签署 | CONFIGURED / UNKNOWN_PRETRAINING |
+| 证据规则/知识库 | 以仓库代码与 checksums.json 为版本依据 | 各条知识的来源与人工医学审核仍需补齐 | `artifacts/aic-evaluation/checksums.json` | 不把确定性规则误写成预训练模型；独立性仍按输入资料审计 | 内部服务 | 门控工程消融 | 医学审核待完成 | CHECKSUMMED / CLINICAL_REVIEW_PENDING |
+| 检索索引 | VM `/data/lesion-runtime` 实测为空；源码检索配置不代表索引存在 | 继承数据源许可 | 无当前 VM 索引文件，不能生成虚构 SHA | 需将来用实际建库清单核查 | 本地/私有存储 | 现有 ROI 标注准备不代表已执行检索比较 | 自动实物核查 | NOT_INSTALLED_ON_VM |
+
+## AI 模拟评审与真人临床标签
+
+本轮用户选择由 AI 模拟评审角色。模型生成的候选标签必须标为 `AI_SIMULATED`、`humanReviewed=false`、`clinicalMetricsEligible=false`，并保存实际模型、请求标识、输入摘要、提示词模板摘要、失败与分歧。两个角色使用同一模型时不能称为两个独立专家。AI 仲裁不能把结果改成真人 `ADJUDICATED`，七天后重复评审不能提前填日期。
+
+公开来源已经存在的 acuity、检验 flag 和影像读者评分保留其原始含义与溯源，不能改写成 AI 新生成的标签，也不自动等同于红旗、用药安全或病例相似性真值。分诊等级缺失和空检验 flag 不当作阴性。临床发布门禁继续保留。
 
 ## 冻结与复现清单
 

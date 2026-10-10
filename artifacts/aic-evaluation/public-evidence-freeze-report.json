@@ -1,0 +1,50 @@
+{
+  "schema": "aic-evidence-git-safe-report-v1",
+  "freezeName": "aic-public-20261010-v1",
+  "seed": 42,
+  "toolSha256": "4f7b1c59fe4d6d9eec9d08112e6c3d55ee5e2ba7e8ed77e80f13b9a0e165e917",
+  "inputFingerprint": "70b2274b5e025d9673734f47a53534f76e6cbc62c6614c123c38e88d2a385ba8",
+  "splitCounts": {
+    "train": 260,
+    "development": 67,
+    "test": 73
+  },
+  "trainingOverlap": {
+    "status": "UNKNOWN",
+    "localOverlapCount": null,
+    "proofs": [],
+    "reasons": [
+      "no training cohort manifest provided; overlap is UNKNOWN"
+    ],
+    "clinicalScorable": false
+  },
+  "domainSourceLabelCounts": {
+    "triage": 222,
+    "lab": 107727,
+    "prescription": 9973,
+    "imaging": 773
+  },
+  "crossPartition": {
+    "checkedFields": [
+      "annotationId",
+      "caseId",
+      "cropSHA256",
+      "evidenceId",
+      "segSHA256",
+      "segSOPInstanceUID",
+      "sourceSOPInstanceUID",
+      "sourceSeriesInstanceUID",
+      "srSHA256",
+      "srSOPInstanceUID",
+      "srTrackingUID",
+      "trackingUID"
+    ],
+    "conflicts": [],
+    "pass": true
+  },
+  "limitations": [
+    "source labels are raw source observations, never adjudicated clinical labels",
+    "gallery is reused as training/reference; test is never promoted to a new test",
+    "UNKNOWN training overlap cannot be VALIDATED"
+  ]
+}
