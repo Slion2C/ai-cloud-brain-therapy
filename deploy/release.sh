@@ -9,6 +9,9 @@ set -Eeuo pipefail
 # `docker compose build` would compile every Java service in parallel and OOM a
 # small VM. Use SKIP_BUILD=1 to restart without rebuilding, but only after all
 # target image revisions have been verified equal to BUILD_COMMIT.
+#
+# No explicit -f is passed so docker-compose.override.yml (public HTTPS) is
+# auto-loaded exactly like a normal `docker compose` run from deploy/.
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 DEPLOY_DIR="$ROOT_DIR/deploy"
 cd "$ROOT_DIR"
@@ -32,8 +35,8 @@ BUILD_TIME="${BUILD_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 MODEL_MANIFEST_SHA="${MODEL_MANIFEST_SHA:-unknown}"
 RULESET_VERSION="${RULESET_VERSION:-unknown}"
 INDEX_VERSION="${INDEX_VERSION:-unknown}"
-# Keep the Maven builder bounded while the existing application containers are
-# still running on small VMs. Override for a larger build host when needed.
+# Keep the Maven builder bounded while existing application containers remain
+# running on a small VM. Override for a larger build host when needed.
 MAVEN_BUILD_OPTS="${MAVEN_BUILD_OPTS:--Xmx768m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC}"
 export TAG="$BUILD_COMMIT" BUILD_COMMIT BUILD_TIME MODEL_MANIFEST_SHA RULESET_VERSION INDEX_VERSION
 
@@ -43,6 +46,12 @@ receipt="$RECEIPT_DIR/cloudbrain-${BUILD_COMMIT}-$(date -u +%Y%m%dT%H%M%SZ).json
 
 json_escape() {
   printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\t/\\t/g' -e 's/\n/\\n/g'
+}
+
+compose() {
+  # Running from deploy/ auto-loads docker-compose.yml plus the optional
+  # docker-compose.override.yml (including the HTTPS deployment override).
+  (cd "$DEPLOY_DIR" && docker compose --env-file .env "$@")
 }
 
 persist_tag() {
@@ -81,10 +90,6 @@ write_receipt() {
   set -e
 }
 
-compose() {
-  (cd "$DEPLOY_DIR" && docker compose --env-file .env "$@")
-}
-
 # Extract build-capable service names without printing the resolved config
 # (which may contain interpolated secrets).
 build_services() {
@@ -93,9 +98,7 @@ build_services() {
 }
 
 # Resolve exactly one service image from the merged Compose configuration.
-# `docker compose config --images <service>` does not filter by service, so
-# using the JSON representation prevents revision checks from inspecting the
-# wrong image when overrides are enabled.
+# `docker compose config --images <service>` does not filter by service.
 image_for_service() {
   local service="$1"
   compose config --format json \
@@ -105,10 +108,10 @@ if not image:
 print(image)' "$service"
 }
 
-# Verify every build target image carries BUILD_COMMIT as its OCI revision label.
+# Verify each target image carries BUILD_COMMIT as its OCI revision label.
 verify_revisions() {
-  local svc image revision
-  for svc in $(build_services); do
+  local targets="$1" svc image revision
+  for svc in $targets; do
     image=$(image_for_service "$svc")
     revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image" 2>/dev/null || true)
     if [ "$revision" != "$BUILD_COMMIT" ]; then
@@ -123,14 +126,24 @@ trap 'write_receipt "FAILED"' ERR
 
 compose config --quiet
 
+# Assign explicitly and reject an empty list so a config parsing failure cannot
+# silently degrade into "nothing to build".
+build_targets="$(build_services)"
+if [ -z "$build_targets" ]; then
+  echo "No build services detected from compose config; refusing to continue" >&2
+  exit 1
+fi
+
 if [ "${SKIP_BUILD:-0}" = "1" ]; then
   echo "SKIP_BUILD=1: verifying target image revisions before restarting without building"
-  verify_revisions
+  verify_revisions "$build_targets"
 else
-  for svc in $(build_services); do
+  for svc in $build_targets; do
     echo "Building $svc (sequential)"
     compose build --pull --build-arg "MAVEN_OPTS=$MAVEN_BUILD_OPTS" "$svc"
   done
+  echo "Verifying built image revisions"
+  verify_revisions "$build_targets"
 fi
 
 compose up -d --no-build --pull never --wait --wait-timeout "${DEPLOY_WAIT_TIMEOUT:-600}"
