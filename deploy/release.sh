@@ -67,7 +67,7 @@ write_receipt() {
     printf '  "rulesetVersion": "%s",\n' "$(json_escape "$RULESET_VERSION")"
     printf '  "indexVersion": "%s",\n' "$(json_escape "$INDEX_VERSION")"
     printf '  "images": ['
-    for container in $(docker compose -f "$DEPLOY_DIR/docker-compose.yml" --env-file "$DEPLOY_DIR/.env" ps -q 2>/dev/null); do
+    for container in $(compose ps -q 2>/dev/null); do
       image=$(docker inspect --format '{{.Config.Image}}' "$container" 2>/dev/null || true)
       image_id=$(docker inspect --format '{{.Image}}' "$container" 2>/dev/null || true)
       digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$image_id" 2>/dev/null || true)
