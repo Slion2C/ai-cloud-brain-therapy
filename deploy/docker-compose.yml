@@ -312,6 +312,8 @@ services:
         condition: service_started
       mysql:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       # admin-service owns the shared Flyway migrations.  Wait for its
       # row_version migration before Hibernate validates registration.
       admin-service:
@@ -319,11 +321,13 @@ services:
     environment:
       SERVICE_NAME: registration-service
       REGISTRATION_SERVICE_PORT: 8085
+      REDIS_HOST: redis
       <<: *internal-endpoints
     healthcheck:
-      # TCP 端口会在 Spring 完成启动前就监听；使用无需认证的医生列表
-      # 接口作为就绪信号，避免 Gateway 在 DispatcherServlet 尚未完成时转发请求。
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8085/api/doctor/list"]
+      # Internal auth is enabled in evaluation/deployment environments. Use the
+      # explicitly public actuator endpoint so readiness does not depend on a
+      # business API or a signed gateway request.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8085/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 18

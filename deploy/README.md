@@ -61,9 +61,9 @@ cd deploy
 #    评测或公网部署必须开启内部鉴权，并替换示例密钥：
 #    INTERNAL_AUTH_ENABLED=true
 #    INTERNAL_SERVICE_AUTH_ENABLED=true
-#    INTERNAL_AUTH_SECRET=<secret-manager 注入>
+#    INTERNAL_AUTH_SECRET=<secret-manager 注入>    # 必须与 INTERNAL_SERVICE_SECRET 完全一致
 #    INTERNAL_SERVICE_SECRET=<secret-manager 注入>
-#    INTERNAL_SIGNATURE_SECRET=<secret-manager 注入>
+#    INTERNAL_SIGNATURE_SECRET=<secret-manager 注入>  # 内部互调独立密钥，勿复用
 #    至少需要设置 AI API Key：
 #    LLM_API_KEY=your_siliconflow_api_key
 #    SILICONFLOW_API_KEY=your_siliconflow_api_key
@@ -235,6 +235,16 @@ deploy/configure-siliconflow-key.sh
 | `GATEWAY_PORT` | `8080` | API 网关端口 |
 | `LLM_MODEL` | `Qwen/Qwen2.5-72B-Instruct` | 大语言模型 |
 | `SPRING_JPA_HIBERNATE_DDL_AUTO` | `update` | 表结构策略（首次用 update，稳定后可改 validate） |
+
+### 内部服务鉴权密钥
+
+网关转发到业务服务的内部调用，以及业务服务之间的互调，使用以下相互独立的密钥：
+
+| 变量 | 用途 | 要求 |
+|------|------|------|
+| `INTERNAL_SERVICE_SECRET` | 网关（gateway-service）对业务服务发起内部调用时用于 HMAC 签名 | 生产环境必须修改 |
+| `INTERNAL_AUTH_SECRET` | 业务服务校验来自网关的内部调用 | **必须与 `INTERNAL_SERVICE_SECRET` 完全一致**，否则网关签名无法通过校验（403） |
+| `INTERNAL_SIGNATURE_SECRET` | 业务服务间互调的签名密钥 | **独立密钥**，不要与上述两个密钥复用 |
 
 ## 常用命令
 

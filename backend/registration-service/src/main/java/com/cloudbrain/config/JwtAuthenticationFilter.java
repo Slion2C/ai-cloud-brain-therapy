@@ -38,7 +38,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "/api/doctor/login",
             "/api/doctor/list",
             "/api/department/list",
-            "/api/admin/login"
+            "/api/admin/login",
+            "/actuator/health"
     );
 
     private final JwtTokenService jwtTokenService;
