@@ -47,6 +47,8 @@ AI 模拟标签不能填入真人临床标签文件以解除发布门禁。红�
 
 完整队列已完成 340 项。影像标签为 `0` 233 对、`1` 13 对、`2` 53 对、`UNKNOWN` 1 对；39 名查询患者与 122 名候选患者参与。两个角色在 18 项上存在分歧（影像 17、分诊 1），均保留 AI 仲裁结果；不能将其表述为真人临床仲裁。
 
+提交的 `ai-simulated-review-report.json` 为缓存回放：`thisRunRequestCount=0`、`thisRunTokens=0`，`cumulativeRequestCount=713` 与 `totalTokens=889850` 为历史累计（含首次完整执行与 15 次重试），340 项不能解读为本轮新发请求；影像 `0` 标签 233 对为保留失败案例（低分辨率 ROI 被标 0 而非 UNKNOWN），未重训、未改标签。
+
 实际累计调用 713 次，其中 7 次 HTTP 500、8 次超时，15 次请求失败均经重试成功，最终病例任务失败为 0。供应商返回的累计 token 用量为 889,850，失败且没有返回用量的请求不推测其计费用量。30 项重复评审均为 `PENDING`，最早到期为 2026-10-17 14:54:57 UTC。
 
 首次完整执行为 2026-10-10 15:04:19 至 15:20:58 UTC，使用脚本 SHA `3320b005d8f3636ad000a16d054289f113c7e7d96ad4a8311eae7c311bf761d4`（视觉试调用已先缓存 2 次请求）。执行版本及原汇总保存在私有 `execution-tools/` 和 `api-execution-aggregate.json`。随后仅修正汇总语义和默认文件权限，提示词与输入不变；通过全部缓存再次生成提交报告，用于验证续跑不重发请求。提交报告的 `startedAt/completedAt` 对应这次缓存验证，原调用时间仍保存在请求审计记录中。
@@ -54,6 +56,8 @@ AI 模拟标签不能填入真人临床标签文件以解除发布门禁。红�
 ## 训练重叠结论
 
 MONAI 官方 LUNA16 fold0 清单与现有 300 人队列存在训练 193 人、验证 24 人交集。其中测试区分别为 29 人和 7 人，开发区分别为 24 人和 5 人。原分区不更改；本队列不能支持该模型的独立测试声明。
+
+冻结报告 `public-evidence-freeze-report.json` 内嵌的队列级 `trainingOverlap=UNKNOWN`（未提供模型训练清单/训练队列时 fail-closed）与独立 `training-overlap-report.json` 的 LUNA16 fold0 审计是两个不同口径：前者是整队列训练重叠声明审计，后者是 MONAI fold0 与本地 300 人队列的逐患者/逐系列交集审计；二者并列不代表相互矛盾。
 
 MedImageInsight 原论文明确列出 LIDC-IDRI 和 MIMIC-CXR 预训练数据，记为 `KNOWN_DATASET_REUSE`；具体患者交集未公开。Qwen/BGE 和托管 API 没有足够逐患者训练清单，继续记为 `UNKNOWN`。没有命中某个公开 fold 的患者也不能据此记为“无预训练重叠”。
 

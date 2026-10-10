@@ -16,6 +16,9 @@ node scripts/validate-aic-schemas.mjs
 echo "==> Evaluator regression tests"
 node --test scripts/tests/evaluate-aic-platform.test.mjs scripts/tests/validate-aic-schemas.test.mjs
 
+echo "==> AIC Python unit tests"
+python3 -m unittest discover -s scripts/tests -p 'test_*aic*.py' -v
+
 echo "==> Reproducibility manifest is current"
 node scripts/create-aic-checksums.mjs /tmp/aic-checksums.json
 python - <<'PY'
@@ -37,3 +40,15 @@ else
   echo "clinical release gate FAILED — clinical claims must remain UNSCORABLE"
   cat /tmp/clinical-release.json
 fi
+
+echo "==> Tracked JSON contracts"
+python - <<'PY'
+import json
+from pathlib import Path
+for path in [Path('docs/evaluation/aic/clinical-labels.schema.json'),
+             Path('docs/evaluation/aic/case-manifest.json'),
+             Path('artifacts/aic-evaluation/platform-report.json'),
+             Path('artifacts/aic-evaluation/checksums.json')]:
+    json.loads(path.read_text(encoding='utf-8'))
+    print(f'validated {path}')
+PY

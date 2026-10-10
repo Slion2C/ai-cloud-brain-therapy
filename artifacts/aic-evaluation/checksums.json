@@ -1,6 +1,6 @@
 {
   "schema": "aic-checksums-v1",
-  "generatedAt": "2026-10-10T15:26:51.807Z",
+  "generatedAt": "2026-10-10T15:53:52.909Z",
   "textLineEndings": "LF",
   "files": {
     ".github/workflows/aic-p0.yml": "f0b239b6923f713f431efe388e02644f934fef68f7e67e6ed91e3be55b23523b",
@@ -109,7 +109,7 @@
     "docs/evaluation/aic/implementation-status.md": "22f20f38ed97747b1e720a7dd65d4f65f6dbbe4c17adf01c8e238092989ac9d6",
     "docs/evaluation/aic/limitations.md": "a106466a710885e5bbab9b90dc42ac59f0c9cce7fd300ebcac67cce2fd96047f",
     "docs/evaluation/aic/protocol.md": "806de6c6563a91293f6736e8e90fabbbf36109beb169bbd4e3b886f0d44fc667",
-    "docs/evaluation/aic/public-evidence-freeze.md": "3845adf1d305ee485db86648902b477ff4b0db11b087764fde4cc1db2208853a",
+    "docs/evaluation/aic/public-evidence-freeze.md": "da14100c97ee63228fd2ba5325a1b5e6d0ef461e523823953a2992651e8fc16b",
     "docs/evaluation/aic/reproducibility.md": "4407a47c9c4271b01f5c665f693660bfc4e745c0c80db3e6deb7fa401cdd226f",
     "docs/evaluation/aic/source-evidence.json": "090c0165b2a1acdeb31774800efd58fa3923a19504ba817596b7a15689bdeb86",
     "frontend/doctor-workstation/src/components/EvidenceGateBadge.vue": "2f7236bd76ec86824eabf77b9753e5e9af06ba36b86e10b7f2e55a70d5a15e65",
@@ -146,7 +146,7 @@
     "frontend/doctor-workstation/src/views/PrescriptionView.vue": "31f1c9a1a701c7031c7fc3807f32cfe1d5ed0a8ae55f3777879d6a61b1c199e0",
     "frontend/doctor-workstation/src/views/TrainingManageView.vue": "60496837f86e08be4956a92ed1c572f64cc40603eb9640e2cfb783733fd112aa",
     "scripts/audit_aic_training_overlap.py": "1e66978c10c7b10b2de1250ba0a8707aeb3a93a67f936d4b4d5e48fd487056f3",
-    "scripts/ci/aic-p0.sh": "95c6967f08b58ad4b8f20217cdcb7640e162a812e777fa7369533ef8c7037680",
+    "scripts/ci/aic-p0.sh": "4862cea78783477e734a26fdc05fc2e273331cc3bfb3835bfeec6a5e4b47a585",
     "scripts/create-aic-checksums.mjs": "da3802cdab64d77816e708cbe6f17d0d5e878258f197203bfe9f14807a15fad6",
     "scripts/evaluate-aic-platform.mjs": "d59299cd28a26c5d7066e3aac41bcffc5ac7a17a7885c31f7f409560f9785822",
     "scripts/prepare_aic_evidence.py": "4f7b1c59fe4d6d9eec9d08112e6c3d55ee5e2ba7e8ed77e80f13b9a0e165e917",
