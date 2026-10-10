@@ -3,12 +3,19 @@ set -Eeuo pipefail
 
 # Build and deploy a traceable release. Secrets remain in deploy/.env; this
 # script writes only public build metadata to the image labels and receipt.
+#
+# Builds are strictly sequential (`docker compose build <service>` one at a
+# time): Compose v5.6+ buildx bake ignores COMPOSE_PARALLEL_LIMIT and a full
+# `docker compose build` would compile every Java service in parallel and OOM a
+# small VM. Use SKIP_BUILD=1 to restart without rebuilding, but only after all
+# target image revisions have been verified equal to BUILD_COMMIT.
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 DEPLOY_DIR="$ROOT_DIR/deploy"
 cd "$ROOT_DIR"
 
-# Prefer the Git commit when available; never overwrite an externally provided
-# BUILD_COMMIT with the empty output of a failed git invocation.
+# Prefer the Git commit; never overwrite an externally provided BUILD_COMMIT
+# with the empty output of a failed git invocation. BUILD_COMMIT must be a
+# full 40-char hex SHA.
 if git_commit=$(git rev-parse HEAD 2>/dev/null); then
   BUILD_COMMIT="$git_commit"
 fi
@@ -16,16 +23,17 @@ if [ -z "${BUILD_COMMIT:-}" ]; then
   echo "BUILD_COMMIT is required (set it, or run inside a Git checkout)" >&2
   exit 2
 fi
+if ! printf '%s' "$BUILD_COMMIT" | grep -Eq '^[0-9a-fA-F]{40}$'; then
+  echo "BUILD_COMMIT must be a 40-character hex SHA (got: $BUILD_COMMIT)" >&2
+  exit 2
+fi
 
 BUILD_TIME="${BUILD_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 MODEL_MANIFEST_SHA="${MODEL_MANIFEST_SHA:-unknown}"
 RULESET_VERSION="${RULESET_VERSION:-unknown}"
 INDEX_VERSION="${INDEX_VERSION:-unknown}"
-# Keep parallel image builds within the memory budget of small (2-core/4GB) VMs.
-export COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-1}"
-# Bound the Maven compiler in the Docker build. Runtime containers remain
-# available while images are built, so the builder must not claim the entire
-# memory budget of an 8 GB VM. Override for a larger builder if needed.
+# Keep the Maven builder bounded while the existing application containers are
+# still running on small VMs. Override for a larger build host when needed.
 MAVEN_BUILD_OPTS="${MAVEN_BUILD_OPTS:--Xmx768m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC}"
 export TAG="$BUILD_COMMIT" BUILD_COMMIT BUILD_TIME MODEL_MANIFEST_SHA RULESET_VERSION INDEX_VERSION
 
@@ -37,7 +45,6 @@ json_escape() {
   printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\t/\\t/g' -e 's/\n/\\n/g'
 }
 
-# Persist TAG so a later `docker compose up` does not silently fall back to :latest.
 persist_tag() {
   local env_file="$DEPLOY_DIR/.env"
   [ -f "$env_file" ] || return 0
@@ -74,16 +81,62 @@ write_receipt() {
   set -e
 }
 
+compose() {
+  (cd "$DEPLOY_DIR" && docker compose --env-file .env "$@")
+}
+
+# Extract build-capable service names without printing the resolved config
+# (which may contain interpolated secrets).
+build_services() {
+  compose config --format json \
+    | python3 -c 'import json,sys; d=json.load(sys.stdin); print(" ".join(sorted(name for name, svc in d.get("services", {}).items() if "build" in svc)))'
+}
+
+# Resolve exactly one service image from the merged Compose configuration.
+# `docker compose config --images <service>` does not filter by service, so
+# using the JSON representation prevents revision checks from inspecting the
+# wrong image when overrides are enabled.
+image_for_service() {
+  local service="$1"
+  compose config --format json \
+    | python3 -c 'import json,sys; service=sys.argv[1]; services=json.load(sys.stdin).get("services", {}); image=services.get(service, {}).get("image");
+if not image:
+    raise SystemExit(f"no image configured for service {service}")
+print(image)' "$service"
+}
+
+# Verify every build target image carries BUILD_COMMIT as its OCI revision label.
+verify_revisions() {
+  local svc image revision
+  for svc in $(build_services); do
+    image=$(image_for_service "$svc")
+    revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image" 2>/dev/null || true)
+    if [ "$revision" != "$BUILD_COMMIT" ]; then
+      echo "Image $image revision '$revision' does not equal BUILD_COMMIT '$BUILD_COMMIT'" >&2
+      return 1
+    fi
+  done
+}
+
 cd "$DEPLOY_DIR"
 trap 'write_receipt "FAILED"' ERR
 
-docker compose --env-file .env config --quiet
-docker compose --env-file .env build --pull --build-arg "MAVEN_OPTS=$MAVEN_BUILD_OPTS"
-docker compose --env-file .env up -d --wait --wait-timeout "${DEPLOY_WAIT_TIMEOUT:-600}"
-persist_tag
+compose config --quiet
 
+if [ "${SKIP_BUILD:-0}" = "1" ]; then
+  echo "SKIP_BUILD=1: verifying target image revisions before restarting without building"
+  verify_revisions
+else
+  for svc in $(build_services); do
+    echo "Building $svc (sequential)"
+    compose build --pull --build-arg "MAVEN_OPTS=$MAVEN_BUILD_OPTS" "$svc"
+  done
+fi
+
+compose up -d --no-build --pull never --wait --wait-timeout "${DEPLOY_WAIT_TIMEOUT:-600}"
+persist_tag
 write_receipt "OK"
 
 echo "Deployed commit $BUILD_COMMIT"
 echo "Receipt: $receipt"
-docker compose ps
+compose ps

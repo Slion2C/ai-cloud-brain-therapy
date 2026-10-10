@@ -92,6 +92,13 @@ deploy/release.sh
 `/data/deploy-receipts/` 保存不含密钥的提交、镜像、模型、规则和索引版本收据。
 如果部署目录不是 Git checkout，必须预先设置 `BUILD_COMMIT`；没有提交标识时脚本会拒绝发布。
 
+`BUILD_COMMIT` 必须是 40 位 hex SHA。发布构建严格按服务逐个执行
+（`docker compose build <service>`），避免 Compose v5.6+ buildx bake 忽略
+`COMPOSE_PARALLEL_LIMIT` 后全量并发编译 Java 服务导致小内存 VM OOM；构建完成后
+用 `up -d --no-build --pull never` 启动。需要跳过构建、仅恢复启动时，先确认所有
+目标镜像的 `org.opencontainers.image.revision` 等于 `BUILD_COMMIT`，再执行
+`SKIP_BUILD=1 deploy/release.sh`。
+
 ## 启动顺序
 
 Docker Compose 会自动按依赖顺序启动，但首次启动需等待各服务就绪：

@@ -1,3 +1,4 @@
+*.sh text eol=lf
 renew-public-https.sh text eol=lf
 systemd/*.service text eol=lf
 systemd/*.timer text eol=lf
