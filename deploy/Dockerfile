@@ -27,6 +27,13 @@ COPY backend/prescription-service/pom.xml ./prescription-service/pom.xml
 COPY backend/inspection-service/pom.xml ./inspection-service/pom.xml
 COPY backend/admin-service/pom.xml ./admin-service/pom.xml
 
+# Small deployment VMs build one image at a time. Keep Maven's heap bounded so
+# the builder cannot consume the memory needed by the running services. The
+# release script can override this through --build-arg MAVEN_OPTS=... when a
+# larger builder is available.
+ARG MAVEN_OPTS="-Xmx768m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC"
+ENV MAVEN_OPTS="${MAVEN_OPTS}"
+
 # 2. 预下载依赖（缓存层）
 RUN --mount=type=cache,target=/root/.m2 \
     mvn dependency:resolve -q 2>/dev/null || true

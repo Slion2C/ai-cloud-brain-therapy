@@ -23,6 +23,10 @@ RULESET_VERSION="${RULESET_VERSION:-unknown}"
 INDEX_VERSION="${INDEX_VERSION:-unknown}"
 # Keep parallel image builds within the memory budget of small (2-core/4GB) VMs.
 export COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-1}"
+# Bound the Maven compiler in the Docker build. Runtime containers remain
+# available while images are built, so the builder must not claim the entire
+# memory budget of an 8 GB VM. Override for a larger builder if needed.
+MAVEN_BUILD_OPTS="${MAVEN_BUILD_OPTS:--Xmx768m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC}"
 export TAG="$BUILD_COMMIT" BUILD_COMMIT BUILD_TIME MODEL_MANIFEST_SHA RULESET_VERSION INDEX_VERSION
 
 RECEIPT_DIR="${RECEIPT_DIR:-/data/deploy-receipts}"
@@ -74,7 +78,7 @@ cd "$DEPLOY_DIR"
 trap 'write_receipt "FAILED"' ERR
 
 docker compose --env-file .env config --quiet
-docker compose --env-file .env build --pull
+docker compose --env-file .env build --pull --build-arg "MAVEN_OPTS=$MAVEN_BUILD_OPTS"
 docker compose --env-file .env up -d --wait --wait-timeout "${DEPLOY_WAIT_TIMEOUT:-600}"
 persist_tag
 
