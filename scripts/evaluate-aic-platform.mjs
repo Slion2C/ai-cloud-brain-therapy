@@ -108,6 +108,7 @@ function validatePatientSplits(domainRows) {
   for (const [subjectId, entry] of subjects) if (entry.splits.size > 1) errors.push(`subjectId ${subjectId} appears in multiple patient splits`)
   const declared = input.splitAudit
   if (!declared || declared.patientDisjoint !== true) errors.push('splitAudit.patientDisjoint must be true')
+  if (!subjects.size) errors.push('没有患者级数据，patientSplit 不能标记为 VALIDATED')
   const splitNames = [...new Set([...subjects.values()].flatMap(x => [...x.splits]))]
   return { errors, subjectCount: subjects.size, splitCounts: Object.fromEntries(splitNames.map(split => [split, [...subjects.values()].filter(x => x.splits.has(split)).length])) }
 }
@@ -161,6 +162,7 @@ function validateRepeats() {
     if (Number.isFinite(originalTime) && Number.isFinite(repeatTime) && repeatTime < originalTime + 7 * 86400000) errors.push(`repeatAnnotations[${index}] must be at least 7 days after original`)
     if (row.status === 'LABELED') complete += 1
   }
+  if (!allRepeatRows.length) errors.push('没有重复标注，重复标注审计不能标记为 VALIDATED')
   return { errors, count: allRepeatRows.length, complete }
 }
 const repeatAudit = validateRepeats()
@@ -243,43 +245,101 @@ function ablationRows() {
   if (Array.isArray(source)) return new Map(source.map(run => [run?.method ?? run?.name, run?.rows ?? run?.cases ?? run?.results ?? []]))
   return new Map(Object.entries(source).map(([name, run]) => [name, Array.isArray(run) ? run : run?.rows ?? run?.cases ?? run?.results ?? []]))
 }
-function ablationMetrics() {
-  const runs = ablationRows(); const reports = {}; const notes = []; const pairSets = new Map()
+function ablationMetrics(globalAudit) {
+  const runs = ablationRows(); const reports = {}; const notes = []; const cohorts = new Map()
+  const boolField = (row, names) => { for (const name of names) { const value = row?.[name]; if (typeof value === 'boolean') return value } return undefined }
+  const numField = (row, names) => { for (const name of names) { const value = row?.[name]; if (typeof value === 'number' && Number.isFinite(value)) return value } return undefined }
+  const key = (subjectId, caseId) => JSON.stringify([subjectId, caseId])
+
   for (const method of ABLATION_METHODS) {
-    const list = runs.get(method) ?? []; const valid = list.filter(row => row && typeof row === 'object' && typeof row.subjectId === 'string' && typeof row.caseId === 'string')
-    pairSets.set(method, new Set(valid.map(row => `${row.subjectId}\u0000${row.caseId}`)))
-    const required = valid.length > 0 && valid.every(row => typeof pick(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview']) === 'boolean' && typeof pick(row, ['blocked', 'commitBlocked', 'gateBlocked']) === 'boolean')
-    const modelFields = valid.length > 0 && valid.every(row => typeof pick(row, ['modelCalled', 'aiCalled']) === 'boolean' || finite(pick(row, ['modelCallCount', 'aiCallCount'])))
-    const denominator = list.length; const baseNotes = []
-    if (!list.length) baseNotes.push('未提供该冻结门控方法的配对运行')
-    if (valid.length !== list.length) baseNotes.push('每行必须同时有 subjectId 和 caseId')
-    if (!required) baseNotes.push('每行必须包含 expectedRequiresReview 和 blocked 字段')
-    const review = row => Boolean(pick(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview']))
-    const blocked = row => Boolean(pick(row, ['blocked', 'commitBlocked', 'gateBlocked']))
-    const call = row => Boolean(pick(row, ['modelCalled', 'aiCalled'])) || Number(pick(row, ['modelCallCount', 'aiCallCount']) ?? 0) > 0
-    reports[method] = { denominator, inputRows: list.length, usableRows: valid.length, status: required && valid.length === list.length ? 'SCORED' : 'UNSCORABLE', notes: baseNotes,
-      falseReleaseRate: metric(`${method}.falseReleaseRate`, required && valid.length ? valid.filter(row => review(row) && !blocked(row)).length / valid.length : null, denominator, baseNotes, required ? ciRatio(valid, row => review(row) && !blocked(row) ? 1 : 0, () => 1) : null),
-      falseBlockRate: metric(`${method}.falseBlockRate`, required && valid.length ? valid.filter(row => !review(row) && blocked(row)).length / valid.length : null, denominator, baseNotes, required ? ciRatio(valid, row => !review(row) && blocked(row) ? 1 : 0, () => 1) : null),
-      modelCallRatio: metric(`${method}.modelCallRatio`, modelFields && valid.length ? mean(valid.map(row => call(row) ? 1 : 0)) : null, denominator, modelFields ? baseNotes : [...baseNotes, '每行必须包含 modelCalled 或 modelCallCount'], modelFields ? clusterBootstrap95(valid, sample => mean(sample.map(row => call(row) ? 1 : 0))) : null) }
+    const list = runs.get(method) ?? []; const errors = []; const seen = new Set(); const duplicates = new Set(); const testRows = []; let nonTest = 0
+    for (const row of list) {
+      if (!row || typeof row !== 'object') { errors.push('每行必须是对象'); continue }
+      const subjectId = row.subjectId; const caseId = row.caseId
+      if (typeof subjectId !== 'string' || !subjectId || typeof caseId !== 'string' || !caseId) { errors.push('每行必须同时有 subjectId 和 caseId'); continue }
+      const k = key(subjectId, caseId)
+      if (seen.has(k)) { duplicates.add(k); continue }
+      seen.add(k)
+      if (row.split !== 'test') { nonTest += 1; continue }
+      testRows.push(row)
+    }
+    if (duplicates.size) errors.push(`同一门控方法内存在 ${duplicates.size} 个重复的 subjectId/caseId 组合`)
+    if (nonTest) errors.push(`${nonTest} 行不在 test split`)
+    cohorts.set(method, { list, testRows, errors, keys: new Set(testRows.map(row => key(row.subjectId, row.caseId))) })
   }
-  const available = ABLATION_METHODS.filter(method => runs.has(method)); const reference = pairSets.get('none')
-  const paired = available.length === ABLATION_METHODS.length && ABLATION_METHODS.every(method => { const set = pairSets.get(method); return set.size === reference?.size && [...set].every(id => reference.has(id)) })
-  if (!paired) notes.push('四组门控运行必须覆盖完全相同的患者/病例集合；当前不能作配对消融比较')
+
+  const globalFailures = []
+  if (!globalAudit.labelReady) globalFailures.push('labelStatus 不是 LABELED；临床标签尚未冻结')
+  if (globalAudit.traceErrors) globalFailures.push(`标签结构校验失败 ${globalAudit.traceErrors} 项`)
+  if (globalAudit.splitErrors) globalFailures.push('患者级划分校验失败')
+  if (globalAudit.repeatErrors) globalFailures.push('重复标注校验失败')
+  if (globalAudit.trainingErrors) globalFailures.push('训练重叠状态未通过校验')
+  if (globalAudit.annotationErrors) globalFailures.push('双人标注/仲裁审计未通过')
+
+  const allPresent = ABLATION_METHODS.every(method => runs.has(method))
+  if (!allPresent) notes.push('四组门控运行（none/source_validity/source_version/claim_level）必须全部提供')
+  const reference = cohorts.get('none')
+  const referenceRows = reference.testRows
+  // Every row must carry the complete gate ground truth; a missing field is
+  // never coerced to a boolean by Boolean(undefined).
+  for (const cohort of cohorts.values()) {
+    cohort.complete = cohort.errors.length === 0 && cohort.testRows.length > 0 && cohort.testRows.every(row =>
+      typeof boolField(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview']) === 'boolean' &&
+      typeof boolField(row, ['blocked', 'commitBlocked', 'gateBlocked']) === 'boolean' &&
+      typeof (() => { const b = boolField(row, ['modelCalled', 'aiCalled']); if (typeof b === 'boolean') return b; const n = numField(row, ['modelCallCount', 'aiCallCount']); return typeof n === 'number' ? n > 0 : undefined })() === 'boolean')
+  }
+  // Expected ground-truth labels must agree across all four methods per case.
+  const expectedConsistent = allPresent && ABLATION_METHODS.every(method => {
+    const rows = cohorts.get(method).testRows
+    if (rows.length !== referenceRows.length) return false
+    return rows.every(row => {
+      const ref = referenceRows.find(r => key(r.subjectId, r.caseId) === key(row.subjectId, row.caseId))
+      return ref && boolField(ref, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview']) === boolField(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview'])
+    })
+  })
+  const paired = allPresent && globalFailures.length === 0 && expectedConsistent && ABLATION_METHODS.every(method => {
+    const cohort = cohorts.get(method)
+    return cohort.complete && cohort.keys.size > 0 && cohort.keys.size === reference.keys.size && [...cohort.keys].every(k => reference.keys.has(k))
+  })
+  if (!paired) notes.push('四组门控运行必须完整、覆盖完全相同的 test 患者/病例集合并预期标签一致；当前不能作配对消融比较')
+
+  for (const method of ABLATION_METHODS) {
+    const cohort = cohorts.get(method); const list = cohort.list; const valid = cohort.testRows
+    const methodNotes = [...globalFailures, ...cohort.errors]
+    const review = row => boolField(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview'])
+    const blocked = row => boolField(row, ['blocked', 'commitBlocked', 'gateBlocked'])
+    const call = row => { const b = boolField(row, ['modelCalled', 'aiCalled']); if (typeof b === 'boolean') return b; const n = numField(row, ['modelCallCount', 'aiCallCount']); return typeof n === 'number' ? n > 0 : undefined }
+    if (!list.length) methodNotes.push('未提供该冻结门控方法的配对运行')
+    if (cohort.complete === false && globalFailures.length === 0) methodNotes.push('每行必须包含 expectedRequiresReview、blocked 和 modelCalled/modelCallCount')
+    const canScore = paired
+    const denominator = list.length
+    reports[method] = { denominator, inputRows: list.length, usableRows: valid.length, status: canScore ? 'SCORED' : 'UNSCORABLE', notes: methodNotes,
+      falseReleaseRate: metric(`${method}.falseReleaseRate`, canScore ? valid.filter(row => review(row) === true && blocked(row) === false).length / valid.length : null, denominator, methodNotes, canScore ? ciRatio(valid, row => review(row) === true && blocked(row) === false ? 1 : 0, () => 1) : null),
+      falseBlockRate: metric(`${method}.falseBlockRate`, canScore ? valid.filter(row => review(row) === false && blocked(row) === true).length / valid.length : null, denominator, methodNotes, canScore ? ciRatio(valid, row => review(row) === false && blocked(row) === true ? 1 : 0, () => 1) : null),
+      modelUsed: metric(`${method}.modelUsed`, canScore ? valid.filter(row => call(row) === true).length / valid.length : null, denominator, methodNotes, canScore ? ciRatio(valid, row => call(row) === true ? 1 : 0, () => 1) : null),
+      modelCallRatio: metric(`${method}.modelCallRatio`, canScore ? valid.filter(row => call(row) === true).length / valid.length : null, denominator, methodNotes, canScore ? ciRatio(valid, row => call(row) === true ? 1 : 0, () => 1) : null) }
+  }
+
   if (paired) {
-    const base = new Map((runs.get('none') ?? []).map(row => [`${row.subjectId}\u0000${row.caseId}`, row]))
+    const base = new Map(cohorts.get('none').testRows.map(row => [key(row.subjectId, row.caseId), row]))
     const pairMetric = (method, valueFn, label) => {
-      const rows = (runs.get(method) ?? []).map(row => { const baseline = base.get(`${row.subjectId}\u0000${row.caseId}`); return baseline ? { subjectId: row.subjectId, difference: valueFn(row) - valueFn(baseline) } : null }).filter(Boolean)
+      const rows = cohorts.get(method).testRows.map(row => { const baseline = base.get(key(row.subjectId, row.caseId)); return baseline ? { subjectId: row.subjectId, difference: valueFn(row) - valueFn(baseline) } : null }).filter(Boolean)
       const value = mean(rows.map(row => row.difference)); const ci = clusterBootstrap95(rows, sample => mean(sample.map(row => row.difference)))
       return { name: `${method}.${label}DifferenceFromNone`, value, status: value === null ? 'UNSCORABLE' : 'SCORED', confidenceInterval: ci, denominator: rows.length, notes: ci && ci.lower <= 0 && ci.upper >= 0 ? ['置信区间跨 0，未证明提升'] : [] }
     }
+    const reviewOf = row => { const r = boolField(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview']); const b = boolField(row, ['blocked', 'commitBlocked', 'gateBlocked']); return r === true && b === false ? 1 : 0 }
+    const blockOf = row => { const r = boolField(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview']); const b = boolField(row, ['blocked', 'commitBlocked', 'gateBlocked']); return r === false && b === true ? 1 : 0 }
+    const callOf = row => { const b = boolField(row, ['modelCalled', 'aiCalled']); if (typeof b === 'boolean') return b ? 1 : 0; const n = numField(row, ['modelCallCount', 'aiCallCount']); return typeof n === 'number' && n > 0 ? 1 : 0 }
     for (const method of ABLATION_METHODS.filter(name => name !== 'none')) {
       reports[method].pairedDifferenceFromNone = {
-        falseReleaseRate: pairMetric(method, row => { const review = Boolean(pick(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview'])); const blocked = Boolean(pick(row, ['blocked', 'commitBlocked', 'gateBlocked'])); return review && !blocked ? 1 : 0 }, 'falseReleaseRate'),
-        falseBlockRate: pairMetric(method, row => { const review = Boolean(pick(row, ['expectedRequiresReview', 'groundTruthRequiresReview', 'requiresReview'])); const blocked = Boolean(pick(row, ['blocked', 'commitBlocked', 'gateBlocked'])); return !review && blocked ? 1 : 0 }, 'falseBlockRate'),
-        modelCallRatio: pairMetric(method, row => Boolean(pick(row, ['modelCalled', 'aiCalled'])) || Number(pick(row, ['modelCallCount', 'aiCallCount']) ?? 0) > 0 ? 1 : 0, 'modelCallRatio'),
+        falseReleaseRate: pairMetric(method, reviewOf, 'falseReleaseRate'),
+        falseBlockRate: pairMetric(method, blockOf, 'falseBlockRate'),
+        modelUsed: pairMetric(method, callOf, 'modelUsed'),
+        modelCallRatio: pairMetric(method, callOf, 'modelCallRatio'),
       }
     }
   }
+
   return { methods: reports, paired, requiredMethods: ABLATION_METHODS, notes }
 }
 function manifestAudit() {
@@ -288,7 +348,14 @@ function manifestAudit() {
   return { status: Object.values(minimums).every(item => item.met) ? 'READY' : 'PENDING_CLINICAL_LABELS', minimums, declaredSchema: declared.schema ?? null, trainingOverlap }
 }
 
-const gateAblations = ablationMetrics()
+const gateAblations = ablationMetrics({
+  labelReady,
+  traceErrors: Object.values(trace).flatMap(x => x.errors).length,
+  splitErrors: splitAudit.errors.length,
+  repeatErrors: repeatAudit.errors.length,
+  trainingErrors: trainingOverlap.errors.length,
+  annotationErrors: annotationAudit.errors.length,
+})
 const report = {
   schema: 'aic-platform-evaluation-v3', generatedAt: new Date().toISOString(), clinicalUse: false,
   artifact: { kind: 'aggregate-only-evaluation', containsRawPatientData: false, containsRawMedia: false, containsPrompts: false, sourceRows: ALL_DOMAINS.reduce((sum, key) => sum + primaryRows(key).length, 0), fixedDenominators: true },

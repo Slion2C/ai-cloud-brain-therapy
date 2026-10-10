@@ -24,16 +24,16 @@
       ]
     },
     "patientSplit": {
-      "errors": [],
+      "errors": ["没有患者级数据，patientSplit 不能标记为 VALIDATED"],
       "subjectCount": 0,
       "splitCounts": {},
-      "status": "VALIDATED"
+      "status": "UNSCORABLE"
     },
     "repeats": {
-      "errors": [],
+      "errors": ["没有重复标注，重复标注审计不能标记为 VALIDATED"],
       "count": 0,
       "complete": 0,
-      "status": "VALIDATED"
+      "status": "UNSCORABLE"
     },
     "trainingOverlap": {
       "status": "UNSCORABLE",

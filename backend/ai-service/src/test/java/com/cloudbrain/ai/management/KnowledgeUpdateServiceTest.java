@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
-import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -20,9 +20,12 @@ class KnowledgeUpdateServiceTest {
     private KnowledgeUpdateService service;private JdbcTemplate db;private RagDocumentManagementService documents;
     @BeforeEach void setup(){
         var source=new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DB_CLOSE_DELAY=-1","sa","");
-        new ResourceDatabasePopulator(new FileSystemResource("../admin-service/src/main/resources/db/migration/V31__knowledge_auto_updates.sql")).execute(source);
-        new ResourceDatabasePopulator(new FileSystemResource("../admin-service/src/main/resources/db/migration/V34__knowledge_source_targeting.sql")).execute(source);
-        new ResourceDatabasePopulator(new FileSystemResource("../admin-service/src/main/resources/db/migration/V37__knowledge_source_url.sql")).execute(source);
+        // Test the service against the final schema shape instead of replaying
+        // production Flyway files. Replaying migrations made this test depend
+        // on the working directory and failed when a migration had already
+        // been applied to the H2 fixture. Production migration checksums are
+        // intentionally left untouched.
+        new ResourceDatabasePopulator(new ClassPathResource("knowledge-test-schema.sql")).execute(source);
         db=new JdbcTemplate(source);documents=mock(RagDocumentManagementService.class);
         service=new KnowledgeUpdateService(db,documents,mock(RagTextExtractor.class),mock(LlmClientService.class),mock(AiCallLogService.class),new TransactionTemplate(new DataSourceTransactionManager(source)),"guide=https://example.org/guide.txt;ops-policy=https://example.org/policy.txt");
     }

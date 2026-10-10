@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Provider-neutral AIC P0 runner.
+#
+# GitHub Actions and Gitee Go (or any Linux runner) consume the same commands so
+# local and CI behavior cannot drift. Real secrets are never read or printed;
+# only aggregate receipts, schemas and tracked source are inspected.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+echo "==> AIC static gate (schema/leakage/secret, technical CI may pass UNSCORABLE)"
+node scripts/verify-aic-p0.mjs
+
+echo "==> JSON schema contract validation"
+node scripts/validate-aic-schemas.mjs
+
+echo "==> Evaluator regression tests"
+node --test scripts/tests/evaluate-aic-platform.test.mjs scripts/tests/validate-aic-schemas.test.mjs
+
+echo "==> Reproducibility manifest is current"
+node scripts/create-aic-checksums.mjs /tmp/aic-checksums.json
+python - <<'PY'
+import json
+from pathlib import Path
+current = json.loads(Path('/tmp/aic-checksums.json').read_text())['files']
+tracked = json.loads(Path('artifacts/aic-evaluation/checksums.json').read_text())['files']
+if current != tracked:
+    missing = sorted(set(current) ^ set(tracked))
+    changed = sorted(k for k in set(current) & set(tracked) if current[k] != tracked[k])
+    raise SystemExit(f'checksum manifest is stale; missing={missing}, changed={changed}')
+print(f'validated {len(current)} checksums')
+PY
+
+echo "==> Clinical release gate (technical CI stays green; failure is surfaced, not passed)"
+if node scripts/verify-aic-clinical-release.mjs > /tmp/clinical-release.json; then
+  echo "clinical release gate PASSED"
+else
+  echo "clinical release gate FAILED — clinical claims must remain UNSCORABLE"
+  cat /tmp/clinical-release.json
+fi

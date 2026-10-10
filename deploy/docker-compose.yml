@@ -12,6 +12,16 @@ x-common-service: &common-service
   networks:
     - cloudbrain-net
 
+# Build metadata is deliberately non-secret. Release automation supplies the
+# commit, build time and frozen model/rule/index manifest hashes so an image can
+# be traced back to the exact source and evaluation inputs.
+x-build-metadata: &build-metadata
+  BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+  BUILD_TIME: ${BUILD_TIME:-unknown}
+  MODEL_MANIFEST_SHA: ${MODEL_MANIFEST_SHA:-unknown}
+  RULESET_VERSION: ${RULESET_VERSION:-unknown}
+  INDEX_VERSION: ${INDEX_VERSION:-unknown}
+
 # 内部服务端点（避免 config-service 未就绪时回退到 localhost）
 x-internal-endpoints: &internal-endpoints
   CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_AUTH_SERVICE_BASE_URL: http://auth-service:8082
@@ -30,6 +40,8 @@ services:
     build:
       context: ../
       dockerfile: deploy/admin-web.Dockerfile
+      args:
+        <<: *build-metadata
     container_name: cloudbrain-admin-web
     volumes:
       - acme-webroot:/var/www/acme:ro
@@ -134,6 +146,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: registry-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: registry-service
     <<: *common-service
     container_name: cloudbrain-registry
@@ -150,6 +163,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: config-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: config-service
     <<: *common-service
     container_name: cloudbrain-config
@@ -171,6 +185,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: gateway-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: gateway-service
     <<: *common-service
     container_name: cloudbrain-gateway
@@ -215,6 +230,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: auth-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: auth-service
     <<: *common-service
     container_name: cloudbrain-auth
@@ -243,6 +259,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: ai-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: ai-service
     <<: *common-service
     container_name: cloudbrain-ai
@@ -274,6 +291,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: notification-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: notification-service
     <<: *common-service
     container_name: cloudbrain-notification
@@ -300,6 +318,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: registration-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: registration-service
     <<: *common-service
     container_name: cloudbrain-registration
@@ -340,6 +359,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: outpatient-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: outpatient-service
     <<: *common-service
     container_name: cloudbrain-outpatient
@@ -364,6 +384,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: prescription-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: prescription-service
     <<: *common-service
     container_name: cloudbrain-prescription
@@ -392,6 +413,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: inspection-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: inspection-service
     <<: *common-service
     container_name: cloudbrain-inspection
@@ -424,6 +446,7 @@ services:
       dockerfile: deploy/Dockerfile
       target: admin-service
       args:
+        <<: *build-metadata
         BUILD_MODULE: admin-service
     <<: *common-service
     container_name: cloudbrain-admin

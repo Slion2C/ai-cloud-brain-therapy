@@ -52,6 +52,21 @@ RUN --mount=type=cache,target=/root/.m2 \
 FROM eclipse-temurin:17-jre-alpine AS runtime-base
 WORKDIR /app
 RUN apk add --no-cache tini dos2unix
+ARG BUILD_COMMIT=unknown
+ARG BUILD_TIME=unknown
+ARG MODEL_MANIFEST_SHA=unknown
+ARG RULESET_VERSION=unknown
+ARG INDEX_VERSION=unknown
+LABEL org.opencontainers.image.revision="$BUILD_COMMIT" \
+      org.opencontainers.image.created="$BUILD_TIME" \
+      io.cloudbrain.model-manifest-sha="$MODEL_MANIFEST_SHA" \
+      io.cloudbrain.ruleset-version="$RULESET_VERSION" \
+      io.cloudbrain.index-version="$INDEX_VERSION"
+ENV CLOUDBRAIN_BUILD_COMMIT="$BUILD_COMMIT" \
+    CLOUDBRAIN_BUILD_TIME="$BUILD_TIME" \
+    CLOUDBRAIN_MODEL_MANIFEST_SHA="$MODEL_MANIFEST_SHA" \
+    CLOUDBRAIN_RULESET_VERSION="$RULESET_VERSION" \
+    CLOUDBRAIN_INDEX_VERSION="$INDEX_VERSION"
 COPY deploy/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN dos2unix /usr/local/bin/docker-entrypoint.sh && chmod +x /usr/local/bin/docker-entrypoint.sh
 COPY backend/config-repo ./config-repo

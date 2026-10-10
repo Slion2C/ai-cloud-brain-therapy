@@ -179,7 +179,14 @@ def _validate_clinical_labels_v2(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("labelVersion is required")
     if domain not in {"triage", "lab", "prescription", "imaging", "evidence"}:
         raise ValueError("domain is invalid")
-    if split not in {"train", "development", "test"}:
+    valid_splits = {"train", "development", "test"}
+    if isinstance(split, list):
+        if not split or any(value not in valid_splits for value in split) or len(set(split)) != len(split):
+            raise ValueError("split is invalid")
+        root_splits = set(split)
+    elif split in valid_splits:
+        root_splits = {split}
+    else:
         raise ValueError("split is invalid")
     if not isinstance(expert, dict) or not expert.get("id") or not expert.get("role"):
         raise ValueError("expert.id and expert.role are required")
@@ -228,8 +235,10 @@ def _validate_clinical_labels_v2(payload: dict[str, Any]) -> dict[str, Any]:
             value = item.get(field)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"annotations[{index}].{field} is required")
-        if item["labelVersion"] != version or item["split"] != split:
-            raise ValueError(f"annotations[{index}] labelVersion/split must match the root")
+        if item["labelVersion"] != version:
+            raise ValueError(f"annotations[{index}] labelVersion must match the root")
+        if item["split"] not in root_splits:
+            raise ValueError(f"annotations[{index}] split must be in the declared root splits")
         if item["annotationId"] in ids:
             raise ValueError(f"annotations[{index}].annotationId must be unique")
         if item["caseId"] in cases:
@@ -264,8 +273,10 @@ def _validate_clinical_labels_v2(payload: dict[str, Any]) -> dict[str, Any]:
         original = next(row for row in annotations if row["annotationId"] == item["repeatOf"])
         if item["caseId"] != original["caseId"] or item["subjectId"] != original["subjectId"]:
             raise ValueError(f"repeatAnnotations[{index}] caseId/subjectId must match the original")
-        if item["labelVersion"] != version or item["split"] != split:
-            raise ValueError(f"repeatAnnotations[{index}] labelVersion/split must match the root")
+        if item["labelVersion"] != version:
+            raise ValueError(f"repeatAnnotations[{index}] labelVersion must match the root")
+        if item["split"] not in root_splits:
+            raise ValueError(f"repeatAnnotations[{index}] split must be in the declared root splits")
         repeat_time = _parse_timestamp(item["annotatedAt"], index, "repeatAnnotations")
         if repeat_time < annotation_times[item["repeatOf"]] + timedelta(days=7):
             raise ValueError(f"repeatAnnotations[{index}].annotatedAt must be at least 7 days after the original")

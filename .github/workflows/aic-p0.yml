@@ -26,6 +26,18 @@ jobs:
           python-version: '3.12'
       - name: Run AIC static gate
         run: node scripts/verify-aic-p0.mjs
+      - name: Validate AIC schema contracts
+        run: node scripts/validate-aic-schemas.mjs
+      - name: Run evaluator regression tests
+        run: node --test scripts/tests/evaluate-aic-platform.test.mjs scripts/tests/validate-aic-schemas.test.mjs
+      - name: Clinical release gate (technical CI stays green; failure is surfaced, not passed)
+        run: |
+          if node scripts/verify-aic-clinical-release.mjs > /tmp/clinical-release.json; then
+            echo "clinical release gate PASSED"
+          else
+            echo "::warning::clinical release gate FAILED — clinical claims must remain UNSCORABLE"
+            cat /tmp/clinical-release.json
+          fi
       - name: Validate tracked JSON contracts
         run: |
           python - <<'PY'
@@ -100,9 +112,9 @@ jobs:
       - name: Run tests
         working-directory: frontend/${{ matrix.app }}
         run: npm run test
-      - name: Type check where available
+      - name: Type check (all Vue apps)
         working-directory: frontend/${{ matrix.app }}
-        run: npm run type-check --if-present
+        run: npm run type-check
       - name: Build
         working-directory: frontend/${{ matrix.app }}
         run: npm run build
@@ -129,3 +141,36 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -m pytest -q tests
+
+  mysql-migration:
+    name: Flyway migration against empty MySQL schema (real MySQL, not H2)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: cloudbrain
+          MYSQL_USER: cloudbrain
+          MYSQL_PASSWORD: cloudbrain123
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run Flyway migrate against empty MySQL schema
+        working-directory: backend
+        env:
+          MYSQL_URL: jdbc:mysql://127.0.0.1:3306/cloudbrain?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+          MYSQL_USERNAME: cloudbrain
+          MYSQL_PASSWORD: cloudbrain123
+        run: mvn -B -pl admin-service flyway:migrate

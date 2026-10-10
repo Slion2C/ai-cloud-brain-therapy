@@ -78,6 +78,20 @@ docker compose logs -f
 docker compose ps
 ```
 
+### 可追溯发布
+
+评测或公网部署使用 `release.sh`，不要直接用 `latest` 覆盖运行版本：
+
+```bash
+cd ~/cloudbrain-app
+chmod 700 deploy/release.sh
+deploy/release.sh
+```
+
+脚本使用 Git 提交 SHA 作为镜像标签，写入镜像 OCI labels，并在
+`/data/deploy-receipts/` 保存不含密钥的提交、镜像、模型、规则和索引版本收据。
+如果部署目录不是 Git checkout，必须预先设置 `BUILD_COMMIT`；没有提交标识时脚本会拒绝发布。
+
 ## 启动顺序
 
 Docker Compose 会自动按依赖顺序启动，但首次启动需等待各服务就绪：

@@ -1,4 +1,14 @@
 FROM nginx:1.28-alpine
+ARG BUILD_COMMIT=unknown
+ARG BUILD_TIME=unknown
+ARG MODEL_MANIFEST_SHA=unknown
+ARG RULESET_VERSION=unknown
+ARG INDEX_VERSION=unknown
+LABEL org.opencontainers.image.revision="$BUILD_COMMIT" \
+      org.opencontainers.image.created="$BUILD_TIME" \
+      io.cloudbrain.model-manifest-sha="$MODEL_MANIFEST_SHA" \
+      io.cloudbrain.ruleset-version="$RULESET_VERSION" \
+      io.cloudbrain.index-version="$INDEX_VERSION"
 # The public entry point is the LandingPage. Keep the management SPA under
 # /admin/ so both frontends can share the same public port and API proxy.
 COPY frontend/landing-page/dist/ /usr/share/nginx/html/

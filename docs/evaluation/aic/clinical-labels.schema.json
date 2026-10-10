@@ -9,7 +9,12 @@
     "schema": { "const": "aic-clinical-labels-v2" },
     "labelVersion": { "type": "string", "minLength": 1 },
     "domain": { "enum": ["triage", "lab", "prescription", "imaging", "evidence"] },
-    "split": { "enum": ["train", "development", "test"] },
+    "split": {
+      "oneOf": [
+        { "enum": ["train", "development", "test"] },
+        { "type": "array", "items": { "enum": ["train", "development", "test"] }, "minItems": 1, "uniqueItems": true }
+      ]
+    },
     "expert": {
       "type": "object",
       "required": ["id", "role"],
