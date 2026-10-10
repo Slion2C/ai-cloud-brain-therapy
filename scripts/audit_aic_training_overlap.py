@@ -1,52 +1,40 @@
 #!/usr/bin/env python3
 """Reproducible training-overlap audit for the imaging model.
 
-The audit binds a published LUNA16 fold0 split to a proof ZIP archive and then
-joins it against the local LIDC catalog (SeriesUID -> subject) and the frozen
-patient splits. Two independent joins are supported:
+The audit matches the official MONAI LUNA16 fold0 split against the local LIDC
+catalog. Two joins are unioned:
 
-* series join  -- `LUNA16_datasplit/dataset_fold0.json` (first image-path
-  segment = SeriesInstanceUID) resolved through the catalog.
-* patient join -- optional `LUNA16_datasplit/dicom_original/dataset_fold0.json`
-  (first image-path segment = patient/subject id) intersected directly with the
-  cohort splits.
+* series join: the first path segment of each image in the series fold
+  (LUNA16_datasplit/dataset_fold0.json) is a SeriesInstanceUID; it is mapped to
+  a subject through the LIDC catalog.
+* patient join: the first path segment of each image in the patient fold
+  (LUNA16_datasplit/dicom_original/dataset_fold0.json) is a patient id; it is
+  matched directly against the cohort subjects.
 
-The two joins are unioned; patients are deduplicated within each published
-split and across the training/validation totals. Raw SeriesUID / subject IDs
-are written ONLY to the private output directory (mode 0600). The committed
-report is aggregate metadata: counts, file/member names and SHA-256 hashes.
+The union prevents another series of the same patient from hiding an overlap
+when the series-fold uid is not present in the catalog.
 
-Rejections (fail closed):
-* --proof-file SHA-256 must equal --proof-sha.
-* the extracted series fold must byte-equal the ZIP member
-  `LUNA16_datasplit/dataset_fold0.json`.
-* the optional extracted patient fold must byte-equal the ZIP member
-  `LUNA16_datasplit/dicom_original/dataset_fold0.json`.
-* empty patient splits are rejected.
-* the catalog must be non-empty and every catalog subject must have a split
-  entry (validated up front, not only the subjects the published fold matches).
-* a SeriesUID that maps to more than one subject is rejected.
+Proof binding is mandatory. --proof-file must be the LUNA16 datasplit archive
+whose SHA-256 equals --proof-sha, and the bytes of --luna-fold0 (and the
+optional --patient-fold0) must equal the corresponding named member inside that
+archive. The audit never treats a fold with no cohort overlap as proof of
+independence: the status is PUBLISHED_FOLD_NO_MATCH and testIndependence is
+"unknown".
 
-`PUBLISHED_FOLD_NO_MATCH` is returned only when the published fold has no
-intersection with the cohort anywhere (train, development or test). Any
-non-empty intersection is `KNOWN_OVERLAP`; `testIndependence` is False only
-when a test-partition subject overlaps, otherwise it stays UNKNOWN (train or
-development overlap alone does not establish test independence).
-`clinicalScorable` is never true.
-
-The real MONAI LUNA16 datasplit archive SHA-256 is:
-  0b7cfeae77cffdf02dad4fe194f5a23895390e6b0ae29c66df04f17730329a68
+The committed report is aggregate only; raw subject/series intersections are
+written only to the private output directory (mode 0600). The public report
+records file hashes and archive member names, never source ids or paths.
 
 Example:
   python scripts/audit_aic_training_overlap.py \
+    --proof-file /data/aic-evidence/sources-20261010/luna-folds.zip \
+    --proof-sha 0b7cfeae77cffdf02dad4fe194f5a23895390e6b0ae29c66df04f17730329a68 \
     --luna-fold0 /data/aic-evidence/sources-20261010/LUNA16_datasplit/dataset_fold0.json \
+    --patient-fold0 /data/aic-evidence/sources-20261010/dicom_original/dataset_fold0.json \
     --lidc-catalog .../lidc-catalog-300.json \
     --patient-splits /data/aic-datasets/lidc-staging-300/patient-splits.json \
     --model monai-luna16-fold0 \
     --revision 9d6622fda0e52be0a4155fed2e0afb9c17bcd80b \
-    --proof-file .../LUNA16_datasplit-20220615T233840Z-001.zip \
-    --proof-sha 0b7cfeae77cffdf02dad4fe194f5a23895390e6b0ae29c66df04f17730329a68 \
-    --patient-fold0 .../LUNA16_datasplit/dicom_original/dataset_fold0.json \
     --private-out /data/aic-evidence/sources-20261010/private-overlap \
     --output artifacts/aic-evaluation/training-overlap-report.json
 """
@@ -62,15 +50,13 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 SCHEMA = "aic-training-overlap-audit-v1"
-LIDC_TO_SPLIT = {"gallery": "train", "development": "development", "test": "test"}
-PRIVATE_DIR_MODE = 0o700
-PRIVATE_FILE_MODE = 0o600
-
 SERIES_FOLD_MEMBER = "LUNA16_datasplit/dataset_fold0.json"
 PATIENT_FOLD_MEMBER = "LUNA16_datasplit/dicom_original/dataset_fold0.json"
-
-# SHA-256 of the real MONAI LUNA16 datasplit archive (0.8.1 release).
-REAL_ARCHIVE_SHA256 = "0b7cfeae77cffdf02dad4fe194f5a23895390e6b0ae29c66df04f17730329a68"
+LIDC_TO_SPLIT = {"gallery": "train", "development": "development", "test": "test"}
+SPLIT_KEYS = ("training", "validation")
+PARTITIONS = ("train", "development", "test")
+PRIVATE_DIR_MODE = 0o700
+PRIVATE_FILE_MODE = 0o600
 
 
 def sha256_file(path: Path) -> str:
@@ -81,8 +67,8 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def sha256_str(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def _find_strings(node, key: str, out: set[str]) -> None:
@@ -97,35 +83,76 @@ def _find_strings(node, key: str, out: set[str]) -> None:
             _find_strings(item, key, out)
 
 
-def read_member_bytes(proof_file: Path, member: str) -> bytes:
-    """Return the bytes of a ZIP member; a missing member raises ValueError."""
+def read_zip_member(archive_path: Path, member: str) -> bytes:
+    """Return the raw bytes of a named member inside a zip archive."""
     try:
-        with zipfile.ZipFile(proof_file) as zf:
+        with zipfile.ZipFile(archive_path) as zf:
+            names = set(zf.namelist())
+            if member not in names:
+                raise ValueError(
+                    f"archive {archive_path.name!r} does not contain member {member!r}"
+                )
             return zf.read(member)
-    except KeyError as exc:
-        raise ValueError(f"proof archive missing member {member}") from exc
+    except zipfile.BadZipFile as exc:
+        raise ValueError(f"--proof-file {archive_path} is not a valid zip archive") from exc
+
+
+def verify_file_is_member(file_path: Path, archive_path: Path, member: str) -> str:
+    """Prove file_path bytes equal the named zip member; return the member SHA-256."""
+    member_bytes = read_zip_member(archive_path, member)
+    file_bytes = file_path.read_bytes()
+    if file_bytes != member_bytes:
+        raise ValueError(
+            f"{file_path.name!r} bytes do not match archive member {member!r} in "
+            f"{archive_path.name!r}; the input is not the published fold"
+        )
+    return sha256_bytes(member_bytes)
 
 
 def load_fold_series(fold_path: Path) -> dict[str, list[str]]:
-    """Return {training:[...], validation:[...]} of first image-path segments."""
+    """Return {split_key: [series uid]} where the series uid is the first path
+    segment of each image."""
     payload = json.loads(fold_path.read_text(encoding="utf-8"))
     out: dict[str, list[str]] = {}
-    for split_key in ("training", "validation"):
+    for split_key in SPLIT_KEYS:
         rows = payload.get(split_key) or []
-        ids: list[str] = []
+        uids: list[str] = []
         for row in rows:
             if not isinstance(row, dict):
                 continue
             image = str(row.get("image") or "")
             first = image.split("/")[0] if image else ""
             if first:
-                ids.append(first)
-        out[split_key] = ids
+                uids.append(first)
+        out[split_key] = uids
+    return out
+
+
+def load_patient_fold(fold_path: Path) -> dict[str, list[str]]:
+    """Return {split_key: [patient id]} where the patient id is the first path
+    segment of each image in the patient (dicom_original) fold."""
+    payload = json.loads(fold_path.read_text(encoding="utf-8"))
+    out: dict[str, list[str]] = {}
+    for split_key in SPLIT_KEYS:
+        rows = payload.get(split_key) or []
+        pids: list[str] = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            image = str(row.get("image") or "")
+            first = image.split("/")[0] if image else ""
+            if first:
+                pids.append(first)
+        out[split_key] = pids
     return out
 
 
 def load_catalog_series(catalog_path: Path) -> dict[str, str]:
-    """SeriesUID -> subject mapping. A UID mapping to multiple subjects raises."""
+    """Return {series uid: subject} from the LIDC catalog.
+
+    A series uid mapped to two different subjects is a data inconsistency and
+    is rejected.
+    """
     payload = json.loads(catalog_path.read_text(encoding="utf-8"))
     records = payload if isinstance(payload, list) else payload.get("records") or payload.get("patients") or []
     if isinstance(records, dict):
@@ -145,18 +172,22 @@ def load_catalog_series(catalog_path: Path) -> dict[str, str]:
             existing = mapping.get(uid)
             if existing is not None and existing != subject:
                 raise ValueError(
-                    f"series {uid} maps to both subject {existing} and {subject}; conflicting catalog")
+                    f"series {uid!r} maps to conflicting subjects {existing!r} and {subject!r}"
+                )
             mapping[uid] = subject
+    if not mapping:
+        raise ValueError("catalog contains no series-to-subject mappings")
     return mapping
 
 
 def load_patient_splits(path: Path) -> dict[str, str]:
+    """Return {subject: normalized partition} from patient-splits.json."""
     payload = json.loads(path.read_text(encoding="utf-8"))
     partitions = payload.get("partitions", {})
     if not isinstance(partitions, dict):
         raise ValueError("patient-splits.json must contain a partitions object")
     if not partitions:
-        raise ValueError("patient-splits.json partitions is empty; cannot audit")
+        raise ValueError("patient-splits.json contains an empty partitions object")
     result: dict[str, str] = {}
     for patient, partition in partitions.items():
         partition = str(partition)
@@ -166,155 +197,141 @@ def load_patient_splits(path: Path) -> dict[str, str]:
     return result
 
 
-def _record(split_key: str, subject: str, splits: dict[str, str],
-            overlap: dict, raw: dict, subjects: dict, entry: dict) -> None:
-    """Dedup one patient within a published split and accumulate counts."""
-    if subject in subjects[split_key]:
-        return
-    subjects[split_key].add(subject)
-    partition = splits[subject]
-    overlap[split_key][partition] += 1
-    raw[split_key][partition].append(entry)
+def audit(fold_series: dict[str, list[str]],
+          patient_fold: dict[str, list[str]] | None,
+          series_to_subject: dict[str, str],
+          splits: dict[str, str],
+          model_id: str,
+          revision: str,
+          proof_sha: str,
+          evidence: dict) -> dict:
+    """Audit cohort overlap given already-loaded, verified source data.
 
+    ``splits`` maps a subject to a normalized partition (train/development/test)
+    or a LIDC partition (gallery/development/test). ``evidence`` carries the
+    verified archive/file hashes and member names recorded in the public report.
+    """
+    if not splits:
+        raise ValueError("patient splits map is empty; cannot audit")
 
-def audit(series_fold: Path, catalog: Path, patient_splits: Path,
-          proof_file: Path, proof_sha: str, model_id: str, revision: str,
-          patient_fold: Path | None = None) -> dict:
-    actual = sha256_file(proof_file)
-    if actual != proof_sha.lower():
-        raise ValueError(f"proof file SHA256 mismatch: expected {proof_sha.lower()}, got {actual}")
-
-    series_member = read_member_bytes(proof_file, SERIES_FOLD_MEMBER)
-    if not series_fold.is_file() or series_fold.read_bytes() != series_member:
-        raise ValueError(f"series fold {series_fold} does not byte-equal ZIP member {SERIES_FOLD_MEMBER}")
-
-    if patient_fold is not None:
-        patient_member = read_member_bytes(proof_file, PATIENT_FOLD_MEMBER)
-        if not patient_fold.is_file() or patient_fold.read_bytes() != patient_member:
-            raise ValueError(f"patient fold {patient_fold} does not byte-equal ZIP member {PATIENT_FOLD_MEMBER}")
-
-    series = load_fold_series(series_fold)
-    patients = load_fold_series(patient_fold) if patient_fold is not None else {"training": [], "validation": []}
-    if not any(series.values()):
-        raise ValueError("series fold0 split is empty; cannot audit")
-
-    series_to_subject = load_catalog_series(catalog)
-    splits = load_patient_splits(patient_splits)
-
-    if not series_to_subject:
-        raise ValueError("catalog is empty; cannot audit")
     catalog_subjects = set(series_to_subject.values())
-    cohort_subjects = set(splits)
-    catalog_subjects_missing_splits = catalog_subjects - cohort_subjects
-    if catalog_subjects_missing_splits:
+    split_subjects = set(splits)
+
+    missing_split = sorted(catalog_subjects - split_subjects)
+    if missing_split:
+        preview = ", ".join(missing_split[:5])
+        suffix = " ..." if len(missing_split) > 5 else ""
         raise ValueError(
-            "catalog subject(s) missing from patient-splits.json: "
-            + ", ".join(sorted(catalog_subjects_missing_splits)))
+            f"{len(missing_split)} catalog subject(s) missing from patient splits: "
+            f"{preview}{suffix}"
+        )
+
+    for subject, partition in splits.items():
+        normalized = LIDC_TO_SPLIT.get(partition, partition)
+        if normalized not in PARTITIONS:
+            raise ValueError(f"invalid partition {partition!r} for subject {subject!r}")
+
+    if not any(fold_series.values()):
+        raise ValueError("fold0 series split is empty; cannot audit")
+
+    subjects_not_in_catalog = sorted(split_subjects - catalog_subjects)
 
     overlap = {"training": Counter(), "validation": Counter()}
     raw = {"training": defaultdict(list), "validation": defaultdict(list)}
-    subjects = {"training": set(), "validation": set()}
-    unmatched_series: set[str] = set()
-    unmatched_patients: set[str] = set()
+    published = {"training": set(), "validation": set()}
+    published_by_partition: dict[str, set] = defaultdict(set)
+    seen_subject: set[tuple] = set()
 
-    for split_key in ("training", "validation"):
-        for uid in series.get(split_key, []):
+    def merge(split_key: str, subject: str, entry: dict) -> None:
+        if subject is None or subject not in splits:
+            return
+        partition = LIDC_TO_SPLIT.get(splits[subject], splits[subject])
+        key = (split_key, partition, subject)
+        if key in seen_subject:
+            return  # patient dedup: a subject counts once per (fold split, partition)
+        seen_subject.add(key)
+        overlap[split_key][partition] += 1
+        raw[split_key][partition].append(entry)
+        published[split_key].add(subject)
+        published_by_partition[partition].add(subject)
+
+    for split_key in SPLIT_KEYS:
+        for uid in fold_series.get(split_key, []):
             subject = series_to_subject.get(uid)
-            if subject is None:
-                unmatched_series.add(uid)
-                continue
-            _record(split_key, subject, splits, overlap, raw, subjects,
-                    {"seriesInstanceUID": uid, "subjectId": subject})
-        for pid in patients.get(split_key, []):
-            if pid not in splits:
-                unmatched_patients.add(pid)
-                continue
-            _record(split_key, pid, splits, overlap, raw, subjects,
-                    {"patientId": pid, "subjectId": pid})
+            if subject is not None:
+                merge(split_key, subject,
+                      {"via": "series", "seriesInstanceUID": uid, "subjectId": subject})
+        if patient_fold:
+            for pid in patient_fold.get(split_key, []):
+                if pid in split_subjects:
+                    merge(split_key, pid,
+                          {"via": "patient", "patientId": pid, "subjectId": pid})
 
-    published_subjects = subjects["training"] | subjects["validation"]
-    test_subjects = {s for s in published_subjects if splits[s] == "test"}
-    development_subjects = {s for s in published_subjects if splits[s] == "development"}
-    train_subjects = {s for s in published_subjects if splits[s] == "train"}
-
-    test_overlap = len(test_subjects)
-    development_overlap = len(development_subjects)
-    train_overlap = len(train_subjects)
-    subjects_not_in_published = len(cohort_subjects - published_subjects)
-    missing_catalog_subjects = len(cohort_subjects - catalog_subjects)
-    unmatched_published_series = len(unmatched_series)
-    unmatched_published_patients = len(unmatched_patients)
+    published_subjects = set().union(*published.values()) if any(published.values()) else set()
+    test_overlap = len(published_by_partition["test"])
+    dev_overlap = len(published_by_partition["development"])
+    not_in_published = len(split_subjects - published_subjects)
 
     if published_subjects:
         status = "KNOWN_OVERLAP"
-        test_independence = False if test_overlap > 0 else "UNKNOWN"
-        if test_overlap > 0:
+        caveats = [
+            "subjects absent from the published fold0 are not evidence of no other pretraining overlap",
+            "LUNA16 derives from LIDC; this split cannot be presented as an independent training/test separation",
+        ]
+        if test_overlap or dev_overlap:
+            test_independence = False
             exclusion_reason = (
-                f"{model_id} trained/validated on LUNA16 fold0, which overlaps the evaluation cohort "
-                f"(test {test_overlap}, development {development_overlap}); the imaging test split is not "
-                f"independent for this model."
+                f"{model_id} trained/validated on LUNA16 fold0, which overlaps the evaluation "
+                f"cohort (test {test_overlap}, development {dev_overlap}); the imaging test split is "
+                f"not independent for this model"
             )
         else:
+            test_independence = "unknown"
             exclusion_reason = (
-                f"{model_id} trained/validated on LUNA16 fold0, which overlaps the evaluation cohort "
-                f"only in train/development subjects (train {train_overlap}, development "
-                f"{development_overlap}, test 0); test split independence remains UNKNOWN because "
-                f"train/development overlap does not establish test independence."
+                f"{model_id} trained/validated on LUNA16 fold0, which overlaps evaluation "
+                f"cohort gallery subjects only; test independence is not certified"
             )
     else:
         status = "PUBLISHED_FOLD_NO_MATCH"
-        test_independence = "UNKNOWN"
+        test_independence = "unknown"
         exclusion_reason = (
-            f"{model_id}: no overlap with the evaluation cohort anywhere in the published fold. "
-            f"Independence remains UNKNOWN because the published fold only covers the disclosed subset "
-            f"and cannot establish absence of other pretraining overlap."
+            "no cohort subject matched the published LUNA16 fold0 series or patient members; "
+            "this does not establish independence from other pretraining"
         )
-
-    caveats = [
-        "subjects absent from the published fold are not evidence of no other pretraining overlap",
-        "LUNA16 derives from LIDC; this split cannot be presented as an independent training/test separation",
-    ]
-    if missing_catalog_subjects:
-        caveats.append(
-            f"{missing_catalog_subjects} cohort subject(s) have no entry in the local catalog "
-            f"(missing from the catalog).")
-    if unmatched_published_series or unmatched_published_patients:
-        caveats.append(
-            f"{unmatched_published_series} published series and {unmatched_published_patients} "
-            f"published patient reference(s) do not resolve to the local catalog/cohort; these are "
-            f"references outside the local cohort, NOT selected patients missing from the cohort.")
+        caveats = [
+            "no match against the published fold0 is not evidence of no other pretraining overlap",
+            "the model may still overlap the cohort through other pretraining or development data",
+        ]
 
     return {
         "schema": SCHEMA,
         "modelId": model_id,
         "revision": revision,
-        "proofSha": proof_sha.lower(),
+        "proofSha": proof_sha,
         "status": status,
         "testIndependence": test_independence,
         "clinicalScorable": False,
         "overlapCounts": {
-            "training": {k: overlap["training"].get(k, 0) for k in ("train", "development", "test")},
-            "validation": {k: overlap["validation"].get(k, 0) for k in ("train", "development", "test")},
+            "training": {k: overlap["training"].get(k, 0) for k in PARTITIONS},
+            "validation": {k: overlap["validation"].get(k, 0) for k in PARTITIONS},
         },
         "testOverlapSubjects": test_overlap,
-        "developmentOverlapSubjects": development_overlap,
-        "cohortSubjects": len(cohort_subjects),
-        "subjectsNotInPublishedFold": subjects_not_in_published,
-        "missingCatalogSubjects": missing_catalog_subjects,
-        "unmatchedPublishedSeriesCount": unmatched_published_series,
-        "unmatchedPublishedPatientCount": unmatched_published_patients,
+        "developmentOverlapSubjects": dev_overlap,
+        "cohortSubjects": len(split_subjects),
+        "subjectsNotInPublishedFold": not_in_published,
+        "subjectsNotInCatalog": len(subjects_not_in_catalog),
         "exclusionReason": exclusion_reason,
         "caveats": caveats,
-        "foldFile": {"name": series_fold.name, "sha256": sha256_file(series_fold),
-                     "zipMember": SERIES_FOLD_MEMBER},
-        "patientFoldFile": (
-            {"name": patient_fold.name, "sha256": sha256_file(patient_fold),
-             "zipMember": PATIENT_FOLD_MEMBER}
-            if patient_fold is not None else None
-        ),
-        "proofFile": {"name": proof_file.name, "sha256": actual},
-        "catalogFile": {"name": catalog.name, "sha256": sha256_file(catalog)},
-        "patientSplitsFile": {"name": patient_splits.name, "sha256": sha256_file(patient_splits)},
+        "evidence": {
+            "archiveName": evidence.get("archiveName"),
+            "archiveSha256": evidence.get("archiveSha256") or proof_sha,
+            "seriesFoldMember": evidence.get("seriesFoldMember"),
+            "seriesFoldSha256": evidence.get("seriesFoldSha256"),
+            "patientFoldMember": evidence.get("patientFoldMember"),
+            "patientFoldSha256": evidence.get("patientFoldSha256"),
+            "catalogSha256": evidence.get("catalogSha256"),
+            "patientSplitsSha256": evidence.get("patientSplitsSha256"),
+        },
         "rawIntersections": {
             "training": {k: v for k, v in raw["training"].items() if v},
             "validation": {k: v for k, v in raw["validation"].items() if v},
@@ -323,6 +340,7 @@ def audit(series_fold: Path, catalog: Path, patient_splits: Path,
 
 
 def aggregate_report(report: dict) -> dict:
+    """Public report: drop raw source-id intersections."""
     return {k: v for k, v in report.items() if k != "rawIntersections"}
 
 
@@ -332,6 +350,7 @@ def write_private_raw(out_dir: Path, report: dict) -> Path:
     path.write_text(json.dumps({
         "schema": SCHEMA,
         "modelId": report["modelId"],
+        "revision": report["revision"],
         "status": report["status"],
         "rawIntersections": report["rawIntersections"],
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -341,33 +360,69 @@ def write_private_raw(out_dir: Path, report: dict) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Audit imaging training overlap")
+    parser.add_argument("--proof-file", type=Path, required=True,
+                        help="the LUNA16 datasplit archive; its SHA-256 must equal --proof-sha")
+    parser.add_argument("--proof-sha", required=True,
+                        help="expected SHA-256 of --proof-file")
     parser.add_argument("--luna-fold0", type=Path, required=True,
-                        help="extracted LUNA16_datasplit/dataset_fold0.json (series-level)")
+                        help=f"series fold file; bytes must equal archive member {SERIES_FOLD_MEMBER}")
+    parser.add_argument("--patient-fold0", type=Path,
+                        help=f"optional patient fold file; bytes must equal archive member {PATIENT_FOLD_MEMBER}")
     parser.add_argument("--lidc-catalog", type=Path, required=True)
     parser.add_argument("--patient-splits", type=Path, required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--revision", required=True)
-    parser.add_argument("--proof-sha", required=True)
-    parser.add_argument("--proof-file", type=Path, required=True,
-                        help="LUNA16 datasplit ZIP archive; SHA256 must equal --proof-sha")
-    parser.add_argument("--patient-fold0", type=Path,
-                        help="optional extracted LUNA16_datasplit/dicom_original/dataset_fold0.json")
     parser.add_argument("--private-out", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
+    proof_sha = args.proof_sha.lower()
+
     try:
-        report = audit(args.luna_fold0, args.lidc_catalog, args.patient_splits,
-                       args.proof_file, args.proof_sha, args.model, args.revision,
-                       patient_fold=args.patient_fold0)
-    except (ValueError, OSError, zipfile.BadZipFile) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        archive_sha = sha256_file(args.proof_file)
+    except OSError as exc:
+        print(f"cannot read --proof-file {args.proof_file}: {exc}", file=sys.stderr)
+        return 2
+    if archive_sha != proof_sha:
+        print(f"--proof-file SHA256 {archive_sha} does not match --proof-sha {proof_sha}",
+              file=sys.stderr)
         return 2
 
+    try:
+        fold_sha = verify_file_is_member(args.luna_fold0, args.proof_file, SERIES_FOLD_MEMBER)
+        patient_fold_sha = None
+        if args.patient_fold0:
+            patient_fold_sha = verify_file_is_member(args.patient_fold0, args.proof_file,
+                                                     PATIENT_FOLD_MEMBER)
+    except (ValueError, OSError) as exc:
+        print(f"proof binding failed: {exc}", file=sys.stderr)
+        return 2
+
+    try:
+        fold_series = load_fold_series(args.luna_fold0)
+        patient_fold = load_patient_fold(args.patient_fold0) if args.patient_fold0 else None
+        series_to_subject = load_catalog_series(args.lidc_catalog)
+        splits = load_patient_splits(args.patient_splits)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print(f"input validation failed: {exc}", file=sys.stderr)
+        return 2
+
+    evidence = {
+        "archiveName": args.proof_file.name,
+        "archiveSha256": archive_sha,
+        "seriesFoldMember": SERIES_FOLD_MEMBER,
+        "seriesFoldSha256": fold_sha,
+        "patientFoldMember": PATIENT_FOLD_MEMBER if args.patient_fold0 else None,
+        "patientFoldSha256": patient_fold_sha,
+        "catalogSha256": sha256_file(args.lidc_catalog),
+        "patientSplitsSha256": sha256_file(args.patient_splits),
+    }
+
+    report = audit(fold_series, patient_fold, series_to_subject, splits,
+                   args.model, args.revision, proof_sha, evidence)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
-        json.dumps(aggregate_report(report), ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8")
+    args.output.write_text(json.dumps(aggregate_report(report), ensure_ascii=False, indent=2) + "\n",
+                           encoding="utf-8")
     private_path = write_private_raw(args.private_out, report)
 
     print(json.dumps({
@@ -377,7 +432,7 @@ def main(argv: list[str] | None = None) -> int:
         "testOverlapSubjects": report["testOverlapSubjects"],
         "developmentOverlapSubjects": report["developmentOverlapSubjects"],
         "subjectsNotInPublishedFold": report["subjectsNotInPublishedFold"],
-        "missingCatalogSubjects": report["missingCatalogSubjects"],
+        "subjectsNotInCatalog": report["subjectsNotInCatalog"],
         "privateRaw": str(private_path),
     }, ensure_ascii=False, indent=2))
     return 0

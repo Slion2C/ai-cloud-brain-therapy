@@ -112,6 +112,13 @@ docker exec -it cloudbrain-lesion-gateway ssh -N -L 18097:127.0.0.1:8097 -L 1809
 
 预检或隔离环境可以用 `CLOUDBRAIN_ENV_FILE` 覆盖主编排的服务环境文件；
 正式运行仍应使用现有 `deploy/.env`，不要用示例文件连接已有数据库。
+证据包只读挂载：`deploy/docker-compose.lesion.yml` 使用宿主机路径 `AIC_EVIDENCE_HOST_DIR`
+（默认 `/data/aic-evidence/aic-public-20261010-v1-repro/artifacts/aic-evaluation`）以 `:ro`
+挂载到容器固定 `/evidence`（即同步包里的 `artifacts/aic-evaluation`）；容器内 `AIC_EVIDENCE_DIR=/evidence`。
+网关 `/health` 只读该目录四份聚合报告（freeze/overlap/simulated/checksums）并返回不含患者 ID/路径/密钥的
+`evaluationEvidence` 摘要，读取失败不阻塞启动。当前冻结包的 `clinicalScorable=false`，因此该状态只用于
+评测追踪和运行审计，不会把模拟标签或重叠队列转换成线上临床声明。
+
 先运行 `pwsh -File services/lesion-imaging/scripts/preflight_gateway.ps1` 检查本地令牌、
 SSH 文件和 Compose 配置。`deploy/lesion.env.example` 只列出本功能的变量，须将其
 实际值合并进原有 `.env`，不能用它替换原有服务配置。SSH 密钥和 `known_hosts`

@@ -105,6 +105,50 @@ def library_get(path):
     return response.json()
 
 
+EVIDENCE_REPORTS = {
+    "freeze": "public-evidence-freeze-report.json",
+    "overlap": "training-overlap-report.json",
+    "simulated": "ai-simulated-review-report.json",
+    "checksums": "checksums.json",
+}
+
+
+def _evaluation_evidence() -> dict:
+    """Read the read-only evidence bundle and return an aggregate summary only.
+    Never exposes patient IDs, source paths, prompts or secrets.
+    /evidence is the read-only mount of the sync package's artifacts/aic-evaluation."""
+    evidence_dir = Path(os.getenv("AIC_EVIDENCE_DIR", "/evidence"))
+    result: dict = {"mounted": evidence_dir.is_dir(), "checksumsPresent": False}
+    if not result["mounted"]:
+        return result
+
+    def read_json(name: str):
+        path = evidence_dir / name
+        try:
+            return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        except (OSError, ValueError):
+            return None
+
+    freeze = read_json(EVIDENCE_REPORTS["freeze"])
+    overlap = read_json(EVIDENCE_REPORTS["overlap"])
+    simulated = read_json(EVIDENCE_REPORTS["simulated"])
+    checksums = read_json(EVIDENCE_REPORTS["checksums"])
+
+    if freeze:
+        result["freezeName"] = freeze.get("freezeName") or freeze.get("freeze_name")
+        training_overlap = freeze.get("trainingOverlap") or {}
+        result["trainingOverlapStatus"] = training_overlap.get("status")
+        result["clinicalScorable"] = training_overlap.get("clinicalScorable")
+    if overlap:
+        result["trainingOverlapStatus"] = result.get("trainingOverlapStatus") or overlap.get("status")
+        result["trainingTestIndependence"] = overlap.get("testIndependence")
+    if simulated:
+        result["simulatedReviewStatus"] = simulated.get("status")
+        result["humanReviewed"] = simulated.get("humanReviewed")
+    result["checksumsPresent"] = bool(checksums and isinstance(checksums.get("files"), dict))
+    return result
+
+
 @app.get("/health", dependencies=[Depends(authorized)])
 def health():
     source_inventory = {}
@@ -138,7 +182,8 @@ def health():
             "imageLibraryConfigured": bool(LIBRARY_URL and len(LIBRARY_TOKEN) >= 32),
             "modelManifestConfigured": Path(os.getenv("LESION_MODEL_MANIFEST", "/models/manifest.json")).is_file(),
             "sourceDataConfigured": bool(source_inventory),
-            "sourceDataInventory": source_inventory}
+            "sourceDataInventory": source_inventory,
+            "evaluationEvidence": _evaluation_evidence()}
 
 
 @app.post("/dicom/import", dependencies=[Depends(authorized)])

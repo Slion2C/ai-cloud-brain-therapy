@@ -15,10 +15,12 @@ services:
       LESION_SERVICE_TOKEN: ${LESION_SERVICE_TOKEN:-}
       LESION_LIBRARY_REQUIRED: ${LESION_LIBRARY_REQUIRED:-false}
       LESION_MODEL_DEVICE: ${LESION_MODEL_DEVICE:-auto}
+      AIC_EVIDENCE_DIR: /evidence
     volumes:
       - /data/lesion-runtime:/data
       - /data/aic-datasets:/datasets:ro
       - /data/lesion-models:/models:ro
+      - ${AIC_EVIDENCE_HOST_DIR:-/data/aic-evidence/aic-public-20261010-v1-repro/artifacts/aic-evaluation}:/evidence:ro
     networks:
       - cloudbrain-net
     healthcheck:

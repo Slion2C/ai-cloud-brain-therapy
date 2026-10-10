@@ -1,4 +1,5 @@
 import importlib
+import json
 import httpx
 import numpy as np
 import tempfile
@@ -186,6 +187,47 @@ def test_evidence_validation_is_local(tmp_path, monkeypatch):
     client = TestClient(module.app)
     headers = {"Authorization": "Bearer " + "x" * 32}
     assert client.post("/evidence/validate", headers=headers, json={"ids": ["e1"]}).json() == {"valid": True}
+
+
+def test_health_reports_evaluation_evidence_when_mounted(tmp_path, monkeypatch):
+    monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    (evidence / "public-evidence-freeze-report.json").write_text(json.dumps(
+        {"freezeName": "f1", "trainingOverlap": {"status": "LOCAL_COHORT_NO_MATCH", "clinicalScorable": False}}), encoding="utf-8")
+    (evidence / "training-overlap-report.json").write_text(json.dumps(
+        {"status": "KNOWN_OVERLAP", "testIndependence": False}), encoding="utf-8")
+    (evidence / "ai-simulated-review-report.json").write_text(json.dumps(
+        {"status": "AI_SIMULATED", "humanReviewed": False}), encoding="utf-8")
+    (evidence / "checksums.json").write_text(json.dumps({"files": {"a": "x"}}), encoding="utf-8")
+    monkeypatch.setenv("AIC_EVIDENCE_DIR", str(evidence))
+    from lesion import app as module
+    importlib.reload(module)
+    r = TestClient(module.app).get("/health", headers={"Authorization": "Bearer " + "x" * 32})
+    assert r.status_code == 200
+    ev = r.json()["evaluationEvidence"]
+    assert ev["mounted"] is True
+    assert ev["freezeName"] == "f1"
+    assert ev["trainingOverlapStatus"] == "LOCAL_COHORT_NO_MATCH"
+    assert ev["trainingTestIndependence"] is False
+    assert ev["clinicalScorable"] is False
+    assert ev["simulatedReviewStatus"] == "AI_SIMULATED"
+    assert ev["humanReviewed"] is False
+    assert ev["checksumsPresent"] is True
+
+
+def test_health_evaluation_evidence_unmounted(tmp_path, monkeypatch):
+    monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)
+    monkeypatch.setenv("AIC_EVIDENCE_DIR", str(tmp_path / "missing"))
+    from lesion import app as module
+    importlib.reload(module)
+    r = TestClient(module.app).get("/health", headers={"Authorization": "Bearer " + "x" * 32})
+    assert r.status_code == 200
+    ev = r.json()["evaluationEvidence"]
+    assert ev["mounted"] is False
+    assert ev["checksumsPresent"] is False
 
 
 def test_remote_retrieval_endpoint_is_disabled_by_default(tmp_path, monkeypatch):
