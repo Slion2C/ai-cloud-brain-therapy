@@ -230,6 +230,24 @@ def test_health_evaluation_evidence_unmounted(tmp_path, monkeypatch):
     assert ev["checksumsPresent"] is False
 
 
+def test_health_uses_overlap_audit_when_freeze_status_is_unknown(tmp_path, monkeypatch):
+    monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    (evidence / "public-evidence-freeze-report.json").write_text(json.dumps(
+        {"freezeName": "f1", "trainingOverlap": {"status": "UNKNOWN", "clinicalScorable": False}}), encoding="utf-8")
+    (evidence / "training-overlap-report.json").write_text(json.dumps(
+        {"status": "KNOWN_OVERLAP", "testIndependence": False}), encoding="utf-8")
+    monkeypatch.setenv("AIC_EVIDENCE_DIR", str(evidence))
+    from lesion import app as module
+    importlib.reload(module)
+    response = TestClient(module.app).get(
+        "/health", headers={"Authorization": "Bearer " + "x" * 32})
+    assert response.status_code == 200
+    assert response.json()["evaluationEvidence"]["trainingOverlapStatus"] == "KNOWN_OVERLAP"
+
+
 def test_remote_retrieval_endpoint_is_disabled_by_default(tmp_path, monkeypatch):
     monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("LESION_ROLE", "gpu")

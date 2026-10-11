@@ -140,7 +140,12 @@ def _evaluation_evidence() -> dict:
         result["trainingOverlapStatus"] = training_overlap.get("status")
         result["clinicalScorable"] = training_overlap.get("clinicalScorable")
     if overlap:
-        result["trainingOverlapStatus"] = result.get("trainingOverlapStatus") or overlap.get("status")
+        # The freeze report may deliberately say UNKNOWN when no local cohort
+        # manifest was supplied. In that case the independently generated
+        # overlap audit is the authoritative status for the evidence bundle.
+        freeze_status = result.get("trainingOverlapStatus")
+        if not freeze_status or freeze_status == "UNKNOWN":
+            result["trainingOverlapStatus"] = overlap.get("status")
         result["trainingTestIndependence"] = overlap.get("testIndependence")
     if simulated:
         result["simulatedReviewStatus"] = simulated.get("status")
