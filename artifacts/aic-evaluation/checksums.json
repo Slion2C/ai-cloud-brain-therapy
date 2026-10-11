@@ -1,6 +1,6 @@
 {
   "schema": "aic-checksums-v1",
-  "generatedAt": "2026-10-11T08:22:13.737Z",
+  "generatedAt": "2026-10-11T08:28:28.968Z",
   "textLineEndings": "LF",
   "files": {
     ".github/workflows/aic-p0.yml": "f0b239b6923f713f431efe388e02644f934fef68f7e67e6ed91e3be55b23523b",
@@ -173,10 +173,10 @@
     "services/lesion-imaging/lesion/__init__.py": "4b4220dc33b23d5bc87fdde87dcac3e747335aa579481f1839b1f966c8618178",
     "services/lesion-imaging/lesion/algorithms.py": "e64cfb23d74ca820580a05eaecf01e61aee11f6d98a0c0c2f82ba92fe35ffb55",
     "services/lesion-imaging/lesion/anatomy.py": "003501bc88902667afd2b335d4cc7b6a25eae68306850d22a60e6e1fda376dff",
-    "services/lesion-imaging/lesion/app.py": "90aceb0871f90aae61db238d3c41dff938d19e9e70c2244e88e2bcaf9a4759be",
+    "services/lesion-imaging/lesion/app.py": "bb2415aa3b33862bf232c10258edbe8a34057a6d9cb6e70b9a4f5c242bfe10a4",
     "services/lesion-imaging/lesion/cli.py": "8d694c364e4678c53dd16812bece9d45b02c8b9f003d2a5182416c45c8e5d077",
     "services/lesion-imaging/lesion/corpus.py": "40b8ed50b1b7f24f3795f7bb8f6268bf3c43e50f1bfbd22c98dac54ee57fb09a",
-    "services/lesion-imaging/lesion/demo.py": "dc7bb2f50d265834ca22ef0c4d4fc38085562c52c221d8f3216fea68357e582b",
+    "services/lesion-imaging/lesion/demo.py": "ea520de114c070424424400c7b15deb4cc3d6917d23bab26b551388f62bd2792",
     "services/lesion-imaging/lesion/detection_filter.py": "ca545d0ef5b9f227f53dd2463e0f3d240de6496afff33afc5b600aff489b99da",
     "services/lesion-imaging/lesion/dicom.py": "bb5979cff4488f0119eac10afe8afdbb5bad4e4c0c3689a9e3036746ec37951c",
     "services/lesion-imaging/lesion/evaluation.py": "7329a3cefa638c59f93838f2797ee5ce9e8d742167a46c5b61a0198d86be655c",
