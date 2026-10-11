@@ -14,12 +14,16 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Component
 public class LesionGatewayClient {
     private final boolean enabled;
     private final String baseUrl,token;
     private final RestClient client;
+    private final RestClient healthClient;
+    private volatile Map<String,Object> cachedSummary = Map.of();
+    private final AtomicLong summaryAt = new AtomicLong(0);
     public LesionGatewayClient(@Value("${cloudbrain.lesion.enabled:false}") boolean enabled,
         @Value("${cloudbrain.lesion.gateway-url:http://127.0.0.1:8096}") String url,
         @Value("${cloudbrain.lesion.token:}") String token) {
@@ -27,8 +31,52 @@ public class LesionGatewayClient {
         var factory=new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build());
         factory.setReadTimeout(Duration.ofMinutes(30));
         this.client=RestClient.builder().baseUrl(url).requestFactory(factory).defaultHeader("Authorization","Bearer "+token).build();
+        // Health is polled from ordinary status requests. Keep it on a
+        // separate fail-fast client so a stopped gateway cannot inherit the
+        // 30-minute inference timeout or exhaust request threads.
+        var healthFactory=new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofMillis(500)).build());
+        healthFactory.setReadTimeout(Duration.ofSeconds(2));
+        this.healthClient=RestClient.builder().baseUrl(url).requestFactory(healthFactory).defaultHeader("Authorization","Bearer "+token).build();
     }
     public boolean enabled(){return enabled;}
+
+    private boolean controlledGateway(){
+        try{
+            URI uri=URI.create(baseUrl);
+            String host=uri.getHost();
+            return Set.of("127.0.0.1","localhost","::1","[::1]","lesion-gateway","host.docker.internal").contains(host);
+        }catch(IllegalArgumentException ignored){
+            return false;
+        }
+    }
+
+    /**
+     * Return the small, safe execution summary exposed by the gateway.  This is
+     * deliberately allow-listed and cached so a doctor workspace status poll
+     * never blocks on a model health request or leaks deployment paths/tokens.
+     */
+    public Map<String,Object> runtimeSummary(){
+        long now=System.currentTimeMillis();
+        if(now-summaryAt.get()<10_000 && !cachedSummary.isEmpty()) return cachedSummary;
+        Map<String,Object> fallback=new LinkedHashMap<>();
+        fallback.put("executionMode", enabled ? "UNKNOWN" : "DISABLED");
+        fallback.put("demoOnly", false);
+        fallback.put("runtimeAvailable", false);
+        // Status polling must obey the same local gateway boundary as data
+        // operations.  Do not send the bearer token to an arbitrary URL from
+        // configuration, even when that URL is only being health-checked.
+        if(!enabled || token.length()<32 || !controlledGateway()){
+            cachedSummary=Map.copyOf(fallback);summaryAt.set(now);return cachedSummary;
+        }
+        try{
+            JsonNode h=healthClient.get().uri("/health").retrieve().body(JsonNode.class);
+            for(String key:List.of("executionMode","demoOnly","modelRevision","indexRevision","runtimeAvailable","retrievalExecutionLocation")){
+                JsonNode value=h==null?null:h.get(key);
+                if(value!=null && !value.isNull()) fallback.put(key, value.isBoolean()?value.booleanValue():value.asText());
+            }
+        }catch(Exception ignored){/* status remains usable while gateway restarts */}
+        cachedSummary=Map.copyOf(fallback);summaryAt.set(now);return cachedSummary;
+    }
     public void available(){
         if(!enabled)throw new BusinessException("肺结节工作区尚未启用，可继续使用普通检查资料流程");
         if(token.length()<32)throw new BusinessException("DICOM 网关认证未配置");

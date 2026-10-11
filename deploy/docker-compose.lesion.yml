@@ -11,11 +11,18 @@ services:
     restart: unless-stopped
     environment:
       LESION_ROLE: gateway
+      # Safe default: the Azure/local gateway uses the deterministic CPU demo
+      # adapter. Switch explicitly to `remote` only when the SSH tunnel and
+      # GPU token are present (see the remote-gpu profile below).
+      LESION_EXECUTION_MODE: ${LESION_EXECUTION_MODE:-local}
       LESION_DATA_DIR: /data
       LESION_SERVICE_TOKEN: ${LESION_SERVICE_TOKEN:-}
       LESION_GPU_TOKEN: ${LESION_GPU_TOKEN:-}
-      LESION_GPU_URL: http://127.0.0.1:18097
+      LESION_GPU_URL: ${LESION_GPU_URL:-http://127.0.0.1:18097}
       LESION_CORPUS_DIR: ${LESION_CORPUS_DIR:-/data/corpus}
+      LESION_DEMO_MANIFEST: ${LESION_DEMO_MANIFEST:-/models/demo-baseline-v1/manifest.json}
+      LESION_DEMO_INDEX_DIR: ${LESION_DEMO_INDEX_DIR:-/data/demo-v1}
+      LESION_ALLOW_REMOTE_RETRIEVAL: ${LESION_ALLOW_REMOTE_RETRIEVAL:-false}
       LESION_LIBRARY_URL: ${LESION_LIBRARY_URL:-http://127.0.0.1:18098}
       LESION_LIBRARY_TOKEN: ${LESION_LIBRARY_TOKEN:-}
       LESION_LIBRARY_REQUIRED: ${LESION_LIBRARY_REQUIRED:-true}

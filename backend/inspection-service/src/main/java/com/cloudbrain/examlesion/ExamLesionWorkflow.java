@@ -44,25 +44,28 @@ public class ExamLesionWorkflow {
     }
     public Object status(DoctorAccount doctor,Long orderId){
         authorize(doctor);
-        return tx.execute(t->{order(orderId,false);var s=sessions.findById(orderId);return s.isPresent()?view(s.get()):Map.of("enabled",gateway.enabled(),"status","EMPTY");});
+        return withRuntime(tx.execute(t->{order(orderId,false);var s=sessions.findById(orderId);if(s.isPresent())return view(s.get());
+            Map<String,Object> empty=new LinkedHashMap<>();empty.put("enabled",gateway.enabled());empty.put("status","EMPTY");return empty;}));
     }
     public Object upload(DoctorAccount doctor,Long orderId,MultipartFile[] files){
         authorize(doctor);gateway.available();
         Integer expected=tx.execute(t->{order(orderId,true);return sessions.findById(orderId).map(s->s.revision).orElse(-1);});
         JsonNode imported=gateway.upload(files);
-        return tx.execute(t->{order(orderId,true);LesionSession s=sessions.findById(orderId).orElseGet(LesionSession::new);
+        Object result=tx.execute(t->{order(orderId,true);LesionSession s=sessions.findById(orderId).orElseGet(LesionSession::new);
             if((s.orderId==null?-1:s.revision)!=expected)throw new BusinessException("处理期间资料已变更，请刷新");
             invalidate(doctor,orderId,s);s.orderId=orderId;s.doctorId=doctor.getId();s.importJson=encode(imported);
             s.seriesId=null;s.pixelsReviewed=false;s.patientConfirmed=false;s.lesionsJson="[]";s.state("IMPORTED","请选择序列并核对患者与像素身份信息");
             audit(s,doctor,"IMPORT");sessions.saveAndFlush(s);return view(s);});
+        return withRuntime(result);
     }
     public Object select(DoctorAccount doctor,Long orderId,Select input){
         authorize(doctor);
-        return tx.execute(t->{order(orderId,true);LesionSession s=current(orderId,input.version());
+        Object result=tx.execute(t->{order(orderId,true);LesionSession s=current(orderId,input.version());
             series(s,input.seriesId());if(!input.patientConfirmed())throw new BusinessException("请核对DICOM患者与当前订单患者的对应关系");
             invalidate(doctor,orderId,s);s.seriesId=input.seriesId();s.patientConfirmed=true;s.pixelsReviewed=input.pixelsReviewed();s.lesionsJson="[]";
             s.state("READY",s.pixelsReviewed?"序列已选择，可检测或手工添加ROI":"请核对全部切片的像素身份信息");
             audit(s,doctor,"SELECT");return view(s);});
+        return withRuntime(result);
     }
     public Object preview(DoctorAccount doctor,Long orderId,String series,int index,double width,double center){
         authorize(doctor);
@@ -114,16 +117,18 @@ public class ExamLesionWorkflow {
     }
     public Object confirm(DoctorAccount doctor,Long orderId,Review input){
         authorize(doctor);
-        return tx.execute(t->{order(orderId,true);var s=current(orderId,input.version());
+        Object result=tx.execute(t->{order(orderId,true);var s=current(orderId,input.version());
             if(s.seriesId==null || !s.patientConfirmed)throw new BusinessException("请先选择并核对序列");
             if(Set.of("QUEUED","RUNNING").contains(s.status))throw new BusinessException("请等待或取消当前任务");
             JsonNode shape=series(s,s.seriesId).path("shape");
             JsonNode checked=validateLesions(input.lesions(),tree(s.lesionsJson),shape,json);
             invalidate(doctor,orderId,s);s.lesionsJson=encode(checked);s.state("CONFIRMED","病灶数据已确认，可检索相似病例");audit(s,doctor,"CONFIRM");return view(s);});
+        return withRuntime(result);
     }
     public Object cancel(DoctorAccount doctor,Long orderId,int version){
-        authorize(doctor);return tx.execute(t->{order(orderId,true);var s=current(orderId,version);invalidate(doctor,orderId,s);
+        authorize(doctor);Object result=tx.execute(t->{order(orderId,true);var s=current(orderId,version);invalidate(doctor,orderId,s);
             s.state("CANCELLED","任务已取消，已有数据保留；远端在途计算结果将被丢弃");audit(s,doctor,"CANCEL");return view(s);});
+        return withRuntime(result);
     }
     public Object cases(DoctorAccount doctor,Long orderId,String lesionId){
         authorize(doctor);return tx.execute(t->{order(orderId,false);var s=sessions.findById(orderId).orElseThrow();
@@ -212,6 +217,14 @@ public class ExamLesionWorkflow {
     private Object view(LesionSession s){Map<String,Object> v=new LinkedHashMap<>();v.put("enabled",gateway.enabled());v.put("status",s.status);v.put("phase",s.phase);v.put("version",s.revision);
         v.put("import",tree(s.importJson));v.put("seriesId",s.seriesId);v.put("pixelsReviewed",s.pixelsReviewed);v.put("patientConfirmed",s.patientConfirmed);v.put("lesions",tree(s.lesionsJson));
         v.put("analysisTaskId",s.analysisTaskId);v.put("error",s.errorMessage);v.put("updatedAt",s.updatedAt);v.put("retrievalStatus",s.retrievalJson==null?null:tree(s.retrievalJson).path("status").asText());return v;}
+    @SuppressWarnings("unchecked") private Object withRuntime(Object value){
+        if(!(value instanceof Map<?,?> map))return value;
+        Map<String,Object> result=new LinkedHashMap<>();
+        map.forEach((key,item)->result.put(String.valueOf(key),item));
+        Map<String,Object> runtime=gateway.runtimeSummary();
+        if(runtime!=null)result.putAll(runtime);
+        return result;
+    }
     private JsonNode tree(String s){try{return json.readTree(s);}catch(Exception e){throw new BusinessException("病灶资料读取失败");}}
     private String encode(Object o){try{return json.writeValueAsString(o);}catch(Exception e){throw new BusinessException("病灶资料保存失败");}}
 }

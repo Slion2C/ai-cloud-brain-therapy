@@ -19,6 +19,14 @@ node --test scripts/tests/evaluate-aic-platform.test.mjs scripts/tests/validate-
 echo "==> AIC Python unit tests"
 python3 -m unittest discover -s scripts/tests -p 'test_*aic*.py' -v
 
+echo "==> Deterministic four-group technical gate ablation"
+python3 -m unittest scripts/tests/test_aic_gate_ablation.py -v
+
+echo "==> Deterministic four-method gate ablation receipt"
+python3 scripts/run_gate_ablation.py \
+  --output artifacts/aic-evaluation/gate-ablation-technical-report.json \
+  --run-output artifacts/aic-evaluation/gate-ablation-run.json
+
 echo "==> Reproducibility manifest is current"
 node scripts/create-aic-checksums.mjs /tmp/aic-checksums.json
 python - <<'PY'

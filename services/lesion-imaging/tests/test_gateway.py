@@ -260,3 +260,104 @@ def test_remote_retrieval_endpoint_is_disabled_by_default(tmp_path, monkeypatch)
         headers={"Authorization": "Bearer " + "x" * 32},
         json={"lesions": [], "vectors": [], "excludedSubjects": [], "encoderVersion": "unused"})
     assert response.status_code == 404
+
+
+def test_local_cpu_demo_mode_is_explicit_and_does_not_call_remote(tmp_path, monkeypatch):
+    monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)
+    monkeypatch.setenv("LESION_EXECUTION_MODE", "local")
+    from lesion import app as module
+    importlib.reload(module)
+    volume = np.zeros((8, 8, 3), dtype=np.float32)
+    volume[3, 4, 1] = 100
+    monkeypatch.setattr(module, "load_series", lambda *args: (volume, {"affineLps": np.eye(4).tolist(), "spacing": [1, 1, 1]}))
+    monkeypatch.setattr(module, "series_path", lambda *args: tmp_path)
+    monkeypatch.setattr(module, "remote", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("demo must not call remote")))
+    headers = {"Authorization": "Bearer " + "x" * 32}
+    client = TestClient(module.app)
+    detected = client.post("/detect", headers=headers,
+                           json={"batchId": "a" * 32, "seriesId": "b" * 32, "pixelsReviewed": True})
+    assert detected.status_code == 200
+    assert detected.json()["demoOnly"] is True
+    assert detected.json()["executionMode"] == "LOCAL_CPU_DEMO"
+    assert detected.json()["modelVersion"] == "demo-cpu-baseline-v1"
+    health = client.get("/health", headers=headers)
+    assert health.status_code == 200
+    assert health.json()["executionMode"] == "LOCAL_CPU_DEMO"
+    assert health.json()["demoOnly"] is True
+    assert health.json()["localModelConfigured"] is True
+    assert health.json()["remoteModelConfigured"] is False
+
+
+def test_local_cpu_demo_retrieval_is_safe_review_required(tmp_path, monkeypatch):
+    monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)
+    monkeypatch.setenv("LESION_EXECUTION_MODE", "local")
+    from lesion import app as module
+    importlib.reload(module)
+    monkeypatch.setattr(module, "load_series", lambda *args: (
+        np.zeros((32, 32, 4), dtype=np.float32), {"spacing": [1, 1, 1], "affineLps": np.eye(4).tolist()}))
+    monkeypatch.setattr(module, "remote", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("demo must not call remote")))
+    response = TestClient(module.app).post(
+        "/retrieve", headers={"Authorization": "Bearer " + "x" * 32},
+        json={"batchId": "a" * 32, "seriesId": "b" * 32, "pixelsReviewed": True,
+              "lesions": [{"lesionId": "L1", "box": [4, 4, 1, 12, 12, 3], "origin": "DETECTOR",
+                           "confidence": .9}]})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["demoOnly"] is True
+    assert payload["retrievalExecutionLocation"] == "LOCAL_CPU_DEMO"
+    assert payload["status"] == "REVIEW_REQUIRED"
+    assert payload["matches"][0]["retrievalStatus"] == "REVIEW_REQUIRED"
+    assert all(case["demoOnly"] for case in payload["matches"][0]["cases"])
+
+
+def test_remote_retrieval_strips_patient_and_free_text_fields(tmp_path, monkeypatch):
+    monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)
+    monkeypatch.setenv("LESION_EXECUTION_MODE", "remote")
+    monkeypatch.setenv("LESION_ALLOW_REMOTE_RETRIEVAL", "true")
+    monkeypatch.setenv("LESION_GPU_URL", "http://127.0.0.1:8097")
+    monkeypatch.setenv("LESION_GPU_TOKEN", "y" * 32)
+    from lesion import app as module
+    importlib.reload(module)
+    monkeypatch.setattr(module, "load_series", lambda *args: (
+        np.zeros((32, 32, 4), dtype=np.float32), {"spacing": [1, 1, 1], "affineLps": np.eye(4).tolist()}))
+    captured = []
+
+    def fake_remote(path, **kwargs):
+        captured.append((path, kwargs))
+        if path == "/gpu/encode":
+            return {"vectors": [[0.1, 0.2]], "encoderVersion": "remote-v1"}
+        return {"status": "MATCHED", "matches": [{"lesionId": "Q1", "cases": []}], "warnings": []}
+
+    monkeypatch.setattr(module, "remote", fake_remote)
+    response = TestClient(module.app).post(
+        "/retrieve", headers={"Authorization": "Bearer " + "x" * 32},
+        json={"batchId": "a" * 32, "seriesId": "b" * 32, "pixelsReviewed": True,
+              "excludedSubjects": ["RAW-DICOM-PATIENT-ID"],
+              "lesions": [{"lesionId": "L1", "box": [4, 4, 1, 12, 12, 3], "origin": "DOCTOR", "sizeMm": 5,
+                           "description": "患者姓名与电话不应离开本机", "anatomy": "肺"}]})
+    assert response.status_code == 200
+    encode_payload = next(kwargs["data"] for path, kwargs in captured if path == "/gpu/encode")
+    assert encode_payload["queries"][0]["lesionId"] == "Q1"
+    retrieve_payload = next(kwargs["data"] for path, kwargs in captured if path == "/gpu/retrieve")
+    assert "excludedSubjects" not in retrieve_payload
+    assert retrieve_payload["lesions"] == [{"lesionId": "Q1", "box": [4.0, 4.0, 1.0, 12.0, 12.0, 3.0], "origin": "DOCTOR", "sizeMm": 5.0}]
+    assert "description" not in json.dumps(retrieve_payload, ensure_ascii=False)
+    assert "RAW-DICOM-PATIENT-ID" not in json.dumps(retrieve_payload, ensure_ascii=False)
+    assert response.json()["matches"][0]["lesionId"] == "L1"
+    assert response.json()["warnings"]
+
+
+def test_remote_retrieval_endpoint_rejects_subject_identifiers(tmp_path, monkeypatch):
+    monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LESION_ROLE", "gpu")
+    monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)
+    monkeypatch.setenv("LESION_ALLOW_REMOTE_RETRIEVAL", "true")
+    from lesion import app as module
+    importlib.reload(module)
+    response = TestClient(module.app).post(
+        "/gpu/retrieve", headers={"Authorization": "Bearer " + "x" * 32},
+        json={"lesions": [], "vectors": [], "excludedSubjects": ["patient-raw"], "encoderVersion": "unused"})
+    assert response.status_code == 400

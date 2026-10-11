@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import math
 import os
 import re
 import secrets
@@ -31,6 +32,13 @@ SOURCE_DATA_ROOT = Path(os.getenv("LESION_SOURCE_DATA_DIR", "")).resolve() if os
 LIBRARY_URL = os.getenv("LESION_LIBRARY_URL", "").rstrip("/")
 LIBRARY_TOKEN = os.getenv("LESION_LIBRARY_TOKEN", "")
 LIBRARY_REQUIRED = os.getenv("LESION_LIBRARY_REQUIRED", "false").lower() in {"1", "true", "yes", "on"}
+# ``legacy`` is deliberately the compatibility default for direct Python use and
+# existing tests.  Deployments that want the lightweight VM walkthrough set
+# LESION_EXECUTION_MODE=local; ``remote`` is reserved for the SSH-tunnel worker.
+EXECUTION_MODE = os.getenv("LESION_EXECUTION_MODE", "legacy").strip().lower()
+if EXECUTION_MODE in {"demo", "local_cpu_demo"}:
+    EXECUTION_MODE = "local"
+DEMO_INDEX_DIR = os.getenv("LESION_DEMO_INDEX_DIR", "").strip()
 app = FastAPI(title="Chest CT lesion service", docs_url=None, redoc_url=None)
 security = HTTPBearer()
 gpu_lock = threading.Lock()
@@ -180,12 +188,33 @@ def health():
                     source_inventory[name] = inventory
                 except (OSError, ValueError, TypeError):
                     source_inventory[name] = {"status": "PROVENANCE_UNREADABLE"}
+    local_demo = EXECUTION_MODE == "local"
+    remote_model_configured = bool(os.getenv("LESION_GPU_URL")) and len(os.getenv("LESION_GPU_TOKEN", "")) >= 32
+    model_manifest_configured = Path(os.getenv("LESION_MODEL_MANIFEST", "/models/manifest.json")).is_file()
+    if local_demo:
+        from .demo import revisions as demo_revisions
+        model_revision, index_revision = demo_revisions()
+    else:
+        model_revision, index_revision = None, None
+    legacy_runtime_configured = remote_model_configured or (model_manifest_configured and CORPUS_ROOT.is_dir())
+    runtime_available = local_demo or (
+        EXECUTION_MODE == "remote" and remote_model_configured
+    ) or (
+        EXECUTION_MODE not in {"local", "remote"} and legacy_runtime_configured
+    )
     return {"role": ROLE, "pipeline": PIPELINE_VERSION,
-            "gpuConfigured": bool(os.getenv("LESION_GPU_URL")),
-            "retrievalExecutionLocation": "LOCAL",
-            "retrievalConfigured": Path(os.getenv("LESION_MODEL_MANIFEST", "/models/manifest.json")).is_file() and CORPUS_ROOT.is_dir(),
+            "executionMode": "LOCAL_CPU_DEMO" if local_demo else ("REMOTE_GPU" if EXECUTION_MODE == "remote" else "LEGACY"),
+            "demoOnly": local_demo,
+            "modelRevision": model_revision,
+            "indexRevision": index_revision,
+            "runtimeAvailable": runtime_available,
+            "localModelConfigured": local_demo or model_manifest_configured,
+            "remoteModelConfigured": remote_model_configured,
+            "gpuConfigured": remote_model_configured,
+            "retrievalExecutionLocation": "LOCAL_CPU_DEMO" if local_demo else ("REMOTE_GPU" if EXECUTION_MODE == "remote" else "LOCAL"),
+            "retrievalConfigured": (local_demo and True) or (model_manifest_configured and CORPUS_ROOT.is_dir()),
             "imageLibraryConfigured": bool(LIBRARY_URL and len(LIBRARY_TOKEN) >= 32),
-            "modelManifestConfigured": Path(os.getenv("LESION_MODEL_MANIFEST", "/models/manifest.json")).is_file(),
+            "modelManifestConfigured": model_manifest_configured,
             "sourceDataConfigured": bool(source_inventory),
             "sourceDataInventory": source_inventory,
             "evaluationEvidence": _evaluation_evidence()}
@@ -236,11 +265,19 @@ def detect_series(body: SeriesInput):
     if not body.pixelsReviewed:
         raise ValueError("请核对所有切片的烧录身份信息；不能只依赖 DICOM 标签")
     volume, meta = load_series(body.batchId, body.seriesId)
-    # Only voxel intensities and geometry leave the local gateway, no IDs, dates or filenames.
-    with tempfile.TemporaryFile() as payload:
-        np.savez_compressed(payload, volume=volume, affine=np.asarray(meta["affineLps"]))
-        payload.seek(0)
-        result = remote("/gpu/detect", files={"volume": ("volume.npz", payload, "application/octet-stream")})
+    if EXECUTION_MODE == "local":
+        # The demo path never loads a model or sends patient data outside this
+        # process.  Its response is explicitly marked for the doctor UI.
+        from .demo import detect as demo_detect
+        result = demo_detect(volume, meta["affineLps"])
+    else:
+        # Only voxel intensities and geometry leave the local gateway, no IDs, dates or filenames.
+        with tempfile.TemporaryFile() as payload:
+            np.savez_compressed(payload, volume=volume, affine=np.asarray(meta["affineLps"]))
+            payload.seek(0)
+            result = remote("/gpu/detect", files={"volume": ("volume.npz", payload, "application/octet-stream")})
+        result.setdefault("executionMode", "REMOTE_GPU" if EXECUTION_MODE == "remote" else "LEGACY")
+        result.setdefault("demoOnly", False)
     encoded = result.pop("regionLabels", None)
     target = series_path(body.batchId, body.seriesId)/"regions.npz"
     if encoded:
@@ -254,6 +291,50 @@ def detect_series(body: SeriesInput):
 class RetrievalInput(SeriesInput):
     lesions: list[dict] = Field(max_length=300)
     excludedSubjects: list[str] = Field(default_factory=list, max_length=100)
+
+
+def remote_lesion_payload(lesions: list[dict]) -> tuple[list[dict], dict[str, str]]:
+    """Build the only lesion representation allowed to leave the VM.
+
+    Remote retrieval is image-only.  Free text, patient/order identifiers and
+    caller supplied lesion IDs are deliberately removed; the ordinal query ID
+    is mapped back after the response returns to this process.
+    """
+    safe: list[dict] = []
+    mapping: dict[str, str] = {}
+    for ordinal, lesion in enumerate(lesions, 1):
+        remote_id = f"Q{ordinal}"
+        local_id = str(lesion.get("lesionId", ""))
+        if not local_id or len(local_id) > 64:
+            raise ValueError("病灶 ID 无效")
+        origin = "DOCTOR" if lesion.get("origin") == "DOCTOR" else "DETECTOR"
+        row: dict = {"lesionId": remote_id, "origin": origin}
+        box = lesion.get("box")
+        if isinstance(box, list) and len(box) == 6 and all(isinstance(value, (int, float)) and math.isfinite(value) for value in box):
+            row["box"] = [float(value) for value in box]
+        size = lesion.get("sizeMm")
+        if isinstance(size, (int, float)) and math.isfinite(size) and 0 < float(size) <= 500:
+            row["sizeMm"] = float(size)
+        confidence = lesion.get("confidence")
+        if origin == "DETECTOR":
+            if not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= float(confidence) <= 1:
+                raise ValueError("检测置信度必须是 0 到 1 的有限数值")
+            row["confidence"] = float(confidence)
+        safe.append(row)
+        mapping[remote_id] = local_id
+    return safe, mapping
+
+
+def restore_remote_lesion_ids(result: dict, mapping: dict[str, str]) -> dict:
+    """Restore local-only query IDs in the response without sending them out."""
+    for match in result.get("matches", []):
+        if match.get("lesionId") not in mapping:
+            raise ValueError("远程检索返回未知病灶 ID")
+        match["lesionId"] = mapping[match["lesionId"]]
+    for row in result.get("lowConfidenceFindings", []):
+        if row.get("lesionId") in mapping:
+            row["lesionId"] = mapping[row["lesionId"]]
+    return result
 
 
 @contextmanager
@@ -284,11 +365,19 @@ def encode_queries_locally(queries):
 
 def attach_library_images(result):
     """Hydrate only returned matches; the local index contains metadata and vectors, not ROI files."""
+    # The VM CPU demo uses synthetic, metadata-only records.  Never try the
+    # optional remote library for those records: an empty demo token must not
+    # turn an otherwise offline walkthrough into a misleading upstream error.
+    demo_only = bool(result.get("demoOnly"))
     for match in result.get("matches", []):
         for case in match.get("cases", []):
             evidence_id = case.get("evidenceId")
             if not evidence_id:
                 raise ValueError("检索结果缺少证据 ID")
+            if demo_only:
+                case["roiImage"] = ""
+                case["imageSource"] = "DEMO_INDEX"
+                continue
             if LIBRARY_URL:
                 payload = library_get(f"/library/evidence/{quote(evidence_id, safe='')}")
                 case["roiImage"] = payload.get("roiImage", "")
@@ -318,7 +407,46 @@ def retrieve(body: RetrievalInput):
         queries.append({"lesionId": lesion["lesionId"], "images": [{"tight": r["tight"], "context": r["context"]} for r in rows]})
     if not queries:
         return {"status": "NO_LESIONS", "snapshot": None, "matches": [], "images": [], "caseRanking": [],
-                "retrievalExecutionLocation": "LOCAL"}
+                "retrievalExecutionLocation": "LOCAL_CPU_DEMO" if EXECUTION_MODE == "local" else ("REMOTE_GPU" if EXECUTION_MODE == "remote" else "LOCAL"),
+                "executionMode": "LOCAL_CPU_DEMO" if EXECUTION_MODE == "local" else ("REMOTE_GPU" if EXECUTION_MODE == "remote" else "LEGACY"),
+                "demoOnly": EXECUTION_MODE == "local"}
+    if EXECUTION_MODE == "local":
+        from .demo import retrieve as demo_retrieve
+        result = demo_retrieve(body.lesions, queries, DEMO_INDEX_DIR or None)
+        result["images"] = images
+        result = attach_library_images(result)
+        result["timings"] = {"retrievalSeconds": time.monotonic() - started}
+        return result
+    if EXECUTION_MODE == "remote":
+        if os.getenv("LESION_ALLOW_REMOTE_RETRIEVAL", "false").lower() not in {"1", "true", "yes", "on"}:
+            raise ValueError("远程模式未允许检索；请先开启 LESION_ALLOW_REMOTE_RETRIEVAL")
+        remote_lesions, lesion_ids = remote_lesion_payload(body.lesions)
+        # The encoder only needs image arrays; replace local lesion IDs with
+        # the same ordinal aliases used by the search request.
+        remote_queries = [{"lesionId": row["lesionId"], "images": query["images"]}
+                          for row, query in zip(remote_lesions, queries)]
+        encoded = remote("/gpu/encode", data={"queries": remote_queries})
+        # Never send excludedSubjects: it contains the raw DICOM PatientID.
+        # The remote corpus therefore cannot self-exclude this case and the
+        # result remains research-only/review-required.
+        search = remote("/gpu/retrieve", data={"lesions": remote_lesions,
+                                                "vectors": encoded.get("vectors", []),
+                                                "encoderVersion": encoded.get("encoderVersion", "")})
+        search = restore_remote_lesion_ids(search, lesion_ids)
+        search.setdefault("warnings", []).append("远程检索未发送患者标识，无法执行当前病例自排除；需医生复核")
+        for match in search.get("matches", []):
+            match["retrievalStatus"] = "REVIEW_REQUIRED"
+            match["evidenceStatus"] = "REVIEW_REQUIRED"
+            reason = match.get("abstainReason") or ""
+            match["abstainReason"] = "|".join(filter(None, [reason, "REMOTE_SELF_EXCLUSION_UNAVAILABLE"]))
+        search["status"] = "REVIEW_REQUIRED" if search.get("matches") else search.get("status")
+        search = attach_library_images(search)
+        search["images"] = images
+        search["retrievalExecutionLocation"] = "REMOTE_GPU"
+        search["executionMode"] = "REMOTE_GPU"
+        search["demoOnly"] = False
+        search["retrievalEncoderVersion"] = encoded.get("encoderVersion")
+        return search
     # Retrieval is deliberately local. The remote node is only an image library
     # (and remains the optional detector endpoint used by /detect).
     with local_inference():
@@ -444,6 +572,9 @@ class SearchInput(BaseModel):
 def gpu_retrieve(body: SearchInput):
     if os.getenv("LESION_ALLOW_REMOTE_RETRIEVAL", "false").lower() not in {"1", "true", "yes", "on"}:
         raise HTTPException(404, "远程节点仅提供检测或影像库，不提供检索")
+    if body.excludedSubjects:
+        raise HTTPException(400, "远程检索不接收患者或主体标识")
+    safe_lesions, _ = remote_lesion_payload(body.lesions)
     with single_gpu():
         from .corpus import Corpus
         from .models import manifest, EncoderAdapter
@@ -454,4 +585,4 @@ def gpu_retrieve(body: SearchInput):
         expected_version = adapter.version if adapter else cfg["revision"]
         if body.encoderVersion != expected_version:
             raise ValueError("编码模型版本已变更，需要重新编码")
-        return Corpus(ROOT/"corpus").search(body.lesions, body.vectors, body.encoderVersion, body.excludedSubjects)
+        return Corpus(ROOT/"corpus").search(safe_lesions, body.vectors, body.encoderVersion, ())

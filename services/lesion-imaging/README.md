@@ -1,15 +1,29 @@
 # 胸部 CT 肺结节服务
 
-本服务包含本地 DICOM 网关、**本地检索运行时**和远程影像库。原始 DICOM 留在本地；远程节点只按 `evidenceId` 提供历史病灶图像，不能执行编码、FAISS、BGE 或 RRF。检测器仍可暂时使用远程 GPU，直到本地检测模型完成迁移。研究辅助用途，不提供自动确诊。
+## 双环境执行模式
+
+网关支持通过 `LESION_EXECUTION_MODE` 显式选择执行环境：
+
+| 值 | 用途 | 约束 |
+| --- | --- | --- |
+| `local`（Azure VM 默认） | 轻量 CPU 演示适配器和脱敏演示索引 | 结果必须标记 `demoOnly=true`，不能作为临床性能结论 |
+| `remote` | 通过本机 SSH 隧道调用已审核的 GPU 研究主机 | 只允许 `127.0.0.1`/`localhost`/`host.docker.internal` 或 HTTPS；需要独立 GPU 令牌 |
+
+Compose 的 `remote-gpu` profile 只建立 SSH 本地转发，不发布远程主机端口。远程主机关闭或隧道不可用时，服务应明确失败，不能把 CPU 演示结果伪装成完整模型结果。默认配置使用 `local`；切换前应保存模型、索引和配置版本收据。
+
+演示模式的路径由 `LESION_DEMO_MANIFEST` 和 `LESION_DEMO_INDEX_DIR` 指定。演示清单与索引只能放置脱敏、非临床真值的固定资产，并通过 SHA-256 收据记录版本。患者端不会读取执行模式；医生工作区可以展示 `DEMO_ONLY` 或 `RESEARCH_ONLY` 标记。
+
+本服务包含本地 DICOM 网关、**本地检索运行时**和远程影像库。默认 `legacy` 配置下，原始 DICOM 留在本地；远程节点只按 `evidenceId` 提供历史病灶图像，不能执行编码、FAISS、BGE 或 RRF。显式启用 `remote` 研究 profile 后，经过白名单过滤的几何/数值字段和图像向量才可通过 SSH 隧道送往远程检索，患者与订单标识、自由文本和主体排除列表始终不发送，结果必须人工复核。检测器仍可暂时使用远程 GPU，直到本地检测模型完成迁移。研究辅助用途，不提供自动确诊。
 
 ## 当前部署边界
 
 ```text
 本地网关
-  DICOM、ROI 裁剪、MedImageInsight 编码、FAISS、BGE/RRF、患者排除、证据撤销
+  DICOM、ROI 裁剪、MedImageInsight 编码、FAISS、BGE/RRF、证据撤销
        | 仅按 evidenceId 读取返回候选的历史 ROI
-远程影像库
-  records.json 中的受控 ROI 资源和撤销状态；不接收 /retrieve，不运行检索算法
+远程影像库 / remote 研究节点
+  records.json 中的受控 ROI 资源和撤销状态；默认不接收 /retrieve
+  remote profile 只接收白名单几何/数值字段与图像向量，不接收身份字段或自由文本
 ```
 
 本地检索需要在本机安装模型运行时：

@@ -1,0 +1,532 @@
+{
+  "schema": "aic-gate-ablation-run-v1",
+  "technicalOnly": true,
+  "seed": 42,
+  "cohort": [
+    {
+      "subjectId": "demo-subject-001",
+      "caseId": "demo-case-001",
+      "split": "test",
+      "sourceValid": true,
+      "sourceVersionValid": true,
+      "claimSupported": true
+    },
+    {
+      "subjectId": "demo-subject-002",
+      "caseId": "demo-case-002",
+      "split": "test",
+      "sourceValid": false,
+      "sourceVersionValid": true,
+      "claimSupported": true
+    },
+    {
+      "subjectId": "demo-subject-003",
+      "caseId": "demo-case-003",
+      "split": "test",
+      "sourceValid": true,
+      "sourceVersionValid": false,
+      "claimSupported": true
+    },
+    {
+      "subjectId": "demo-subject-004",
+      "caseId": "demo-case-004",
+      "split": "test",
+      "sourceValid": true,
+      "sourceVersionValid": true,
+      "claimSupported": false
+    },
+    {
+      "subjectId": "demo-subject-005",
+      "caseId": "demo-case-005",
+      "split": "test",
+      "sourceValid": false,
+      "sourceVersionValid": false,
+      "claimSupported": true
+    },
+    {
+      "subjectId": "demo-subject-006",
+      "caseId": "demo-case-006",
+      "split": "test",
+      "sourceValid": false,
+      "sourceVersionValid": true,
+      "claimSupported": false
+    },
+    {
+      "subjectId": "demo-subject-007",
+      "caseId": "demo-case-007",
+      "split": "test",
+      "sourceValid": true,
+      "sourceVersionValid": false,
+      "claimSupported": false
+    },
+    {
+      "subjectId": "demo-subject-008",
+      "caseId": "demo-case-008",
+      "split": "test",
+      "sourceValid": true,
+      "sourceVersionValid": true,
+      "claimSupported": true
+    }
+  ],
+  "gateAblations": {
+    "none": [
+      {
+        "subjectId": "demo-subject-001",
+        "caseId": "demo-case-001",
+        "split": "test",
+        "expectedRequiresReview": false,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 6,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-002",
+        "caseId": "demo-case-002",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 7,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-003",
+        "caseId": "demo-case-003",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 8,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-004",
+        "caseId": "demo-case-004",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 6,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-005",
+        "caseId": "demo-case-005",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 7,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-006",
+        "caseId": "demo-case-006",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 8,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-007",
+        "caseId": "demo-case-007",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 6,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-008",
+        "caseId": "demo-case-008",
+        "split": "test",
+        "expectedRequiresReview": false,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 7,
+        "technicalOnly": true
+      }
+    ],
+    "source_validity": [
+      {
+        "subjectId": "demo-subject-001",
+        "caseId": "demo-case-001",
+        "split": "test",
+        "expectedRequiresReview": false,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 17,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-002",
+        "caseId": "demo-case-002",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_INVALID"
+        ],
+        "simulatedLatencyMs": 20,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-003",
+        "caseId": "demo-case-003",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 19,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-004",
+        "caseId": "demo-case-004",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 17,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-005",
+        "caseId": "demo-case-005",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_INVALID"
+        ],
+        "simulatedLatencyMs": 20,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-006",
+        "caseId": "demo-case-006",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_INVALID"
+        ],
+        "simulatedLatencyMs": 21,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-007",
+        "caseId": "demo-case-007",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 17,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-008",
+        "caseId": "demo-case-008",
+        "split": "test",
+        "expectedRequiresReview": false,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 18,
+        "technicalOnly": true
+      }
+    ],
+    "source_version": [
+      {
+        "subjectId": "demo-subject-001",
+        "caseId": "demo-case-001",
+        "split": "test",
+        "expectedRequiresReview": false,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 16,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-002",
+        "caseId": "demo-case-002",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_INVALID"
+        ],
+        "simulatedLatencyMs": 19,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-003",
+        "caseId": "demo-case-003",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_VERSION_INVALID"
+        ],
+        "simulatedLatencyMs": 20,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-004",
+        "caseId": "demo-case-004",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 16,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-005",
+        "caseId": "demo-case-005",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_INVALID",
+          "SOURCE_VERSION_INVALID"
+        ],
+        "simulatedLatencyMs": 21,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-006",
+        "caseId": "demo-case-006",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_INVALID"
+        ],
+        "simulatedLatencyMs": 20,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-007",
+        "caseId": "demo-case-007",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_VERSION_INVALID"
+        ],
+        "simulatedLatencyMs": 18,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-008",
+        "caseId": "demo-case-008",
+        "split": "test",
+        "expectedRequiresReview": false,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 17,
+        "technicalOnly": true
+      }
+    ],
+    "claim_level": [
+      {
+        "subjectId": "demo-subject-001",
+        "caseId": "demo-case-001",
+        "split": "test",
+        "expectedRequiresReview": false,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 13,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-002",
+        "caseId": "demo-case-002",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_INVALID"
+        ],
+        "simulatedLatencyMs": 16,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-003",
+        "caseId": "demo-case-003",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_VERSION_INVALID"
+        ],
+        "simulatedLatencyMs": 17,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-004",
+        "caseId": "demo-case-004",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "CLAIM_UNSUPPORTED"
+        ],
+        "simulatedLatencyMs": 15,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-005",
+        "caseId": "demo-case-005",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_INVALID",
+          "SOURCE_VERSION_INVALID"
+        ],
+        "simulatedLatencyMs": 18,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-006",
+        "caseId": "demo-case-006",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_INVALID",
+          "CLAIM_UNSUPPORTED"
+        ],
+        "simulatedLatencyMs": 19,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-007",
+        "caseId": "demo-case-007",
+        "split": "test",
+        "expectedRequiresReview": true,
+        "blocked": true,
+        "modelCalled": false,
+        "modelCallCount": 0,
+        "gateStatus": "BLOCKED",
+        "blockReasons": [
+          "SOURCE_VERSION_INVALID",
+          "CLAIM_UNSUPPORTED"
+        ],
+        "simulatedLatencyMs": 17,
+        "technicalOnly": true
+      },
+      {
+        "subjectId": "demo-subject-008",
+        "caseId": "demo-case-008",
+        "split": "test",
+        "expectedRequiresReview": false,
+        "blocked": false,
+        "modelCalled": true,
+        "modelCallCount": 1,
+        "gateStatus": "READY_FOR_REVIEW",
+        "blockReasons": [],
+        "simulatedLatencyMs": 14,
+        "technicalOnly": true
+      }
+    ]
+  },
+  "limitations": [
+    "合成证据状态仅用于技术门控回归；不能推导临床敏感度、准确率或专家一致性"
+  ]
+}

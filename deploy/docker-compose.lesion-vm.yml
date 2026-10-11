@@ -8,11 +8,21 @@ services:
     restart: unless-stopped
     environment:
       LESION_ROLE: gateway
+      # Azure VM default: deterministic CPU demo. Set `remote` and enable the
+      # remote-gpu profile only for a reviewed GPU demonstration run.
+      LESION_EXECUTION_MODE: ${LESION_EXECUTION_MODE:-local}
       LESION_DATA_DIR: /data
       LESION_SOURCE_DATA_DIR: /datasets
       LESION_CORPUS_DIR: ${LESION_CORPUS_DIR:-/data/corpus}
+      LESION_DEMO_MANIFEST: ${LESION_DEMO_MANIFEST:-/models/demo-baseline-v1/manifest.json}
+      LESION_DEMO_INDEX_DIR: ${LESION_DEMO_INDEX_DIR:-/data/demo-v1}
       LESION_MODEL_MANIFEST: ${LESION_MODEL_MANIFEST:-/models/manifest.json}
       LESION_SERVICE_TOKEN: ${LESION_SERVICE_TOKEN:-}
+      LESION_GPU_TOKEN: ${LESION_GPU_TOKEN:-}
+      LESION_GPU_URL: ${LESION_GPU_URL:-http://127.0.0.1:18097}
+      LESION_ALLOW_REMOTE_RETRIEVAL: ${LESION_ALLOW_REMOTE_RETRIEVAL:-false}
+      LESION_LIBRARY_URL: ${LESION_LIBRARY_URL:-http://127.0.0.1:18098}
+      LESION_LIBRARY_TOKEN: ${LESION_LIBRARY_TOKEN:-}
       LESION_LIBRARY_REQUIRED: ${LESION_LIBRARY_REQUIRED:-false}
       LESION_MODEL_DEVICE: ${LESION_MODEL_DEVICE:-auto}
       AIC_EVIDENCE_DIR: /evidence
@@ -29,6 +39,47 @@ services:
       timeout: 5s
       retries: 6
       start_period: 10s
+
+  # Optional SSH-only connection to the research GPU host. This service has
+  # no published port and shares the gateway network namespace, so the remote
+  # host is reachable only through 127.0.0.1 inside the gateway container.
+  lesion-tunnel:
+    image: cloudbrain-lesion-gateway:latest
+    container_name: cloudbrain-lesion-tunnel
+    profiles: [remote-gpu]
+    restart: unless-stopped
+    depends_on: [lesion-gateway]
+    network_mode: service:lesion-gateway
+    volumes:
+      - ./lesion-secrets:/run/lesion-ssh:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - 'umask 077; cp /run/lesion-ssh/id_ed25519 /tmp/lesion-key; chmod 600 /tmp/lesion-key; exec ssh "$$@"'
+      - lesion-tunnel
+    command:
+      - -N
+      - -o
+      - BatchMode=yes
+      - -o
+      - StrictHostKeyChecking=yes
+      - -o
+      - UserKnownHostsFile=/run/lesion-ssh/known_hosts
+      - -o
+      - ExitOnForwardFailure=yes
+      - -o
+      - ServerAliveInterval=20
+      - -o
+      - ServerAliveCountMax=3
+      - -i
+      - /tmp/lesion-key
+      - -L
+      - 127.0.0.1:18097:127.0.0.1:8097
+      - -L
+      - 127.0.0.1:18098:127.0.0.1:8098
+      - -p
+      - ${LESION_SSH_PORT:-22}
+      - ${LESION_SSH_USER:-root}@${LESION_SSH_HOST:-localhost}
 
   inspection-service:
     environment:

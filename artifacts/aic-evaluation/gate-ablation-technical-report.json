@@ -1,0 +1,136 @@
+{
+  "schema": "aic-gate-ablation-technical-v1",
+  "clinicalUse": false,
+  "technicalOnly": true,
+  "artifact": {
+    "kind": "aggregate-only-technical-gate-ablation",
+    "containsRawPatientData": false,
+    "containsRawMedia": false,
+    "containsPrompts": false,
+    "containsCredentials": false,
+    "fixedDenominators": true
+  },
+  "execution": {
+    "mode": "deterministic-technical-simulator",
+    "seed": 42,
+    "caseCount": 8,
+    "paired": true,
+    "sameSubjectCasePairs": true,
+    "runSha256": "501ea1a51329ce9ec30cf45f2131093ed7015970bb71a89b3706060f3812d2d6"
+  },
+  "requiredMethods": [
+    "none",
+    "source_validity",
+    "source_version",
+    "claim_level"
+  ],
+  "methods": {
+    "none": {
+      "status": "TECHNICAL_SCORED",
+      "method": "none",
+      "inputRows": 8,
+      "usableRows": 8,
+      "blockedCount": 0,
+      "reviewRequiredCount": 6,
+      "modelCallCount": 8,
+      "modelCallRatio": 1.0,
+      "simulatedLatencyMs": {
+        "mean": 6.875,
+        "min": 6,
+        "max": 8,
+        "unit": "deterministic gate-cost proxy; not production latency"
+      },
+      "notes": [
+        "仅技术门控演示；输入为合成证据状态，不是临床标签",
+        "modelCallCount 表示门控后的模拟调用计数，不表示真实模型质量"
+      ]
+    },
+    "source_validity": {
+      "status": "TECHNICAL_SCORED",
+      "method": "source_validity",
+      "inputRows": 8,
+      "usableRows": 8,
+      "blockedCount": 3,
+      "reviewRequiredCount": 6,
+      "modelCallCount": 5,
+      "modelCallRatio": 0.625,
+      "simulatedLatencyMs": {
+        "mean": 18.625,
+        "min": 17,
+        "max": 21,
+        "unit": "deterministic gate-cost proxy; not production latency"
+      },
+      "notes": [
+        "仅技术门控演示；输入为合成证据状态，不是临床标签",
+        "modelCallCount 表示门控后的模拟调用计数，不表示真实模型质量"
+      ]
+    },
+    "source_version": {
+      "status": "TECHNICAL_SCORED",
+      "method": "source_version",
+      "inputRows": 8,
+      "usableRows": 8,
+      "blockedCount": 5,
+      "reviewRequiredCount": 6,
+      "modelCallCount": 3,
+      "modelCallRatio": 0.375,
+      "simulatedLatencyMs": {
+        "mean": 18.375,
+        "min": 16,
+        "max": 21,
+        "unit": "deterministic gate-cost proxy; not production latency"
+      },
+      "notes": [
+        "仅技术门控演示；输入为合成证据状态，不是临床标签",
+        "modelCallCount 表示门控后的模拟调用计数，不表示真实模型质量"
+      ]
+    },
+    "claim_level": {
+      "status": "TECHNICAL_SCORED",
+      "method": "claim_level",
+      "inputRows": 8,
+      "usableRows": 8,
+      "blockedCount": 6,
+      "reviewRequiredCount": 6,
+      "modelCallCount": 2,
+      "modelCallRatio": 0.25,
+      "simulatedLatencyMs": {
+        "mean": 16.125,
+        "min": 13,
+        "max": 19,
+        "unit": "deterministic gate-cost proxy; not production latency"
+      },
+      "notes": [
+        "仅技术门控演示；输入为合成证据状态，不是临床标签",
+        "modelCallCount 表示门控后的模拟调用计数，不表示真实模型质量"
+      ]
+    }
+  },
+  "clinicalMetrics": {
+    "falseReleaseRate": {
+      "status": "UNSCORABLE",
+      "value": null,
+      "reason": "没有真人临床标签；技术门控期望值不能作为临床真值"
+    },
+    "falseBlockRate": {
+      "status": "UNSCORABLE",
+      "value": null,
+      "reason": "没有真人临床标签；技术门控期望值不能作为临床真值"
+    },
+    "clinicalSensitivity": {
+      "status": "UNSCORABLE",
+      "value": null,
+      "reason": "没有双人临床标注和仲裁"
+    },
+    "clinicalAccuracy": {
+      "status": "UNSCORABLE",
+      "value": null,
+      "reason": "没有双人临床标注和仲裁"
+    }
+  },
+  "limitations": [
+    "本报告只证明四组门控在相同合成病例上的确定性执行，不证明临床效果",
+    "falseReleaseRate、falseBlockRate、临床敏感度和临床准确率保持 UNSCORABLE",
+    "获得真人双人标签、患者级冻结测试集和训练重叠证明后，必须用独立临床评测器重算指标"
+  ]
+}

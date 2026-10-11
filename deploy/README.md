@@ -131,6 +131,26 @@ Docker Compose 会自动按依赖顺序启动，但首次启动需等待各服�
 
 `admin-web` 使用同一个 Nginx 容器托管四个 SPA：根路径 `/` 是 LandingPage，患者端、医生端和管理端分别位于 `/patient/`、`/doctor/`、`/admin/`。四者的 `/api/` 请求都由 Nginx 转发到 Docker 网络内的 `gateway-service:8080`。不需要对公网开放 5173、5174 或 8080 端口。
 
+### 胸部 CT 双环境演示
+
+Azure VM 使用 `docker-compose.lesion-vm.yml` 时，影像网关默认运行轻量 CPU 演示模式：
+`LESION_EXECUTION_MODE=local`。演示资产通过 `LESION_DEMO_MANIFEST` 和
+`LESION_DEMO_INDEX_DIR` 指定，结果必须保留 `DEMO_ONLY` 标识，不能当作临床性能结论。
+
+需要调用另一台 GPU 研究主机时，先把 SSH 私钥和固定 `known_hosts` 放到未跟踪的
+`deploy/lesion-secrets/`，再在受保护的环境文件中显式设置
+`LESION_EXECUTION_MODE=remote`、`LESION_GPU_TOKEN`，并启动 `remote-gpu` profile：
+
+```bash
+docker compose --env-file .env \
+  -f docker-compose.yml -f docker-compose.lesion-vm.yml \
+  --profile remote-gpu up -d --no-build lesion-gateway lesion-tunnel
+```
+
+`lesion-tunnel` 不发布公网端口，只在网关容器网络命名空间内提供
+`127.0.0.1:18097`（检测）和 `127.0.0.1:18098`（影像库）转发。远程主机不可用时应显示明确失败状态，不能自动伪装成本地完整模型；切回 VM 演示模式时将
+`LESION_EXECUTION_MODE=local` 并只重建 `cloudbrain-lesion-gateway`。
+
 上述公网地址需要完成下面的 HTTPS 配置。基础 Compose 默认只提供 HTTP，`ADMIN_WEB_PORT` 默认是 `4000`；公网部署在 `.env` 中设置 `ADMIN_WEB_PORT=80`。本地开发的 `http://localhost` 与 `http://127.0.0.1` 可被浏览器视为可信本地来源，但公网 IP 的 HTTP 地址不具备这个例外。
 
 ## 公网 IP 的 HTTPS 与麦克风

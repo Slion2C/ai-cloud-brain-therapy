@@ -61,6 +61,8 @@ artifacts/aic-evaluation/*
 !artifacts/aic-evaluation/public-evidence-freeze-report.json
 !artifacts/aic-evaluation/training-overlap-report.json
 !artifacts/aic-evaluation/ai-simulated-review-report.json
+!artifacts/aic-evaluation/gate-ablation-technical-report.json
+!artifacts/aic-evaluation/gate-ablation-run.json
 !artifacts/aic-evaluation/dataset-staging/
 !artifacts/aic-evaluation/dataset-staging/README.md
 !artifacts/aic-evaluation/dataset-staging/*.py
