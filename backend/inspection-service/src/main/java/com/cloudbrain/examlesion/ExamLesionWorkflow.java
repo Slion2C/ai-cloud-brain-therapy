@@ -96,11 +96,13 @@ public class ExamLesionWorkflow {
             JsonNode output=gateway.post(retrieval?"/retrieve":"/detect",input);
             tx.executeWithoutResult(t->{order(orderId,true);var s=current(orderId,revision);if(!"RUNNING".equals(s.status))return;
                 if(retrieval){
-                    s.retrievalJson=encode(output);s.state("RETRIEVED","病例检索完成，可生成报告");
+                    s.retrievalJson=encode(output);
+                    boolean retrievalDisabled="RETRIEVAL_DISABLED".equals(output.path("status").asText());
+                    s.state("RETRIEVED",retrievalDisabled?"检索未开启，未生成相似病例；报告草稿需医生确认":"病例检索完成，可生成报告");
                     String scope="胸部CT肺结节；仅所选DICOM序列；三维检测框不等同于临床长径";
                     List<Finding> findings=confirmedFindings(s);
                     s.analysisTaskId=workflow.getObject().registerLesionAnalysis(doctor,orderId,findings,scope,
-                        List.of("仅检测肺结节，不代表全胸完整判读", "相似病例不是当前患者诊断", "病例检索状态："+output.path("status").asText()),
+                        List.of("仅检测肺结节，不代表全胸完整判读", retrievalDisabled?"未执行相似病例检索，未回退到演示索引":"相似病例不是当前患者诊断", "病例检索状态："+output.path("status").asText()),
                         "DICOM-"+orderId+"-"+s.revision);
                 }else{
                     s.lesionsJson=encode(output.path("lesions"));s.state("DETECTED",output.path("outputLimitReached").asBoolean()?"达到检测输出上限，请补充人工检查":"检测完成，请核对候选ROI");

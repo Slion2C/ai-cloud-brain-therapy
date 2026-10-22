@@ -16,6 +16,8 @@ public class TrainingDifficultyController {
     @PostMapping("/deidentify") public Result<com.cloudbrain.common.training.TrainingDeidentifyContracts.Result> deidentify(@RequestBody com.cloudbrain.common.training.TrainingDeidentifyContracts.Request r){return Result.success(deidentifyService.deidentify(r));}
     @PostMapping("/match") public Result<MatchResult> match(@RequestBody MatchRequest r){return Result.success(tutor.match(r));}
     @PostMapping("/explain") public Result<ExplainResult> explain(@RequestBody ExplainRequest r){return Result.success(tutor.explain(r));}
+    @PostMapping("/result-review") public Result<ReviewResult> reviewResult(@RequestBody ReviewRequest r){return Result.success(tutor.reviewResult(r));}
+    @PostMapping("/reasoning") public Result<com.cloudbrain.common.training.LearningContracts.ReasoningDocument> organize(@RequestBody com.cloudbrain.common.training.LearningContracts.ReasoningRequest r){return Result.success(tutor.organize(r));}
     @PostMapping("/follow-up") public Result<FollowUpResult> followUp(@RequestBody FollowUpRequest r){return Result.success(tutor.followUp(r));}
     @PostMapping("/report") public Result<ReportResult> report(@RequestBody ReportRequest r){return Result.success(tutor.report(r));}
 }

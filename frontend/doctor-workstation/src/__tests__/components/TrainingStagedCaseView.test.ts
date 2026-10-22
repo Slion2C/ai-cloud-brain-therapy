@@ -4,12 +4,15 @@ import { ElMessageBox } from 'element-plus'
 import { stagedMock } from '@/api/trainingStagedMock'
 import { resetTrainingMock } from '@/api/trainingMock'
 import { aiMock } from '@/api/trainingAiMock'
+import type { ResultAnswer, ResultContent, StagedDetail } from '@/types/training'
 
 // The API calls are routed to the staged mock so the view is tested against the same rules as the demo.
 const api = vi.hoisted(() => ({
   fetchStagedCase: vi.fn(), startStagedAttempt: vi.fn(), askConsultQuestion: vi.fn(), saveStageAnswer: vi.fn(), submitStage: vi.fn(),
   saveTrainingAnswer: vi.fn(), previewTrainingSource: vi.fn(), reportTrainingEvent: vi.fn(),
   askFreeQuestion: vi.fn(), fetchAiNotes: vi.fn(), requestAiExplain: vi.fn(), askAiFollowUp: vi.fn(),
+  generateResultSynthesis: vi.fn(),
+  fetchLearningCapability: vi.fn().mockResolvedValue({ enabled: false }),
 }))
 vi.mock('@/composables/useTraining', () => api)
 // The leave guard is captured so tests can try to navigate away.
@@ -44,6 +47,153 @@ describe('TrainingStagedCaseView', () => {
     api.reportTrainingEvent.mockResolvedValue(undefined)
     api.askFreeQuestion.mockImplementation(async (id: number, text: string) => aiMock.ask(id, { text }))
     api.fetchAiNotes.mockImplementation(async (id: number, no: number | null) => aiMock.notes(id, stagedMock.detail(), no))
+  })
+
+  function resultStage(real = true) {
+    stagedMock.start()
+    stagedMock.ask('sputum')
+    stagedMock.save(1, { impression: '首要诊断：肺炎\n鉴别诊断：肺栓塞\n下一步：胸部CT' })
+    stagedMock.submit(1)
+    stagedMock.save(2, { picks: [{ code: 'EXAM:3', reason: null }] })
+    stagedMock.submit(2)
+    const detail: StagedDetail = JSON.parse(JSON.stringify(stagedMock.detail()))
+    if (real) detail.provenanceType = 'AUTHORIZED_DEIDENTIFIED'
+    const content = detail.stages[2].content as ResultContent
+    content.exams[0].findings = []
+    content.exams[0].sources = []
+    content.exams[0].qualityIssues = ['演示病例，无真实影像附件']
+    api.fetchStagedCase.mockImplementation(async () => JSON.parse(JSON.stringify(detail)))
+    api.saveStageAnswer.mockImplementation(async (_id: number, no: number, body: ResultAnswer) => {
+      detail.stages[no - 1].answer = body
+      return JSON.parse(JSON.stringify(detail))
+    })
+    return detail
+  }
+
+  it('reveals the optional learning workspace only when the server capability is enabled', async () => {
+    resultStage()
+    api.fetchLearningCapability.mockResolvedValueOnce({ enabled: true })
+    const wrapper = mount(TrainingStagedCaseView, { global: { stubs: { RouterLink: true, TrainingReasoningEditor: true } } })
+    await flushPromises()
+    expect(wrapper.find('training-reasoning-editor-stub').exists()).toBe(true)
+    expect(wrapper.findAll('nav.step-nav button')).toHaveLength(4)
+  })
+
+  it('generates an editable clinical synthesis, saves it, and restores it without range buttons', async () => {
+    const detail = resultStage()
+    const summary = '白细胞12.5×10^9/L，结合咳嗽和初步判断，考虑肺炎可能，缺少影像证据，尚不能确诊。'
+    api.generateResultSynthesis.mockResolvedValue({ summary })
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.text()).toContain('12.5')
+    expect(wrapper.text()).toContain('无真实影像附件')
+    expect(wrapper.findAll('input[type=radio]')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('逐条判断 AI 所见')
+    expect(wrapper.find('.result .actions button.primary').attributes('disabled')).toBeDefined()
+    await wrapper.findAll('button').find(b => b.text() === '生成综合总结草稿')!.trigger('click')
+    await flushPromises()
+    expect(api.generateResultSynthesis).toHaveBeenCalledWith(2)
+    expect((wrapper.find('.synthesis textarea').element as HTMLTextAreaElement).value).toBe(summary)
+    expect(unloadBlocked()).toBe(true)
+    const edited = summary + '\n下一步核对胸部影像并评估风险。'
+    await wrapper.find('.synthesis textarea').setValue(edited)
+    await wrapper.findAll('button').find(b => b.text() === '保存总结草稿')!.trigger('click')
+    await flushPromises()
+    expect(api.saveStageAnswer).toHaveBeenLastCalledWith(2, 3, { labs: [], summary: edited })
+    expect(unloadBlocked()).toBe(false)
+    wrapper.unmount()
+    const reloaded = render()
+    await flushPromises()
+    expect((reloaded.find('.synthesis textarea').element as HTMLTextAreaElement).value).toBe(edited)
+    api.submitStage.mockImplementation(async () => {
+      detail.attemptStatus = 'SUBMITTED'
+      detail.stages[2].status = 'SUBMITTED'
+      detail.stages[2].score = { findingTotal: 0, findingMatched: 0, labTotal: 0, labMatched: 0, assessment: 'UNSCORABLE' }
+      return detail
+    })
+    await reloaded.find('.result .actions button.primary').trigger('click')
+    await flushPromises()
+    expect(api.submitStage).toHaveBeenCalledWith(2, 3)
+    expect(reloaded.text()).toContain(edited)
+    expect(reloaded.text()).toContain('待教师复核')
+  })
+
+  it('preserves a typed summary when generation fails or replacement is cancelled', async () => {
+    resultStage()
+    const wrapper = render()
+    await flushPromises()
+    const summary = '手工总结：白细胞12.5，结合病史进一步评估肺炎，尚需核对胸部影像。'
+    await wrapper.find('.synthesis textarea').setValue(summary)
+    vi.mocked(ElMessageBox.confirm).mockRejectedValueOnce('cancel')
+    const generate = wrapper.findAll('button').find(b => b.text() === '生成综合总结草稿')!
+    await generate.trigger('click')
+    await flushPromises()
+    expect(api.generateResultSynthesis).not.toHaveBeenCalled()
+    api.generateResultSynthesis.mockRejectedValue(new Error('AI 总结暂不可用'))
+    await generate.trigger('click')
+    await flushPromises()
+    expect((wrapper.find('.synthesis textarea').element as HTMLTextAreaElement).value).toBe(summary)
+    expect(wrapper.text()).toContain('AI 总结暂不可用')
+    expect(wrapper.find('.result .actions button.primary').attributes('disabled')).toBeUndefined()
+  })
+
+  it('keeps per-metric judgments for fictional result exercises', async () => {
+    resultStage(false)
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.find('.synthesis').exists()).toBe(false)
+    expect(wrapper.findAll('input[type=radio]')).toHaveLength(6)
+    expect(wrapper.text()).toContain('检验结果：判断每项是否异常')
+  })
+
+  it('requires each real-case judgement part before stage 1 can be submitted', async () => {
+    api.fetchStagedCase.mockImplementation(async () => ({ ...stagedMock.detail(), provenanceType: 'AUTHORIZED_DEIDENTIFIED', attemptStatus: 'NOT_STARTED', currentStage: 0 }))
+    api.startStagedAttempt.mockImplementation(async () => ({ ...stagedMock.start(), provenanceType: 'AUTHORIZED_DEIDENTIFIED' }))
+    const wrapper = render()
+    await flushPromises()
+    await wrapper.find('button.primary').trigger('click')
+    await flushPromises()
+    const submit = wrapper.find('.actions button.primary')
+    expect(submit.attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('还需要填写：首要诊断、鉴别诊断、下一步')
+    const fields = wrapper.findAll('.real-parts input, .real-parts textarea')
+    await fields[0].setValue('急性脑梗死')
+    await fields[1].setValue('脑出血、低血糖')
+    expect(submit.attributes('disabled')).toBeDefined()
+    await fields[2].setValue('完善头颅CT，监测血压')
+    expect(submit.attributes('disabled')).toBeUndefined()
+    expect(wrapper.text()).toContain('三项都已填写，可以提交。')
+  })
+
+  it('keeps multiline real-case plans when saving and reloading a draft', async () => {
+    stagedMock.start()
+    const detail = () => ({ ...stagedMock.detail(), provenanceType: 'AUTHORIZED_DEIDENTIFIED' })
+    api.fetchStagedCase.mockImplementation(async () => detail())
+    api.saveStageAnswer.mockImplementation(async (_id: number, no: number, body: unknown) => {
+      stagedMock.save(no, body)
+      return detail()
+    })
+    const wrapper = render()
+    await flushPromises()
+    expect(unloadBlocked()).toBe(false)
+    const fields = wrapper.findAll('.real-parts input, .real-parts textarea')
+    await fields[0].setValue('急性脑梗死')
+    await fields[1].setValue('脑出血')
+    const plan = '完善头颅CT\n监测血压和肢体肌力'
+    await fields[2].setValue(plan)
+    expect(unloadBlocked()).toBe(true)
+    await wrapper.findAll('button').find(b => b.text() === '保存草稿')!.trigger('click')
+    await flushPromises()
+    expect(api.saveStageAnswer).toHaveBeenCalledWith(2, 1, {
+      impression: `首要诊断：急性脑梗死\n鉴别诊断：脑出血\n下一步：${plan}`,
+    })
+    expect((wrapper.find('.real-parts textarea').element as HTMLTextAreaElement).value).toBe(plan)
+    expect(unloadBlocked()).toBe(false)
+    wrapper.unmount()
+    const reloaded = render()
+    await flushPromises()
+    expect((reloaded.find('.real-parts textarea').element as HTMLTextAreaElement).value).toBe(plan)
+    expect(unloadBlocked()).toBe(false)
   })
 
   it('offers the start button when the server reports NOT_STARTED', async () => {

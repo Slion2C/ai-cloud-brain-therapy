@@ -1,0 +1,8 @@
+{
+  "schema": "aic-p1-preview-manifest-v1",
+  "runId": "aic-p1-20261017-v4",
+  "bindingSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "scope": "fixed_pool",
+  "pairCount": 0,
+  "pairs": []
+}

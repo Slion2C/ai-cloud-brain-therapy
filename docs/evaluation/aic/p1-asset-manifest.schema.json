@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-asset-manifest-v1",
+  "title": "Private P1 research asset manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "assets"],
+  "properties": {
+    "schema": {"const": "aic-p1-asset-manifest-v1"},
+    "required": {"type": "array", "items": {"type": "string"}},
+    "assets": {"type": "array", "items": {"$ref": "#/$defs/asset"}}
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "asset": {"type": "object", "additionalProperties": true,
+      "required": ["id", "path", "kind", "sha256"],
+      "properties": {"id": {"type": "string"}, "path": {"type": "string"},
+        "kind": {"type": "string"}, "sha256": {"$ref": "#/$defs/sha"},
+        "rowMappingPath": {"type": "string"}, "rowMappingSha256": {"$ref": "#/$defs/sha"},
+        "methodId": {"type": "string"}, "protocol": {"type": "string"},
+        "shape": {"type": "array", "items": {"type": "integer", "minimum": 1}}}}
+  }
+}

@@ -4,10 +4,12 @@ import type { TrainingTeacherCase } from '@/types/training'
 
 const api = vi.hoisted(() => ({
   listInvites: vi.fn(), listTeacherCases: vi.fn(), updateTeacherCase: vi.fn(), updateCaseAssignments: vi.fn(), createInvite: vi.fn(), updateInvite: vi.fn(),
-  createTeacherCase: vi.fn(), createStagedCase: vi.fn(), createLabReadingCase: vi.fn(), downloadTrainingCsv: vi.fn(), aiRateDifficulty: vi.fn(),
+  createTeacherCase: vi.fn(), createStagedCase: vi.fn(), createLabReadingCase: vi.fn(), downloadTrainingCsv: vi.fn(), aiRateDifficulty: vi.fn(), listTeacherDrafts: vi.fn().mockResolvedValue([]), fetchTeacherCase: vi.fn(),
   updateTeacherStage: vi.fn(),
   listCaseReviews: vi.fn().mockResolvedValue([]), fetchReviewCoverage: vi.fn().mockResolvedValue({ rows: [], gaps: [], published: 0, approved: 0 }),
   submitCaseReview: vi.fn(),
+  requestTrainingReview: vi.fn().mockResolvedValue({ notified: false, preferredReviewerName: null }),
+  rotateInviteCode: vi.fn(),
 }))
 vi.mock('@/composables/useTraining', () => api)
 
@@ -37,7 +39,10 @@ const publishButton = (w: Awaited<ReturnType<typeof render>>) => w.findAll('butt
 describe('TrainingManageView single-exam publishing', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    sessionStorage.clear()
     api.listInvites.mockResolvedValue([])
+    api.listCaseReviews.mockResolvedValue([])
+    api.requestTrainingReview.mockResolvedValue({ notified: false, preferredReviewerName: null })
   })
 
   it('publishes with the status only, so the privacy confirmation stays', async () => {
@@ -66,6 +71,54 @@ describe('TrainingManageView single-exam publishing', () => {
     expect(w.text()).toContain('答案键有未保存的修改，请先保存答案键')
   })
 
+  it('asks other teachers to review and does not give the author a signature link', async () => {
+    api.requestTrainingReview.mockResolvedValue({ notified: true, preferredReviewerName: '刘伟' })
+    api.listTeacherCases.mockResolvedValue([draft({ medicalReviewApproved: false })])
+    const w = mount(TrainingManageView, { attachTo: document.body })
+    await flushPromises()
+    expect(w.find('.publish-block a').exists()).toBe(false)
+    expect(w.text()).toContain('等待其他临床教师审核，已请刘伟优先审核')
+    expect(api.requestTrainingReview).toHaveBeenCalledWith(9)
+    w.unmount()
+  })
+
+  it('removes the continue-editing action after the case is published', async () => {
+    api.listTeacherDrafts.mockResolvedValue([{ id: 9, caseCode: 'EX-CT-09', title: '胸部CT' }])
+    api.listTeacherCases.mockResolvedValue([draft()])
+    api.updateTeacherCase.mockResolvedValue(draft({ status: 'PUBLISHED' }))
+    const w = mount(TrainingManageView, { attachTo: document.body })
+    await flushPromises()
+    expect(w.text()).toContain('继续修改 EX-CT-09')
+    await publishButton(w).trigger('click')
+    await flushPromises()
+    expect(w.text()).not.toContain('继续修改 EX-CT-09')
+    expect(w.get('.live-cards').text()).toContain('EX-CT-09')
+    w.unmount()
+  })
+
+  it('shows published cases in the live list and keeps drafts separate', async () => {
+    api.listTeacherCases.mockResolvedValue([
+      draft({ id: 72, caseCode: 'REAL-5', title: '已上线题', status: 'PUBLISHED', assignedInviteIds: [1] }),
+      draft({ id: 73, caseCode: 'REAL-6', title: '草稿题' }),
+    ])
+    api.listInvites.mockResolvedValue([{ id: 1, label: 'AIC 医生实训演示场', maxUses: 40, usedCount: 2, expiresAt: '2030-01-01T00:00:00', enabled: true, createdAt: '', code: null }])
+    const w = mount(TrainingManageView)
+    await flushPromises()
+    const live = w.get('.live-cards').text()
+    expect(live).toContain('REAL-5')
+    expect(live).toContain('AIC 医生实训演示场')
+    expect(live).not.toContain('REAL-6')
+    expect(w.get('article.case').text()).toContain('REAL-6')
+    expect(w.text()).not.toContain('继续修改 REAL-5')
+  })
+
+  it('does not keep a published case on the draft banner', async () => {
+    api.listTeacherDrafts.mockResolvedValue([{ id: 9, caseCode: 'EX-CT-09', title: '胸部CT' }])
+    const w = await render(draft({ status: 'PUBLISHED' }))
+    expect(w.text()).not.toContain('继续修改 EX-CT-09')
+    expect(w.get('.live-cards').text()).toContain('EX-CT-09')
+  })
+
   it('requires a teacher case to be assigned to at least one session', async () => {
     const w = await render(draft({ assignedInviteIds: [] }))
     expect(publishButton(w).attributes('disabled')).toBeDefined()
@@ -75,9 +128,8 @@ describe('TrainingManageView single-exam publishing', () => {
   it('saves the selected session assignment for the case author', async () => {
     api.listInvites.mockResolvedValue([{ id: 1, label: '第一场', maxUses: 20, usedCount: 0, expiresAt: '2030-01-01T00:00:00', enabled: true, createdAt: '', code: null }])
     const w = await render(draft({ assignedInviteIds: [] }))
-    await w.find('.assignment-option input').setValue(true)
     api.updateCaseAssignments.mockResolvedValue(draft({ assignedInviteIds: [1] }))
-    await w.findAll('button').find(b => b.text() === '保存场次分配')!.trigger('click')
+    await w.find('.assignment-option input').setValue(true)
     await flushPromises()
     expect(api.updateCaseAssignments).toHaveBeenCalledWith(9, [1])
   })
@@ -120,6 +172,37 @@ describe('TrainingManageView single-exam publishing', () => {
     expect(w.find('article.case').text()).toContain('EX-CT-25')
   })
 
+  it('adds a session from the published list and assigns it to a live case', async () => {
+    api.listInvites.mockResolvedValue([{ id: 2, label: '已有场', maxUses: 40, usedCount: 1, expiresAt: '2030-01-01T00:00:00', enabled: true, createdAt: '', code: null }])
+    api.listTeacherCases.mockResolvedValue([draft({ id: 72, caseCode: 'REAL-5', title: '已上线题', status: 'PUBLISHED', assignedInviteIds: [2] })])
+    api.createInvite.mockResolvedValue({ id: 8, label: '下午场', maxUses: 40, usedCount: 0, expiresAt: '2030-01-01T00:00:00', enabled: true, createdAt: '', code: 'NEWCODE' })
+    api.updateCaseAssignments.mockResolvedValue(draft({ id: 72, caseCode: 'REAL-5', status: 'PUBLISHED', assignedInviteIds: [2, 8] }))
+    const w = mount(TrainingManageView)
+    await flushPromises()
+    const form = w.get('form.session-create')
+    await form.find('input').setValue('下午场')
+    await form.trigger('submit')
+    await flushPromises()
+    expect(api.createInvite).toHaveBeenCalledWith(expect.objectContaining({ label: '下午场' }))
+    expect(w.text()).toContain('NEWCODE')
+    const boxes = w.get('.live-cards').findAll('.assignment-option input')
+    await boxes[0].setValue(true)
+    await flushPromises()
+    expect(api.updateCaseAssignments).toHaveBeenCalledWith(72, [2, 8])
+  })
+
+  it('opens a session registration link under that session', async () => {
+    api.listInvites.mockResolvedValue([{ id: 2, label: '第三次', maxUses: 40, usedCount: 0, expiresAt: '2030-01-01T00:00:00', enabled: true, createdAt: '', code: 'THIRD-CODE' }])
+    api.listTeacherCases.mockResolvedValue([draft({ id: 72, caseCode: 'REAL-5', title: '已上线题', status: 'PUBLISHED', assignedInviteIds: [2] })])
+    const w = mount(TrainingManageView)
+    await flushPromises()
+    await w.get('.session-code-btn').trigger('click')
+    const share = w.get('.invite-share')
+    expect(share.text()).toContain('THIRD-CODE')
+    expect(share.text()).toContain('第三次')
+    expect((share.get('input').element as HTMLInputElement).value).toContain('invite=THIRD-CODE')
+  })
+
   it('shows a student registration link after creating an invite', async () => {
     api.listTeacherCases.mockResolvedValue([])
     api.listInvites.mockResolvedValue([])
@@ -138,6 +221,6 @@ describe('TrainingManageView single-exam publishing', () => {
     expect(api.createInvite).toHaveBeenCalledWith(expect.objectContaining({ label: '第一场' }))
     expect(w.find('.code-once').text()).toContain('DEMO1-TRAIN')
     expect((w.find('input[aria-label="学生注册链接"]').element as HTMLInputElement).value)
-      .toContain('/student-register?invite=DEMO1-TRAIN')
+      .toContain('/student-register/DEMO1-TRAIN?invite=DEMO1-TRAIN')
   })
 })

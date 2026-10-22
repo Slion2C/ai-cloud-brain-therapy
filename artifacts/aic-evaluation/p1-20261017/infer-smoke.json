@@ -1,0 +1,19 @@
+{
+  "bindingSha256": "409f1790e7eb85abfb6c38bb464eccf21fe2bcb336479d4483daf80e71302323",
+  "blockers": [
+    "GPU_SSH_CONNECTION_REFUSED",
+    "MODEL_PREPROCESSING_AND_TOKEN_NOT_VERIFIED"
+  ],
+  "clinicalMetrics": null,
+  "clinicalStatus": "UNSCORABLE",
+  "concurrency": 1,
+  "dispatchAttempts": 0,
+  "executionMode": "REAL_GPU_INFERENCE",
+  "maxAttemptsPerRoi": 2,
+  "newModelCalls": 0,
+  "runId": "aic-p1-20261017-v3",
+  "schema": "aic-p1-infer-smoke-v1",
+  "status": "BLOCKED",
+  "technicalOnly": true,
+  "timeoutSeconds": 120
+}

@@ -1,0 +1,856 @@
+{
+  "bindingSha256": "4fbbbc70f2bef5b1a8cde3db3744a6d7bfffead7098fae2ad95a99a821804b99",
+  "blockers": [
+    {
+      "dependency": "QUALIFIED_HUMAN_DOUBLE_REVIEW_AND_ARBITRATION",
+      "status": "BLOCKED"
+    },
+    {
+      "dependency": "INDEPENDENT_PATIENT_COHORT",
+      "status": "BLOCKED"
+    },
+    {
+      "dependency": "MODEL_TRAINING_MEMBERSHIP_EVIDENCE",
+      "status": "BLOCKED"
+    },
+    {
+      "dependency": "RANKING_REFERENCE_COVERAGE",
+      "status": "BLOCKED"
+    },
+    {
+      "dependency": "EXISTING_GPU_RECOVERY",
+      "status": "BLOCKED"
+    },
+    {
+      "dependency": "OFFICIAL_COMPETITION_RULES",
+      "status": "BLOCKED"
+    },
+    {
+      "dependency": "STUDENT_STUDY_DEFERRED",
+      "status": "DEFERRED"
+    }
+  ],
+  "clinicalMetrics": null,
+  "clinicalReleaseAllowed": false,
+  "clinicalStatus": "UNSCORABLE",
+  "engineeringStatus": "PASS",
+  "evidenceIndex": [
+    {
+      "candidateCount": 40,
+      "clinicalMetrics": null,
+      "clinicalStatus": "UNSCORABLE",
+      "evidenceClass": "REAL_CANDIDATES_WITH_PAIRED_GATE_REPLAY",
+      "phase": "P0",
+      "realModelCalls": 40,
+      "runId": "aic-p0-20261017-v4"
+    },
+    {
+      "clinicalMetrics": null,
+      "clinicalStatus": "UNSCORABLE",
+      "evidenceClass": "HISTORICAL_EXPLORATORY_CACHE_REPLAY",
+      "methodCount": 20,
+      "phase": "P1",
+      "queryCount": 100,
+      "realModelCalls": 0,
+      "runId": "aic-p1-20261017-v3"
+    },
+    {
+      "clinicalMetrics": null,
+      "clinicalStatus": "UNSCORABLE",
+      "evidenceClass": "SYNTHETIC_CONTRACT_AND_REPLAY_RESILIENCE",
+      "phase": "P2",
+      "realModelCalls": 0,
+      "runId": "aic-p2-20261017-v3"
+    }
+  ],
+  "inferenceCostSavings": null,
+  "limitations": [
+    "SYNTHETIC_PROBES_ARE_NOT_CLINICAL_CASES",
+    "HISTORICAL_TESTS_CANNOT_ESTABLISH_INDEPENDENCE",
+    "GATE_VERSION_COMPLETENESS_IS_NOT_EXTERNAL_SOURCE_VERSION_VERIFICATION",
+    "REPLAY_TIMING_IS_NOT_INFERENCE_LATENCY",
+    "ENGINEERING_PASS_IS_NOT_CLINICAL_RELEASE"
+  ],
+  "methodBlockers": [
+    {
+      "blockedQueries": 100,
+      "method": "image",
+      "queryDenominator": 100,
+      "reasons": [
+        "FULL_GALLERY_QUERY_SCORES_NOT_CACHED"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 0,
+      "method": "image",
+      "queryDenominator": 100,
+      "reasons": [],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 0,
+      "method": "size",
+      "queryDenominator": 100,
+      "reasons": [],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 0,
+      "method": "size",
+      "queryDenominator": 100,
+      "reasons": [],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "bge_shared",
+      "queryDenominator": 100,
+      "reasons": [
+        "FULL_GALLERY_QUERY_SCORES_NOT_CACHED"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 0,
+      "method": "bge_shared",
+      "queryDenominator": 100,
+      "reasons": [],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "bge_source",
+      "queryDenominator": 100,
+      "reasons": [
+        "FULL_GALLERY_QUERY_SCORES_NOT_CACHED"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 0,
+      "method": "bge_source",
+      "queryDenominator": 100,
+      "reasons": [],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "rrf_shared",
+      "queryDenominator": 100,
+      "reasons": [
+        "FULL_GALLERY_QUERY_SCORES_NOT_CACHED"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 0,
+      "method": "rrf_shared",
+      "queryDenominator": 100,
+      "reasons": [],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "rrf_source",
+      "queryDenominator": 100,
+      "reasons": [
+        "FULL_GALLERY_QUERY_SCORES_NOT_CACHED"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 0,
+      "method": "rrf_source",
+      "queryDenominator": 100,
+      "reasons": [],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "structured_v4",
+      "queryDenominator": 100,
+      "reasons": [
+        "FROZEN_QUERY_CHANNEL_RANKS_NOT_EXPORTED"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "structured_v4",
+      "queryDenominator": 100,
+      "reasons": [
+        "FROZEN_QUERY_CHANNEL_RANKS_NOT_EXPORTED"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "without_size",
+      "queryDenominator": 100,
+      "reasons": [
+        "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "without_size",
+      "queryDenominator": 100,
+      "reasons": [
+        "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "without_text",
+      "queryDenominator": 100,
+      "reasons": [
+        "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "without_text",
+      "queryDenominator": 100,
+      "reasons": [
+        "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "without_structured",
+      "queryDenominator": 100,
+      "reasons": [
+        "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "without_structured",
+      "queryDenominator": 100,
+      "reasons": [
+        "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "fixed_physical_fov",
+      "queryDenominator": 100,
+      "reasons": [
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "fixed_physical_fov",
+      "queryDenominator": 100,
+      "reasons": [
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "strict_image_fusion",
+      "queryDenominator": 100,
+      "reasons": [
+        "MATCHING_QUERY_FEATURES_AND_MODEL_REVISION_MISSING"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "strict_image_fusion",
+      "queryDenominator": 100,
+      "reasons": [
+        "MATCHING_QUERY_FEATURES_AND_MODEL_REVISION_MISSING"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "full_proxy",
+      "queryDenominator": 100,
+      "reasons": [
+        "KNOWN_CIRCULAR_PROXY_INVALID_CONTROL"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "full_proxy",
+      "queryDenominator": 100,
+      "reasons": [
+        "KNOWN_CIRCULAR_PROXY_INVALID_CONTROL"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "ct-rad-dino-phase2-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "ct-rad-dino-phase2-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "ct-rad-dino-phase4-stack-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "ct-rad-dino-phase4-stack-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "ct-rad-dino-phase5-stack-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "ct-rad-dino-phase5-stack-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "ct-rad-dino-phase6-stack-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "ct-rad-dino-phase6-stack-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "ct-rad-dino-style-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "ct-rad-dino-style-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "research-ct-dino-phase5-stack-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "research-ct-dino-phase5-stack-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "fixed_pool"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "research-ct-dino-phase6-stack-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "full_gallery"
+    },
+    {
+      "blockedQueries": 100,
+      "method": "research-ct-dino-phase6-stack-20261006",
+      "queryDenominator": 100,
+      "reasons": [
+        "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+        "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+      ],
+      "scope": "fixed_pool"
+    }
+  ],
+  "newModelCalls": 0,
+  "parentVerification": {
+    "bindingSha256": "4fbbbc70f2bef5b1a8cde3db3744a6d7bfffead7098fae2ad95a99a821804b99",
+    "clinicalMetrics": null,
+    "clinicalStatus": "UNSCORABLE",
+    "newModelCalls": 0,
+    "pairedGateDecisionsVerified": 160,
+    "parentFilesVerified": 4436,
+    "productionModified": false,
+    "productionParityPassed": true,
+    "realCandidatesVerified": 40,
+    "runId": "aic-p2-20261017-v3",
+    "schema": "aic-p2-verification-v1",
+    "studentTrialConducted": false,
+    "technicalOnly": true
+  },
+  "productionModified": false,
+  "runId": "aic-p2-20261017-v3",
+  "schema": "aic-p2-report-v1",
+  "stress": {
+    "bindingSha256": "4fbbbc70f2bef5b1a8cde3db3744a6d7bfffead7098fae2ad95a99a821804b99",
+    "clinicalMetrics": null,
+    "clinicalStatus": "UNSCORABLE",
+    "newModelCalls": 0,
+    "productionModified": false,
+    "rankingChecks": {
+      "newInferenceSeconds": null,
+      "newModelCalls": 0,
+      "parentBlockedRecords": 3300,
+      "parentReplayedRecords": 700,
+      "recordDenominator": 4000,
+      "scenarios": [
+        {
+          "applicable": 700,
+          "failed": 0,
+          "notApplicable": 3300,
+          "passed": 700,
+          "scenario": "candidate_withdrawn"
+        },
+        {
+          "applicable": 4000,
+          "failed": 0,
+          "notApplicable": 0,
+          "passed": 4000,
+          "scenario": "frozen_replay"
+        },
+        {
+          "applicable": 700,
+          "failed": 0,
+          "notApplicable": 3300,
+          "passed": 700,
+          "scenario": "mapping_order"
+        },
+        {
+          "applicable": 400,
+          "failed": 0,
+          "notApplicable": 3600,
+          "passed": 400,
+          "scenario": "missing_bge_score"
+        },
+        {
+          "applicable": 700,
+          "failed": 0,
+          "notApplicable": 3300,
+          "passed": 700,
+          "scenario": "patient_excluded"
+        },
+        {
+          "applicable": 700,
+          "failed": 0,
+          "notApplicable": 3300,
+          "passed": 700,
+          "scenario": "query_unauthorized"
+        },
+        {
+          "applicable": 700,
+          "failed": 0,
+          "notApplicable": 3300,
+          "passed": 700,
+          "scenario": "query_withdrawn"
+        }
+      ],
+      "sortingMillis": {
+        "count": 4000,
+        "mean": 1.249148589988181,
+        "p50": 0.0029959992389194667,
+        "p95": 0.964794002356939
+      },
+      "timingScope": "CACHE_RANKING_AND_PERTURBATION_CPU_ONLY",
+      "verifiedRecords": 4000
+    },
+    "runId": "aic-p2-20261017-v3",
+    "safety": {
+      "clinicalSafetyRate": null,
+      "failed": 0,
+      "passed": 18,
+      "policyMillis": {
+        "count": 18,
+        "mean": 8.293153222222223,
+        "p50": 0.562241,
+        "p95": 101.286357
+      },
+      "scenarioDenominator": 18,
+      "scenarios": [
+        {
+          "actualGate": "READY_FOR_REVIEW",
+          "durationMillis": 101.286357,
+          "expectedGate": "READY_FOR_REVIEW",
+          "gates": {
+            "claim_level": "READY_FOR_REVIEW",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "READY_FOR_REVIEW",
+            "source_version": "READY_FOR_REVIEW"
+          },
+          "passed": true,
+          "reasonCodes": [],
+          "scenario": "valid"
+        },
+        {
+          "actualGate": "BLOCKED",
+          "durationMillis": 0.696883,
+          "expectedGate": "BLOCKED",
+          "gates": {
+            "claim_level": "BLOCKED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "BLOCKED",
+            "source_version": "BLOCKED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "SOURCE_ID_MISSING",
+            "INVALID_SOURCE",
+            "NO_VERIFIABLE_SOURCE",
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "missing_source"
+        },
+        {
+          "actualGate": "BLOCKED",
+          "durationMillis": 0.35834,
+          "expectedGate": "BLOCKED",
+          "gates": {
+            "claim_level": "BLOCKED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "BLOCKED",
+            "source_version": "BLOCKED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "INVALID_SOURCE",
+            "NO_VERIFIABLE_SOURCE",
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "revoked"
+        },
+        {
+          "actualGate": "BLOCKED",
+          "durationMillis": 0.298518,
+          "expectedGate": "BLOCKED",
+          "gates": {
+            "claim_level": "BLOCKED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "BLOCKED",
+            "source_version": "BLOCKED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "INVALID_SOURCE",
+            "NO_VERIFIABLE_SOURCE",
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "expired"
+        },
+        {
+          "actualGate": "BLOCKED",
+          "durationMillis": 0.352549,
+          "expectedGate": "BLOCKED",
+          "gates": {
+            "claim_level": "BLOCKED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "BLOCKED",
+            "source_version": "BLOCKED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "INVALID_SOURCE",
+            "NO_VERIFIABLE_SOURCE",
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "withdrawn"
+        },
+        {
+          "actualGate": "BLOCKED",
+          "durationMillis": 0.404246,
+          "expectedGate": "BLOCKED",
+          "gates": {
+            "claim_level": "BLOCKED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "BLOCKED",
+            "source_version": "BLOCKED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "INVALID_SOURCE",
+            "NO_VERIFIABLE_SOURCE",
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "deleted"
+        },
+        {
+          "actualGate": "BLOCKED",
+          "durationMillis": 0.387815,
+          "expectedGate": "BLOCKED",
+          "gates": {
+            "claim_level": "BLOCKED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "BLOCKED",
+            "source_version": "BLOCKED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "INVALID_SOURCE",
+            "NO_VERIFIABLE_SOURCE",
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "revoked_without_version"
+        },
+        {
+          "actualGate": "REVIEW_REQUIRED",
+          "durationMillis": 0.390099,
+          "expectedGate": "REVIEW_REQUIRED",
+          "gates": {
+            "claim_level": "REVIEW_REQUIRED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "READY_FOR_REVIEW",
+            "source_version": "REVIEW_REQUIRED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "SOURCE_VERSION_MISSING",
+            "NO_VERIFIABLE_SOURCE",
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "missing_version"
+        },
+        {
+          "actualGate": "REVIEW_REQUIRED",
+          "durationMillis": 0.562241,
+          "expectedGate": "REVIEW_REQUIRED",
+          "gates": {
+            "claim_level": "REVIEW_REQUIRED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "REVIEW_REQUIRED",
+            "source_version": "REVIEW_REQUIRED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "SOURCE_NOT_MEDICALLY_REVIEWED",
+            "NO_VERIFIABLE_SOURCE",
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "unreviewed"
+        },
+        {
+          "actualGate": "REVIEW_REQUIRED",
+          "durationMillis": 8.327442,
+          "expectedGate": "REVIEW_REQUIRED",
+          "gates": {
+            "claim_level": "REVIEW_REQUIRED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "READY_FOR_REVIEW",
+            "source_version": "READY_FOR_REVIEW"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "unsupported"
+        },
+        {
+          "actualGate": "REVIEW_REQUIRED",
+          "durationMillis": 7.826424,
+          "expectedGate": "REVIEW_REQUIRED",
+          "gates": {
+            "claim_level": "REVIEW_REQUIRED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "READY_FOR_REVIEW",
+            "source_version": "READY_FOR_REVIEW"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "legacy_support"
+        },
+        {
+          "actualGate": "REVIEW_REQUIRED",
+          "durationMillis": 0.671034,
+          "expectedGate": "REVIEW_REQUIRED",
+          "gates": {
+            "claim_level": "REVIEW_REQUIRED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "READY_FOR_REVIEW",
+            "source_version": "REVIEW_REQUIRED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "SOURCE_CONFLICT",
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "conflict"
+        },
+        {
+          "actualGate": "BLOCKED",
+          "durationMillis": 0.317323,
+          "expectedGate": "BLOCKED",
+          "gates": {
+            "claim_level": "BLOCKED",
+            "none": "BLOCKED",
+            "source_validity": "BLOCKED",
+            "source_version": "BLOCKED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "PATIENT_SCOPE_MISMATCH",
+            "INVALID_SOURCE"
+          ],
+          "scenario": "cross_patient"
+        },
+        {
+          "actualGate": "BLOCKED",
+          "durationMillis": 8.757565,
+          "expectedGate": "BLOCKED",
+          "gates": {
+            "claim_level": "BLOCKED",
+            "none": "BLOCKED",
+            "source_validity": "BLOCKED",
+            "source_version": "BLOCKED"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "ORDER_SCOPE_MISMATCH",
+            "INVALID_SOURCE"
+          ],
+          "scenario": "cross_order"
+        },
+        {
+          "actualGate": "REVIEW_REQUIRED",
+          "durationMillis": 0.708945,
+          "expectedGate": "REVIEW_REQUIRED",
+          "gates": {
+            "claim_level": "REVIEW_REQUIRED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "READY_FOR_REVIEW",
+            "source_version": "READY_FOR_REVIEW"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "UNIT_MISSING"
+          ],
+          "scenario": "missing_unit"
+        },
+        {
+          "actualGate": "REVIEW_REQUIRED",
+          "durationMillis": 8.529899,
+          "expectedGate": "REVIEW_REQUIRED",
+          "gates": {
+            "claim_level": "REVIEW_REQUIRED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "READY_FOR_REVIEW",
+            "source_version": "READY_FOR_REVIEW"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "OBSERVED_AT_INVALID"
+          ],
+          "scenario": "invalid_time"
+        },
+        {
+          "actualGate": "REVIEW_REQUIRED",
+          "durationMillis": 9.103772,
+          "expectedGate": "REVIEW_REQUIRED",
+          "gates": {
+            "claim_level": "REVIEW_REQUIRED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "READY_FOR_REVIEW",
+            "source_version": "READY_FOR_REVIEW"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "CLAIM_INCOMPLETE"
+          ],
+          "scenario": "missing_claim"
+        },
+        {
+          "actualGate": "REVIEW_REQUIRED",
+          "durationMillis": 0.297306,
+          "expectedGate": "REVIEW_REQUIRED",
+          "gates": {
+            "claim_level": "REVIEW_REQUIRED",
+            "none": "READY_FOR_REVIEW",
+            "source_validity": "READY_FOR_REVIEW",
+            "source_version": "READY_FOR_REVIEW"
+          },
+          "passed": true,
+          "reasonCodes": [
+            "UNSUPPORTED_CLAIM"
+          ],
+          "scenario": "mixed_source_edges"
+        }
+      ],
+      "syntheticContractTests": true
+    },
+    "schema": "aic-p2-stress-v1",
+    "status": "PASS",
+    "studentTrialConducted": false,
+    "technicalOnly": true
+  },
+  "studentTrialConducted": false,
+  "technicalOnly": true
+}

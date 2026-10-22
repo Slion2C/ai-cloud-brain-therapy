@@ -1,0 +1,19 @@
+{
+  "bindingSha256": "6d927b3213a0964e3cb2308ccf06bac8d5b714de78ed301b35341c8404cfbdd6",
+  "blockers": [
+    "GPU_PROBE_NOT_BOUND",
+    "MODEL_PREPROCESSING_AND_TOKEN_NOT_VERIFIED"
+  ],
+  "clinicalMetrics": null,
+  "clinicalStatus": "UNSCORABLE",
+  "concurrency": 1,
+  "dispatchAttempts": 0,
+  "executionMode": "REAL_GPU_INFERENCE",
+  "maxAttemptsPerRoi": 2,
+  "newModelCalls": 0,
+  "runId": "aic-p1-20261018-original100-review-v1",
+  "schema": "aic-p1-infer-smoke-v1",
+  "status": "BLOCKED",
+  "technicalOnly": true,
+  "timeoutSeconds": 120
+}

@@ -23,13 +23,15 @@ class ExamModelClientTest {
     final RestClient.Builder builder = RestClient.builder();
     ExamModelClient client;
     MockRestServiceServer server;
+    MockRestServiceServer flowServer;
 
     ExamModelClientTest() {
         // Bind on build(), after the client has installed its timeout request factory.
         var mockBuilder = org.mockito.Mockito.spy(builder);
         org.mockito.Mockito.doReturn(mockBuilder).when(mockBuilder).clone();
         org.mockito.Mockito.doAnswer(invocation -> {
-            server = MockRestServiceServer.bindTo(mockBuilder).build();
+            MockRestServiceServer bound = MockRestServiceServer.bindTo(mockBuilder).build();
+            if (server == null) server = bound; else flowServer = bound;
             return invocation.callRealMethod();
         }).when(mockBuilder).build();
         client = new ExamModelClient(config, new ObjectMapper(), mockBuilder, "https://model.example/v1", "vision-test", "private-key", 120);
@@ -37,6 +39,15 @@ class ExamModelClientTest {
         config.getLlm().setBaseUrl("https://model.example/v1");
         config.getLlm().setModel("text-test");
         config.getLlm().setApiKey("private-key");
+    }
+
+    @Test void usesTheDedicatedClientAndConfiguredSmallModelForFlowExtraction() {
+        flowServer.expect(requestTo("https://model.example/v1/chat/completions"))
+                .andExpect(jsonPath("$.model").value("Qwen/Qwen2.5-7B-Instruct"))
+                .andRespond(withSuccess("{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"{\\\"nodes\\\":[],\\\"edges\\\":[]}\"}}]}", MediaType.APPLICATION_JSON));
+        assertThat(client.text("extract explicit steps", "synthetic", "Qwen/Qwen2.5-7B-Instruct", "教学路径提取").path("nodes").isArray()).isTrue();
+        flowServer.verify();
+        server.verify();
     }
 
     @ParameterizedTest
@@ -84,6 +95,7 @@ class ExamModelClientTest {
     }
 
     @Test void requestsStructuredNonThinkingVisionOutputWithRealImagePart() {
+        server = null;
         var vision = new ExamModelClient(config, new ObjectMapper(), builderForServer(), "https://model.example/v1",
                 "Qwen/Qwen3-VL-32B-Instruct", "private-key", 120);
         server.expect(requestTo("https://model.example/v1/chat/completions"))
@@ -115,7 +127,8 @@ class ExamModelClientTest {
         var b = org.mockito.Mockito.spy(RestClient.builder());
         org.mockito.Mockito.doReturn(b).when(b).clone();
         org.mockito.Mockito.doAnswer(invocation -> {
-            server = MockRestServiceServer.bindTo(b).build();
+            MockRestServiceServer bound = MockRestServiceServer.bindTo(b).build();
+            if (server == null) server = bound; else flowServer = bound;
             return invocation.callRealMethod();
         }).when(b).build();
         return b;

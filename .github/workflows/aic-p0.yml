@@ -29,9 +29,15 @@ jobs:
       - name: Validate AIC schema contracts
         run: node scripts/validate-aic-schemas.mjs
       - name: Run evaluator regression tests
-        run: node --test scripts/tests/evaluate-aic-platform.test.mjs scripts/tests/validate-aic-schemas.test.mjs
+        run: node --test scripts/tests/evaluate-aic-platform.test.mjs scripts/tests/aic-clinical-metrics.test.mjs scripts/tests/validate-aic-schemas.test.mjs
       - name: Run AIC Python unit tests
         run: python3 -m unittest discover -s scripts/tests -p 'test_*aic*.py' -v
+      - name: Build AIC readiness report
+        run: |
+          python3 scripts/prepare_aic_readiness.py \
+            --source-access-registry docs/evaluation/aic/source-access-registry.example.json \
+            --task-inputs docs/evaluation/aic/task-compatibility-input.example.json \
+            --output /tmp/aic-readiness-report.json
       - name: Clinical release gate (technical CI stays green; failure is surfaced, not passed)
         run: |
           if node scripts/verify-aic-clinical-release.mjs > /tmp/clinical-release.json; then
@@ -46,8 +52,13 @@ jobs:
           import json
           from pathlib import Path
           for path in [Path('docs/evaluation/aic/clinical-labels.schema.json'),
+                       Path('docs/evaluation/aic/clinical-metrics-input.schema.json'),
+                       Path('docs/evaluation/aic/platform-evaluation-pending.json'),
+                       Path('docs/evaluation/aic/source-access-registry.example.json'),
+                       Path('docs/evaluation/aic/task-compatibility-input.example.json'),
                        Path('docs/evaluation/aic/case-manifest.json'),
                        Path('artifacts/aic-evaluation/platform-report.json'),
+                       Path('artifacts/aic-evaluation/readiness-report.json'),
                        Path('artifacts/aic-evaluation/checksums.json')]:
               json.loads(path.read_text(encoding='utf-8'))
               print(f'validated {path}')

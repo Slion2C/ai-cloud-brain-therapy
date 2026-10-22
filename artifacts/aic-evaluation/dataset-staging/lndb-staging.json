@@ -1,0 +1,13 @@
+{
+  "schema": "lndb-staging-v1",
+  "status": "PACKAGE_NOT_PROVIDED",
+  "clinicalUse": false,
+  "clinicalMetricsEligible": false,
+  "projectOwned": false,
+  "searched": [
+    "/data/aic-datasets",
+    "/data/aic-evidence",
+    "/home/azureuser"
+  ],
+  "note": "未找到 LNDb 发布包或 Grand Challenge 条款接受记录，未进入冻结队列，也不并入 LIDC 临床分母。"
+}

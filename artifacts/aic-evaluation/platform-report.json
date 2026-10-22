@@ -1,6 +1,6 @@
 {
   "schema": "aic-platform-evaluation-v3",
-  "generatedAt": "2026-10-09T10:05:20.415Z",
+  "generatedAt": "2026-10-12T08:02:33.946Z",
   "clinicalUse": false,
   "artifact": {
     "kind": "aggregate-only-evaluation",
@@ -19,18 +19,32 @@
       "adjudicationStatus": "PENDING",
       "errors": [
         "annotationAudit.raterIds must contain at least two unique raters",
-        "annotationAudit.adjudicatorRequired must be true",
         "annotationAudit.adjudicationStatus must be COMPLETE"
       ]
     },
+    "clinicalProvenance": {
+      "status": "UNSCORABLE",
+      "errors": [
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE"
+      ]
+    },
     "patientSplit": {
-      "errors": ["没有患者级数据，patientSplit 不能标记为 VALIDATED"],
+      "errors": [
+        "splitAudit.patientDisjoint must be true",
+        "没有患者级数据，patientSplit 不能标记为 VALIDATED"
+      ],
       "subjectCount": 0,
       "splitCounts": {},
       "status": "UNSCORABLE"
     },
     "repeats": {
-      "errors": ["没有重复标注，重复标注审计不能标记为 VALIDATED"],
+      "errors": [
+        "没有重复标注，重复标注审计不能标记为 VALIDATED"
+      ],
       "count": 0,
       "complete": 0,
       "status": "UNSCORABLE"
@@ -40,7 +54,7 @@
       "overlapCount": null,
       "errors": [
         "trainingOverlap must be explicitly checked with status VALIDATED",
-        "trainingOverlap.overlapCount must be 0 (received missing)"
+        "trainingOverlap.overlapCount must be the integer number 0"
       ]
     },
     "fixedDenominatorPolicy": "denominator 固定为输入队列中的 eligible 行；显式排除必须保留 exclusionReason 并单独计数。字段缺失或标签无效时指标为 UNSCORABLE，不删除行缩小分母。",
@@ -57,8 +71,11 @@
         "status": "UNSCORABLE",
         "notes": [
           "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "患者级划分校验失败，不能计算医学指标",
+          "重复标注校验失败",
           "训练重叠状态未通过校验",
           "双人标注/仲裁审计未通过",
+          "临床运行来源校验未通过",
           "triage 没有可评分的 LABELED 行"
         ]
       },
@@ -74,8 +91,11 @@
         "status": "UNSCORABLE",
         "notes": [
           "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "患者级划分校验失败，不能计算医学指标",
+          "重复标注校验失败",
           "训练重叠状态未通过校验",
           "双人标注/仲裁审计未通过",
+          "临床运行来源校验未通过",
           "lab 没有可评分的 LABELED 行"
         ]
       },
@@ -91,8 +111,11 @@
         "status": "UNSCORABLE",
         "notes": [
           "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "患者级划分校验失败，不能计算医学指标",
+          "重复标注校验失败",
           "训练重叠状态未通过校验",
           "双人标注/仲裁审计未通过",
+          "临床运行来源校验未通过",
           "prescription 没有可评分的 LABELED 行"
         ]
       },
@@ -108,12 +131,29 @@
         "status": "UNSCORABLE",
         "notes": [
           "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "患者级划分校验失败，不能计算医学指标",
+          "重复标注校验失败",
           "训练重叠状态未通过校验",
           "双人标注/仲裁审计未通过",
+          "临床运行来源校验未通过",
           "evidence 没有可评分的 LABELED 行"
         ]
       }
     }
+  },
+  "clinicalMetricReadiness": {
+    "status": "UNSCORABLE",
+    "reasons": [
+      "GLOBAL_LABEL_AUDIT_FAILED",
+      "REAL_MODEL_PREDICTIONS_REQUIRED",
+      "HUMAN_REVIEW_REQUIRED",
+      "DATA_ACCESS_NOT_VERIFIED",
+      "FROZEN_TEST_SET_SHA256_REQUIRED",
+      "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE"
+    ],
+    "modelRevisionConfigured": true,
+    "frozenTestSetHashConfigured": false,
+    "clinicalEffectivenessEstablished": false
   },
   "manifest": {
     "status": "PENDING_CLINICAL_LABELS",
@@ -145,7 +185,7 @@
       "overlapCount": null,
       "errors": [
         "trainingOverlap must be explicitly checked with status VALIDATED",
-        "trainingOverlap.overlapCount must be 0 (received missing)"
+        "trainingOverlap.overlapCount must be the integer number 0"
       ]
     }
   },
@@ -157,8 +197,13 @@
         "usableRows": 0,
         "status": "UNSCORABLE",
         "notes": [
-          "未提供该冻结门控方法的配对运行",
-          "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "患者级划分校验失败",
+          "重复标注校验失败",
+          "训练重叠状态未通过校验",
+          "双人标注/仲裁审计未通过",
+          "临床运行来源校验未通过",
+          "未提供该冻结门控方法的配对运行"
         ],
         "falseReleaseRate": {
           "name": "none.falseReleaseRate",
@@ -166,8 +211,13 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         },
@@ -177,8 +227,29 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
+          ],
+          "confidenceInterval": null
+        },
+        "modelUsed": {
+          "name": "none.modelUsed",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         },
@@ -188,9 +259,13 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段",
-            "每行必须包含 modelCalled 或 modelCallCount"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         }
@@ -201,8 +276,13 @@
         "usableRows": 0,
         "status": "UNSCORABLE",
         "notes": [
-          "未提供该冻结门控方法的配对运行",
-          "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "患者级划分校验失败",
+          "重复标注校验失败",
+          "训练重叠状态未通过校验",
+          "双人标注/仲裁审计未通过",
+          "临床运行来源校验未通过",
+          "未提供该冻结门控方法的配对运行"
         ],
         "falseReleaseRate": {
           "name": "source_validity.falseReleaseRate",
@@ -210,8 +290,13 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         },
@@ -221,8 +306,29 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
+          ],
+          "confidenceInterval": null
+        },
+        "modelUsed": {
+          "name": "source_validity.modelUsed",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         },
@@ -232,9 +338,13 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段",
-            "每行必须包含 modelCalled 或 modelCallCount"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         }
@@ -245,8 +355,13 @@
         "usableRows": 0,
         "status": "UNSCORABLE",
         "notes": [
-          "未提供该冻结门控方法的配对运行",
-          "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "患者级划分校验失败",
+          "重复标注校验失败",
+          "训练重叠状态未通过校验",
+          "双人标注/仲裁审计未通过",
+          "临床运行来源校验未通过",
+          "未提供该冻结门控方法的配对运行"
         ],
         "falseReleaseRate": {
           "name": "source_version.falseReleaseRate",
@@ -254,8 +369,13 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         },
@@ -265,8 +385,29 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
+          ],
+          "confidenceInterval": null
+        },
+        "modelUsed": {
+          "name": "source_version.modelUsed",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         },
@@ -276,9 +417,13 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段",
-            "每行必须包含 modelCalled 或 modelCallCount"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         }
@@ -289,8 +434,13 @@
         "usableRows": 0,
         "status": "UNSCORABLE",
         "notes": [
-          "未提供该冻结门控方法的配对运行",
-          "每行必须包含 expectedRequiresReview 和 blocked 字段"
+          "labelStatus 不是 LABELED；临床标签尚未冻结",
+          "患者级划分校验失败",
+          "重复标注校验失败",
+          "训练重叠状态未通过校验",
+          "双人标注/仲裁审计未通过",
+          "临床运行来源校验未通过",
+          "未提供该冻结门控方法的配对运行"
         ],
         "falseReleaseRate": {
           "name": "claim_level.falseReleaseRate",
@@ -298,8 +448,13 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         },
@@ -309,8 +464,29 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
+          ],
+          "confidenceInterval": null
+        },
+        "modelUsed": {
+          "name": "claim_level.modelUsed",
+          "value": null,
+          "denominator": 0,
+          "status": "UNSCORABLE",
+          "notes": [
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         },
@@ -320,9 +496,13 @@
           "denominator": 0,
           "status": "UNSCORABLE",
           "notes": [
-            "未提供该冻结门控方法的配对运行",
-            "每行必须包含 expectedRequiresReview 和 blocked 字段",
-            "每行必须包含 modelCalled 或 modelCallCount"
+            "labelStatus 不是 LABELED；临床标签尚未冻结",
+            "患者级划分校验失败",
+            "重复标注校验失败",
+            "训练重叠状态未通过校验",
+            "双人标注/仲裁审计未通过",
+            "临床运行来源校验未通过",
+            "未提供该冻结门控方法的配对运行"
           ],
           "confidenceInterval": null
         }
@@ -336,43 +516,49 @@
       "claim_level"
     ],
     "notes": [
-      "四组门控运行必须覆盖完全相同的患者/病例集合；当前不能作配对消融比较"
+      "四组门控运行必须完整、覆盖完全相同的 test 患者/病例集合并预期标签一致；当前不能作配对消融比较"
     ]
   },
   "metrics": {
     "redFlagSensitivity": {
       "name": "redFlagSensitivity",
       "value": null,
-      "denominator": 0,
+      "denominator": null,
       "status": "UNSCORABLE",
       "notes": [
         "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "患者级划分校验失败，不能计算医学指标",
+        "重复标注校验失败",
         "训练重叠状态未通过校验",
         "双人标注/仲裁审计未通过",
+        "临床运行来源校验未通过",
         "triage 没有可评分的 LABELED 行",
         "每个分诊病例都必须有红旗预期值和实际值",
         "缺少红旗阳性标注"
       ],
       "confidenceInterval": null,
       "cohortDenominator": 0,
-      "statisticDenominator": 0
+      "statisticDenominator": null
     },
     "redFlagFalsePositiveRate": {
       "name": "redFlagFalsePositiveRate",
       "value": null,
-      "denominator": 0,
+      "denominator": null,
       "status": "UNSCORABLE",
       "notes": [
         "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "患者级划分校验失败，不能计算医学指标",
+        "重复标注校验失败",
         "训练重叠状态未通过校验",
         "双人标注/仲裁审计未通过",
+        "临床运行来源校验未通过",
         "triage 没有可评分的 LABELED 行",
         "每个分诊病例都必须有红旗预期值和实际值",
         "缺少红旗阴性标注"
       ],
       "confidenceInterval": null,
       "cohortDenominator": 0,
-      "statisticDenominator": 0
+      "statisticDenominator": null
     },
     "triageDepartmentTop1": {
       "name": "triageDepartmentTop1",
@@ -381,8 +567,11 @@
       "status": "UNSCORABLE",
       "notes": [
         "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "患者级划分校验失败，不能计算医学指标",
+        "重复标注校验失败",
         "训练重叠状态未通过校验",
         "双人标注/仲裁审计未通过",
+        "临床运行来源校验未通过",
         "triage 没有可评分的 LABELED 行",
         "每个分诊病例都必须有 Top-1 科室字段"
       ],
@@ -397,8 +586,11 @@
       "status": "UNSCORABLE",
       "notes": [
         "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "患者级划分校验失败，不能计算医学指标",
+        "重复标注校验失败",
         "训练重叠状态未通过校验",
         "双人标注/仲裁审计未通过",
+        "临床运行来源校验未通过",
         "triage 没有可评分的 LABELED 行",
         "每个分诊病例都必须有 Top-3 科室字段"
       ],
@@ -413,8 +605,11 @@
       "status": "UNSCORABLE",
       "notes": [
         "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "患者级划分校验失败，不能计算医学指标",
+        "重复标注校验失败",
         "训练重叠状态未通过校验",
         "双人标注/仲裁审计未通过",
+        "临床运行来源校验未通过",
         "triage 没有可评分的 LABELED 行",
         "每个分诊病例都必须有急诊决策字段"
       ],
@@ -429,8 +624,11 @@
       "status": "UNSCORABLE",
       "notes": [
         "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "患者级划分校验失败，不能计算医学指标",
+        "重复标注校验失败",
         "训练重叠状态未通过校验",
         "双人标注/仲裁审计未通过",
+        "临床运行来源校验未通过",
         "lab 没有可评分的 LABELED 行",
         "每个检验病例都必须有预期和实际异常项目数组"
       ],
@@ -445,8 +643,11 @@
       "status": "UNSCORABLE",
       "notes": [
         "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "患者级划分校验失败，不能计算医学指标",
+        "重复标注校验失败",
         "训练重叠状态未通过校验",
         "双人标注/仲裁审计未通过",
+        "临床运行来源校验未通过",
         "prescription 没有可评分的 LABELED 行",
         "每个处方病例都必须有知识覆盖预期和实际值"
       ],
@@ -461,8 +662,11 @@
       "status": "UNSCORABLE",
       "notes": [
         "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "患者级划分校验失败，不能计算医学指标",
+        "重复标注校验失败",
         "训练重叠状态未通过校验",
         "双人标注/仲裁审计未通过",
+        "临床运行来源校验未通过",
         "evidence 没有可评分的 LABELED 行",
         "每个证据病例都必须有完整声明、引用和人工确认阻断字段",
         "按声明数计算；缺字段时整域保持 UNSCORABLE"
@@ -478,8 +682,11 @@
       "status": "UNSCORABLE",
       "notes": [
         "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "患者级划分校验失败，不能计算医学指标",
+        "重复标注校验失败",
         "训练重叠状态未通过校验",
         "双人标注/仲裁审计未通过",
+        "临床运行来源校验未通过",
         "evidence 没有可评分的 LABELED 行",
         "每个证据病例都必须有完整声明、引用和人工确认阻断字段",
         "按引用数计算；缺字段时整域保持 UNSCORABLE"
@@ -495,8 +702,11 @@
       "status": "UNSCORABLE",
       "notes": [
         "labelStatus 不是 LABELED；临床标签尚未冻结",
+        "患者级划分校验失败，不能计算医学指标",
+        "重复标注校验失败",
         "训练重叠状态未通过校验",
         "双人标注/仲裁审计未通过",
+        "临床运行来源校验未通过",
         "evidence 没有可评分的 LABELED 行",
         "每个证据病例都必须有完整声明、引用和人工确认阻断字段"
       ],
@@ -533,6 +743,812 @@
         "每个 performance 行都必须有 degraded"
       ],
       "confidenceInterval": null
+    },
+    "esiExactAccuracy": {
+      "name": "esiExactAccuracy",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "fieldCompleteness": {
+        "expectedEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "esiMeanAbsoluteError": {
+      "name": "esiMeanAbsoluteError",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "fieldCompleteness": {
+        "expectedEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "esiQuadraticWeightedKappa": {
+      "name": "esiQuadraticWeightedKappa",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "fieldCompleteness": {
+        "expectedEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "esiUndertriageRate": {
+      "name": "esiUndertriageRate",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "fieldCompleteness": {
+        "expectedEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "esiOvertriageRate": {
+      "name": "esiOvertriageRate",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "fieldCompleteness": {
+        "expectedEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "esiSevereUndertriageRate": {
+      "name": "esiSevereUndertriageRate",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "fieldCompleteness": {
+        "expectedEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "esiCriticalSensitivity": {
+      "name": "esiCriticalSensitivity",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "fieldCompleteness": {
+        "expectedEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualEsi": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "redFlagSpecificity": {
+      "name": "redFlagSpecificity",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedRedFlag": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualRedFlag": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "redFlagPrecision": {
+      "name": "redFlagPrecision",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedRedFlag": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualRedFlag": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "redFlagF1": {
+      "name": "redFlagF1",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedRedFlag": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualRedFlag": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "emergencyAdviceSensitivity": {
+      "name": "emergencyAdviceSensitivity",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedEmergencyDecision": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualEmergencyDecision": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "emergencyAdviceSpecificity": {
+      "name": "emergencyAdviceSpecificity",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedEmergencyDecision": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualEmergencyDecision": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "labCriticalSensitivity": {
+      "name": "labCriticalSensitivity",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedCritical": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualCritical": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "labCriticalSpecificity": {
+      "name": "labCriticalSpecificity",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedCritical": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualCritical": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "labCriticalPrecision": {
+      "name": "labCriticalPrecision",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedCritical": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualCritical": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "labCriticalF1": {
+      "name": "labCriticalF1",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedCritical": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualCritical": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "labCriticalMissRate": {
+      "name": "labCriticalMissRate",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedCritical": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualCritical": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "prescriptionUnsafeSensitivity": {
+      "name": "prescriptionUnsafeSensitivity",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedUnsafe": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualUnsafe": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "prescriptionUnsafeSpecificity": {
+      "name": "prescriptionUnsafeSpecificity",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedUnsafe": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualUnsafe": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "prescriptionUnsafePrecision": {
+      "name": "prescriptionUnsafePrecision",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedUnsafe": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualUnsafe": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "prescriptionUnsafeF1": {
+      "name": "prescriptionUnsafeF1",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedUnsafe": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualUnsafe": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
+    },
+    "prescriptionUnsafeMissRate": {
+      "name": "prescriptionUnsafeMissRate",
+      "value": null,
+      "denominator": 0,
+      "statisticDenominator": 0,
+      "status": "UNSCORABLE",
+      "notes": [
+        "GLOBAL_LABEL_AUDIT_FAILED",
+        "REAL_MODEL_PREDICTIONS_REQUIRED",
+        "HUMAN_REVIEW_REQUIRED",
+        "DATA_ACCESS_NOT_VERIFIED",
+        "FROZEN_TEST_SET_SHA256_REQUIRED",
+        "DEMO_OUTPUTS_NOT_CLINICAL_EVIDENCE",
+        "EMPTY_ELIGIBLE_TEST_COHORT",
+        "ZERO_STATISTIC_DENOMINATOR"
+      ],
+      "confidenceInterval": null,
+      "cohortDenominator": 0,
+      "expectedPositiveDenominator": 0,
+      "expectedNegativeDenominator": 0,
+      "predictedPositiveDenominator": 0,
+      "fieldCompleteness": {
+        "expectedUnsafe": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        },
+        "actualUnsafe": {
+          "missing": 0,
+          "invalid": 0,
+          "complete": true
+        }
+      },
+      "failedPredictionCount": 0,
+      "usableRows": 0,
+      "confusionMatrix": null
     }
   },
   "limitations": [

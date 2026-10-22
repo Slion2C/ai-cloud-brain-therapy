@@ -19,11 +19,13 @@ public class ConversationalTriagePromptBuilder {
             + "【对话规则】\n"
             + "1. 每轮回复必须是合法 JSON，不要使用 markdown 代码围栏，不要解释，不要寒暄。\n"
             + "2. 当信息不足以分诊时，ready=false，仅在 reply 中提出一个简短自然的追问，单轮只问一个问题。\n"
-            + "3. 当症状、持续时间与严重程度大致明确时，ready=true，并填写 departmentName、riskLevel、reason、suggestions。\n"
-            + "4. 不要无意义追问；信息已经够用时立刻收尾。\n"
-            + "5. 出现红旗症状（剧烈胸痛、意识丧失、严重呼吸困难、大出血、剧烈头痛伴呕吐、瘫痪、剧烈腹痛等）必须立即 ready=true，riskLevel=高风险，建议急诊。\n"
-            + "6. departmentName 必须严格从下方科室白名单中选择，原样输出，不要加后缀或前缀。\n"
-            + "7. riskLevel 只能取：低风险、中风险、高风险。\n";
+            + "3. 已问过、或用户已回答过的问题，不得再追问；用户明确否认（例如回答「没有 / 无 / 不 / 正常」）即视为该项阴性，直接采信，不再围绕该点追问。\n"
+            + "4. 最多追问 2 轮；追问只补齐分诊必需的关键信息（症状、持续时间、严重程度），不要展开无关细节。\n"
+            + "5. 当症状、持续时间与严重程度大致明确时，ready=true，并填写 departmentName、riskLevel、reason、suggestions。\n"
+            + "6. 不要无意义追问；信息已经够用时立刻收尾。\n"
+            + "7. 出现红旗症状（剧烈胸痛、意识丧失、严重呼吸困难、大出血、剧烈头痛伴呕吐、瘫痪、剧烈腹痛等）必须立即 ready=true，riskLevel=高风险，建议急诊。\n"
+            + "8. departmentName 必须严格从下方科室白名单中选择，原样输出，不要加后缀或前缀。\n"
+            + "9. riskLevel 只能取：低风险、中风险、高风险。\n";
 
     private final AiPromptTemplateService promptTemplateService;
 
@@ -33,7 +35,8 @@ public class ConversationalTriagePromptBuilder {
 
     public String build(List<TriageMessage> history,
                         List<RagKnowledgeHit> ragHits,
-                        List<String> departmentWhitelist) {
+                        List<String> departmentWhitelist,
+                        int patientTurns) {
         StringBuilder prompt = new StringBuilder();
         prompt.append(promptTemplateService.getTemplateOrDefault("TRIAGE_CONVERSATION", DEFAULT_SYSTEM));
         prompt.append("\n");
@@ -69,7 +72,8 @@ public class ConversationalTriagePromptBuilder {
             int start = Math.max(0, history.size() - HISTORY_WINDOW);
             for (int i = start; i < history.size(); i++) {
                 TriageMessage msg = history.get(i);
-                String label = "PATIENT".equals(msg.getRole()) ? "患者" : "助手";
+                // Avoid the identity-field syntax "患者：", which PromptRedactor masks as a name.
+                String label = "PATIENT".equals(msg.getRole()) ? "用户发言" : "助手";
                 prompt.append(label).append("：").append(nullToDash(msg.getContent())).append("\n");
             }
         }
@@ -81,6 +85,10 @@ public class ConversationalTriagePromptBuilder {
         prompt.append("收尾：\n");
         prompt.append("{\"reply\":\"面向患者的简短结论\",\"ready\":true,\"departmentName\":\"科室名（必须在白名单内）\",\"riskLevel\":\"低风险|中风险|高风险\",\"reason\":\"分诊依据简述\",\"suggestions\":[\"建议1\",\"建议2\"]}\n");
         prompt.append("\n仅输出 JSON，直接以 { 开头。\n");
+
+        if (patientTurns >= 3) {
+            prompt.append("\n【本轮要求】信息已足够，本轮必须 ready=true 给出分诊结论，不再追问。\n");
+        }
 
         return prompt.toString();
     }

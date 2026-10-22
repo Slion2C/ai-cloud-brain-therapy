@@ -1,0 +1,70 @@
+{
+  "blockingReasons": [
+    "HUMAN_REVIEW_INCOMPLETE",
+    "TRAINING_MEMBERSHIP_UNKNOWN",
+    "NO_QUALIFIED_INDEPENDENT_IMAGING_COHORT",
+    "GPU_TUNNEL_UNAVAILABLE",
+    "OFFICIAL_COMPETITION_RULES_PENDING"
+  ],
+  "clinicalMetricsEligible": false,
+  "clinicalUse": false,
+  "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a",
+  "containsCredentials": false,
+  "containsModelResponses": false,
+  "containsPrompts": false,
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "domains": [
+    {
+      "adjudicatorSlotsMissing": 1,
+      "domain": "triage",
+      "independentRaterSlotsMissing": 2,
+      "pendingFirstRoundAssignments": 40,
+      "qualifiedReviewersRegistered": 0,
+      "repeatPairsPlanned": 0,
+      "role": "physician",
+      "uniqueTasks": 20
+    },
+    {
+      "adjudicatorSlotsMissing": 1,
+      "domain": "lab",
+      "independentRaterSlotsMissing": 2,
+      "pendingFirstRoundAssignments": 20,
+      "qualifiedReviewersRegistered": 0,
+      "repeatPairsPlanned": 0,
+      "role": "laboratory physician or physician",
+      "uniqueTasks": 10
+    },
+    {
+      "adjudicatorSlotsMissing": 1,
+      "domain": "prescription",
+      "independentRaterSlotsMissing": 2,
+      "pendingFirstRoundAssignments": 20,
+      "qualifiedReviewersRegistered": 0,
+      "repeatPairsPlanned": 0,
+      "role": "pharmacist",
+      "uniqueTasks": 10
+    },
+    {
+      "adjudicatorSlotsMissing": 1,
+      "domain": "imaging",
+      "independentRaterSlotsMissing": 2,
+      "pendingFirstRoundAssignments": 600,
+      "qualifiedReviewersRegistered": 0,
+      "repeatPairsPlanned": 30,
+      "role": "radiologist",
+      "uniqueTasks": 300
+    }
+  ],
+  "returnSteps": [
+    "Register qualified humans and private credential evidence",
+    "Distribute only the assigned role directory and media",
+    "Return actual timestamps, answers, rationale and confirmation",
+    "Import returns, resolve C adjudication, wait seven days for repeats",
+    "Convert only resolved labels with verified independence evidence; rerun the clinical gate"
+  ],
+  "runId": "aic-p0-20261017-v4",
+  "schema": "aic-p0-discipline-handoff-v1",
+  "status": "AWAITING_REAL_PROFESSIONAL_REVIEW",
+  "versionsSha256": "e0025b0dabc202fc76484ce923dc1ead2197f03eac6455613b6fa03fefcd883d"
+}

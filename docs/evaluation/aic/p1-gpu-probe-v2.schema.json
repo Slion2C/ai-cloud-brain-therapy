@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-gpu-probe-v2",
+  "title": "Private authenticated deployment and GPU probe",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "runId", "bindingSha256", "adapterSha256", "createdAt", "status", "hostIdentityVerified", "hostIdentityVerificationRelaxed", "endpointMatches", "endpointSha256", "tunnelStatus", "gateway", "gpu", "productionAssetCoverage", "dispatchNetworkNamespaceSha256"],
+  "properties": {
+    "schema": {"const": "aic-p1-gpu-probe-v2"},
+    "runId": {"type": "string", "minLength": 1},
+    "bindingSha256": {"$ref": "#/$defs/sha"},
+    "adapterSha256": {"$ref": "#/$defs/sha"},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["BLOCKED", "READY_FOR_SMOKE"]},
+    "hostIdentityVerified": {"type": "boolean"},
+    "hostIdentityVerificationRelaxed": {"const": false},
+    "endpointMatches": {"type": "boolean"},
+    "endpointSha256": {"$ref": "#/$defs/sha"},
+    "tunnelStatus": {"type": "string"},
+    "newModelCalls": {"const": 0},
+    "clinicalStatus": {"const": "UNSCORABLE"},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "dispatchNetworkNamespaceSha256": {"$ref": "#/$defs/sha"},
+    "gateway": {"$ref": "#/$defs/runtime"},
+    "gpu": {"$ref": "#/$defs/runtime"},
+    "productionGpu": {"$ref": "#/$defs/runtime"},
+    "researchTunnelVerified": {"type": "boolean"},
+    "productionAssetCoverage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["complete", "modelFiles", "indexFiles"],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "scope": {"const": "ENCODING_SMOKE"},
+        "modelFiles": {"type": "integer", "minimum": 0},
+        "indexFiles": {"type": "integer", "minimum": 0}
+      }
+    }
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "runtime": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "httpStatus": {"type": ["integer", "null"]},
+        "error": {"type": "string"},
+        "executionMode": {"type": ["string", "null"]},
+        "runtimeAvailable": {"type": ["boolean", "null"]},
+        "pipeline": {"type": ["string", "null"]},
+        "preprocessing": {"type": ["string", "null"]},
+        "runtimeEvidenceContract": {"type": ["string", "null"]},
+        "weightsVerified": {"type": "boolean"},
+        "encodeEnabled": {"type": "boolean"},
+        "modelFiles": {"type": "integer", "minimum": 0},
+        "indexFiles": {"type": "integer", "minimum": 0},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "modelRevision": {"type": "string"},
+        "configurationSha256": {"$ref": "#/$defs/sha"},
+        "processStartTicks": {"type": "string", "pattern": "^[0-9]+$"},
+        "manifestSha256": {"$ref": "#/$defs/sha"},
+        "runId": {"type": "string"},
+        "bindingSha256": {"$ref": "#/$defs/sha"},
+        "serviceToolSha256": {"$ref": "#/$defs/sha"},
+        "researchIndexBinding": {
+          "type": "object", "additionalProperties": false,
+          "required": ["researchIndexSha256", "researchGalleryFileSha256", "gallerySha256", "rows", "dimension", "scope", "productionIndexChanged"],
+          "properties": {
+            "researchIndexSha256": {"$ref": "#/$defs/sha"},
+            "researchGalleryFileSha256": {"$ref": "#/$defs/sha"},
+            "gallerySha256": {"$ref": "#/$defs/sha"},
+            "rows": {"type": "integer", "minimum": 1},
+            "dimension": {"const": 1024},
+            "scope": {"const": "RESEARCH_READ_ONLY"},
+            "productionIndexChanged": {"const": false}
+          }
+        },
+        "activeAssets": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/sha"},
+          "additionalProperties": {"$ref": "#/$defs/sha"}
+        }
+      }
+    }
+  }
+}

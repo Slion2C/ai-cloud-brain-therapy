@@ -1,0 +1,98 @@
+{
+  "bindingSha256": "4fbbbc70f2bef5b1a8cde3db3744a6d7bfffead7098fae2ad95a99a821804b99",
+  "clinicalMetrics": null,
+  "clinicalStatus": "UNSCORABLE",
+  "completedRankingPairs": 0,
+  "contributions": [
+    {
+      "deliverable": "BOUND_RUNS_AND_PRODUCTION_POLICY_TESTS",
+      "discipline": "software_engineering",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "deliverable": "FROZEN_METHOD_REPLAY_AND_CHANNEL_ABLATIONS",
+      "discipline": "machine_learning",
+      "status": "TECHNICAL_ONLY"
+    },
+    {
+      "deliverable": "REFERENCE_LABELS_AND_ARBITRATION",
+      "discipline": "clinical_medicine",
+      "status": "EXTERNAL_DEPENDENCY"
+    },
+    {
+      "deliverable": "LESION_RELEVANCE_AND_INDEPENDENT_COHORT",
+      "discipline": "radiology",
+      "status": "EXTERNAL_DEPENDENCY"
+    },
+    {
+      "deliverable": "CRITICAL_VALUE_REFERENCE",
+      "discipline": "laboratory_medicine",
+      "status": "EXTERNAL_DEPENDENCY"
+    },
+    {
+      "deliverable": "MEDICATION_SAFETY_REFERENCE",
+      "discipline": "pharmacy",
+      "status": "EXTERNAL_DEPENDENCY"
+    },
+    {
+      "deliverable": "STUDENT_PRE_POST_SUS_AND_TRUST_CALIBRATION",
+      "discipline": "medical_education_and_hci",
+      "status": "DEFERRED"
+    },
+    {
+      "deliverable": "AUTHORIZATION_AND_TRAINING_MEMBERSHIP_PROOF",
+      "discipline": "data_governance",
+      "status": "PARTIALLY_BLOCKED"
+    }
+  ],
+  "domains": [
+    {
+      "assignments": 40,
+      "domain": "triage",
+      "requiredRole": "physician",
+      "status": "PENDING_QUALIFIED_REVIEWERS",
+      "uniqueTasks": 20
+    },
+    {
+      "assignments": 20,
+      "domain": "lab",
+      "requiredRole": "laboratory_physician_or_physician",
+      "status": "PENDING_QUALIFIED_REVIEWERS",
+      "uniqueTasks": 10
+    },
+    {
+      "assignments": 20,
+      "domain": "prescription",
+      "requiredRole": "pharmacist_and_clinical_reviewer",
+      "status": "PENDING_QUALIFIED_REVIEWERS",
+      "uniqueTasks": 10
+    },
+    {
+      "assignments": 600,
+      "domain": "imaging",
+      "requiredRole": "radiologist",
+      "status": "PENDING_QUALIFIED_REVIEWERS",
+      "uniqueTasks": 300
+    }
+  ],
+  "fullGalleryReferencePairs": 176400,
+  "minimumRepeatDays": 7,
+  "newModelCalls": 0,
+  "productionModified": false,
+  "rankingPoolPairsRequired": 5000,
+  "repeatTasksPlanned": 30,
+  "reviewImportCommand": "scripts/run_aic_p0.py import-review --help",
+  "reviewPackagesCopiedOrReordered": false,
+  "runId": "aic-p2-20261017-v3",
+  "schema": "aic-p2-handoff-v1",
+  "steps": [
+    "REGISTER_QUALIFIED_REVIEWERS",
+    "DELIVER_EXISTING_SEPARATE_A_B_PACKS",
+    "IMPORT_WITH_P0_VERSION_AND_CREDENTIAL_VALIDATION",
+    "THIRD_PERSON_ARBITRATION_FOR_DISAGREEMENTS",
+    "NEW_BLIND_ORDER_AFTER_ACTUAL_SEVEN_DAYS",
+    "REEVALUATE_ONLY_AFTER_REFERENCE_COVERAGE_COMPLETE"
+  ],
+  "studentTrialConducted": false,
+  "technicalOnly": true
+}

@@ -70,7 +70,7 @@ public class LesionGatewayClient {
         }
         try{
             JsonNode h=healthClient.get().uri("/health").retrieve().body(JsonNode.class);
-            for(String key:List.of("executionMode","demoOnly","modelRevision","indexRevision","runtimeAvailable","retrievalExecutionLocation")){
+            for(String key:List.of("executionMode","demoOnly","remoteGpuHostStatus","detectionExecutionLocation","retrievalExecutionLocation","retrievalEnabled","modelRevision","indexRevision","runtimeAvailable")){
                 JsonNode value=h==null?null:h.get(key);
                 if(value!=null && !value.isNull()) fallback.put(key, value.isBoolean()?value.booleanValue():value.asText());
             }

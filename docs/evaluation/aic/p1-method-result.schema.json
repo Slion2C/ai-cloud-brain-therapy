@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-method-result-v1",
+  "title": "Private per-query historical replay result",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "runId", "bindingSha256", "scope", "method", "queryId", "subjectId", "partition", "ranking", "candidateSetSha256", "status", "blockers", "executionMode", "newModelCalls", "newInferenceSeconds", "replaySeconds"],
+  "properties": {
+    "schema": {"const": "aic-p1-method-result-v1"}, "runId": {"type": "string"},
+    "bindingSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "candidateSetSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "scope": {"enum": ["full_gallery", "fixed_pool"]},
+    "method": {"type": "string"}, "queryId": {"type": "string"}, "subjectId": {"type": "string"},
+    "partition": {"enum": ["development", "test"]},
+    "ranking": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "status": {"enum": ["REPLAYED", "BLOCKED"]},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "executionMode": {"const": "VECTOR_CACHE_REPLAY"}, "newModelCalls": {"const": 0},
+    "newInferenceSeconds": {"type": "null"}, "replaySeconds": {"type": "number", "minimum": 0}
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "BLOCKED"}}}, "then": {"properties": {"ranking": {"maxItems": 0}, "blockers": {"minItems": 1}}}},
+    {"if": {"properties": {"status": {"const": "REPLAYED"}}}, "then": {"properties": {"ranking": {"minItems": 1}, "blockers": {"maxItems": 0}}}}
+  ]
+}

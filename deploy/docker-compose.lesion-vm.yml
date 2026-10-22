@@ -11,6 +11,9 @@ services:
       # Azure VM default: deterministic CPU demo. Set `remote` and enable the
       # remote-gpu profile only for a reviewed GPU demonstration run.
       LESION_EXECUTION_MODE: ${LESION_EXECUTION_MODE:-local}
+      # Research GPU host is available. Set UNAVAILABLE to refuse remote calls
+      # before any network request; local CPU demo remains the VM default.
+      LESION_REMOTE_GPU_HOST_STATUS: ${LESION_REMOTE_GPU_HOST_STATUS:-AVAILABLE}
       LESION_DATA_DIR: /data
       LESION_SOURCE_DATA_DIR: /datasets
       LESION_CORPUS_DIR: ${LESION_CORPUS_DIR:-/data/corpus}

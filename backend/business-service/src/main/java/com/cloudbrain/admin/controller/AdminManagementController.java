@@ -606,8 +606,8 @@ public class AdminManagementController {
                                                                       @RequestParam(required = false) String resultType,
                                                                       @RequestParam(required = false) String keyword) {
         requireAdmin(authorization);
-        String type = normalizeOptional(resultType);
-        String normalized = normalizeOptional(keyword);
+        String type = blankToNull(normalizeOptional(resultType));
+        String normalized = blankToNull(normalizeOptional(keyword));
         return Result.success(clinicalIndicatorRuleRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
                 .filter(rule -> type == null || rule.getResultType().equalsIgnoreCase(type))
                 .filter(rule -> normalized == null || containsRuleText(normalized, rule.getItemName(),
@@ -697,6 +697,10 @@ public class AdminManagementController {
 
     private static String normalizeOptional(String value) {
         return value == null ? null : value.trim();
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     private static boolean containsRuleText(String keyword, String... values) {

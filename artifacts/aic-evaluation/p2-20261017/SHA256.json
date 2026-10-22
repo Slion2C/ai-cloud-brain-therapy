@@ -1,0 +1,8 @@
+{
+  "files": {
+    "handoff.json": "22fe5eb45cbfaeb2d04cd5dba042601de4897fafc825c07867135eba915eda4b",
+    "report.json": "5045c74b85016093a8956f159fa825f8c08ce2fd7ee12a2450955aceffbaf92b",
+    "versions.json": "a09b37049895ab94c5ec2d47521efb5d477a208decf2b1020560c03288a56802"
+  },
+  "schema": "aic-p2-public-checksums-v1"
+}

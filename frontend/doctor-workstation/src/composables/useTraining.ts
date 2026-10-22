@@ -66,11 +66,47 @@ export function stepLabReading(id: number, input: StepChoice) {
   return trainingRequest<StagedDetail>(`cases/${id}/stages/1/step`, input, 'POST')
 }
 /** Locks the stage and returns its teacher key and score; the next stage's content arrives in the same response. */
+/** Generates an editable draft from visible results and already submitted consultation; never saves or submits it. */
+export function fetchResultReview(id: number) {
+  return trainingRequest<import('@/types/training').ResultReview>(`cases/${id}/stages/3/review`)
+}
+export function generateResultReview(id: number) {
+  return trainingRequest<import('@/types/training').ResultReview>(`cases/${id}/stages/3/review`, {}, 'POST')
+}
+export function generateResultSynthesis(id: number) {
+  return trainingRequest<{ summary: string }>(`cases/${id}/stages/3/synthesis`, {}, 'POST')
+}
 export function submitStage(id: number, stageNo: number) {
   return trainingRequest<StagedDetail>(`cases/${id}/stages/${stageNo}/submit`, {}, 'POST')
 }
 
 // ===== 学生端：AI 助教（不参与计分） =====
+export function fetchLearningCapability(id: number) {
+  return trainingRequest<{ enabled: boolean }>(`cases/${id}/learning`)
+}
+const reasoningPath = (id: number, no: number, action = '', token?: string) =>
+  `cases/${id}/stages/${no}/reasoning${action}${token ? `?draftToken=${encodeURIComponent(token)}` : ''}`
+export function fetchReasoning(id: number, no: number, token?: string) {
+  return trainingRequest<import('@/types/training').ReasoningView>(reasoningPath(id, no, '', token))
+}
+export function generateReasoning(id: number, no: number, token?: string) {
+  return trainingRequest<import('@/types/training').ReasoningView>(reasoningPath(id, no, '/generate', token), {}, 'POST')
+}
+export function saveReasoning(id: number, no: number, input: { sourceHash: string; document: import('@/types/training').ReasoningDocument; confirmed: boolean }, token?: string) {
+  return trainingRequest<import('@/types/training').ReasoningView>(reasoningPath(id, no, '', token), input, 'PUT')
+}
+export function fetchLearningRevisions(id: number) {
+  return trainingRequest<import('@/types/training').LearningRevisionList>(`cases/${id}/revisions`)
+}
+export function saveLearningRevision(id: number, input: import('@/types/training').LearningRevisionInput) {
+  return trainingRequest<import('@/types/training').LearningRevision>(`cases/${id}/revisions/draft`, input, 'PUT')
+}
+export function submitLearningRevision(id: number, input: import('@/types/training').LearningRevisionInput) {
+  return trainingRequest<import('@/types/training').LearningRevision>(`cases/${id}/revisions/submit`, input, 'POST')
+}
+export function reviewLearningRevision(id: number, revisionId: number) {
+  return trainingRequest<import('@/types/training').LearningRevision>(`cases/${id}/revisions/${revisionId}/review`, {}, 'POST')
+}
 /** Free-text consult: the server maps the text onto one preset question (marked as asked) or answers "not recorded". */
 export function askFreeQuestion(id: number, text: string) {
   return trainingRequest<TrainingAskResult>(`cases/${id}/stages/1/ask`, { text }, 'POST')
@@ -156,11 +192,20 @@ export function previewTeacherTrainingSource(id: number, ref: string) {
 export function generateTrainingAiDraft(id: number) {
   return trainingRequest<TrainingAiDraft>(`teacher/cases/${id}/ai-draft`, {}, 'POST')
 }
+export function fillTrainingLabPanel(id: number) {
+  return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}/lab-panel`, {}, 'POST')
+}
 export function applyTrainingAiDraft(id: number, draft: TrainingAiDraft) {
   return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}/ai-draft/apply`, { draft }, 'POST')
 }
 export function listTeacherCases() {
   return trainingRequest<TrainingTeacherCase[]>('teacher/cases')
+}
+export function listTeacherDrafts() {
+  return trainingRequest<{ id: number; caseCode: string; title: string }[]>('teacher/drafts')
+}
+export function fetchTeacherCase(id: number) {
+  return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}`)
 }
 export function createTeacherCase(input: TrainingCreateCase) {
   return trainingRequest<TrainingTeacherCase>('teacher/cases', input, 'POST')
@@ -191,6 +236,9 @@ export function listReviewHistory(id: number) {
 export function submitCaseReview(id: number, verdict: TrainingReviewVerdict, note: string) {
   return trainingRequest<TrainingCaseReview>(`teacher/cases/${id}/reviews`, { verdict, note }, 'POST')
 }
+export function requestTrainingReview(id: number) {
+  return trainingRequest<{ notified: boolean; preferredReviewerName: string | null }>(`teacher/cases/${id}/review-request`, {}, 'POST')
+}
 export function listInvites() {
   return trainingRequest<TrainingInvite[]>('teacher/invites')
 }
@@ -199,6 +247,9 @@ export function createInvite(input: { label: string; maxUses: number; expiresAt:
 }
 export function updateInvite(id: number, input: { label?: string; maxUses?: number; expiresAt?: string; enabled?: boolean }) {
   return trainingRequest<TrainingInvite>(`teacher/invites/${id}`, input, 'PUT')
+}
+export function rotateInviteCode(id: number) {
+  return trainingRequest<TrainingInvite>(`teacher/invites/${id}/code`, {}, 'POST')
 }
 export function updateCaseAssignments(id: number, inviteIds: number[]) {
   return trainingRequest<TrainingTeacherCase>(`teacher/cases/${id}/assignments`, { inviteIds }, 'PUT')

@@ -1,0 +1,38 @@
+{
+  "schema": "aic-source-access-v1",
+  "sources": [
+    {
+      "sourceId": "mimic-iv-ed",
+      "version": "2.2",
+      "accessStatus": "PENDING",
+      "credentialingVerified": false,
+      "trainingVerified": false,
+      "duaVerified": false,
+      "verifiedAt": null,
+      "attestationSha256": null,
+      "officialChecksum": { "status": "PENDING", "manifestSha256": null, "files": [] }
+    },
+    {
+      "sourceId": "mietic",
+      "version": "1.0.0",
+      "accessStatus": "PENDING",
+      "credentialingVerified": false,
+      "trainingVerified": false,
+      "duaVerified": false,
+      "verifiedAt": null,
+      "attestationSha256": null,
+      "officialChecksum": { "status": "PENDING", "manifestSha256": null, "files": [] }
+    },
+    {
+      "sourceId": "vindr-cxr",
+      "version": "1.0.0",
+      "accessStatus": "PENDING",
+      "credentialingVerified": false,
+      "trainingVerified": false,
+      "duaVerified": false,
+      "verifiedAt": null,
+      "attestationSha256": null,
+      "officialChecksum": { "status": "PENDING", "manifestSha256": null, "files": [] }
+    }
+  ]
+}

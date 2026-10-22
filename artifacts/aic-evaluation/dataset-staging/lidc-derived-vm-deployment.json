@@ -1,0 +1,30 @@
+{
+  "schema": "aic-lidc-derived-vm-deployment-v1",
+  "deployedOn": "2026-10-12",
+  "host": "cloudbrain-vm",
+  "dataset": {
+    "privateRoot": "/data/aic-datasets/private-lidc-derived",
+    "archiveName": "肺部CT数据集LIDC-IDRI.zip",
+    "archiveBytes": 971428728,
+    "archiveSha256": "df825ef64ced5977c7bf02e8d247fe70c503f374bb97f6d2932898dba9749fbd",
+    "rawDirectoryMode": "0700",
+    "studentVisible": false
+  },
+  "aggregateAudit": {
+    "path": "/data/aic-datasets/lidc-derived-audit/lidc-derived-demo-audit.json",
+    "mode": "0644",
+    "clinicalScorable": false,
+    "clinicalStatus": "UNSCORABLE",
+    "internalTechnicalMetricsEligible": true
+  },
+  "gateway": {
+    "container": "cloudbrain-lesion-gateway",
+    "image": "sha256:5892e057316a4bf15667e720ed97de0ff37f2daf7798bf37e40a3ed54d9f790e",
+    "executionMode": "LOCAL_CPU_DEMO",
+    "demoOnly": true,
+    "health": "healthy",
+    "rawArchiveReadableByContainer": false,
+    "aggregateAuditReadableByContainer": true
+  },
+  "scope": "private internal slice-level engineering demonstration; no clinical release claim"
+}

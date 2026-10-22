@@ -9,6 +9,8 @@ import java.time.LocalDateTime;
 public class TrainingInvite {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(nullable=false, length=64, unique=true) private String codeHash;
+    /** Plain code so a teacher can show the registration link again. Null for invites created before this column. */
+    @Column(name="share_code", length=16) private String shareCode;
     @Column(nullable=false, length=64) private String label;
     @Column(nullable=false) private int maxUses;
     @Column(nullable=false) private int usedCount;
@@ -23,6 +25,11 @@ public class TrainingInvite {
     public TrainingInvite(String codeHash,String label,int maxUses,LocalDateTime expiresAt,Long createdBy,String creatorType) {
         this.codeHash=codeHash; this.label=label; this.maxUses=maxUses; this.expiresAt=expiresAt; this.createdBy=createdBy; this.creatorType=creatorType;
     }
+    public void rememberCode(String codeHash, String shareCode) {
+        this.codeHash = codeHash;
+        this.shareCode = shareCode;
+    }
+    public String getShareCode() { return shareCode; }
     public void edit(String label,Integer maxUses,LocalDateTime expiresAt,Boolean enabled) {
         if(label!=null) this.label=label;
         if(maxUses!=null) this.maxUses=maxUses;

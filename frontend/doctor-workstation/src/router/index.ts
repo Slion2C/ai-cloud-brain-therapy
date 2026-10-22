@@ -8,7 +8,7 @@ import '@/types/router'
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'Login', component: () => import('@/views/LoginView.vue'), meta: { layout: 'blank' } },
-  { path: '/student-register', name: 'StudentRegister', component: () => import('@/views/StudentRegisterView.vue'), meta: { layout: 'blank', title: '学生注册' } },
+  { path: '/student-register/:invite?', name: 'StudentRegister', component: () => import('@/views/StudentRegisterView.vue'), meta: { layout: 'blank', title: '学生注册' } },
   { path: '/training', name: 'TrainingList', component: () => import('@/views/TrainingListView.vue'), meta: { navId: 'training', title: '实训案例', roles: ['student'] } },
   { path: '/training/:id', name: 'TrainingCase', component: () => import('@/views/TrainingCaseView.vue'), meta: { navId: 'training', title: '案例作答', roles: ['student'] } },
   { path: '/training/staged/:id', name: 'TrainingStagedCase', component: () => import('@/views/TrainingStagedCaseView.vue'), meta: { navId: 'training', title: '分阶段病例', roles: ['student'] } },

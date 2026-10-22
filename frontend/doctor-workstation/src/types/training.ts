@@ -114,6 +114,11 @@ export interface TrainingTeacherCase {
   contentRevision?: number; consentStatus?: TrainingConsentStatus | null; consentExpiresAt?: string | null; consentDecidedAt?: string | null
   /** Sessions that can see this case. Optional for old local fixtures. */
   assignedInviteIds?: number[]
+  /** False when this de-identified case still needs another teacher's sign-off. */
+  medicalReviewApproved?: boolean
+  medicalReviewStatus?: TrainingReviewStatus | null
+  medicalReviewNote?: string | null
+  reviewPreferredName?: string | null
 }
 
 export interface TrainingSourceVisit {
@@ -134,10 +139,18 @@ export interface TrainingCaptureJob {
 export interface TrainingAiDraftQuestion {
   id: string; category: ConsultQuestionCategory; prompt: string; answer: string; key: boolean; after: string[]
 }
+export interface TrainingAiDraftOrder {
+  code: string; level: TrainingOrderLevel; reason: string | null
+}
+export interface TrainingAiDraftLab {
+  index: number; expected: 'HIGH' | 'LOW' | 'NORMAL'; note: string | null
+}
 export interface TrainingAiDraft {
   suggestedTitle: string; scenario: string | null; impression: string; note: string | null
   questions: TrainingAiDraftQuestion[]; difficulty: number; difficultyReasons: string[]
   reviewChecklist: string[]; modelUsed: boolean
+  orders?: TrainingAiDraftOrder[]; orderNote?: string | null
+  labs?: TrainingAiDraftLab[]
 }
 
 export type TrainingConsentScope = 'TEXT' | 'MEDIA' | 'AI_PROCESSING'
@@ -162,7 +175,7 @@ export interface TrainingUpdateCase {
   group?: string; origin?: TrainingOrigin
 }
 
-/** code is only present in the response that created the invite. */
+/** code is present when the server still has the registration code. */
 export interface TrainingInvite {
   id: number; label: string; maxUses: number; usedCount: number; expiresAt: string; enabled: boolean; createdAt: string; code: string | null
 }
@@ -209,11 +222,29 @@ export interface LabBlock { itemName: string; metrics: LabMetric[] }
 export interface ResultContent { exams: ExamBlock[]; labs: LabBlock[] }
 export interface LabKey { index: number; expected: TrainingLabFlag; note: string | null }
 export interface TeacherExam { itemName: string; findings: Finding[] }
-export interface ResultKey { labs: LabKey[]; teacherFindings: TeacherExam[] }
-export interface ResultKeyView { findings: TrainingAnswerKey[]; labs: LabKey[]; teacherFindings: TeacherExam[] }
+export interface ResultKey { labs: LabKey[]; teacherFindings: TeacherExam[]; summary?: string | null; rationale?: string | null }
+export interface ResultKeyView extends ResultKey { findings: TrainingAnswerKey[] }
+export interface ReviewSource { id: string; kind: 'CASE' | 'STUDENT' | 'TEACHER'; label: string; text: string }
+export interface ReviewQuote { sourceId: string; text: string }
+export type ReviewStatus = 'MATCH' | 'DIFFERENCE' | 'MISSING' | 'UNSCORABLE'
+export type ReviewAxisCode = 'EVIDENCE' | 'INTERPRETATION' | 'DIFFERENTIAL' | 'PLAN'
+export interface ReviewAxis { code: ReviewAxisCode; status: ReviewStatus; studentSummary: string; teacherSummary: string; feedback: string; quotes: ReviewQuote[] }
+export interface ReviewFlowNode { id: string; side: 'STUDENT' | 'TEACHER'; axis: ReviewAxisCode; sourceId: string; quote: string }
+export type ReviewFlowRelation = 'BASED_ON' | 'INTERPRETS' | 'CONSIDERS' | 'NEXT_STEP' | 'QUALIFIES' | 'CONTRADICTS'
+export interface ReviewFlowEdge { from: string; to: string; relation: ReviewFlowRelation; sourceId: string; quote: string }
+export interface ReviewFlow { nodes: ReviewFlowNode[]; edges: ReviewFlowEdge[] }
+export interface ResultReview { sources: ReviewSource[]; review: { overview: string; axes: ReviewAxis[]; flow: ReviewFlow } | null; generatedAt: string | null; assessment: 'UNSCORABLE' }
 export interface LabJudge { index: number; flag: TrainingLabFlag }
-export interface ResultAnswer { labs: LabJudge[] }
-export interface ResultScore { findingTotal: number; findingMatched: number; labTotal: number; labMatched: number }
+export interface ResultAnswer { labs: LabJudge[]; summary?: string | null }
+export interface EvidenceLink { diagnosis: string; statement: ReviewQuote; evidence: ReviewQuote; relation: 'SUPPORTS' | 'AGAINST' | 'UNCERTAIN' }
+export interface JudgmentChange { initial: ReviewQuote; current: ReviewQuote; evidence: ReviewQuote[]; decision: 'KEEP' | 'ADJUST' | 'UNCERTAIN'; reason: string }
+export interface ReasoningDocument { links: EvidenceLink[]; changes: JudgmentChange[] }
+export interface ReasoningView { sourceHash: string; sources: ReviewSource[]; document: ReasoningDocument; confirmed: boolean; stale: boolean; frozen: boolean; writable: boolean }
+export interface LearningReviewPair { referenceHash: string; original: ResultReview; revised: ResultReview }
+export interface LearningRevision { id: number; draftToken: string; version: number | null; summary: string; changeReason: string; submittedAt: string | null; review: LearningReviewPair | null }
+export interface LearningRevisionInput { draftToken: string; summary: string; changeReason: string }
+export interface LearningRevisionList { originalSummary: string; revisions: LearningRevision[] }
+export interface ResultScore { findingTotal: number; findingMatched: number; labTotal: number; labMatched: number; assessment?: 'UNSCORABLE' | null }
 
 export type StageStatus = 'LOCKED' | 'OPEN' | 'SUBMITTED'
 /** content is null while LOCKED; key and score only once SUBMITTED. */
@@ -292,7 +323,7 @@ export type TrainingCreateLabReading = Omit<TrainingCreateStaged, 'category'> & 
 /** Only CONSULT content and the LAB scene text are editable; keys are per stage type. */
 export interface TrainingStageEdit {
   content?: ConsultContent | Pick<ReadingContent, 'context' | 'priors'>
-  key?: ConsultKey | OrderKey | { labs: LabKey[] } | ReadingKey
+  key?: ConsultKey | OrderKey | { labs: LabKey[]; summary?: string | null; rationale?: string | null } | ReadingKey
 }
 
 // ===== 挑战榜 =====
@@ -311,8 +342,8 @@ export interface RankRow { rank: number; studentId: string; points: number; solv
 /** username is the login ID and never changes; displayName is what the leaderboard shows. */
 export interface StudentProfile { username: string; displayName: string }
 /** Login identifiers are deliberately ASCII and anonymous; Chinese names belong only in the optional leaderboard display name. */
-export const STUDENT_USERNAME_RULE = /^[A-Za-z][A-Za-z0-9_-]{1,31}$/
-export const STUDENT_USERNAME_HINT = '匿名登录账号须为 2 到 32 位，并以英文字母开头，可使用字母、数字、下划线或连字符；请勿填写真实姓名'
+export const STUDENT_USERNAME_RULE = /^[A-Za-z0-9]{6,20}$/
+export const STUDENT_USERNAME_HINT = '学号为 6 到 20 位字母或数字，登录时填写这个学号'
 /** Same rule as TrainingService.updateProfile. */
 export const DISPLAY_NAME_RULE = /^[\p{Script=Han}A-Za-z0-9_-]{2,16}$/u
 export const DISPLAY_NAME_HINT = '学生ID为 2 到 16 位中文、字母、数字、下划线或连字符'
@@ -366,6 +397,7 @@ export interface TrainingReview {
 export interface TrainingCaseReview {
   caseId: number; caseCode: string; title: string; caseType: TrainingCaseType; track: string | null; topic: string | null; topicLabel: string | null
   caseStatus: TrainingCaseStatus; status: TrainingReviewStatus; latest: TrainingReview | null
+  createdBy?: number | null
 }
 export interface TrainingTopicCoverage { track: string; topic: string; topicLabel: string; published: number; approved: number }
 export interface TrainingTrackGap { track: string; trackLabel: string; topics: string[] }

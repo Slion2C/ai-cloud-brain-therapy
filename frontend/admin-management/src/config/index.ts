@@ -19,7 +19,8 @@ export const doctorAppUrl = import.meta.env.VITE_DOCTOR_APP_URL
 
 /** A copied invitation must remain usable outside the current browser page. */
 export function buildStudentRegisterLink(code: string, appUrl = doctorAppUrl, origin = window.location.origin) {
-  const url = new URL(`${appUrl.trim().replace(/\/+$/, '')}/student-register`, origin)
+  const root = `${appUrl.trim().replace(/\/+$/, '')}/student-register/${encodeURIComponent(code)}`
+  const url = new URL(root, origin)
   url.searchParams.set('invite', code)
   return url.href
 }

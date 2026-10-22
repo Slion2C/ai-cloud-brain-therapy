@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cloudbrain.local/schemas/aic-p0-offline-review-v1.json",
+  "title": "Pending review and immutable import audit, separate from clinical labels",
+  "oneOf": [{"$ref": "#/$defs/pack"}, {"$ref": "#/$defs/import"}],
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "binding": {"type": "object", "required": ["runId", "cohortSha256", "versionsSha256"], "properties": {"runId": {"type": "string"}, "cohortSha256": {"$ref": "#/$defs/sha"}, "versionsSha256": {"$ref": "#/$defs/sha"}}, "additionalProperties": false},
+    "task": {
+      "type": "object", "required": ["taskId", "context", "source", "answer", "reason", "annotatedAt", "confirmed"],
+      "properties": {"taskId": {"type": "string"}, "context": {"type": "object"}, "source": {"type": "object"}, "answer": {"type": ["object", "null"]}, "reason": {"type": ["string", "null"]}, "annotatedAt": {"type": ["string", "null"], "format": "date-time"}, "confirmed": {"type": "boolean"}},
+      "additionalProperties": false
+    },
+    "pack": {
+      "type": "object", "required": ["schema", "runId", "cohortSha256", "versionsSha256", "packId", "packVersion", "toolSha256", "domain", "role", "issuedAt", "status", "reviewerId", "tasks", "instructions"],
+      "properties": {"schema": {"const": "aic-p0-review-pack-v1"}, "runId": {"type": "string"}, "cohortSha256": {"$ref": "#/$defs/sha"}, "versionsSha256": {"$ref": "#/$defs/sha"}, "packId": {"type": "string"}, "packVersion": {"const": 1}, "toolSha256": {"$ref": "#/$defs/sha"}, "domain": {"enum": ["triage", "lab", "prescription", "imaging"]}, "role": {"enum": ["A", "B", "C"]}, "issuedAt": {"type": "string", "format": "date-time"}, "status": {"enum": ["PENDING", "PARTIAL", "COMPLETE"]}, "reviewerId": {"type": ["string", "null"]}, "tasks": {"type": "array", "items": {"$ref": "#/$defs/task"}}, "instructions": {"type": "object"}},
+      "additionalProperties": false
+    },
+    "import": {
+      "type": "object", "required": ["schema", "binding", "packId", "domain", "role", "reviewerId", "submissionSha256", "registrySha256", "importedAt", "repeat", "caseAnswers"],
+      "properties": {"schema": {"const": "aic-p0-review-import-v1"}, "binding": {"$ref": "#/$defs/binding"}, "packId": {"type": "string"}, "domain": {"type": "string"}, "role": {"enum": ["A", "B", "C"]}, "reviewerId": {"type": "string"}, "submissionSha256": {"$ref": "#/$defs/sha"}, "registrySha256": {"$ref": "#/$defs/sha"}, "importedAt": {"type": "string", "format": "date-time"}, "repeat": {"type": "boolean"}, "caseAnswers": {"type": "object"}},
+      "additionalProperties": false
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { stagedMock } from '@/api/trainingStagedMock'
 import { resetTrainingMock } from '@/api/trainingMock'
 
 const api = vi.hoisted(() => ({
-  generateTrainingAiDraft: vi.fn(), applyTrainingAiDraft: vi.fn(), updateTeacherStage: vi.fn(), updateTeacherCase: vi.fn(),
+  generateTrainingAiDraft: vi.fn(), applyTrainingAiDraft: vi.fn(), fillTrainingLabPanel: vi.fn(), updateTeacherStage: vi.fn(), updateTeacherCase: vi.fn(),
 }))
 vi.mock('@/composables/useTraining', () => api)
 
@@ -12,7 +12,7 @@ import StagedCaseEditor from '@/components/training/StagedCaseEditor.vue'
 
 describe('StagedCaseEditor AI first-pass', () => {
   beforeEach(() => {
-    vi.clearAllMocks(); resetTrainingMock()
+    vi.clearAllMocks(); sessionStorage.clear(); resetTrainingMock()
     stagedMock.createFromRegistration({ registrationId: 9, caseCode: 'SC-AI-1', title: '真实脱敏病例', provenanceType: 'AUTHORIZED_DEIDENTIFIED' })
     api.generateTrainingAiDraft.mockResolvedValue(stagedMock.aiDraft())
     api.applyTrainingAiDraft.mockImplementation(async (_id: number, draft: any) => stagedMock.applyAiDraft(draft))
@@ -26,6 +26,8 @@ describe('StagedCaseEditor AI first-pass', () => {
     await w.findAll('button').find(b => b.text() === '生成 AI 草案')!.trigger('click')
     await flushPromises()
     expect(api.generateTrainingAiDraft).toHaveBeenCalledWith(2)
+    const impression = w.findAll('label').find(label => label.text().includes('教师的初步判断'))!.find('input')
+    expect((impression.element as HTMLInputElement).value).toBe('社区获得性肺炎')
     expect(w.text()).toContain('医生发布前复核清单')
     expect(w.text()).toContain('需要重新申请授权')
 

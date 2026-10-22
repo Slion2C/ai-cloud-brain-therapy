@@ -29,7 +29,7 @@
     <p v-if="!lines.length" class="empty">当前病例暂未提供可展示的对话内容。</p>
     <div class="challenge-note" role="note">
       <strong>真实病例挑战</strong>
-      <span>请从对话中的症状、时间线和查体线索形成首要诊断，补充至少一个鉴别方向和下一步计划。系统不会主动标出关键线索。</span>
+      <span>根据对话里的症状、时间和查体线索，按输入框下方的格式写出判断。系统不会标出关键线索。</span>
     </div>
   </section>
 </template>

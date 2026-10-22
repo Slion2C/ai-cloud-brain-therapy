@@ -140,6 +140,80 @@ public class TrainingTutorService {
         return content;
     }
 
+    /** Draft assistance for the open real-case result stage. No result key or hidden stage is sent to the model. */
+    public record ResultSynthesis(String summary) {}
+    public ResultSynthesis synthesizeResult(DoctorAccount d,Long caseId) {
+        training.requireStudent(d);
+        record Prep(Long attemptId,FollowUpRequest request) {}
+        Prep p=tx.execute(s -> {
+            TrainingAttempt a=attempts.findByCaseIdAndStudentId(caseId,d.getId()).orElseThrow(() -> new BusinessException("请先开始作答"));
+            TrainingCase c=training.stagedVisible(d,caseId,a);
+            if(!TrainingService.usesResultSynthesis(c)) throw new BusinessException("本题不支持综合总结");
+            TrainingCaseStage result=training.openStage(c,a,StagedContracts.RESULT);
+            if(consentService!=null && !consentService.grantedScopes(c).contains(TrainingCaseConsentService.AI_PROCESSING))
+                throw new BusinessException(403,"本案例尚未授权 AI 处理，可以自行填写总结");
+            requireDailyQuota(d.getId());
+            TrainingCaseStage consult=stage(c,StagedContracts.CONSULT);
+            ConsultContent record=training.decode(consult.getContentJson(),new TypeReference<ConsultContent>(){});
+            ConsultKey key=training.decode(consult.getKeyJson(),new TypeReference<ConsultKey>(){});
+            ConsultAnswer own=stageAnswers.findByAttemptIdAndStageNo(a.getId(),StagedContracts.CONSULT)
+                    .filter(r -> r.submitted() && r.getAnswerJson()!=null)
+                    .map(r -> training.decode(r.getAnswerJson(),new TypeReference<ConsultAnswer>(){}))
+                    .orElseThrow(() -> new BusinessException("请先提交初步判断"));
+            ResultContent content=training.decode(result.getContentJson(),new TypeReference<ResultContent>(){});
+            Map<String,Object> context=new LinkedHashMap<>();
+            context.put("问诊查体",record);
+            context.put("你已提交的初步判断",own.impression());
+            context.put("已展示的教师初步判断",key);
+            context.put("检验数值及单位和参考范围",nz(content.labs()));
+            context.put("检查资料",nz(content.exams()).stream().map(e -> {
+                Map<String,Object> exam=new LinkedHashMap<>();
+                exam.put("项目",e.itemName()); exam.put("所见",nz(e.findings()));
+                exam.put("质量局限",nz(e.qualityIssues())); exam.put("缺失信息",nz(e.missingInformation()));
+                exam.put("有影像附件",!nz(e.sources()).isEmpty());
+                return exam;
+            }).toList());
+            String text=training.encode(context);
+            if(text.length()>24000) throw new BusinessException("本题资料较多，请结合结果自行填写总结");
+            ExplainRequest request=new ExplainRequest("STAGED","真实病例结果综合分析","3 结果判断",text,List.of(),
+                    "仅作教学草稿。初步诊断不是确诊；仅有检验异常不能证明病因。缺少真实影像时不得声称已排除出血或发现梗死，缺少血糖等结果须明确未提供。");
+            return new Prep(a.getId(),new FollowUpRequest(request,null,List.of(),
+                    "请结合已给出的检验具体数值、单位、参考范围，症状查体和之前的初步判断，整理一份600字以内的综合总结。按【关键结果与意义】【可能病症及依据】【尚不能确定的事项】【下一步评估】分段。说明哪些结果支持或不足以支持此前判断，保留鉴别诊断。不得补造病史、影像或检验结果，不把待排诊断写成确诊。"));
+        });
+        FollowUpResult r=callAi(d.getId(),p.attemptId(),caseId,"RESULT_SYNTHESIS",() -> ai.followUpTraining(p.request()),
+                x -> x.answer()!=null && x.answer().strip().length()>=20 && x.answer().length()<=600,
+                "AI 总结暂不可用，你仍可自行填写、保存和提交");
+        // A second tab may have submitted while the model was running. Generation never writes an answer itself.
+        tx.executeWithoutResult(s -> {
+            TrainingAttempt a=attempts.findByCaseIdAndStudentId(caseId,d.getId()).orElseThrow(() -> new BusinessException("请先开始作答"));
+            training.openStage(training.stagedVisible(d,caseId,a),a,StagedContracts.RESULT);
+        });
+        return new ResultSynthesis(r.answer().strip());
+    }
+
+    ReviewResult reviewResult(DoctorAccount d,TrainingCase c,TrainingAttempt a,ReviewRequest request) {
+        tx.executeWithoutResult(s -> {
+            requireDailyQuota(d.getId());
+            if(consentService!=null && !consentService.grantedScopes(c).contains(TrainingCaseConsentService.AI_PROCESSING))
+                throw new BusinessException(403,"本案例尚未授权 AI 处理，可直接查看教师原答案");
+        });
+        return callAi(d.getId(),a.getId(),c.getId(),"RESULT_REVIEW",() -> ai.reviewTrainingResult(request),
+                result -> com.cloudbrain.common.training.TutorContracts.validReview(result,request),
+                "AI 复盘暂不可用，教师原答案和你的原文仍可对照，请稍后重试");
+    }
+
+    com.cloudbrain.common.training.LearningContracts.ReasoningDocument organize(DoctorAccount d,TrainingCase c,TrainingAttempt a,
+            com.cloudbrain.common.training.LearningContracts.ReasoningRequest request) {
+        tx.executeWithoutResult(s -> {
+            requireDailyQuota(d.getId());
+            if(consentService!=null && !consentService.grantedScopes(c).contains(TrainingCaseConsentService.AI_PROCESSING))
+                throw new BusinessException(403,"本案例尚未授权 AI 处理，可手动整理依据");
+        });
+        return callAi(d.getId(),a.getId(),c.getId(),"REASONING",() -> ai.organizeTraining(request),
+                result -> com.cloudbrain.common.training.LearningContracts.valid(result,request,true),
+                "AI 整理暂不可用，仍可手动补充、保存和提交答案");
+    }
+
     // ---------- explanations ----------
 
     public Notes notes(DoctorAccount d,Long caseId,Integer stage) {
@@ -315,6 +389,17 @@ public class TrainingTutorService {
                     TrainingCaseStage st=stage(c,no);
                     ResultContent x=training.decode(st.getContentJson(),new TypeReference<ResultContent>(){});
                     ResultKey k=training.decode(st.getKeyJson(),new TypeReference<ResultKey>(){});
+                    if(TrainingService.usesResultSynthesis(c)) {
+                        ResultAnswer own=stageAnswers.findByAttemptIdAndStageNo(a.getId(),no).filter(r -> r.getAnswerJson()!=null)
+                                .map(r -> training.decode(r.getAnswerJson(),new TypeReference<ResultAnswer>(){})).orElse(new ResultAnswer(List.of()));
+                        add(items,labels,"SUMMARY","综合总结复盘","综合总结（人工复盘，不自动判分）",
+                                "你的总结："+nz(own.summary())+"；教师初步判断："+nz(consultKey.impression()));
+                        extra=1;
+                        context=basics+"；完整结果："+training.encode(x);
+                        note="综合总结未自动判分；结合现有证据和资料局限复盘。";
+                        stageLabel="3 结果综合分析";
+                        break;
+                    }
                     findingItems(items,labels,c,a);
                     labItems(items,labels,x.labs(),k.labs(),judges(a,no));
                     context=basics+"；教师初步判断："+nz(consultKey.impression())+"；检查："
@@ -478,7 +563,7 @@ public class TrainingTutorService {
                 } else labErrors(labs,training.decode(st.getContentJson(),new TypeReference<ReadingContent>(){}).labs(),rk.labs(),judges(a,TrainingService.LAB_STAGE));
                 continue;
             }
-            findingErrors(findings,c,a);
+            if(!TrainingService.usesResultSynthesis(c)) findingErrors(findings,c,a);
             if(!c.isStaged()) continue;
             TrainingCaseStage st1=stage(c,StagedContracts.CONSULT);
             ConsultContent consult=training.decode(st1.getContentJson(),new TypeReference<ConsultContent>(){});
@@ -501,7 +586,7 @@ public class TrainingTutorService {
             for(String code:TrainingService.scoreOrder(training.decode(st2.getKeyJson(),new TypeReference<OrderKey>(){}),new OrderAnswer(nz(ans.picks()))).missedRequired())
                 orders.merge(optionName(options.get(code),code),1,Integer::sum);
             TrainingCaseStage st3=stage(c,StagedContracts.RESULT);
-            labErrors(labs,training.decode(st3.getContentJson(),new TypeReference<ResultContent>(){}).labs(),
+            if(!TrainingService.usesResultSynthesis(c)) labErrors(labs,training.decode(st3.getContentJson(),new TypeReference<ResultContent>(){}).labs(),
                     training.decode(st3.getKeyJson(),new TypeReference<ResultKey>(){}).labs(),judges(a,StagedContracts.RESULT));
         }
         Map<String,List<Row>> grouped=rows.stream().collect(Collectors.groupingBy(r -> r.track()+"/"+r.group(),LinkedHashMap::new,Collectors.toList()));

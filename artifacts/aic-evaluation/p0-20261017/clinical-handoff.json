@@ -1,0 +1,22 @@
+{
+  "clinicalMetricsEligible": false,
+  "clinicalStatus": "UNSCORABLE",
+  "clinicalUse": false,
+  "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a",
+  "containsCredentials": false,
+  "containsModelResponses": false,
+  "containsPrompts": false,
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "domain": "clinical",
+  "requirements": [
+    "Two qualified independent reviewers",
+    "Third reviewer for disagreements",
+    "At least seven days before repeat annotation",
+    "Documented source authorization"
+  ],
+  "runId": "aic-p0-20261017-v4",
+  "schema": "aic-p0-handoff-v1",
+  "status": "PENDING_EXTERNAL_REVIEW",
+  "versionsSha256": "e0025b0dabc202fc76484ce923dc1ead2197f03eac6455613b6fa03fefcd883d"
+}

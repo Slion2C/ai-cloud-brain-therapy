@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-run-v2",
+  "title": "Private P1.1 child run bound to an immutable P1 parent",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "runId", "parentRunId", "parentBindingSha256", "assetAuditSha256", "reviewBindingSha256", "bindingSha256", "clinicalStatus"],
+  "properties": {
+    "schema": {"const": "aic-p1-run-v2"},
+    "runId": {"type": "string"},
+    "parentRunId": {"type": "string"},
+    "parentBindingSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "assetAuditSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "reviewBindingSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "bindingSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "clinicalStatus": {"const": "UNSCORABLE"},
+    "modelSelectionAllowed": {"const": false},
+    "independentValidation": {"const": false}
+  }
+}

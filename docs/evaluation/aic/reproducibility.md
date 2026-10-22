@@ -8,6 +8,16 @@
 6. 运行产物只保存结构化指标、版本和 SHA-256，不保存患者原文、原始影像、Prompt 或完整模型响应。
 7. 竞赛材料必须同时提交失败案例、`REVIEW_REQUIRED` 案例、数据许可、模型权重来源和局限性。
 
+新增临床指标使用 [扩展输入契约](clinical-metrics-input.schema.json)。真实运行必须有 `clinicalEvaluation` 来源声明和对应的私有审计证据；将演示结果填成 `REAL_MODEL` 不构成验证。当前阻断报告可用下列空队列复现，不加入模拟患者或伪造预测：
+
+```bash
+node scripts/evaluate-aic-platform.mjs \
+  --input docs/evaluation/aic/platform-evaluation-pending.json \
+  --output artifacts/aic-evaluation/platform-report.json
+```
+
+新增公式和拒绝条件的回归测试为 `node --test scripts/tests/aic-clinical-metrics.test.mjs`，测试用例均为合成单元数据。置信区间同时记录请求次数、有效次数和统计分母为零的次数。
+
 提交前运行 `node scripts/create-aic-checksums.mjs`，生成 `artifacts/aic-evaluation/checksums.json`，记录评测脚本、算法实现和 AIC 文档的 SHA-256。真实病例、原始影像和患者标签不应放入该清单；数据集和模型权重的摘要应由各自的冻结脚本另行生成。
 
 ## CI 门禁

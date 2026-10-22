@@ -102,36 +102,47 @@ describe('useIndicatorRules', () => {
     expect(r.items.value).toEqual([])
   })
 
-  it('fetch() calls GET /api/admin/indicator-rules', async () => {
+  it('fetch() loads lab and exam rules separately', async () => {
     vi.resetModules()
     const { get } = await import('@/api/client')
     const { useIndicatorRules } = await import('@/composables/useSystem')
-    const mockData = [{ id: 1, indicatorName: '白细胞', itemType: 'lab' }]
-    vi.mocked(get).mockResolvedValueOnce({ code: 200, data: mockData })
+    const lab = [{ id: 1, indicatorName: '白细胞', resultType: 'LAB' }]
+    const exam = [{ id: 2, indicatorName: '头颅 CT', resultType: 'EXAM' }]
+    vi.mocked(get).mockReset()
+    vi.mocked(get)
+      .mockResolvedValueOnce({ code: 200, data: lab })
+      .mockResolvedValueOnce({ code: 200, data: exam })
 
     const r = useIndicatorRules()
     await r.fetch()
-    expect(get).toHaveBeenCalledWith('/api/admin/indicator-rules')
-    expect(r.items.value).toEqual(mockData)
+    expect(get).toHaveBeenCalledWith('/api/admin/indicator-rules?resultType=LAB')
+    expect(get).toHaveBeenCalledWith('/api/admin/indicator-rules?resultType=EXAM')
+    expect(r.items.value).toEqual([...lab, ...exam])
   })
 
-  it('fetch() falls back to res.items', async () => {
+  it('fetch() falls back to res.items and drops duplicate ids', async () => {
     vi.resetModules()
     const { get } = await import('@/api/client')
     const { useIndicatorRules } = await import('@/composables/useSystem')
-    const mockItems = [{ id: 2, indicatorName: '红细胞' }]
-    vi.mocked(get).mockResolvedValueOnce({ code: 200, items: mockItems })
+    const lab = [{ id: 2, indicatorName: '红细胞' }]
+    vi.mocked(get).mockReset()
+    vi.mocked(get)
+      .mockResolvedValueOnce({ code: 200, items: lab })
+      .mockResolvedValueOnce({ code: 200, data: [{ id: 2, indicatorName: '红细胞' }] })
 
     const r = useIndicatorRules()
     await r.fetch()
-    expect(r.items.value).toEqual(mockItems)
+    expect(r.items.value).toEqual(lab)
   })
 
   it('fetch() sets items to [] when both missing', async () => {
     vi.resetModules()
     const { get } = await import('@/api/client')
     const { useIndicatorRules } = await import('@/composables/useSystem')
-    vi.mocked(get).mockResolvedValueOnce({ code: 200 })
+    vi.mocked(get).mockReset()
+    vi.mocked(get)
+      .mockResolvedValueOnce({ code: 200 })
+      .mockResolvedValueOnce({ code: 200 })
 
     const r = useIndicatorRules()
     await r.fetch()

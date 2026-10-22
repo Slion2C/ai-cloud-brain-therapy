@@ -1,0 +1,106 @@
+{
+  "schema": "aic-lidc-derived-demo-audit-v1",
+  "dataset": "lidc-derived-yolo-slices-demo",
+  "source": {
+    "archiveName": "肺部CT数据集LIDC-IDRI.zip",
+    "archiveSha256": "df825ef64ced5977c7bf02e8d247fe70c503f374bb97f6d2932898dba9749fbd",
+    "archiveBytes": 971428728,
+    "format": "DERIVED_2D_YOLO_SLICES",
+    "modality": "CT-derived 2-D slices",
+    "officialRawLidcOrLuna": false,
+    "containsDicomVolumes": false,
+    "containsOfficialLunaAnnotations": false
+  },
+  "useScope": {
+    "privateUseOnly": true,
+    "studentVisible": false,
+    "internalTechnicalMetricsEligible": true,
+    "internalMetricScope": "slice-level engineering only",
+    "clinicalScorable": false,
+    "clinicalStatus": "UNSCORABLE",
+    "trainingOverlapStatus": "UNKNOWN",
+    "patientSplitStatus": "OVERLAP_DETECTED",
+    "purpose": "private CPU demonstration and slice-level pipeline integration only"
+  },
+  "archive": {
+    "members": 40418,
+    "unsafeMembers": 0,
+    "duplicateMembers": 0
+  },
+  "splits": {
+    "train": {
+      "images": 16229,
+      "labels": 16229,
+      "imageLabelPairs": 16229,
+      "missingLabels": 0,
+      "orphanLabels": 0,
+      "patients": 868,
+      "patientExtractionFailures": 0,
+      "classCounts": {
+        "Benign": 3995,
+        "Equivocal": 6308,
+        "Malignant": 5955
+      },
+      "invalidLabelRows": 0,
+      "duplicateImageStems": 0,
+      "duplicateLabelStems": 0
+    },
+    "valid": {
+      "images": 2648,
+      "labels": 2648,
+      "imageLabelPairs": 2648,
+      "missingLabels": 0,
+      "orphanLabels": 0,
+      "patients": 710,
+      "patientExtractionFailures": 0,
+      "classCounts": {
+        "Benign": 691,
+        "Equivocal": 978,
+        "Malignant": 981
+      },
+      "invalidLabelRows": 0,
+      "duplicateImageStems": 0,
+      "duplicateLabelStems": 0
+    },
+    "test": {
+      "images": 1327,
+      "labels": 1327,
+      "imageLabelPairs": 1327,
+      "missingLabels": 0,
+      "orphanLabels": 0,
+      "patients": 582,
+      "patientExtractionFailures": 0,
+      "classCounts": {
+        "Benign": 340,
+        "Equivocal": 517,
+        "Malignant": 473
+      },
+      "invalidLabelRows": 0,
+      "duplicateImageStems": 0,
+      "duplicateLabelStems": 0
+    }
+  },
+  "crossSplitPatientOverlap": {
+    "train__valid": 703,
+    "train__test": 575,
+    "valid__test": 503
+  },
+  "warnings": [
+    "DERIVED_2D_NOT_RAW_LIDC",
+    "PATIENT_OVERLAP_ACROSS_SPLITS",
+    "NOT_ELIGIBLE_FOR_CLINICAL_METRICS",
+    "NO_DOUBLE_BLIND_CLINICAL_REVIEW_EVIDENCE",
+    "NO_TRAINING_MEMBERSHIP_PROOF"
+  ],
+  "ok": true,
+  "totals": {
+    "images": 20204,
+    "labels": 20204,
+    "patientsBySplit": 2160,
+    "classCounts": {
+      "Benign": 5026,
+      "Equivocal": 7803,
+      "Malignant": 7409
+    }
+  }
+}

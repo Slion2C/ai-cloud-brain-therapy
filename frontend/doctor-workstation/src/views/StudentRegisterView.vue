@@ -2,21 +2,21 @@
   <main class="register-page">
     <form class="register-card" novalidate @submit.prevent="submit">
       <h1>实训学生注册</h1>
-      <p class="hint">请使用教师或管理员发放的邀请码。登录账号可以自行设置，例如 <code>lumen2026</code> 或 <code>team-blue</code>，无需使用学号或编号；请使用不含真实姓名的匿名账号。</p>
+      <p class="hint">请使用教师发放的邀请码，并用学号作为登录账号。注册完成后，在登录页输入学号和密码。</p>
       <ol class="flow-hint" aria-label="注册流程">
-        <li>输入本次实训的邀请码</li>
-        <li>设置匿名登录账号和密码</li>
-        <li>登录后查看教师分配的实训案例</li>
+        <li>确认本次实训的邀请码</li>
+        <li>填写学号并设置密码</li>
+        <li>用学号登录，查看教师分配的实训案例</li>
       </ol>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <p v-if="done" class="success" role="status">注册成功，登录账号为 <strong>{{ done }}</strong>。<router-link to="/login">去登录</router-link></p>
+      <p v-if="done" class="success" role="status">注册成功。请用学号 <strong>{{ done }}</strong> 登录。<router-link to="/login">去登录</router-link></p>
 
       <label for="sr-code">邀请码</label>
       <input id="sr-code" v-model="inviteCode" autocomplete="off" placeholder="如 ABCDE-FGHJK" :disabled="busy || !!done" />
 
-      <label for="sr-user">匿名登录账号</label>
-      <input id="sr-user" v-model="username" autocomplete="username" placeholder="例如 lumen2026 或 team-blue" :disabled="busy || !!done" />
+      <label for="sr-user">学号</label>
+      <input id="sr-user" v-model="username" autocomplete="username" inputmode="text" placeholder="例如 2023010101" :disabled="busy || !!done" />
 
       <label for="sr-pwd">密码</label>
       <input id="sr-pwd" v-model="password" type="password" autocomplete="new-password" placeholder="6-64 位" :disabled="busy || !!done" />
@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { studentRegister } from '@/composables/useTraining'
 import { STUDENT_USERNAME_HINT, STUDENT_USERNAME_RULE } from '@/types/training'
@@ -40,18 +40,36 @@ const inviteCode = ref(''), username = ref(''), password = ref(''), password2 = 
 const busy = ref(false), error = ref(''), done = ref('')
 const route = useRoute()
 
-function applyInviteQuery(value: unknown) {
-  // Vue Router can expose repeated query parameters as an array. Use the
-  // first value and normalize it exactly as the manual input is normalized.
-  const invite = Array.isArray(value) ? value[0] : value
-  if (typeof invite !== 'string') return
-  const normalized = invite.trim().slice(0, 32)
-  if (normalized) inviteCode.value = normalized
+function textOf(value: unknown) {
+  const item = Array.isArray(value) ? value[0] : value
+  return typeof item === 'string' ? item : ''
+}
+
+function inviteFromAddress() {
+  if (typeof window === 'undefined') return ''
+  const fromQuery = new URLSearchParams(window.location.search).get('invite') || ''
+  const pathMatch = window.location.pathname.match(/\/student-register\/([^/?#]+)/)
+  const fromPath = pathMatch ? decodeURIComponent(pathMatch[1]) : ''
+  return fromQuery || fromPath
+}
+
+function applyInvite(...values: unknown[]) {
+  // Vue Router can expose a repeated parameter as an array. Also read the
+  // browser address, because some clients open the path form of the link.
+  const raw = [...values, inviteFromAddress()].map(textOf).find(item => item.trim()) || ''
+  const normalized = raw.trim().slice(0, 32)
+  // A copied click event used to land in the link as "[object PointerEvent]".
+  if (/^[A-Za-z0-9-]{4,32}$/.test(normalized)) inviteCode.value = normalized
+}
+
+function readInvite() {
+  applyInvite(route.params?.invite, route.query?.invite)
 }
 
 // Run immediately for direct links and continue to react when a teacher sends
 // a new invite link while this view is already mounted.
-watch(() => route.query.invite, applyInviteQuery, { immediate: true })
+watch(() => [route.params.invite, route.query.invite], readInvite, { immediate: true })
+onMounted(readInvite)
 
 function validate(): string {
   if (!inviteCode.value.trim()) return '请输入邀请码'

@@ -1,6 +1,7 @@
 package com.cloudbrain.training;
 
 import com.cloudbrain.common.BusinessException;
+import com.cloudbrain.common.internal.client.NotificationInternalClient;
 import com.cloudbrain.doctor.domain.DoctorAccount;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -24,7 +25,11 @@ public class TrainingMedicalReview {
     public record Review(long id, long caseId, String reviewerName, String reviewerTitle, String verdict, String note, LocalDateTime createdAt) {}
     /** status: UNREVIEWED, APPROVED, CHANGES_REQUESTED, or STALE (approved, content changed since). */
     public record CaseReview(long caseId, String caseCode, String title, String caseType, String track, String topic, String topicLabel,
-                             String caseStatus, String status, Review latest) {}
+                             String caseStatus, String status, Review latest, Long createdBy) {}
+    /** Result of asking the other clinical teachers to sign a case. */
+    public record Notice(boolean notified, String preferredReviewerName) {}
+    /** What the author should see while waiting: status, the latest note, and who was asked first. */
+    public record AuthorView(String status, String note, String preferredReviewerName) {}
     public record Input(String verdict, String note) {}
     public record TopicCoverage(String track, String topic, String topicLabel, long published, long approved) {}
     /** Topics with no published case in a track. Only multi-specialty tracks are checked; imaging and ECG are single-domain. */
@@ -36,6 +41,7 @@ public class TrainingMedicalReview {
     private final JdbcTemplate db;
     @Autowired private TrainingCaseRepository cases;
     @Autowired private TrainingCaseConsentService consents;
+    @Autowired(required = false) private NotificationInternalClient notifications;
 
     public TrainingMedicalReview(JdbcTemplate db) {
         this.db = db;
@@ -84,7 +90,7 @@ public class TrainingMedicalReview {
 
     private static CaseReview view(Row c, Latest l) {
         return new CaseReview(c.id(), c.code(), c.title(), c.type(), c.track(), c.topic(), TrainingService.TOPICS.getOrDefault(c.topic(), c.topic()),
-                c.status(), status(l == null ? null : l.review().verdict(), l == null ? null : l.hash(), c.hash()), l == null ? null : l.review());
+                c.status(), status(l == null ? null : l.review().verdict(), l == null ? null : l.hash(), c.hash()), l == null ? null : l.review(), c.createdBy());
     }
 
     static String status(String verdict, String reviewedHash, String currentHash) {
@@ -112,15 +118,110 @@ public class TrainingMedicalReview {
         Row c = found.get(0);
         if (Objects.equals(c.createdBy(), d.getId())) throw new BusinessException("不能审核自己出的题，请由其他临床教师审核");
         TrainingCase entity=cases.lock(caseId).orElseThrow(() -> new BusinessException(404,"案例不存在"));
-        if(entity.isCapturedVisit()) {
-            if(entity.getPrivacyConfirmedAt()==null || entity.getMediaReviewConfirmedAt()==null)
-                throw new BusinessException("真实采集病例须先完成人工隐私和媒体复核");
-            consents.requirePublishable(entity);
-        }
+        if(entity.isCapturedVisit() && entity.getPrivacyConfirmedAt()==null)
+            throw new BusinessException("真实采集病例须先完成人工隐私核对");
+        if(entity.isCapturedVisit()) consents.requirePublishable(entity);
         db.update("INSERT INTO training_case_review(case_id,reviewer_id,reviewer_name,reviewer_title,verdict,note,content_hash) VALUES(?,?,?,?,?,?,?)",
                 caseId, d.getId(), Objects.toString(d.getName(), "未记录"), d.getTitle(), verdict, note.isEmpty() ? null : note, c.hash());
         return view(c, latest().get(caseId));
     }
+
+    /** Picks one stable teacher to name first. Any other teacher may still sign. */
+    static int preferredIndex(long caseId, int size) {
+        if (size <= 0) return -1;
+        return Math.floorMod(caseId, size);
+    }
+
+    /**
+     * Tells every other clinical teacher that this case is waiting for a signature.
+     * The same content is announced once; a later edit sends a new notice.
+     */
+    public Notice notifyReviewers(DoctorAccount author, long caseId) {
+        List<Row> found = rows(caseId);
+        if (found.isEmpty()) throw new BusinessException(404, "案例不存在或已下线");
+        Row c = found.get(0);
+        List<TeacherRef> others = otherTeachers(author.getId());
+        if (others.isEmpty() || notifications == null) return new Notice(false, null);
+        TeacherRef preferred = others.get(preferredIndex(caseId, others.size()));
+        try { ensureNoticeTable(); } catch (RuntimeException ignored) { /* the migration may already own the table */ }
+        if (c.hash().equals(savedNoticeHash(caseId))) return new Notice(false, preferred.name());
+        String authorName = author.getName() == null || author.getName().isBlank() ? "一位临床教师" : author.getName();
+        String title = "实训题待审核 " + c.code();
+        String content = "reviewCase=" + caseId + "\n" + authorName + "的实训题 " + c.code()
+                + " 等待医学审核。请" + preferred.name() + "优先审核，其他临床教师也可以签名。";
+        int sent = 0;
+        for (TeacherRef teacher : others) {
+            try {
+                notifications.create(new NotificationInternalClient.CreateNotificationRequest(
+                        "DOCTOR", teacher.id(), "TRAINING_REVIEW_REQUEST", title, content));
+                sent++;
+            } catch (RuntimeException ignored) {
+                // One unreachable inbox must not block the others or the author's request.
+            }
+        }
+        if (sent > 0) {
+            db.update("""
+                    INSERT INTO training_review_notice(case_id, content_hash, preferred_reviewer_id, notified_at)
+                    VALUES(?,?,?,CURRENT_TIMESTAMP(6))
+                    ON DUPLICATE KEY UPDATE content_hash=VALUES(content_hash), preferred_reviewer_id=VALUES(preferred_reviewer_id), notified_at=CURRENT_TIMESTAMP(6)
+                    """, caseId, c.hash(), preferred.id());
+        }
+        return new Notice(sent > 0, preferred.name());
+    }
+
+    public AuthorView authorView(long caseId) {
+        List<Row> found = rows(caseId);
+        if (found.isEmpty()) return new AuthorView(null, null, null);
+        Row c = found.get(0);
+        Latest latestReview = latest().get(caseId);
+        String status = status(latestReview == null ? null : latestReview.review().verdict(), latestReview == null ? null : latestReview.hash(), c.hash());
+        String note = latestReview == null ? null : latestReview.review().note();
+        return new AuthorView(status, note, preferredName(caseId));
+    }
+
+    private String preferredName(long caseId) {
+        try {
+            List<String> names = db.query("""
+                    SELECT a.name FROM training_review_notice n
+                    JOIN doctor_account a ON a.id = n.preferred_reviewer_id
+                    WHERE n.case_id=?
+                    """, (rs, n) -> rs.getString(1), caseId);
+            return names.isEmpty() ? null : names.get(0);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private String savedNoticeHash(long caseId) {
+        try {
+            List<String> hashes = db.query("SELECT content_hash FROM training_review_notice WHERE case_id=?",
+                    (rs, n) -> rs.getString(1), caseId);
+            return hashes.isEmpty() ? null : hashes.get(0);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private void ensureNoticeTable() {
+        db.execute("""
+                CREATE TABLE IF NOT EXISTS training_review_notice (
+                    case_id BIGINT NOT NULL PRIMARY KEY,
+                    content_hash CHAR(64) NOT NULL,
+                    preferred_reviewer_id BIGINT NULL,
+                    notified_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+                )
+                """);
+    }
+
+    private List<TeacherRef> otherTeachers(Long authorId) {
+        return db.query("""
+                SELECT id, name FROM doctor_account
+                WHERE enabled=1 AND role_id IN ('doctor','exam','lab') AND id<>?
+                ORDER BY id
+                """, (rs, n) -> new TeacherRef(rs.getLong(1), Objects.toString(rs.getString(2), "临床教师")), authorId);
+    }
+
+    private record TeacherRef(long id, String name) {}
 
     /** Publication gate used for cases that require a second clinical teacher's sign-off. */
     public boolean approved(Long caseId) {

@@ -1,0 +1,32 @@
+{
+  "bindingSha256": "4fbbbc70f2bef5b1a8cde3db3744a6d7bfffead7098fae2ad95a99a821804b99",
+  "clinicalMetrics": null,
+  "clinicalStatus": "UNSCORABLE",
+  "jarSha256": "9d5295994c07745fb1db8e4a41190d0f4bc0ca65461a2496c758862378f321e1",
+  "newModelCalls": 0,
+  "p0Binding": {
+    "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a",
+    "runId": "aic-p0-20261017-v4",
+    "versionsSha256": "e0025b0dabc202fc76484ce923dc1ead2197f03eac6455613b6fa03fefcd883d"
+  },
+  "p1BindingSha256": "409f1790e7eb85abfb6c38bb464eccf21fe2bcb336479d4483daf80e71302323",
+  "parentManifestSha256": "c6d0f80c7b8c6597f85b34b985e314fac59a0f42427f80627a51b494c4801bad",
+  "productionModified": false,
+  "runId": "aic-p2-20261017-v3",
+  "runtimeImage": "sha256:1841aebda3292d1ac415685d416f9937905f856681dd3061398a142e8d1d910f",
+  "schema": "aic-p2-versions-v1",
+  "studentTrialConducted": false,
+  "technicalOnly": true,
+  "tools": {
+    "backend/ai-service/src/main/java/com/cloudbrain/ai/security/EvidenceGateService.java": "f7fc13be0a238ae14db477442b4b77df25cbb015ac5790ead691e3167e784e2a",
+    "backend/ai-service/src/main/java/com/cloudbrain/evaluation/EvaluationGateReplay.java": "65aab45b009906363640010e8115b0077188e268ea6ec766a96a3109e7654499",
+    "backend/ai-service/src/main/java/com/cloudbrain/evaluation/P2SafetyRunner.java": "9948fc376d4cf9b8c2cd2c80b59e98782e77aebe03185aa9aba6ba0ebc3aef08",
+    "backend/common-service-lib/src/main/java/com/cloudbrain/common/ai/AiEvidenceClaim.java": "39080cd4971ba25c90f52f8e3d4ed483ff1efbb957608f7fa3267856c3bf892a",
+    "scripts/aic_p1_remote.py": "f1b035deace52135f1710316c675a852ab0f8e26a91d8fe7ef82cc8531372a9c",
+    "scripts/aic_p2/__init__.py": "e2fcb1c0bd7ff127f90d24157117391b43d3577df805bbd84b428f96bfcb80e1",
+    "scripts/aic_p2/workflow.py": "c15ed7b2a5fb2805432551c462db39653044a1177bd47295108f4e9198232182",
+    "scripts/aic_p2_remote.py": "24e18391498b9f30a8b420bd10fd18f3bdd1ab2b9be70bc197f145289c5bc834",
+    "scripts/run_aic_p2.py": "96ffa26b2d0a7e836487a40e57b2db02cf7227fac05aa2c42943a07287ff6f8f",
+    "scripts/verify_aic_p2_public.py": "49350ab2b41dd73c5a9f96162c1ba6ebbb9c5ecbc35ee1b3ab5383c99e4c810c"
+  }
+}

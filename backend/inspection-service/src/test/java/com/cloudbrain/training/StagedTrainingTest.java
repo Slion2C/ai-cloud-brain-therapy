@@ -280,7 +280,7 @@ class StagedTrainingTest {
         StagedDetail d=service.startStaged(student,50L);
         String transcript=d.stages().get(0).content().toString();
         assertThat(transcript).contains("发热多久","三天，最高38.6℃","听诊肺部","右下肺湿啰音");
-        service.saveStage(student,50L,1,node(new ConsultAnswer("肺炎；鉴别诊断为肺栓塞；下一步完善胸部影像和血常规并评估低氧风险")));
+        service.saveStage(student,50L,1,node(new ConsultAnswer("首要诊断：肺炎\n鉴别诊断：肺栓塞\n下一步：完善胸部影像和血常规并评估低氧风险")));
         d=service.submitStage(student,50L,1);
         assertThat(d.currentStage()).isEqualTo(2);
     }

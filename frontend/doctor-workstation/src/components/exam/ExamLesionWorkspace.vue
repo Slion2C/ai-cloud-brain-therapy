@@ -3,11 +3,13 @@
     <div v-if="error" class="lesion-notice error" role="alert">{{ error }}</div>
     <div v-if="!state.enabled" class="lesion-notice">肺结节服务尚未启用。完成本地 DICOM 网关及 GPU 配置后可使用；当前可继续普通影像流程和手工报告。</div>
     <div v-else-if="runtimeMetadataPresent" class="runtime-banner" :class="{demo: state.demoOnly, offline: state.runtimeAvailable===false}" role="status">
-      <strong>{{ runtimeLabel }}</strong>
+      <strong>检测：{{ runtimeLabel }}</strong>
+      <span>检索：{{ retrievalLabel }}</span>
       <span v-if="state.demoOnly">仅用于流程演示，结果不可作为临床结论。</span>
       <span v-if="state.modelRevision">模型 {{ state.modelRevision }}</span>
       <span v-if="state.indexRevision">索引 {{ state.indexRevision }}</span>
-      <span v-if="state.runtimeAvailable===false">网关状态待恢复，提交任务前请检查连接。</span>
+      <span v-if="state.executionMode==='REMOTE_GPU_UNAVAILABLE'">研究 GPU 主机不可用，未回退到演示模型，也未生成模拟结果。</span>
+      <span v-else-if="state.runtimeAvailable===false">网关状态待恢复，提交任务前请检查连接。</span>
     </div>
     <div class="lesion-grid">
       <section class="section-card viewer-card">
@@ -103,7 +105,8 @@
           <div class="review-scroll" v-if="tab===3"><article v-for="(c,i) in report?.citations || []" :key="i" class="lesion-row"><strong>{{ c.title }}</strong><p>{{ c.excerpt }}</p><p>{{ c.source }} · {{ c.version }}</p></article><p v-if="!report?.citations.length">尚无实际采用的引用。</p></div>
           <div v-if="!readonly" class="lesion-actions bottom-actions">
             <button class="btn btn-secondary" :disabled="blocked || !state.seriesId" @click="confirm">确认本次病灶</button>
-            <button class="btn btn-secondary" :disabled="blocked || dirty || state.status!=='CONFIRMED'" @click="action('retrieve')">检索相似病例</button>
+            <button v-if="state.retrievalEnabled===false || state.retrievalExecutionLocation==='REMOTE_RETRIEVAL_DISABLED'" class="btn btn-secondary" :disabled="blocked || dirty || state.status!=='CONFIRMED'" @click="action('retrieve')">整理不含相似病例的草稿</button>
+            <button v-else class="btn btn-secondary" :disabled="blocked || dirty || state.status!=='CONFIRMED' || state.retrievalExecutionLocation==='REMOTE_GPU_UNAVAILABLE'" @click="action('retrieve')">检索相似病例</button>
             <button class="btn btn-primary" :disabled="blocked || dirty || !state.analysisTaskId" @click="generate">生成报告草稿</button>
           </div>
         </div>
@@ -130,7 +133,9 @@ const series=computed(()=>state.value.import?.series.find(s=>s.id===selectedSeri
 const running=computed(()=>['QUEUED','RUNNING'].includes(state.value.status)),reportRunning=computed(()=>['PENDING','RUNNING'].includes(reportTask.value?.status||''))
 const blocked=computed(()=>busy.value||running.value||reportRunning.value||!state.value.enabled)
 const report=computed(()=>['SUCCEEDED','ADOPTED'].includes(reportTask.value?.status||'')?reportTask.value?.result as ReportData:undefined)
-const runtimeLabel=computed(()=>({local:'本地 CPU 演示',LOCAL_CPU_DEMO:'本地 CPU 演示',remote:'远程研究模型',REMOTE_GPU:'远程研究模型',UNKNOWN:'影像执行模式未知',DISABLED:'影像服务未启用',LEGACY:'兼容执行模式'} as Record<string,string>)[state.value.executionMode||'UNKNOWN']||`影像执行模式：${state.value.executionMode}`)
+const interfaceLabel=(value?:string)=>({local:'本地 CPU 演示',LOCAL_CPU_DEMO:'本地 CPU 演示',remote:'远程研究模型',REMOTE_GPU:'远程研究模型',REMOTE_GPU_UNAVAILABLE:'研究 GPU 主机不可用',REMOTE_RETRIEVAL_DISABLED:'未开启，不会回退到演示索引',LOCAL:'本地检索',UNKNOWN:'未知',DISABLED:'未启用',LEGACY:'兼容执行模式'} as Record<string,string>)[value||'UNKNOWN']||value||'未知'
+const runtimeLabel=computed(()=>interfaceLabel(state.value.detectionExecutionLocation||state.value.executionMode))
+const retrievalLabel=computed(()=>state.value.retrievalEnabled===false && state.value.retrievalExecutionLocation!=='REMOTE_GPU_UNAVAILABLE' ? interfaceLabel('REMOTE_RETRIEVAL_DISABLED') : interfaceLabel(state.value.retrievalExecutionLocation||state.value.executionMode))
 const runtimeMetadataPresent=computed(()=>Boolean(state.value.executionMode || state.value.modelRevision || state.value.indexRevision || state.value.retrievalExecutionLocation || state.value.demoOnly !== undefined || state.value.runtimeAvailable !== undefined))
 const draftText=computed(()=>report.value?[report.value.findings,report.value.impression,report.value.recommendations||'无适用建议',report.value.limitations][draftPage.value]:'')
 const lesionEvidenceSummary=computed<AiEvidenceSummary>(() => ({

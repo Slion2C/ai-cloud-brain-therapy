@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-ranking-export-v1",
+  "title": "Private frozen P1 ranking export",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "methodId", "rows"],
+  "properties": {
+    "schema": {"const": "aic-p1-ranking-export-v1"},
+    "methodId": {"type": "string"},
+    "scope": {"enum": ["fixed_pool", "full_gallery"]},
+    "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}
+  },
+  "$defs": {
+    "row": {"type": "object", "additionalProperties": false, "required": ["queryId", "ranking"],
+      "properties": {"queryId": {"type": "string"}, "ranking": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}}}
+  }
+}

@@ -148,8 +148,9 @@ docker compose --env-file .env \
 ```
 
 `lesion-tunnel` 不发布公网端口，只在网关容器网络命名空间内提供
-`127.0.0.1:18097`（检测）和 `127.0.0.1:18098`（影像库）转发。远程主机不可用时应显示明确失败状态，不能自动伪装成本地完整模型；切回 VM 演示模式时将
-`LESION_EXECUTION_MODE=local` 并只重建 `cloudbrain-lesion-gateway`。
+`127.0.0.1:18097`（检测）和 `127.0.0.1:18098`（影像库）转发。研究 GPU 主机可用时，VM 覆盖使用
+`LESION_REMOTE_GPU_HOST_STATUS=AVAILABLE`。需要暂停远程调用时改为 `UNAVAILABLE`：远程模式会在发起网络请求前拒绝调用，健康检查报告 `REMOTE_GPU_UNAVAILABLE`，不会回退到 CPU 演示，也不会生成模拟结果。修改后只重建 `cloudbrain-lesion-gateway`。切回 VM 演示模式时将
+`LESION_EXECUTION_MODE=local`。
 
 上述公网地址需要完成下面的 HTTPS 配置。基础 Compose 默认只提供 HTTP，`ADMIN_WEB_PORT` 默认是 `4000`；公网部署在 `.env` 中设置 `ADMIN_WEB_PORT=80`。本地开发的 `http://localhost` 与 `http://127.0.0.1` 可被浏览器视为可信本地来源，但公网 IP 的 HTTP 地址不具备这个例外。
 
@@ -422,6 +423,16 @@ docker compose build --no-cache
 # 修改 .env: GATEWAY_PORT=8081
 docker compose up -d
 ```
+
+## 实训学习记录
+
+`TRAINING_LEARNING_ENABLED` 默认 `false`。开启后，真实病例的阶段1、3提供证据整理与确认，全部阶段提交后提供独立修订及不计分复评。
+
+升级时先更新管理服务并确认 Flyway `V81__training_learning_records.sql` 成功，再更新 AI、检查服务和学生端，最后在部署环境设置 `TRAINING_LEARNING_ENABLED=true` 并重建检查服务容器。模型使用现有 `TRAINING_FLOW_MODEL` 和 `TRAINING_MODEL` 配置。
+
+验收需覆盖未开放阶段不可读取、正文变化后确认失效、修订版本不可覆盖、重复提交幂等，以及首次作答和成绩不变。教师依据缺失时保留 `UNSCORABLE`；学生确认表达不代表医学判断正确。
+
+回退时关闭开关并恢复原应用镜像，保留两张新增表及其中的学习记录，不回滚或删除首次作答。
 
 ## 生产环境注意事项
 

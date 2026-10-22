@@ -46,12 +46,11 @@ public class StudentRegisterService {
             throw new BusinessException(400, INVALID_INVITE);
         }
         if (accounts.existsByUsername(username)) {
-            throw new BusinessException(400, "该匿名登录账号已注册，请直接登录或换一个");
+            throw new BusinessException(400, "该学号已注册，请直接登录");
         }
-        // name starts as the learning nickname. A different account may already show the same nickname.
         Long shown = jdbc.queryForObject("select count(*) from doctor_account where role_id = 'student' and lower(name) = lower(?)", Long.class, username);
         if (shown != null && shown > 0) {
-            throw new BusinessException(400, "该匿名登录账号已被使用，请换一个");
+            throw new BusinessException(400, "该学号已被使用，请直接登录");
         }
         Long inviteId = ids.get(0);
         int updated = jdbc.update("update training_invite set used_count = used_count + 1 where id = ? and used_count < max_uses", inviteId);

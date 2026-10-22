@@ -4,6 +4,7 @@ import type { TrainingCaseReview } from '@/types/training'
 
 const api = vi.hoisted(() => ({ listCaseReviews: vi.fn(), fetchReviewCoverage: vi.fn(), submitCaseReview: vi.fn() }))
 vi.mock('@/composables/useTraining', () => api)
+vi.mock('@/api/client', () => ({ getDoctorInfo: () => ({ id: 7 }) }))
 
 import MedicalReviewPanel from '@/components/training/MedicalReviewPanel.vue'
 
@@ -15,6 +16,7 @@ const item = (extra: Partial<TrainingCaseReview> = {}): TrainingCaseReview => ({
 describe('MedicalReviewPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    sessionStorage.clear()
     api.listCaseReviews.mockResolvedValue([item(), item({ caseId: 6, caseCode: 'SC-02', status: 'APPROVED' }), item({ caseId: 7, caseCode: 'SC-03', status: 'STALE' })])
     api.fetchReviewCoverage.mockResolvedValue({ rows: [{ track: 'CLINICAL', topic: 'RESPIRATORY', topicLabel: '呼吸', published: 3, approved: 1 }],
       gaps: [{ track: 'CLINICAL', trackLabel: '临床思维', topics: ['神经'] }], published: 3, approved: 1 })
@@ -32,6 +34,28 @@ describe('MedicalReviewPanel', () => {
     expect(w.text()).toContain('SC-03')
     expect(w.text()).toContain('待复审')
     expect(w.text()).not.toContain('SC-02')
+  })
+
+  it('pulls the requested case out of the paged list', async () => {
+    api.listCaseReviews.mockResolvedValue(Array.from({ length: 6 }, (_, i) => item({ caseId: 10 + i, caseCode: `SC-${10 + i}` })))
+    const w = mount(MedicalReviewPanel, { attachTo: document.body })
+    await flushPromises()
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {})
+    window.dispatchEvent(new CustomEvent('training-review-focus', { detail: { caseId: 15, caseCode: 'SC-15' } }))
+    await flushPromises()
+    expect(document.getElementById('review-case-15')?.textContent).toContain('正在审核 SC-15')
+    expect(w.findAll('.reviews li').some(li => li.text().includes('SC-15'))).toBe(false)
+    expect(scroll).toHaveBeenCalled()
+    scroll.mockRestore()
+    w.unmount()
+  })
+
+  it('hides the signature form from the case author', async () => {
+    api.listCaseReviews.mockResolvedValue([item({ createdBy: 7 })])
+    const w = mount(MedicalReviewPanel)
+    await flushPromises()
+    expect(w.text()).toContain('不能自己签名')
+    expect(w.find('form').exists()).toBe(false)
   })
 
   it('jumps from a review row to its case details', async () => {

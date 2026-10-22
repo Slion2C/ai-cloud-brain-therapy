@@ -1,0 +1,129 @@
+{
+  "schema": "aic-evaluation-readiness-v1",
+  "status": "PREPARATION_BLOCKED",
+  "clinicalMetricsEligible": false,
+  "containsRawPatientData": false,
+  "containsRawModelResponses": false,
+  "sourceAccess": {
+    "registryValid": true,
+    "sourcesDeclared": 3,
+    "accessStatusCounts": {
+      "PENDING": 3
+    },
+    "officialChecksumStatusCounts": {
+      "PENDING": 3
+    },
+    "authorizedSources": 0,
+    "blockedSources": 3,
+    "fileVerificationRequested": 0,
+    "filesVerifiedSources": 0,
+    "fileVerificationFailedSources": 0
+  },
+  "taskCompatibility": {
+    "schema": "aic-task-compatibility-v1",
+    "artifact": "aggregate-only-task-compatibility",
+    "containsRawPatientData": false,
+    "containsRawModelResponses": false,
+    "clinicalMetricsEligible": false,
+    "tasks": {
+      "triage": {
+        "productFields": [
+          "actualDepartment"
+        ],
+        "referenceFields": [
+          "expectedDepartment"
+        ],
+        "labelStatus": "PENDING",
+        "compatible": false,
+        "status": "UNSCORABLE",
+        "blockers": [
+          "LABELS_NOT_FROZEN"
+        ],
+        "reasonCodes": [
+          "LABELS_NOT_FROZEN"
+        ],
+        "missingReferenceFieldCount": 0,
+        "unmatchedReferenceFieldCount": 0,
+        "clinicalMetricsEligible": false
+      },
+      "lab": {
+        "productFields": [
+          "actualAbnormalItems"
+        ],
+        "referenceFields": [
+          "expectedAbnormalItems"
+        ],
+        "labelStatus": "PENDING",
+        "compatible": false,
+        "status": "UNSCORABLE",
+        "blockers": [
+          "LABELS_NOT_FROZEN"
+        ],
+        "reasonCodes": [
+          "LABELS_NOT_FROZEN"
+        ],
+        "missingReferenceFieldCount": 0,
+        "unmatchedReferenceFieldCount": 0,
+        "clinicalMetricsEligible": false
+      },
+      "prescription": {
+        "productFields": [
+          "actualCovered"
+        ],
+        "referenceFields": [
+          "expectedCovered"
+        ],
+        "labelStatus": "PENDING",
+        "compatible": false,
+        "status": "UNSCORABLE",
+        "blockers": [
+          "LABELS_NOT_FROZEN"
+        ],
+        "reasonCodes": [
+          "LABELS_NOT_FROZEN"
+        ],
+        "missingReferenceFieldCount": 0,
+        "unmatchedReferenceFieldCount": 0,
+        "clinicalMetricsEligible": false
+      },
+      "imaging": {
+        "productFields": [
+          "actualCtLesionRelevance"
+        ],
+        "referenceFields": [
+          "expectedCtLesionRelevance"
+        ],
+        "labelStatus": "PENDING",
+        "compatible": false,
+        "status": "UNSCORABLE",
+        "blockers": [
+          "LABELS_NOT_FROZEN"
+        ],
+        "reasonCodes": [
+          "LABELS_NOT_FROZEN"
+        ],
+        "missingReferenceFieldCount": 0,
+        "unmatchedReferenceFieldCount": 0,
+        "clinicalMetricsEligible": false
+      }
+    },
+    "summary": {
+      "taskCount": 4,
+      "compatibleTasks": 0,
+      "blockedTasks": 4,
+      "unknownTaskCount": 0,
+      "reasonCodes": [],
+      "status": "UNSCORABLE"
+    }
+  },
+  "reasonCodes": [
+    "SOURCE_ACCESS_BLOCKED",
+    "SOURCE_ACCESS_PENDING",
+    "TASK_COMPATIBILITY_BLOCKED"
+  ],
+  "limitations": [
+    "declarations do not prove personal data access or clinical label validity",
+    "publisher labels are not project double-review labels",
+    "training overlap, frozen labels, real predictions and human review remain required"
+  ]
+}

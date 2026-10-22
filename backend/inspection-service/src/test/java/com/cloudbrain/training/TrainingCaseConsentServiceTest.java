@@ -84,4 +84,21 @@ class TrainingCaseConsentServiceTest {
         c.contentChanged();
         assertThat(service.studentVisible(c)).isFalse();
     }
+
+    @Test
+    void capturedCaseIsVisibleWithoutPatientConsent() {
+        TrainingCase c = new TrainingCase("REAL-5", "De-identified training case", "CHEST_CT", "ABNORMAL", null,
+                null, null, 1, "[]", "[]", "{}", "[]", "Server de-identification", null, 0, 9L);
+        ReflectionTestUtils.setField(c, "id", 72L);
+        c.provenanceType("AUTHORIZED_DEIDENTIFIED");
+        c.captured(5L, "{}");
+
+        service.requirePublishable(c);
+        assertThat(service.studentVisible(c)).isTrue();
+        assertThat(service.grantedScopes(c)).containsExactlyInAnyOrder(
+                TrainingCaseConsentService.TEXT,
+                TrainingCaseConsentService.MEDIA,
+                TrainingCaseConsentService.AI_PROCESSING);
+        verifyNoInteractions(consents);
+    }
 }

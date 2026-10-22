@@ -411,7 +411,14 @@ const handlers: Record<string, Handler> = {
   // 药品/库存管理
   // ================================================================
   // Mock mode keeps drug knowledge empty: dose limits and interactions come from pharmacists, not demo data.
-  'GET /api/admin/system-config/diagnosis-codes': () => ({ data: [] }),
+  'GET /api/admin/system-config/diagnosis-codes': () => ({
+    data: [{
+      codeSystem: 'ICD10_CN_CLINICAL_2.0',
+      count: 57,
+      sourceFile: '项目常用诊断起步集（按 ICD-10 国家临床版 2.0 的类目扩展规则整理，不是完整官方发布文件）',
+      importedAt: '2026-10-13T00:00:00',
+    }],
+  }),
   'GET /api/admin/drugs/knowledge': () => ({ data: mockDrugKnowledge }),
   'GET /api/admin/drugs/knowledge/interactions': () => ({ data: mockDrugInteractions }),
   'POST /api/admin/drugs/knowledge': (p) => {
@@ -601,10 +608,14 @@ const handlers: Record<string, Handler> = {
   }),
   'GET /api/admin/indicator-rules': () => list(mapItems(mockIndicatorRules, (r: any) => ({
     id: r.id,
-    resultType: r.itemType === 'exam' ? 'EXAM' : 'LAB',
-    itemName: r.indicatorName,
+    resultType: r.resultType || (r.itemType === 'exam' ? 'EXAM' : 'LAB'),
+    itemName: r.itemName || r.indicatorName,
     indicatorName: r.indicatorName,
-    riskLevel: '中风险',
+    normalRange: r.normalRange || '',
+    abnormalKeywords: r.abnormalKeywords || '',
+    riskLevel: r.riskLevel || '中风险',
+    explanation: r.explanation || '',
+    suggestion: r.suggestion || '',
     enabled: !!r.enabled,
   }))),
   'POST /api/admin/indicator-rule/save': (p) => ({

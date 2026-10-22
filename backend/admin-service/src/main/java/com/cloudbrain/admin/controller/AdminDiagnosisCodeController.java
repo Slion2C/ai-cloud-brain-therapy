@@ -20,8 +20,8 @@ import java.util.*;
 import java.util.regex.Pattern;
 
 /**
- * 诊断编码字典导入。只接受管理员上传的官方发布文件（如国家卫健委 ICD-10 国家临床版 2.0 的 CSV 导出），
- * 系统不预置任何编码；导入按「编码,名称」两列读取，同一编码再次导入时更新名称。
+ * 诊断编码字典导入。库内可有项目常用诊断起步集；完整国家临床版仍以管理员上传的官方 CSV 为准。
+ * 导入按「编码,名称」两列读取，同一编码再次导入时更新名称。任一行格式错误则整批不入库。
  */
 @RestController
 @RequestMapping("/api/admin/system-config/diagnosis-codes")

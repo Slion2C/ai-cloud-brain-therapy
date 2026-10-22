@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cloudbrain.local/schemas/aic-p0-run-v1.json",
+  "title": "Private AIC experiment registration",
+  "type": "object",
+  "required": ["schema", "runId", "createdAt", "seed", "cohortSha256", "cohortFileSha256", "versions", "versionsSha256", "counts", "sourceReceipts", "isolationReceiptSha256", "clinicalStatus", "methods"],
+  "properties": {
+    "schema": {"const": "aic-p0-run-v1"},
+    "runId": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "seed": {"const": 42},
+    "cohortSha256": {"$ref": "#/$defs/sha"},
+    "cohortFileSha256": {"$ref": "#/$defs/sha"},
+    "versionsSha256": {"$ref": "#/$defs/sha"},
+    "isolationReceiptSha256": {"$ref": "#/$defs/sha"},
+    "versions": {
+      "type": "object", "required": ["code", "model", "rules", "knowledge", "tool"],
+      "properties": {"weights": {"const": "UNKNOWN"}, "trainingMembership": {"const": "UNKNOWN"}},
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "counts": {"type": "object", "required": ["triage", "lab", "prescription"], "additionalProperties": {"$ref": "#/$defs/count"}},
+    "sourceReceipts": {"type": "array", "minItems": 3, "items": {"type": "object", "required": ["domain", "sourceSha256", "authorizationSha256"]}},
+    "clinicalStatus": {"const": "UNSCORABLE"},
+    "methods": {"type": "array", "minItems": 4, "maxItems": 4, "uniqueItems": true, "items": {"enum": ["none", "source_validity", "source_version", "claim_level"]}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "count": {"type": "object", "required": ["availablePatients", "selected", "target", "shortfall"], "additionalProperties": {"type": "integer", "minimum": 0}}
+  }
+}

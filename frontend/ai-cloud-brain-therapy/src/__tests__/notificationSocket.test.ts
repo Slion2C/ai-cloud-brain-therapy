@@ -303,4 +303,23 @@ describe('createNotificationSocket()', () => {
     socket.markRead(1)
     expect(mockWs.send).not.toHaveBeenCalled()
   })
+
+  it('pauses on persisted pagehide and reconnects on persisted pageshow', async () => {
+    const { createNotificationSocket } = await import('@/api/notificationSocket')
+    createNotificationSocket({ getToken: () => 't', onEvent: vi.fn() }).connect()
+    expect(global.WebSocket).toHaveBeenCalledTimes(1)
+
+    const pagehide = new Event('pagehide')
+    Object.defineProperty(pagehide, 'persisted', { value: true })
+    window.dispatchEvent(pagehide)
+    expect(mockWs.close).toHaveBeenCalled()
+    // pagehide must close the existing socket without opening a second one
+    expect((global.WebSocket as any).mock.calls.length).toBe(1)
+
+    const pageshow = new Event('pageshow')
+    Object.defineProperty(pageshow, 'persisted', { value: true })
+    window.dispatchEvent(pageshow)
+    // pageshow must immediately reconnect with a new WebSocket
+    expect((global.WebSocket as any).mock.calls.length).toBeGreaterThan(1)
+  })
 })

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-selfsup-model-source-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "modelId", "revision", "sourceUrl", "license", "modelCardSha256", "licenseFileSha256", "weightSha256", "weightHashSource", "intendedUse", "trainingMembership", "pretrainingModality", "notes"],
+  "properties": {
+    "schema": {"const": "aic-p1-selfsup-model-source-v1"},
+    "modelId": {"const": "microsoft/rad-dino"},
+    "revision": {"type": "string", "minLength": 40, "maxLength": 40},
+    "sourceUrl": {"type": "string", "format": "uri"},
+    "license": {"const": "MIT"},
+    "modelCardSha256": {"$ref": "#/$defs/sha"},
+    "licenseFileSha256": {"$ref": "#/$defs/sha"},
+    "weightSha256": {"$ref": "#/$defs/sha"},
+    "weightHashSource": {"type": "string", "minLength": 1},
+    "intendedUse": {"const": "INITIALIZATION_ONLY"},
+    "trainingMembership": {"const": "UNKNOWN"},
+    "pretrainingModality": {"const": "2D chest X-ray"},
+    "notes": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+  },
+  "$defs": {"sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+}

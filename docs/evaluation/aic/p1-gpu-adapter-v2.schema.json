@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-gpu-adapter-v2",
+  "title": "Private full-representative P1 smoke adapter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "bindingSha256", "modelRevision", "preprocessing", "executable", "executableSha256", "rois", "sourceManifest", "sourceManifestSha256", "endpoint"],
+  "properties": {
+    "schema": {"const": "aic-p1-gpu-adapter-v2"},
+    "bindingSha256": {"$ref": "#/$defs/sha"},
+    "verifiedGpu": {"const": true},
+    "tokenVerified": {"const": true},
+    "modelRevision": {"type": "string", "minLength": 1},
+    "preprocessing": {"type": "string", "minLength": 1},
+    "executable": {"type": "string", "minLength": 1},
+    "executableSha256": {"$ref": "#/$defs/sha"},
+    "arguments": {"type": "array", "items": {"type": "string"}},
+    "sourceManifest": {"type": "string", "minLength": 1},
+    "sourceManifestSha256": {"$ref": "#/$defs/sha"},
+    "endpoint": {"enum": ["http://127.0.0.1:18097/gpu/encode", "http://127.0.0.1:18199/gpu/encode"]},
+    "rois": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/roi"}}
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "roi": {
+      "type": "object", "additionalProperties": false,
+      "required": ["caseId", "sourceSha256", "input", "inputSha256"],
+      "properties": {
+        "caseId": {"type": "string", "minLength": 1},
+        "sourceSha256": {"$ref": "#/$defs/sha"},
+        "input": {"type": "string", "minLength": 1},
+        "inputSha256": {"$ref": "#/$defs/sha"}
+      }
+    }
+  }
+}

@@ -22,28 +22,27 @@ const button = (w: ReturnType<typeof render>, text: string) => w.findAll('button
 describe('ChallengeSettings', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('shows the AI suggestion and only fills the stars in when the teacher adopts it', async () => {
-    api.aiRateDifficulty.mockResolvedValue({ ...base, difficultyAi: 4, difficultyAiReasons: ['关键线索需主动问出'], difficultyAiAt: '2026-09-29T10:00:00' })
-    const w = render(base)
-    await button(w, 'AI 评估难度').trigger('click')
+  it('fills topic, group, stars and the note from AI assessment', async () => {
+    api.aiRateDifficulty.mockResolvedValue({
+      ...base, topic: 'NEURO', group: 'HEADACHE', track: 'CLINICAL', difficulty: 4, difficultyNote: '关键线索需主动问出',
+      difficultyAi: 4, difficultyAiReasons: ['关键线索需主动问出'], difficultyAiAt: '2026-09-29T10:00:00',
+    })
+    const w = render({ ...base, track: 'CLINICAL' } as TrainingTeacherCase)
+    await button(w, 'AI 评估').trigger('click')
     await flushPromises()
-    expect(w.find('[role=status]').text()).toContain('关键线索需主动问出')
+    expect(w.find('[role=status]').text()).toContain('已填入专题、分组、星级和难度说明')
     expect(w.find('[role=status] [role=img]').attributes('aria-label')).toBe('难度 4 星')
-    const stars = w.findAll('select')[1].element as HTMLSelectElement
-    expect(stars.value).toBe('2')
-    expect(api.updateTeacherCase).not.toHaveBeenCalled()
-
-    await button(w, '采用').trigger('click')
-    expect(stars.value).toBe('4')
-    api.updateTeacherCase.mockResolvedValue({ ...base, difficulty: 4 })
-    await button(w, '保存挑战设置').trigger('click')
-    expect(api.updateTeacherCase).toHaveBeenCalledWith(2, { difficulty: 4 })
+    const selects = w.findAll('select')
+    expect((selects[0].element as HTMLSelectElement).value).toBe('NEURO')
+    expect((selects[1].element as HTMLSelectElement).value).toBe('4')
+    expect((selects[2].element as HTMLSelectElement).value).toBe('HEADACHE')
+    expect((w.find('.note input').element as HTMLInputElement).value).toBe('关键线索需主动问出')
   })
 
   it('locks the stars and the AI button once students submitted, but still saves the topic alone', async () => {
     const w = render({ ...base, submittedCount: 3 })
     expect(w.findAll('select')[1].attributes('disabled')).toBeDefined()
-    expect(button(w, 'AI 评估难度').attributes('disabled')).toBeDefined()
+    expect(button(w, 'AI 评估').attributes('disabled')).toBeDefined()
     expect(w.text()).toContain('星级已锁定')
     await w.findAll('select')[0].setValue('GENERAL')
     api.updateTeacherCase.mockResolvedValue({ ...base, topic: 'GENERAL', submittedCount: 3 })

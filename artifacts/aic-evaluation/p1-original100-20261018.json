@@ -1,0 +1,241 @@
+{
+  "bindingSha256": "6d927b3213a0964e3cb2308ccf06bac8d5b714de78ed301b35341c8404cfbdd6",
+  "candidatePoolSha256": "510786afeb1be37460279614ddfa05f6fedb515b934f6c56d435ce701f90a4fa",
+  "clinicalMetrics": null,
+  "clinicalStatus": "UNSCORABLE",
+  "cohortSha256": "d839fb865bf77d206c7ac080bc38c47d94eb5574e99bcb9a46a4ab4202a3414f",
+  "containsCredentials": false,
+  "containsModelResponses": false,
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "containsVectors": false,
+  "createdDate": "2026-10-18",
+  "evidenceClass": "HISTORICAL_EXPLORATORY_REEVALUATION",
+  "gallerySha256": "f055f8a59f000d0ea56fa80f15450a8533ccd23e2408c01be266bc5d17e61e60",
+  "generation": {
+    "bindingSha256": "c68d118f25d480886c7c829371d52c23664d7538a435cf16d53e640b91c64939",
+    "cacheReused": 2,
+    "callUnit": "LOGICAL_ROI_ENCODING_REQUEST",
+    "completedQueries": 100,
+    "concurrency": 1,
+    "dispatchAttempts": 98,
+    "executionMode": "REAL_GPU_INFERENCE",
+    "failedAttempts": 0,
+    "frozenImageFiles": 504,
+    "inferenceCostSavings": null,
+    "maxAttemptsPerRoi": 2,
+    "modelRevision": "8b332dbcc542ca6b84b955269e547533960ab197",
+    "newModelCalls": 98,
+    "preprocessing": "ct-nodule-roi-v2-axial3-lung1500-600-margin10mm-w06-fit512",
+    "queryCount": 100,
+    "queryVectorSha256": "5ea174772d1446e836375e0b08fcac9fff8db6bcdcc71f3224952ee3c21c122d",
+    "receiptSha256": "99bb3cc0fe16e2f83f318a7035f124c1343b3a5738db2a00961f722aef3ad3d3",
+    "rowMappingSha256": "cbb9e1f4a294b6c99e72ec356b9ea1af37075cb901577f5fe6421fd51c704c1e",
+    "runId": "aic-p1-20261018-original100-cuda-v1",
+    "status": "SUCCEEDED",
+    "timeoutSeconds": 120,
+    "vectorShape": [
+      100,
+      1024
+    ]
+  },
+  "independentValidation": false,
+  "modelSelectionAllowed": false,
+  "parentBindingSha256": "409f1790e7eb85abfb6c38bb464eccf21fe2bcb336479d4483daf80e71302323",
+  "parentRunId": "aic-p1-20261017-v3",
+  "privateArchives": {
+    "azureGeneration": {
+      "bytes": 28233383,
+      "mode": "0600",
+      "publicContents": false,
+      "schema": "aic-p1-private-archive-receipt-v1",
+      "sha256": "38ea8228d6c7db475945757ebaff8113c9b8f8ebeeb05027ce0ad7e99ccd6e62"
+    },
+    "generation": {
+      "bytes": 32355604,
+      "files": 1227,
+      "mode": "0600",
+      "sha256": "b56be2a8ce424289446f1ed7e893bc954daf868bab00f443115809e44747e02b",
+      "status": "ARCHIVED"
+    },
+    "review": {
+      "bytes": 1163112424,
+      "files": 12770,
+      "mode": "0600",
+      "sha256": "cd992325af6c5d9110ee156ce6702be9af2d1d5ae64da1f5d01b5dafc332e4bb",
+      "status": "ARCHIVED"
+    }
+  },
+  "productionModified": false,
+  "productionVerification": {
+    "activeAssetHashesVerified": 46,
+    "configurationFilesVerified": 6,
+    "databaseTouched": false,
+    "gatewayExecutionMode": "REMOTE_GPU",
+    "gatewayHttpStatus": 200,
+    "gpuHttpStatus": 200,
+    "productionEncodeEnabled": false,
+    "productionRetrievalIndexVerified": false,
+    "researchIndexSha256": "6b8540fdfcee74e7961b52af95af967cdf716a1219cef6952597b82339be23be",
+    "researchIndexStatus": "UNCHANGED",
+    "status": "UNCHANGED",
+    "temporaryGpuPortReleased": true,
+    "temporaryResearchResourcesStopped": true
+  },
+  "remainingBlockers": [
+    "MISSING_ASSETS_OR_CHANNELS_FOR_3000_METHOD_RECORDS",
+    "FIXED_POOL_HUMAN_DOUBLE_REVIEW_AND_ADJUDICATION_PENDING",
+    "30_REPEAT_PAIRS_REQUIRE_INITIAL_REVIEW_AND_SEVEN_DAYS",
+    "176400_FULL_GALLERY_REFERENCES_PENDING",
+    "INDEPENDENT_PATIENT_COHORT_PENDING",
+    "TRAINING_MEMBERSHIP_EVIDENCE_PENDING"
+  ],
+  "replay": {
+    "assetOrChannelBlockedRecords": 3000,
+    "blockedRecords": 3200,
+    "blockedRecordsByMethod": {
+      "bge_shared": 100,
+      "bge_source": 100,
+      "ct-rad-dino-phase2-20261006": 200,
+      "ct-rad-dino-phase4-stack-20261006": 200,
+      "ct-rad-dino-phase5-stack-20261006": 200,
+      "ct-rad-dino-phase6-stack-20261006": 200,
+      "ct-rad-dino-style-20261006": 200,
+      "fixed_physical_fov": 200,
+      "full_proxy": 200,
+      "research-ct-dino-phase5-stack-20261006": 200,
+      "research-ct-dino-phase6-stack-20261006": 200,
+      "rrf_shared": 100,
+      "rrf_source": 100,
+      "strict_image_fusion": 200,
+      "structured_v4": 200,
+      "without_size": 200,
+      "without_structured": 200,
+      "without_text": 200
+    },
+    "clinicalMetrics": null,
+    "executionMode": "VECTOR_CACHE_REPLAY",
+    "galleryRows": 1764,
+    "invalidCircularControlRecords": 200,
+    "methodCount": 20,
+    "methodRecords": 4000,
+    "newInferenceSeconds": null,
+    "newModelCalls": 0,
+    "originalFixedPoolScoresReplaced": false,
+    "queryCount": 100,
+    "rankingDiagnostics": [
+      {
+        "fullGalleryTopKOverlapWithFrozenBaseline": {
+          "1": 1.0,
+          "10": 1.0,
+          "5": 1.0,
+          "50": 1.0
+        },
+        "partition": "development",
+        "queryDenominator": 50
+      },
+      {
+        "fullGalleryTopKOverlapWithFrozenBaseline": {
+          "1": 1.0,
+          "10": 1.0,
+          "5": 1.0,
+          "50": 1.0
+        },
+        "partition": "test",
+        "queryDenominator": 50
+      }
+    ],
+    "replayedRecords": 800,
+    "resumeCacheHits": 4000,
+    "technicalRelevanceMetrics": null
+  },
+  "review": {
+    "archives": [
+      {
+        "bytes": 376643536,
+        "imageFiles": 1493,
+        "role": "A",
+        "sha256": "2f8eb6a3c3d8f5ca5db26c493ac70df16a2157f993616396d4b231bf0739174d",
+        "tasks": 5000
+      },
+      {
+        "bytes": 376638862,
+        "imageFiles": 1493,
+        "role": "B",
+        "sha256": "cd36768318a73bf72e9c3bb19417f4b86258a93cf2d3b2bb95e857b3bf06b732",
+        "tasks": 5000
+      }
+    ],
+    "delayedRepeatPairsPending": 30,
+    "deliveryChecksums": [
+      {
+        "filesChecked": 1495,
+        "role": "A",
+        "status": "PASS"
+      },
+      {
+        "filesChecked": 1495,
+        "role": "B",
+        "status": "PASS"
+      }
+    ],
+    "fullGalleryReferencesCompleted": 0,
+    "fullGalleryReferencesRequired": 176400,
+    "humanReviewedPairs": 0,
+    "minimumRepeatDays": 7,
+    "pairReviewStatus": "PENDING",
+    "previewPairs": 5000,
+    "previewQA": {
+      "decodedSheets": 1493,
+      "dimensions": [
+        [
+          1024,
+          536
+        ],
+        [
+          1024,
+          1072
+        ],
+        [
+          1024,
+          1608
+        ]
+      ],
+      "metadataFiles": 0
+    },
+    "readyToHandoff": true,
+    "registeredQualifiedReviewers": 0,
+    "requiredPairs": 5000,
+    "requiredReviewersPerPair": 2,
+    "status": "PENDING_QUALIFIED_REVIEWERS",
+    "uniqueSourcePreviews": 1493
+  },
+  "runId": "aic-p1-20261018-original100-review-v1",
+  "schema": "aic-p1-original100-completion-v1",
+  "status": "ENGINEERING_COMPLETE_REVIEW_PENDING",
+  "technicalOnly": true,
+  "toolManifestSha256": "72d676b1e0262d89957e1ec135512ba2161b4e41f384f3c35fcffe18aa8c23e2",
+  "validation": {
+    "fullBashGate": {
+      "reason": "WSL_BIN_BASH_UNAVAILABLE",
+      "status": "NOT_RUN"
+    },
+    "linuxImagingTests": {
+      "passed": 134,
+      "status": "PASS"
+    },
+    "localRemoteTools": "MATCH",
+    "nodeContractTests": {
+      "passed": 53,
+      "status": "PASS"
+    },
+    "p0StaticGate": "PASS",
+    "p1PythonTests": {
+      "passed": 90,
+      "status": "PASS"
+    },
+    "privateHandoffValidation": "PASS",
+    "publicReleaseValidation": "PASS",
+    "schemaValidation": "PASS"
+  }
+}

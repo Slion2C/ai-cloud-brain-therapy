@@ -1,0 +1,12 @@
+{
+  "clinical-handoff.json": "5a90a54b2ffebc50f3ca7c86de8e1a0e45a87fdee66680a81e699e07b68464ef",
+  "compatibility.json": "26fde19eb900d117ed471a3c6903bcc4efde1656b9e8f9cca589ead1b713eb84",
+  "discipline-handoff.json": "2365a73cd0c3409f0f834df808e3eda5843778326e7f36b19cc0c0ffab39f9de",
+  "gate-replay.json": "70afeb8f5df44f5a31557c2f40bc7f5016c2faf984976f8db2a14586a95734c9",
+  "imaging-audit.json": "263c8d5ce01ff41ca54d5f9f91ac5af0a9ebcd1bd08f59947f79cc59bf883297",
+  "imaging-handoff.json": "ef6bd85faf113b97184f7975fe1e4f9adb907e04b6664825d0c67a844d2da806",
+  "private-archive-receipt.json": "63a18dcd399acd023120365d153b1646942c177cfcba156c8a46bae54b480698",
+  "release.json": "4a05ee3aeeeea33dea5e02bc587c28c912f25e94a0bdfe3ef0277b133ddd3b7d",
+  "report.json": "fc4bced4f9f506e6b3bf021efcd2bfa8215a40fcdaf81bc918561c11f9cbff4b",
+  "reproduction.json": "3580878bc18ed0bb7f04fb88bd632e61f4b1e4c7947441f77a3268f0106c1c9c"
+}

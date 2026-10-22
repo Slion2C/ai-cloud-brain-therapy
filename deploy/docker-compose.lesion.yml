@@ -15,6 +15,7 @@ services:
       # adapter. Switch explicitly to `remote` only when the SSH tunnel and
       # GPU token are present (see the remote-gpu profile below).
       LESION_EXECUTION_MODE: ${LESION_EXECUTION_MODE:-local}
+      LESION_REMOTE_GPU_HOST_STATUS: ${LESION_REMOTE_GPU_HOST_STATUS:-AVAILABLE}
       LESION_DATA_DIR: /data
       LESION_SERVICE_TOKEN: ${LESION_SERVICE_TOKEN:-}
       LESION_GPU_TOKEN: ${LESION_GPU_TOKEN:-}

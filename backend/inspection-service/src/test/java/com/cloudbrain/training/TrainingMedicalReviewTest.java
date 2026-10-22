@@ -17,6 +17,8 @@ class TrainingMedicalReviewTest {
         // A request for changes stays open until someone reviews again.
         assertThat(TrainingMedicalReview.status("CHANGES_REQUESTED", h, "other")).isEqualTo("CHANGES_REQUESTED");
         assertThat(h).hasSize(64);
+        assertThat(TrainingMedicalReview.preferredIndex(72, 4)).isEqualTo(0);
+        assertThat(TrainingMedicalReview.preferredIndex(73, 4)).isEqualTo(1);
     }
 
     @Test
@@ -38,6 +40,6 @@ class TrainingMedicalReviewTest {
     }
 
     private static CaseReview c(long id, String track, String topic, String caseStatus, String status) {
-        return new CaseReview(id, "C" + id, "题" + id, "STAGED", track, topic, topic, caseStatus, status, null);
+        return new CaseReview(id, "C" + id, "题" + id, "STAGED", track, topic, topic, caseStatus, status, null, null);
     }
 }

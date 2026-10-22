@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-asset-audit-v2",
+  "title": "Private P1 research asset audit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "assetCount", "verifiedCount", "blockedCount", "assets", "blockers", "clinicalStatus"],
+  "properties": {
+    "schema": {"const": "aic-p1-asset-audit-v2"},
+    "createdAt": {"type": "string"},
+    "assetCount": {"type": "integer", "minimum": 0},
+    "verifiedCount": {"type": "integer", "minimum": 0},
+    "blockedCount": {"type": "integer", "minimum": 0},
+    "required": {"type": "array", "items": {"type": "string"}},
+    "assets": {"type": "array", "items": {"type": "object"}},
+    "verifiedAssets": {"type": "array", "items": {"type": "object"}},
+    "blockers": {"type": "array", "items": {"type": "object"}},
+    "clinicalStatus": {"const": "UNSCORABLE"},
+    "independentValidation": {"const": false}
+  }
+}

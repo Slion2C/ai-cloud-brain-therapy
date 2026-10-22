@@ -123,10 +123,71 @@ function checkSecrets() {
   }
 }
 
+function checkAiRelevanceLabels() {
+  const labels = readJson('artifacts/aic-evaluation/ai-relevance-labels.json')
+  if (!labels) return
+  if (labels.schema !== 'aic-ai-relevance-labels-v1') fail('AI 相关性标签 schema 必须为 aic-ai-relevance-labels-v1')
+  if (labels.name !== 'AI相关性标签') fail('AI 相关性标签名称必须为 AI相关性标签')
+  if (labels.status !== 'AI_SIMULATED' || labels.humanReviewed !== false || labels.clinicalMetricsEligible !== false || labels.sameModelCorrelatedRoleSimulation !== true) {
+    fail('AI 相关性标签必须保持 AI_SIMULATED，且不能作为人工或临床证据')
+  }
+  const pairs = Array.isArray(labels.pairs) ? labels.pairs : []
+  if (labels.pairCount !== 300 || pairs.length !== 300) fail('AI 相关性标签必须包含 300 对')
+  const ids = new Set(pairs.map(pair => pair?.pairId))
+  if (ids.size !== pairs.length) fail('AI 相关性标签 pairId 必须唯一')
+  const allowed = new Set(['0', '1', '2', 'UNKNOWN'])
+  let failed = 0
+  for (const pair of pairs) {
+    if (pair?.status !== 'AI_SIMULATED' || pair?.humanReviewed !== false) fail('AI 相关性标签中的单对记录不能标成人工审核')
+    if (pair?.error === true) {
+      failed += 1
+      if (pair.label != null) fail('失败的 AI 相关性对不能补造标签')
+    } else if (!allowed.has(pair?.label)) fail('AI 相关性标签只允许 0、1、2 或 UNKNOWN')
+  }
+  if (labels.failed !== failed) fail('AI 相关性标签的失败计数与逐对记录不一致')
+  const pending = readJson('docs/evaluation/aic/imaging-relevance-labels.json')
+  if (pending && (pending.metrics !== 'UNSCORABLE' || pending.labelStatus !== 'PENDING_CLINICAL_ADJUDICATION')) {
+    fail('项目待审相关性队列不能因 AI 标签而改为可评分')
+  }
+  const projectLabels = readJson('artifacts/aic-evaluation/project-lesion-ai-relevance-labels.json')
+  if (!projectLabels) return
+  if (projectLabels.name !== '项目病灶对 AI 相关性标签' || projectLabels.pairSource !== 'project-lesion-pairs-20261013') {
+    fail('项目病灶对 AI 相关性标签来源标识不正确')
+  }
+  if (projectLabels.status !== 'AI_SIMULATED' || projectLabels.humanReviewed !== false || projectLabels.clinicalMetricsEligible !== false) {
+    fail('项目病灶对 AI 相关性标签不能作为人工或临床证据')
+  }
+  const projectPairs = Array.isArray(projectLabels.pairs) ? projectLabels.pairs : []
+  if (projectLabels.pairCount !== 300 || projectPairs.length !== 300 || new Set(projectPairs.map(pair => pair?.pairId)).size !== 300) {
+    fail('项目病灶对 AI 相关性标签必须包含 300 个唯一 pairId')
+  }
+  if (projectLabels.repeatAnnotations?.status !== 'PENDING' || projectLabels.repeatAnnotations?.minimumIntervalDays !== 7) {
+    fail('项目病灶对的 AI 重复标注未到期时必须保持 PENDING')
+  }
+  const textLabels = readJson('artifacts/aic-evaluation/ai-text-task-labels.json')
+  if (!textLabels) return
+  if (textLabels.status !== 'AI_SIMULATED' || textLabels.humanReviewed !== false || textLabels.clinicalMetricsEligible !== false || textLabels.priorLabelsUnchanged !== true) {
+    fail('新增文本 AI 标签不能改写旧结果或充当临床证据')
+  }
+  if (textLabels.addedSubjects?.triage !== 0) fail('分诊冻结测试集没有可追加患者')
+  const textItems = Array.isArray(textLabels.items) ? textLabels.items : []
+  if (textItems.length !== 36 || textLabels.failed !== textItems.filter(item => item?.error === true).length) {
+    fail('新增文本 AI 标签必须是 36 条，且失败计数一致')
+  }
+  if (textItems.some(item => item?.status !== 'AI_SIMULATED' || item?.humanReviewed !== false)) {
+    fail('新增文本 AI 标签中的单条记录不能标成人工审核')
+  }
+  const lndb = readJson('artifacts/aic-evaluation/dataset-staging/lndb-staging.json')
+  if (lndb && lndb.status === 'PACKAGE_NOT_PROVIDED' && lndb.clinicalMetricsEligible !== false) {
+    fail('未提供的 LNDb 包不能进入临床评分')
+  }
+}
+
 checkClinicalSchema()
 checkManifest()
 checkInternalAuthSample()
 checkSecrets()
+checkAiRelevanceLabels()
 
 const result = { schema: 'aic-p0-static-gate-v1', ok: failures.length === 0, failures, warnings }
 console.log(JSON.stringify(result, null, 2))

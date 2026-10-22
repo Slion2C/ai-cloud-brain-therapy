@@ -17,7 +17,9 @@ public class TrainingDifficultyService {
         评估维度：关键线索的隐蔽程度（主诉是否直接指向诊断）、需要主动问到的关键问题数量、开单中必开项与不必要项的干扰、
         检验判断的陷阱（如临界值、正常值掩盖异常）、影像或所见中应拒绝的 AI 结论、需要排除的鉴别诊断广度。
         星级：1 主诉即可判断；2 常规思路可完成；3 需要综合多个线索；4 关键线索隐蔽、有明显干扰项；5 需要多步推理且多处陷阱。
-        严格输出JSON：{"stars":1到5的整数,"reasons":["每条一句话，最多5条"]}。不输出Markdown。
+        同时判断专题和分组。topic 必须是题目结构里 allowedTopics 中的编码；group 必须是 allowedGroups 中的编码。
+        note 用一句话说明难度，最多200字，不要写姓名、电话或单号。
+        严格输出JSON：{"stars":1到5的整数,"reasons":["每条一句话，最多5条"],"topic":"编码","group":"编码","note":"难度说明"}。不输出Markdown。
         """;
     private final ExamModelClient model;
     public TrainingDifficultyService(ExamModelClient model){this.model=model;}
@@ -40,6 +42,18 @@ public class TrainingDifficultyService {
             if(s.length()>100)throw new BusinessException(INVALID);
             if(!s.isEmpty())list.add(s);
         }
-        return new Result(stars,List.copyOf(list));
+        return new Result(stars,List.copyOf(list),code(out,"topic",32),code(out,"group",32),sentence(out,"note",200));
+    }
+    private static String code(JsonNode out,String name,int max) {
+        JsonNode node=out.path(name);
+        if(!node.isTextual()) return null;
+        String value=node.asText().strip();
+        return value.isEmpty() || value.length()>max || !value.matches("[A-Z0-9_]+") ? null : value;
+    }
+    private static String sentence(JsonNode out,String name,int max) {
+        JsonNode node=out.path(name);
+        if(!node.isTextual()) return null;
+        String value=node.asText().strip();
+        return value.isEmpty() || value.length()>max ? null : value;
     }
 }

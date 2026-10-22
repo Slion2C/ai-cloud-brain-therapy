@@ -194,6 +194,25 @@ class TrainingCaptureSecurityTest {
                 .isInstanceOf(com.cloudbrain.common.BusinessException.class);
     }
 
+    @Test
+    void controlledFailureKeepsDeidentifyValidationReasonsInsteadOfTimeout() {
+        assertThat(service.controlledCaptureFailure("AI 脱敏重写与输出复核",
+                new com.cloudbrain.common.BusinessException("AI 脱敏结果未保留数值：3.2")))
+                .contains("AI 输出关键事实未保留").doesNotContain("或超时");
+        assertThat(service.controlledCaptureFailure("AI 脱敏重写与输出复核",
+                new com.cloudbrain.common.BusinessException("AI 脱敏结果新增了诊断性结论")))
+                .contains("AI 输出新增了来源没有的内容");
+        assertThat(service.controlledCaptureFailure("AI 脱敏重写与输出复核",
+                new com.cloudbrain.common.BusinessException("AI 脱敏结果关键字段关系未保留：LAB_METRIC_1")))
+                .contains("AI 输出关键字段关系未保留");
+        assertThat(service.controlledCaptureFailure("AI 脱敏重写与输出复核",
+                new com.cloudbrain.common.BusinessException("AI 脱敏结果未保留否定关系")))
+                .contains("AI 输出未保留否定关系");
+        assertThat(service.controlledCaptureFailure("AI 脱敏重写与输出复核",
+                new com.cloudbrain.common.BusinessException("未知错误")))
+                .contains("或超时");
+    }
+
     private static DoctorAccount account(Long id, String role) {
         DoctorAccount d = mock(DoctorAccount.class);
         when(d.getId()).thenReturn(id);

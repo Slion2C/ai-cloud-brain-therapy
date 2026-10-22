@@ -17,7 +17,7 @@
       <template v-else>
         <nav class="step-nav" aria-label="阶段切换">
           <button v-for="(t, i) in STEP_TITLES" :key="t" type="button" :aria-current="view === i ? 'step' : undefined"
-            :class="[stepStatus(i), { on: view === i }]" :disabled="!reachable(i)" @click="view = i">
+            :class="[stepStatus(i), { on: view === i }]" :disabled="!reachable(i) || busy" @click="changeView(i)">
             <span class="dot" aria-hidden="true">{{ stepStatus(i) === 'success' ? '✓' : i + 1 }}</span>
             <span class="label">{{ t }}<span v-if="stepStatus(i) === 'success'" class="sr-only">（已完成）</span></span>
           </button>
@@ -33,8 +33,8 @@
             :key-questions="(consult.key as ConsultKey | null)?.keyQuestions" :submitted="consult.status !== 'OPEN'" :busy="busy"
             @ask="ask" @detail="keepImpression" />
           <div v-if="realCase" class="real-challenge" role="note">
-            <strong>真实病例综合判断</strong>
-            <span>请写出首要诊断、至少一个鉴别诊断，以及下一步检查或处理计划。对话不会额外提示关键问题。</span>
+            <strong>提交本阶段的格式</strong>
+            <span>下面三项都要填写，每一项至少 2 个字。填完才能提交。</span>
           </div>
           <div v-if="consult.status === 'OPEN' && followUps.length" class="follow" aria-live="polite">
             <p class="small">患者的回答里有新线索，可以接着问：</p>
@@ -44,13 +44,29 @@
               </li>
             </ul>
           </div>
-          <label class="field">你的初步判断
+          <div v-if="realCase" class="real-parts">
+            <label class="field">首要诊断
+              <input v-model="primaryDx" maxlength="200" :disabled="consult.status !== 'OPEN' || busy" placeholder="例如：急性脑梗死" />
+            </label>
+            <label class="field">鉴别诊断
+              <input v-model="differentialDx" maxlength="200" :disabled="consult.status !== 'OPEN' || busy" placeholder="例如：脑出血、低血糖" />
+            </label>
+            <label class="field">下一步检查或处理计划
+              <textarea v-model="nextPlan" rows="2" maxlength="300" :disabled="consult.status !== 'OPEN' || busy" placeholder="例如：完善头颅 CT，监测血压和肢体肌力" />
+            </label>
+            <p v-if="consult.status === 'OPEN'" class="format-count" :class="{ ready: impressionReady }" aria-live="polite">
+              {{ impressionReady ? '三项都已填写，可以提交。' : `还需要填写：${missingRealParts.join('、')}` }}
+            </p>
+          </div>
+          <label v-else class="field">你的初步判断
             <textarea v-model="impression" rows="3" maxlength="500" :disabled="consult.status !== 'OPEN' || busy"
-              :placeholder="realCase ? '首要诊断；鉴别诊断；下一步检查或处理计划' : questions.length ? '问诊和查体后，写下初步诊断或需要鉴别的方向' : '根据问诊记录写下初步诊断或需要鉴别的方向'" />
+              :placeholder="questions.length ? '问诊和查体后，写下初步诊断或需要鉴别的方向' : '根据问诊记录写下初步诊断或需要鉴别的方向'" />
           </label>
+          <TrainingReasoningEditor v-if="realCase && learningEnabled" :case-id="caseId" :stage-no="1" :source-text="currentImpression()" :submitted="consult.status === 'SUBMITTED'" :disabled="busy" :prepare="() => prepareReasoning(1)" @dirty="learningDirty.initial = $event" />
           <div v-if="consult.status === 'OPEN'" class="actions">
             <button type="button" :disabled="busy" @click="saveDraft(1)">保存草稿</button>
-            <button type="button" class="primary" :disabled="busy || !impressionReady || (interactiveConsult && !askedIds.length)" @click="submit(1)">提交本阶段</button>
+            <button type="button" class="primary" :disabled="busy || !impressionReady || (interactiveConsult && !askedIds.length)"
+              :title="submitStageTitle(1)" @click="submit(1)">提交本阶段</button>
           </div>
           <div v-else-if="consult.key" class="key">
             <p v-if="consultScore"><strong>关键问题问到 {{ consultScore.keyAsked }} / {{ consultScore.keyTotal }}</strong>，共问 {{ consultScore.totalAsked }} / {{ consultScore.questionTotal }} 项</p>
@@ -85,14 +101,46 @@
             :case-id="caseId" :sources="ex.sources" :findings="ex.findings" :first-index="ex.firstIndex"
             :quality-issues="ex.qualityIssues" :missing-information="ex.missingInformation"
             :answers="data.findingAnswers" :previewed-refs="data.previewedRefs" :answer-key="resultKey?.findings || null"
-            :submitted="result.status === 'SUBMITTED'" :busy="busy" :save="saveFinding"
+            :submitted="result.status === 'SUBMITTED'" :reading-only="realCase" :busy="busy" :save="saveFinding"
             @previewed="markPreviewed" @error="m => error = m" @dirty="n => dirtyFindings[ex.firstIndex] = n" />
           <section v-if="resultContent.labs.length" class="panel" aria-labelledby="s3-lab">
-            <h3 id="s3-lab">检验结果：判断每项是否异常</h3>
-            <LabResultTable v-model="labJudges" :blocks="resultContent.labs" :keys="resultKey?.labs" :disabled="result.status !== 'OPEN' || busy" />
+            <h3 id="s3-lab">{{ realCase ? '检验结果' : '检验结果：判断每项是否异常' }}</h3>
+            <LabResultTable v-model="labJudges" :blocks="resultContent.labs" :reading-only="realCase" :keys="realCase ? null : resultKey?.labs" :disabled="result.status !== 'OPEN' || busy" />
           </section>
           <p v-if="!resultContent.exams.length && !resultContent.labs.length" class="panel small">教师的开单没有可展示的结果。</p>
-          <div v-if="result.status === 'OPEN'" class="actions">
+          <section v-if="realCase" class="panel synthesis" aria-labelledby="s3-summary">
+            <h3 id="s3-summary">综合分析与可能病症</h3>
+            <p class="small">结合具体数值、症状查体和初步判断，说明可能病症、支持依据、尚缺的证据及下一步评估。</p>
+            <details class="prior-context">
+              <summary>回顾症状与初步判断</summary>
+              <p>{{ (consult?.content as ConsultContent | null)?.chiefComplaint }}</p>
+              <p>{{ (consult?.content as ConsultContent | null)?.physicalExam }}</p>
+              <p class="prose"><strong>你的初步判断：</strong>{{ (consult?.answer as ConsultAnswer | null)?.impression || '—' }}</p>
+              <p><strong>教师初步判断：</strong>{{ (consult?.key as ConsultKey | null)?.impression || '—' }}</p>
+            </details>
+            <template v-if="result.status === 'OPEN'">
+              <div class="actions">
+                <button type="button" :disabled="busy" @click="generateSummary">{{ busy ? '处理中…' : '生成综合总结草稿' }}</button>
+              </div>
+              <label class="field">你的结果判断总结
+                <textarea v-model="resultSummary" rows="12" maxlength="3000" :disabled="busy"
+                  placeholder="关键结果与意义：引用具体数值和单位。
+可能病症及依据：结合症状和前面的初步判断。
+尚不能确定的事项：说明缺失结果和需要鉴别的方向。
+下一步评估：列出需要补充的证据。" />
+              </label>
+              <p class="small" aria-live="polite">{{ resultSummary.trim().length }} / 3000 字，至少 20 字。生成的草稿可修改，核对后保存或提交。</p>
+              <p v-if="summaryGenerated" class="small" role="status">草稿已生成，请核对数值和依据。AI 内容仅供学习参考。</p>
+            </template>
+            <p v-else class="prose">{{ resultSummary || '此前已提交逐项判断，可结合本阶段结果复盘。' }}</p>
+            <p class="small">综合总结供教师复核与自行复盘；本题自动得分来自开单阶段。</p>
+          </section>
+          <TrainingReasoningEditor v-if="realCase && learningEnabled" :case-id="caseId" :stage-no="3" :source-text="resultSummary" :submitted="result.status === 'SUBMITTED'" :disabled="busy" :prepare="() => prepareReasoning(3)" @dirty="learningDirty.result = $event" />
+          <div v-if="result.status === 'OPEN' && realCase" class="actions">
+            <button type="button" :disabled="busy" @click="saveDraft(3)">保存总结草稿</button>
+            <button type="button" class="primary" :disabled="busy || resultSummary.trim().length < 20" @click="submit(3)">提交本阶段</button>
+          </div>
+          <div v-else-if="result.status === 'OPEN'" class="actions">
             <span class="small">所见已保存 {{ data.findingAnswers.length }} / {{ findingTotal }} 条 · 检验已判断 {{ labJudges.length }} / {{ labTotal }} 项</span>
             <button type="button" :disabled="busy" @click="saveDraft(3)">保存检验判断</button>
             <button type="button" class="primary" :disabled="busy || unsavedFindings > 0 || data.findingAnswers.length < findingTotal || labJudges.length < labTotal"
@@ -104,26 +152,30 @@
         <!-- 4 对照 -->
         <section v-if="view === 3 && finished" class="panel" aria-labelledby="s4">
           <h3 id="s4">对照：你的答案与教师答案</h3>
+          <div class="compare-legend" aria-label="对照标注说明"><span class="literal">文字不同：仅提示表述差异</span><span class="flagged">漏开、多开或 AI 引用的待核验问题</span><span class="uncertain">证据不足</span></div>
           <ChallengeScore :score-rate="data.scoreRate" :points="data.points" :difficulty="data.difficulty" />
           <div class="scroll-x"><table class="summary">
             <thead><tr><th scope="col">阶段</th><th scope="col">你的答案</th><th scope="col">教师答案</th><th scope="col">结果</th></tr></thead>
             <tbody>
               <tr>
-                <td>1 问诊</td><td>{{ (consult?.answer as ConsultAnswer | null)?.impression || '—' }}</td>
-                <td>{{ (consult?.key as ConsultKey | null)?.impression || '—' }}</td>
+                <td>1 问诊</td><td><TextDifference :text="(consult?.answer as ConsultAnswer | null)?.impression || ''" :other="(consult?.key as ConsultKey | null)?.impression || ''" /></td>
+                <td><TextDifference :text="(consult?.key as ConsultKey | null)?.impression || ''" :other="(consult?.answer as ConsultAnswer | null)?.impression || ''" /></td>
                 <td v-if="consultScore">关键问题 {{ consultScore.keyAsked }}/{{ consultScore.keyTotal }}<template v-if="missedKeyPrompts">，漏问：{{ missedKeyPrompts }}</template></td>
                 <td v-else class="small">不评分，自行对照</td>
               </tr>
               <tr>
-                <td>2 开单</td><td>{{ pickedNames || '—' }}</td><td>{{ requiredNames || '—' }}</td>
+                <td>2 开单</td><td><span v-for="p in comparedPicks" :key="p.code" class="order-chip" :class="{ difference: p.extra }">{{ p.name }}<small v-if="p.extra"> · 多开</small></span><span v-if="!comparedPicks.length">—</span></td>
+                <td><span v-for="p in comparedRequired" :key="p.code" class="order-chip" :class="{ difference: p.missing }">{{ p.name }}<small v-if="p.missing"> · 漏开</small></span><span v-if="!comparedRequired.length">—</span></td>
                 <td>{{ orderScoreText }}</td>
               </tr>
               <tr>
-                <td>3 结果判断</td><td colspan="2" class="small">逐条见阶段 3</td>
+                <td>3 结果判断</td><td colspan="2" :class="realCase ? 'prose' : 'small'">{{ realCase ? (resultSummary || '此前已提交逐项判断，见阶段 3') : '逐条见阶段 3' }}</td>
                 <td>{{ resultScoreText }}</td>
               </tr>
             </tbody>
           </table></div>
+          <TrainingResultReview v-if="realCase" :case-id="caseId" />
+          <TrainingLearningRevisions v-if="realCase && learningEnabled" :case-id="caseId" @dirty="learningDirty.revision = $event" />
           <template v-if="resultKey?.teacherFindings?.length">
             <h4>教师确认版所见</h4>
             <div v-for="ex in resultKey.teacherFindings" :key="ex.itemName">
@@ -137,14 +189,20 @@
     </template>
 
     <template #aside>
-      <AiExplainPanel :case-id="caseId" :stage-no="aiStage" :submitted="stage(aiStage)?.status === 'SUBMITTED'"
+      <AiExplainPanel v-if="!realCase || view < 2" :case-id="caseId" :stage-no="aiStage" :submitted="stage(aiStage)?.status === 'SUBMITTED'"
         :stage-label="`阶段 ${aiStage} · ${STEP_TITLES[aiStage - 1]}`" />
+      <section v-else class="panel">
+        <h3>综合判断提示</h3>
+        <p class="small">先回顾症状和初步判断，再引用检查数值说明可能病症。生成草稿后可补充或修正依据。</p>
+        <p class="small">资料不足时，写明尚不能确定什么，以及还需要哪些检查。综合总结由教师复核。</p>
+      </section>
     </template>
   </TrainingCaseShell>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { ElMessageBox } from 'element-plus'
 import TrainingCaseShell from '@/components/training/TrainingCaseShell.vue'
 import AiExplainPanel from '@/components/training/AiExplainPanel.vue'
 import FreeConsultPanel from '@/components/training/FreeConsultPanel.vue'
@@ -156,9 +214,13 @@ import LabResultTable from '@/components/training/LabResultTable.vue'
 import FindingJudgePanel from '@/components/training/FindingJudgePanel.vue'
 import DifficultyStars from '@/components/training/DifficultyStars.vue'
 import ChallengeScore from '@/components/training/ChallengeScore.vue'
+import TrainingResultReview from '@/components/training/TrainingResultReview.vue'
+import TrainingReasoningEditor from '@/components/training/TrainingReasoningEditor.vue'
+import TrainingLearningRevisions from '@/components/training/TrainingLearningRevisions.vue'
+import TextDifference from '@/components/training/TextDifference.vue'
 import { guardUnsaved, sameLabs, useTrainingCase } from '@/composables/useTrainingCase'
 import {
-  askConsultQuestion, fetchStagedCase, reportTrainingEvent, saveStageAnswer, saveTrainingAnswer, startStagedAttempt, submitStage,
+  askConsultQuestion, fetchLearningCapability, fetchStagedCase, generateResultSynthesis, reportTrainingEvent, saveStageAnswer, saveTrainingAnswer, startStagedAttempt, submitStage,
 } from '@/composables/useTraining'
 import { TRAINING_PROVENANCE_LABEL, TRAINING_TOPIC_LABEL, attemptStarted, groupLabel } from '@/types/training'
 import type {
@@ -169,15 +231,21 @@ import type {
 const STEP_TITLES = ['问诊', '开单', '结果判断', '对照']
 
 const view = ref(0)
-const impression = ref(''), picks = ref<OrderPick[]>([]), labJudges = ref<LabJudge[]>([])
+const learningEnabled = ref(false)
+const learningDirty = reactive({ initial: false, result: false, revision: false })
+const hasLearningChanges = computed(() => Object.values(learningDirty).some(Boolean))
+const impression = ref(''), primaryDx = ref(''), differentialDx = ref(''), nextPlan = ref('')
+const picks = ref<OrderPick[]>([]), labJudges = ref<LabJudge[]>([])
 const dirtyFindings = reactive<Record<number, number>>({})
+const resultSummary = ref(''), summaryGenerated = ref(false)
 
 const { caseId, data, loading, busy, error, apply, run, load, start, markPreviewed, confirmSubmit } = useTrainingCase<StagedDetail>({
   fetch: fetchStagedCase, start: startStagedAttempt,
   onApply: (next, _prev, focus) => {
-    impression.value = (stage(1)?.answer as ConsultAnswer | null)?.impression || ''
+    loadImpression((stage(1)?.answer as ConsultAnswer | null)?.impression || '')
     picks.value = [...((stage(2)?.answer as OrderAnswer | null)?.picks || [])]
     labJudges.value = [...((stage(3)?.answer as ResultAnswer | null)?.labs || [])]
+    resultSummary.value = (stage(3)?.answer as ResultAnswer | null)?.summary || ''
     if (focus) view.value = next.attemptStatus === 'SUBMITTED' ? 3 : next.currentStage - 1
   },
 })
@@ -208,8 +276,59 @@ const unsavedFindings = computed(() => Object.values(dirtyFindings).reduce((a, b
 const questions = computed(() => (consult.value?.content as ConsultContent | null)?.questions || [])
 const askedIds = computed(() => (consult.value?.answer as ConsultAnswer | null)?.asked || [])
 const realCase = computed(() => data.value?.provenanceType === 'AUTHORIZED_DEIDENTIFIED')
+watch(realCase, async enabled => {
+  learningEnabled.value = false
+  if (enabled) {
+    try { learningEnabled.value = (await fetchLearningCapability(caseId)).enabled } catch { /* Existing practice remains available. */ }
+  }
+}, { immediate: true })
 const interactiveConsult = computed(() => !realCase.value && questions.value.length > 0)
-const impressionReady = computed(() => realCase.value ? impression.value.trim().length >= 30 : !!impression.value.trim())
+const REAL_PARTS = [
+  ['首要诊断', primaryDx],
+  ['鉴别诊断', differentialDx],
+  ['下一步', nextPlan],
+] as const
+function partBody(text: string, label: string) {
+  const lines = text.split(/\r?\n/)
+  const start = lines.findIndex(item => item.trim().startsWith(`${label}：`) || item.trim().startsWith(`${label}:`))
+  if (start < 0) return ''
+  const first = lines[start].trim().slice(label.length + 1)
+  const rest = lines.slice(start + 1)
+  const end = rest.findIndex(item => REAL_PARTS.some(([part]) => item.trim().startsWith(`${part}：`) || item.trim().startsWith(`${part}:`)))
+  return [first, ...rest.slice(0, end < 0 ? rest.length : end)].join('\n').trim()
+}
+function loadImpression(text: string) {
+  if (data.value?.provenanceType === 'AUTHORIZED_DEIDENTIFIED') {
+    const primary = partBody(text, '首要诊断')
+    const differential = partBody(text, '鉴别诊断')
+    const plan = partBody(text, '下一步')
+    if (primary || differential || plan) {
+      primaryDx.value = primary
+      differentialDx.value = differential
+      nextPlan.value = plan
+    } else {
+      primaryDx.value = text.trim()
+      differentialDx.value = ''
+      nextPlan.value = ''
+    }
+    impression.value = composeRealImpression()
+    return
+  }
+  impression.value = text
+}
+function composeRealImpression() {
+  return REAL_PARTS.map(([label, field]) => `${label}：${field.value.trim()}`).join('\n')
+}
+const missingRealParts = computed(() => REAL_PARTS.filter(([, field]) => field.value.trim().length < 2).map(([label]) => label))
+const impressionReady = computed(() => realCase.value ? missingRealParts.value.length === 0 : !!impression.value.trim())
+function currentImpression() {
+  if (!realCase.value) return impression.value.trim()
+  return REAL_PARTS.some(([, field]) => field.value.trim()) ? composeRealImpression() : ''
+}
+function submitStageTitle(no: number) {
+  if (no !== 1 || !realCase.value || impressionReady.value) return undefined
+  return `还需要填写：${missingRealParts.value.join('、')}。每一项至少 2 个字。`
+}
 const consultScore = computed(() => consult.value?.score as ConsultScore | null)
 const missedKeyPrompts = computed(() => (consultScore.value?.missedKey || [])
   .map(id => questions.value.find(q => q.id === id)?.prompt || id).join('、'))
@@ -223,6 +342,8 @@ const orderRows = computed(() => {
     .filter(r => r.picked || r.level !== 'UNNECESSARY')
 })
 const pickedNames = computed(() => ((order.value?.answer as OrderAnswer | null)?.picks || []).map(p => nameOf(p.code)).join('、'))
+const comparedPicks = computed(() => ((order.value?.answer as OrderAnswer | null)?.picks || []).map(p => ({ code: p.code, name: nameOf(p.code), extra: ((order.value?.key as OrderKey | null)?.items || []).some(k => k.code === p.code && k.level === 'UNNECESSARY') })))
+const comparedRequired = computed(() => ((order.value?.key as OrderKey | null)?.items || []).filter(k => k.level === 'REQUIRED').map(k => ({ code: k.code, name: nameOf(k.code), missing: !((order.value?.answer as OrderAnswer | null)?.picks || []).some(p => p.code === k.code) })))
 const requiredNames = computed(() => ((order.value?.key as OrderKey | null)?.items || []).filter(k => k.level === 'REQUIRED').map(k => nameOf(k.code)).join('、'))
 const orderScoreText = computed(() => {
   const s = order.value?.score as OrderScore | null
@@ -230,6 +351,7 @@ const orderScoreText = computed(() => {
 })
 const resultScoreText = computed(() => {
   const s = result.value?.score as ResultScore | null
+  if (s?.assessment === 'UNSCORABLE') return '综合总结已提交，待教师复核'
   return s ? `所见 ${s.findingMatched}/${s.findingTotal}，检验 ${s.labMatched}/${s.labTotal}` : '—'
 })
 
@@ -248,10 +370,14 @@ const followUps = computed(() => questions.value.filter(q => followUpIds.value.i
 
 // Asking keeps the impression the student is typing; the server only returns the saved draft.
 function keepImpression(next: StagedDetail) {
-  const typed = impression.value
+  const typed = currentImpression()
+  const parts = { primary: primaryDx.value, differential: differentialDx.value, plan: nextPlan.value }
   const before = new Set(questions.value.map(q => q.id))
   apply(next)
   impression.value = typed
+  primaryDx.value = parts.primary
+  differentialDx.value = parts.differential
+  nextPlan.value = parts.plan
   const added = questions.value.filter(q => !before.has(q.id)).map(q => q.id)
   // a new unlock replaces the hint; an answer that unlocked nothing keeps the still-unasked suggestions
   followUpIds.value = added.length ? added : followUpIds.value.filter(id => !askedIds.value.includes(id))
@@ -261,16 +387,42 @@ function ask(questionId: string) {
 }
 
 function draftBody(no: number) {
-  if (no === 1) return { impression: impression.value.trim() }
+  if (no === 1) return { impression: currentImpression() }
   if (no === 2) return { picks: picks.value.map(p => ({ code: p.code, reason: p.reason?.trim() || null })) }
-  return { labs: labJudges.value }
+  return realCase.value ? { labs: labJudges.value, summary: resultSummary.value.trim() } : { labs: labJudges.value }
 }
 
 function saveDraft(no: number) {
   return run(async () => { apply(await saveStageAnswer(caseId, no, draftBody(no))) })
 }
 
+async function prepareReasoning(no: number) {
+  if (stage(no)?.status !== 'OPEN') return
+  const saved = await run(async () => { apply(await saveStageAnswer(caseId, no, draftBody(no))) })
+  if (!saved) throw new Error('正文尚未保存，请稍后重试。')
+}
+async function changeView(next: number) {
+  if (hasLearningChanges.value) {
+    try { await ElMessageBox.confirm('学习记录有未保存的修改，确定切换阶段吗？', '切换阶段', { confirmButtonText: '切换', cancelButtonText: '继续编辑' }) } catch { return }
+  }
+  view.value = next
+}
+
+async function generateSummary() {
+  if (resultSummary.value.trim()) {
+    try {
+      await ElMessageBox.confirm('生成后将替换当前总结，请先确认已保留需要的内容。', '重新生成总结', { confirmButtonText: '重新生成', cancelButtonText: '保留当前内容' })
+    } catch { return }
+  }
+  await run(async () => {
+    const generated = await generateResultSynthesis(caseId)
+    resultSummary.value = generated.summary
+    summaryGenerated.value = true
+  })
+}
+
 async function submit(no: number) {
+  if (hasLearningChanges.value) { error.value = '请先保存或确认修改过的依据整理。'; return }
   if (!await confirmSubmit(`提交阶段 ${no}`)) return
   // The draft is saved in the same step so the server scores exactly what is on screen.
   await run(async () => {
@@ -294,16 +446,22 @@ function saveFinding(i: number, input: TrainingAnswerInput) {
 const pickKey = (ps: OrderPick[]) => JSON.stringify(ps.map(p => [p.code, p.reason?.trim() || '']).sort())
 // Only the open stage can hold unsaved input; it is compared with the saved draft, so a reload or an ask does not count.
 const unsaved = computed(() =>
-  (consult.value?.status === 'OPEN' && impression.value.trim() !== ((consult.value.answer as ConsultAnswer | null)?.impression || '').trim())
+  (consult.value?.status === 'OPEN' && currentImpression() !== ((consult.value.answer as ConsultAnswer | null)?.impression || '').trim())
   || (order.value?.status === 'OPEN' && pickKey(picks.value) !== pickKey((order.value.answer as OrderAnswer | null)?.picks || []))
-  || (result.value?.status === 'OPEN' && (unsavedFindings.value > 0 || !sameLabs(labJudges.value, (result.value.answer as ResultAnswer | null)?.labs || []))))
-guardUnsaved(() => unsaved.value)
+  || (result.value?.status === 'OPEN' && (realCase.value
+    ? resultSummary.value.trim() !== ((result.value.answer as ResultAnswer | null)?.summary || '').trim()
+    : unsavedFindings.value > 0 || !sameLabs(labJudges.value, (result.value.answer as ResultAnswer | null)?.labs || []))))
+guardUnsaved(() => unsaved.value || hasLearningChanges.value)
 
 onMounted(load)
 </script>
 
 <style scoped>
 .small { margin: 0; font-size: 13px; color: var(--muted); }
+.compare-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 11px; color: var(--muted); }
+.compare-legend span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; background: #9aa7a0; }
+.compare-legend .flagged::before { background: var(--danger, #b42318); }
+.compare-legend .uncertain::before { background: #bd8a29; }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .panel h3, .stage-title { margin: 0; font-size: 16px; }
 .panel p { margin: 0; }
@@ -354,4 +512,16 @@ ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.8; }
 .follow .ask { height: auto; min-height: 28px; padding: 2px 10px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface); color: var(--accent); text-align: left; font: inherit; font-size: 14px; }
 .real-challenge { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: 13px; line-height: 1.6; }
 .real-challenge strong { color: var(--accent); }
+.real-challenge ol { margin: 4px 0 0; padding-left: 1.2em; }
+.format-count { margin: 4px 0 0; font-size: 13px; color: var(--warning, #9a6700); }
+.format-count.ready { color: var(--success, #21663c); }
+.real-parts { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.real-parts input, .real-parts textarea { width: 100%; }
+.prose { white-space: pre-wrap; line-height: 1.8; overflow-wrap: anywhere; }
+.prior-context { padding: 10px 12px; background: var(--accent-soft); border-radius: var(--radius-sm); }
+.prior-context summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.prior-context p { margin-top: 8px; font-size: 13px; line-height: 1.7; }
+.synthesis textarea { line-height: 1.8; }
+.order-chip { display: inline-block; margin: 2px 5px 2px 0; padding: 3px 7px; border-radius: 5px; background: var(--accent-soft); }
+.order-chip.difference { color: var(--danger, #b42318); background: #fff1f0; border: 1px solid #f4c4bd; }
 </style>

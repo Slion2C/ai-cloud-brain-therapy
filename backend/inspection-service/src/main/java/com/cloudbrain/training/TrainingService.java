@@ -17,6 +17,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import jakarta.annotation.PreDestroy;
@@ -39,6 +41,9 @@ import java.util.concurrent.*;
  */
 @Service
 public class TrainingService {
+    @Autowired(required=false)
+    @org.springframework.context.annotation.Lazy
+    private TrainingLearningService learning;
     public static final Set<String> REASONS = Set.of("NO_SOURCE","WRONG_SIDE_OR_ORGAN","FABRICATED_VALUE",
             "BEYOND_PROVIDED_SCOPE","POOR_QUALITY","SOURCE_CONFLICT","OTHER");
     static final Set<String> CATEGORIES = Set.of("NORMAL","ABNORMAL","LOW_QUALITY","INCOMPLETE","SOURCE_CONFLICT");
@@ -142,7 +147,8 @@ public class TrainingService {
             boolean capturedVisit, JsonNode deidentifyReport, List<CaptureEventView> captureTimeline,
             String topic, Integer difficulty, String difficultyNote, Integer difficultyAi, List<String> difficultyAiReasons, LocalDateTime difficultyAiAt,
             String track, String group, String origin, int contentRevision, String consentStatus,
-            LocalDateTime consentExpiresAt, LocalDateTime consentDecidedAt, List<Long> assignedInviteIds) {}
+            LocalDateTime consentExpiresAt, LocalDateTime consentDecidedAt, List<Long> assignedInviteIds,
+            Boolean medicalReviewApproved, String medicalReviewStatus, String medicalReviewNote, String reviewPreferredName) {}
     public record CreateStaged(Long registrationId, String caseCode, String title, String category, String provenanceType,
             String provenance, String derivationNote, Integer sortOrder, String topic, String group) {
         public CreateStaged(Long registrationId, String caseCode, String title, String category, String provenanceType,
@@ -158,7 +164,7 @@ public class TrainingService {
     /** status: LOCKED (content withheld), OPEN (answerable), SUBMITTED (key and score included). */
     public record StageView(int stageNo, String stageType, String status, JsonNode content, JsonNode answer, Object key,
             JsonNode score, LocalDateTime submittedAt) {}
-    public record ResultKeyView(List<AnswerKey> findings, List<LabKey> labs, List<TeacherExam> teacherFindings) {}
+    public record ResultKeyView(List<AnswerKey> findings, List<LabKey> labs, List<TeacherExam> teacherFindings, String summary, String rationale) {}
     public record StagedDetail(Long id, String caseCode, String title, String category, String provenanceType, String provenance,
             String derivationNote, String attemptStatus, int currentStage, LocalDateTime startedAt, LocalDateTime submittedAt,
             List<StageView> stages, List<AnswerView> findingAnswers, List<String> previewedRefs, String disagreementNote,
@@ -203,6 +209,7 @@ public class TrainingService {
     public record CaptureRequest(Long registrationId) {}
 
     private static final char[] CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789".toCharArray();
+    private static final Logger log = LoggerFactory.getLogger(TrainingService.class);
     private final SecureRandom random = new SecureRandom();
     private final TrainingCaseRepository cases;
     private final TrainingAttemptRepository attempts;
@@ -475,6 +482,36 @@ public class TrainingService {
         if(!StagedContracts.LAB.equals(stage.getStageType()) || stage.getKeyJson()==null) return null;
         return decode(stage.getKeyJson(),new TypeReference<ReadingKey>(){}).script();
     }
+    /** A real-case stage 1 answer has three labeled parts, each with at least two characters. */
+    static void requireRealImpression(String text) {
+        requireImpressionPart(text, "首要诊断");
+        requireImpressionPart(text, "鉴别诊断");
+        requireImpressionPart(text, "下一步");
+    }
+
+    private static void requireImpressionPart(String text, String label) {
+        if (impressionPart(text, label).length() < 2) throw new BusinessException("请填写" + label + "，至少 2 个字");
+    }
+
+    static String impressionPart(String text, String label) {
+        if (text == null) return "";
+        StringBuilder value = null;
+        for (String line : text.split("\\R")) {
+            String trimmed = line.strip();
+            boolean heading = List.of("首要诊断", "鉴别诊断", "下一步").stream()
+                    .anyMatch(part -> trimmed.startsWith(part + "：") || trimmed.startsWith(part + ":"));
+            if (heading) {
+                if (value != null) break;
+                if (trimmed.startsWith(label + "：") || trimmed.startsWith(label + ":")) {
+                    value = new StringBuilder(trimmed.substring(label.length() + 1));
+                }
+            } else if (value != null) {
+                value.append('\n').append(line);
+            }
+        }
+        return value == null ? "" : value.toString().strip();
+    }
+
     /** Locks the stage, scores it, reveals its key and opens the next stage. Submitting stage 3 finishes the attempt. */
     public StagedDetail submitStage(DoctorAccount d,Long caseId,int stageNo) {
         requireStudent(d);
@@ -487,8 +524,7 @@ public class TrainingService {
                 case "CONSULT" -> {
                     ConsultAnswer x=row.getAnswerJson()==null?new ConsultAnswer(null):decode(row.getAnswerJson(),new TypeReference<ConsultAnswer>(){});
                     if(x.impression()==null || x.impression().isBlank()) throw new BusinessException("请先写下初步判断");
-                    if("AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType()) && x.impression().strip().length()<30)
-                        throw new BusinessException("真实病例请至少写出首要诊断、一个鉴别方向和下一步计划（30字以上）");
+                    if("AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType())) requireRealImpression(x.impression());
                     ConsultContent content=decode(stage.getContentJson(),new TypeReference<ConsultContent>(){});
                     // Authorized real cases are presented as a complete consented transcript. They still require
                     // synthesis, but asking preset questions is not part of their scoring path.
@@ -502,6 +538,12 @@ public class TrainingService {
                     yield scoreOrder(decode(stage.getKeyJson(),new TypeReference<OrderKey>(){}),x);
                 }
                 case "RESULT" -> {
+                    if (usesResultSynthesis(c)) {
+                        ResultAnswer x=row.getAnswerJson()==null?new ResultAnswer(List.of()):decode(row.getAnswerJson(),new TypeReference<ResultAnswer>(){});
+                        if(x.summary()==null || x.summary().strip().length()<20) throw new BusinessException("请结合检查数值和初步判断填写综合总结，至少 20 个字");
+                        // Narrative clinical reasoning needs human review; it is never marked correct by an AI or a range comparison.
+                        yield new ResultScore(0,0,0,0,"UNSCORABLE");
+                    }
                     requireFindingsComplete(a,c);
                     ResultAnswer x=decode(row.getAnswerJson(),new TypeReference<ResultAnswer>(){});
                     ResultContent content=decode(stage.getContentJson(),new TypeReference<ResultContent>(){});
@@ -531,6 +573,7 @@ public class TrainingService {
             row.submit(score==null?null:encode(score));
             stageAnswers.save(row);
             events.save(new TrainingEvent(a.getId(),caseId,d.getId(),"STAGE_SUBMITTED",null,encode(Map.of("stage",stageNo)),null));
+            if(learning!=null && usesResultSynthesis(c)) learning.freeze(d,caseId,stageNo);
             if(c.isLabReading()) {
                 a.submit(score instanceof ReadingScore r?r.rate():resultRate((ResultScore)score));
                 events.save(new TrainingEvent(a.getId(),caseId,d.getId(),"SUBMITTED",null,null,null));
@@ -545,12 +588,29 @@ public class TrainingService {
 
     // ---------- teacher ----------
 
+    public List<TrainingDraftSummary> teacherDrafts(DoctorAccount d) {
+        requireTeacher(d);
+        return cases.findDraftSummaries(d.getId());
+    }
+
+    public TeacherCase teacherCase(DoctorAccount d, Long id) {
+        requireTeacher(d);
+        return tx.execute(s -> {
+            TrainingCase c = cases.findById(id).orElseThrow(() -> new BusinessException(404, "案例不存在"));
+            if (!Objects.equals(c.getCreatedBy(), d.getId())) throw new BusinessException(403, "只能查看自己创建的案例");
+            long submitted = attempts.findByCaseId(id).stream().filter(TrainingAttempt::submitted).count();
+            return teacherView(c, submitted);
+        });
+    }
+
     public List<TeacherCase> teacherCases(DoctorAccount d) {
         requireTeacher(d);
         return tx.execute(s -> {
             Map<Long,Long> submitted=attempts.findAll().stream().filter(TrainingAttempt::submitted)
                     .collect(Collectors.groupingBy(TrainingAttempt::getCaseId,Collectors.counting()));
-            return cases.findAllByOrderBySortOrderAscIdAsc().stream().map(c -> teacherView(c,submitted.getOrDefault(c.getId(),0L))).toList();
+            return cases.findAllByOrderBySortOrderAscIdAsc().stream()
+                    .filter(c -> Objects.equals(c.getCreatedBy(), d.getId()))
+                    .map(c -> teacherView(c,submitted.getOrDefault(c.getId(),0L))).toList();
         });
     }
 
@@ -692,36 +752,50 @@ public class TrainingService {
             String requestJson=encode(aiRequest);
             if(TrainingPrivacy.contains(built.privacy(),requestJson) || TrainingPrivacy.unsafe(requestJson) || containsForbiddenGeneratedReference(requestJson))
                 throw new BusinessException("AI 输入未通过隐私扫描");
-            var draft = ai.deidentifyTraining(aiRequest);
-            com.cloudbrain.common.training.TrainingDeidentifyContracts.requireComplete(draft);
-            String aiOutput = String.join(" ", Objects.toString(draft.sanitizedTitle(),""),
-                    Objects.toString(draft.triageSummary(),""), Objects.toString(draft.consultation(),""),
-                    Objects.toString(draft.sceneNotes(),""), Objects.toString(draft.reports(),""),
-                    String.join(" ", Objects.requireNonNullElse(draft.reviewPrompts(), List.of())));
-            if (TrainingPrivacy.contains(built.privacy(), aiOutput) || TrainingPrivacy.unsafe(aiOutput) || containsForbiddenGeneratedReference(aiOutput))
-                throw new BusinessException("AI 脱敏结果仍包含身份信息或内部来源标识");
-            // The deterministic clinical values and flags are kept in the
-            // source stages. Reject a rewrite that introduces a new number;
-            // qualitative medical wording is still reviewed by the doctor.
-            Set<String> sourceNumbers=numbersIn(requestJson);
-            if(!sourceNumbers.containsAll(numbersIn(String.join(" ",draft.consultation(),draft.reports(),draft.triageSummary()))))
-                throw new BusinessException("AI 脱敏结果包含来源中没有的数值");
-            String clinicalFidelitySource = clinicalFidelitySource(built.result(), safeTriage,
-                    scrub(visit.identifiers(), visit.consult().chiefComplaint()));
-            validateDeidentifiedFidelity(clinicalFidelitySource, String.join(" ", draft.sanitizedTitle(), draft.triageSummary(),
-                    draft.consultation(), draft.sceneNotes(), draft.reports(), String.join(" ", Objects.requireNonNullElse(draft.reviewPrompts(), List.of()))));
-            TrainingDeidentifyFidelity.validate(built.result(), built.resultKey(), draft);
-            String reviewSummary = "服务器扫描通过，AI 脱敏结果待教师复核";
-            if (draft.reviewPrompts() != null && !draft.reviewPrompts().isEmpty()) {
-                String prompts = String.join("；", draft.reviewPrompts());
-                reviewSummary += "。AI 复核提示：" + (prompts.length() > 600 ? prompts.substring(0, 600) : prompts);
+            com.cloudbrain.common.training.TrainingDeidentifyContracts.Result draft;
+            String reviewSummary;
+            String title;
+            try {
+                draft = ai.deidentifyTraining(aiRequest);
+                com.cloudbrain.common.training.TrainingDeidentifyContracts.requireComplete(draft);
+                String aiOutput = String.join(" ", Objects.toString(draft.sanitizedTitle(),""),
+                        Objects.toString(draft.triageSummary(),""), Objects.toString(draft.consultation(),""),
+                        Objects.toString(draft.sceneNotes(),""), Objects.toString(draft.reports(),""),
+                        String.join(" ", Objects.requireNonNullElse(draft.reviewPrompts(), List.of())));
+                if (TrainingPrivacy.contains(built.privacy(), aiOutput) || TrainingPrivacy.unsafe(aiOutput) || containsForbiddenGeneratedReference(aiOutput))
+                    throw new BusinessException("AI 脱敏结果仍包含身份信息或内部来源标识");
+                // The deterministic clinical values and flags are kept in the
+                // source stages. Reject a rewrite that introduces a new number;
+                // qualitative medical wording is still reviewed by the doctor.
+                Set<String> sourceNumbers=numbersIn(requestJson);
+                if(!sourceNumbers.containsAll(numbersIn(String.join(" ",draft.consultation(),draft.reports(),draft.triageSummary()))))
+                    throw new BusinessException("AI 脱敏结果包含来源中没有的数值");
+                String clinicalFidelitySource = clinicalFidelitySource(built.result(), safeTriage,
+                        scrub(visit.identifiers(), visit.consult().chiefComplaint()));
+                validateDeidentifiedFidelity(clinicalFidelitySource, String.join(" ", draft.sanitizedTitle(), draft.triageSummary(),
+                        draft.consultation(), draft.sceneNotes(), draft.reports(), String.join(" ", Objects.requireNonNullElse(draft.reviewPrompts(), List.of()))));
+                TrainingDeidentifyFidelity.validate(built.result(), built.resultKey(), draft);
+                reviewSummary = "服务器扫描通过，AI 脱敏结果待教师复核";
+                if (draft.reviewPrompts() != null && !draft.reviewPrompts().isEmpty()) {
+                    String prompts = String.join("；", draft.reviewPrompts());
+                    reviewSummary += "。AI 复核提示：" + (prompts.length() > 600 ? prompts.substring(0, 600) : prompts);
+                }
+                reviewSummary += "。自动关键字段校验（仅文本一致性检查）：" + fidelityDiffSummary(clinicalFidelitySource, String.join(" ",
+                        draft.sanitizedTitle(), draft.triageSummary(), draft.consultation(), draft.sceneNotes(), draft.reports(),
+                        String.join(" ", Objects.requireNonNullElse(draft.reviewPrompts(), List.of()))));
+                title = draft.sanitizedTitle();
+            } catch (RuntimeException ignored) {
+                // The server-side redaction already passed. Keep the server-scrubbed
+                // draft instead of failing the whole job; the teacher reviews it.
+                draft = null;
+                reviewSummary = "AI 教学化改写未通过校验，已保留服务器脱敏原文，请教师人工复核后再发布";
+                title = "教学病例草稿";
             }
-            reviewSummary += "。自动关键字段校验（仅文本一致性检查）：" + fidelityDiffSummary(clinicalFidelitySource, String.join(" ",
-                    draft.sanitizedTitle(), draft.triageSummary(), draft.consultation(), draft.sceneNotes(), draft.reports(),
-                    String.join(" ", Objects.requireNonNullElse(draft.reviewPrompts(), List.of()))));
             addCaptureEvent(jobId, "DEIDENTIFICATION", "COMPLETED", 1, reviewSummary);
             String code = "REAL-" + jobId;
             failureStage = "保存脱敏草稿";
+            final String caseTitle = title;
+            final com.cloudbrain.common.training.TrainingDeidentifyContracts.Result deidentifyDraft = draft;
             // Case creation, the teaching rewrite and completion of the job are
             // atomic. A retry cannot be stranded behind a half-created REAL id.
             tx.executeWithoutResult(s -> {
@@ -729,14 +803,17 @@ public class TrainingService {
                 if (!lockedJob.ownedBy(workerToken))
                     throw new BusinessException("采集任务执行租约已失效，请重新发起");
                 TeacherCase created = createStagedFromBuilt(doctor, new CreateStaged(registrationId, code,
-                        draft.sanitizedTitle(), "ABNORMAL", "AUTHORIZED_DEIDENTIFIED", "院内脱敏教学草稿，待患者授权", draft.sceneNotes(), 0, "GENERAL", null), built);
-                applyCaptureDeidentified(doctor, created.id(), draft);
+                        caseTitle, "ABNORMAL", "AUTHORIZED_DEIDENTIFIED", "已完成服务器脱敏，无需患者授权", null, 0, "GENERAL", null), built);
+                if (deidentifyDraft != null) applyCaptureDeidentified(doctor, created.id(), deidentifyDraft);
                 TrainingCase captured=lockCase(created.id());
-                captured.captured(jobId,encode(draft));
+                captured.captured(jobId, deidentifyDraft == null ? null : encode(deidentifyDraft));
                 lockedJob.ready(created.id(), sourceHash, timelineJson(jobId));
             });
         } catch (Exception e) {
             builder.discardQuarantine(quarantineCopies);
+            if (!(e instanceof BusinessException)) {
+                log.warn("training capture job {} failed with {}", jobId, e.getClass().getName());
+            }
             // Exception text can include SQL, raw clinical text or object keys.
             // Store only a controlled phase-level reason for the front end.
             String reason = controlledCaptureFailure(failureStage, e);
@@ -745,7 +822,7 @@ public class TrainingService {
     }
 
     /** Keep capture failures actionable without persisting model output, patient text, SQL, or object keys. */
-    private String controlledCaptureFailure(String stage, Exception error) {
+    String controlledCaptureFailure(String stage, Exception error) {
         String detail = error instanceof BusinessException ? Objects.toString(error.getMessage(), "") : "";
         String hint = switch (detail) {
             case "AI 脱敏结果无效，请由教师手工复核", "AI 脱敏结果不完整",
@@ -753,7 +830,11 @@ public class TrainingService {
             case "AI 脱敏结果仍包含身份信息或内部来源标识", "AI 输入未通过隐私扫描",
                     "服务器身份信息替换后仍未通过扫描" -> "隐私扫描未通过";
             case "AI 脱敏结果包含来源中没有的数值" -> "AI 输出包含来源中没有的数值";
-            default -> "";
+            case "AI 脱敏结果未保留否定关系" -> "AI 输出未保留否定关系";
+            default -> detail.startsWith("AI 脱敏结果关键字段关系未保留") ? "AI 输出关键字段关系未保留"
+                    : detail.startsWith("AI 脱敏结果新增了") ? "AI 输出新增了来源没有的内容"
+                    : detail.startsWith("AI 脱敏结果未保留") ? "AI 输出关键事实未保留"
+                    : "";
         };
         return stage + "失败" + (hint.isBlank() ? "或超时" : "：" + hint)
                 + "，未生成可发布内容；请检查来源完整性和 AI 服务后重试";
@@ -907,7 +988,7 @@ public class TrainingService {
                         Objects.requireNonNullElse(l.metrics(), List.<LabMetric>of()).stream().map(m -> new LabMetric(m.index(), redact(ids, m.name()), redact(ids, m.value()), redact(ids, m.unit()), redact(ids, m.reference()))).toList())).toList());
         ResultKey rk = b.resultKey();
         ResultKey resultKey = rk == null ? null : new ResultKey(rk.labs(), Objects.requireNonNullElse(rk.teacherFindings(), List.<TeacherExam>of()).stream()
-                .map(e -> new TeacherExam(redact(ids, e.itemName()), redactFindings(e.findings(), ids))).toList());
+                .map(e -> new TeacherExam(redact(ids, e.itemName()), redactFindings(e.findings(), ids))).toList(),redact(ids,rk.summary()),redact(ids,rk.rationale()));
         return new StagedCaseBuilder.Built(b.profile(), consult, consultKey, order, orderKey, result, resultKey,
                 redactFindings(b.aiFindings(), ids), redactFindings(b.teacherFindings(), ids),
                 Objects.requireNonNullElse(b.findingKey(), List.<AnswerKey>of()).stream().map(k -> new AnswerKey(k.findingIndex(), k.expected(), k.keyReasons(), redact(ids, k.note()))).toList(),
@@ -993,9 +1074,12 @@ public class TrainingService {
         return tx.execute(s -> {
             TrainingCase c=lockCase(id);
             if(!Objects.equals(c.getCreatedBy(), d.getId())) throw new BusinessException(403,"只能操作自己创建的案例");
-            if(c.isCapturedVisit() && ((input.provenanceType()!=null && !"AUTHORIZED_DEIDENTIFIED".equals(input.provenanceType()))
-                    || (input.origin()!=null && !"TEACHER".equals(input.origin()))))
-                throw new BusinessException("真实采集病例必须保留患者授权脱敏来源和教师来源");
+            if(c.isCapturedVisit() && input.provenanceType()!=null
+                    && !"AUTHORIZED_DEIDENTIFIED".equals(input.provenanceType())
+                    && !input.provenanceType().equals(c.getProvenanceType()))
+                throw new BusinessException("真实采集病例不能改成其他数据来源");
+            if(c.isCapturedVisit() && input.origin()!=null && !"TEACHER".equals(input.origin()))
+                throw new BusinessException("真实采集病例必须保持教师来源");
             if ("AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType()) && !"DRAFT".equals(c.getStatus())) {
                 boolean retireOnly = "PUBLISHED".equals(c.getStatus()) && "RETIRED".equals(input.status()) && !hasCaseEdits(input);
                 if (!retireOnly) throw new BusinessException("真实脱敏案例发布后内容已冻结，请下线后创建新版本并重新授权");
@@ -1260,7 +1344,9 @@ public class TrainingService {
                 case "RESULT" -> {
                     ResultKey old=decode(stage.getKeyJson(),new TypeReference<ResultKey>(){});
                     ResultKey x=convert(input.key(),ResultKey.class);
-                    yield new ResultKey(validateLabKey(x.labs(),labTotal(decode(stage.getContentJson(),new TypeReference<ResultContent>(){})),false),old.teacherFindings());
+                    yield new ResultKey(validateLabKey(x.labs(),labTotal(decode(stage.getContentJson(),new TypeReference<ResultContent>(){})),false),old.teacherFindings(),
+                            input.key().has("summary")?opt(x.summary(),3000,"教师结果解读"):old.summary(),
+                            input.key().has("rationale")?opt(x.rationale(),3000,"教师诊断依据与步骤"):old.rationale());
                 }
                 case StagedContracts.LAB -> {
                     ReadingKey x=convert(input.key(),ReadingKey.class);
@@ -1294,7 +1380,7 @@ public class TrainingService {
                     draft.triageSummary(), draft.consultation());
             stage.edit(encode(next), stage.getKeyJson()); stages.save(stage);
             c.edit(required(draft.sanitizedTitle(),128,"脱敏标题"),null,null,null,
-                    draft.sceneNotes()==null?null:limit(draft.sceneNotes(),500,"教学说明"),null,null,null);
+                    null,null,null,null);
             c.confirmPrivacy(null); c.contentChanged();
             if (consentService != null) consentService.supersedeForRevision(c.getId(), c.getContentRevision());
             long submitted=attempts.findAll().stream().filter(a -> a.getCaseId().equals(id) && a.submitted()).count();
@@ -1305,6 +1391,42 @@ public class TrainingService {
      * Builds an AI teaching proposal from a privacy-scanned, server-owned snapshot. The snapshot deliberately omits
      * patient/visit/order identifiers, source references and media locations; the model can only propose content.
      */
+    /** Expands a thin lab snapshot into the standard panel and fills expected flags from the record. */
+    public TeacherCase fillLabPanel(DoctorAccount d, Long id) {
+        requireTeacher(d);
+        return tx.execute(s -> {
+            TrainingCase c = lockCase(id);
+            if (!Objects.equals(c.getCreatedBy(), d.getId())) throw new BusinessException(403, "只能操作自己创建的案例");
+            if (!"DRAFT".equals(c.getStatus())) throw new BusinessException("只有草稿可以生成检验指标");
+            if (!c.isStaged()) throw new BusinessException("只有分阶段病例可以生成检验指标");
+            TrainingCaseStage stage = stages.findByCaseIdAndStageNo(id, StagedContracts.RESULT)
+                    .orElseThrow(() -> new BusinessException(404, "结果阶段不存在"));
+            ResultContent old = decode(stage.getContentJson(), new TypeReference<ResultContent>() {});
+            String record = recordText(id);
+            List<LabKey> keys = new ArrayList<>();
+            List<LabBlock> labs = LabPanels.expand(old.labs(), record, keys);
+            ResultKey previous = decode(stage.getKeyJson(), new TypeReference<ResultKey>() {});
+            stage.edit(encode(new ResultContent(old.exams(), labs)), encode(new ResultKey(keys, previous.teacherFindings(), previous.summary(), previous.rationale())));
+            stages.save(stage);
+            c.confirmPrivacy(null);
+            c.contentChanged();
+            if (consentService != null) consentService.supersedeForRevision(c.getId(), c.getContentRevision());
+            long submitted = attempts.findByCaseId(id).stream().filter(TrainingAttempt::submitted).count();
+            return teacherView(c, submitted);
+        });
+    }
+
+    private String recordText(Long caseId) {
+        StringBuilder text = new StringBuilder();
+        stages.findByCaseIdAndStageNo(caseId, StagedContracts.CONSULT).ifPresent(stage -> {
+            ConsultContent consult = decode(stage.getContentJson(), new TypeReference<ConsultContent>() {});
+            text.append(Objects.toString(consult.chiefComplaint(), "")).append(Objects.toString(consult.presentIllness(), ""));
+            ConsultKey key = decode(stage.getKeyJson(), new TypeReference<ConsultKey>() {});
+            text.append(Objects.toString(key.impression(), ""));
+        });
+        return text.toString();
+    }
+
     public TrainingDraftContracts.Result generateAiDraft(DoctorAccount d, Long id) {
         requireTeacher(d);
         TrainingDraftContracts.Request request = tx.execute(s -> {
@@ -1374,6 +1496,27 @@ public class TrainingService {
         if (draft.difficulty() < 1 || draft.difficulty() > 5) throw new BusinessException("AI 实训草案难度无效");
         validateDraftList(draft.difficultyReasons(), 5, 100);
         validateDraftList(draft.reviewChecklist(), 8, 160);
+        if (draft.orders() != null) {
+            if (draft.orders().size() > 80) throw new BusinessException("AI 开单判断过多");
+            Set<String> codes = new HashSet<>();
+            for (TrainingDraftContracts.OrderItem item : draft.orders()) {
+                if (item == null || item.code() == null || item.code().isBlank() || !codes.add(item.code()))
+                    throw new BusinessException("AI 开单判断编码无效");
+                if (!StagedContracts.LEVELS.contains(Objects.toString(item.level(), "")))
+                    throw new BusinessException("AI 开单判断级别无效");
+                optionalDraftText(item.reason(), 200);
+            }
+        }
+        optionalDraftText(draft.orderNote(), 500);
+        if (draft.labs() != null) {
+            if (draft.labs().size() > 80) throw new BusinessException("AI 检验判断过多");
+            Set<Integer> indexes = new HashSet<>();
+            for (TrainingDraftContracts.LabItem item : draft.labs()) {
+                if (item == null || item.index() < 0 || !indexes.add(item.index())) throw new BusinessException("AI 检验判断序号无效");
+                if (!StagedContracts.LAB_FLAGS.contains(Objects.toString(item.expected(), ""))) throw new BusinessException("AI 检验判断只能是正常、偏高或偏低");
+                optionalDraftText(item.note(), 200);
+            }
+        }
     }
 
     private static void requiredDraftText(String value, int max) {
@@ -1412,7 +1555,8 @@ public class TrainingService {
                 OrderContent x = decode(stage.getContentJson(), new TypeReference<OrderContent>() {});
                 List<OrderOption> options = x.options() == null ? List.of() : x.options();
                 row.put("content", obj("options", options.stream().map(o -> obj(
-                        "kind", Objects.toString(o.kind(), ""), "name", Objects.toString(o.name(), ""), "category", Objects.toString(o.category(), ""))).toList()));
+                        "code", Objects.toString(o.code(), ""), "kind", Objects.toString(o.kind(), ""),
+                        "name", Objects.toString(o.name(), ""), "category", Objects.toString(o.category(), ""))).toList()));
             } else if ("RESULT".equals(stage.getStageType())) {
                 ResultContent x = decode(stage.getContentJson(), new TypeReference<ResultContent>() {});
                 row.put("content", resultSnapshot(x));
@@ -1444,7 +1588,7 @@ public class TrainingService {
                 "qualityIssues", Objects.requireNonNullElse(e.qualityIssues(), List.of()), "missingInformation", Objects.requireNonNullElse(e.missingInformation(), List.of()))).toList());
         out.put("labs", labs.stream().map(l -> obj(
                 "itemName", Objects.toString(l.itemName(), ""), "metrics", (l.metrics() == null ? List.<LabMetric>of() : l.metrics()).stream().map(m -> obj(
-                        "name", Objects.toString(m.name(), ""), "value", Objects.toString(m.value(), ""),
+                        "index", m.index(), "name", Objects.toString(m.name(), ""), "value", Objects.toString(m.value(), ""),
                         "unit", Objects.toString(m.unit(), ""), "reference", Objects.toString(m.reference(), ""))).toList())).toList());
         return out;
     }
@@ -1479,10 +1623,25 @@ public class TrainingService {
         if(reasons==null) throw new BusinessException("AI 评估结果无效，请手动选择星级");
         return tx.execute(s -> {
             TrainingCase c=cases.findById(id).orElseThrow(() -> new BusinessException(404,"案例不存在"));
+            boolean started=!attempts.findAll().stream().filter(a -> a.getCaseId().equals(id)).toList().isEmpty();
+            String topic=acceptedTopic(r.topic());
+            String group=acceptedGroup(trackOf(c),r.group());
+            String note=r.note();
+            if(note==null && !reasons.isEmpty()) note=String.join("；",reasons);
+            if(note!=null && note.length()>500) note=note.substring(0,500);
+            c.challenge(topic, started ? null : r.stars(), note);
+            if(group!=null) c.placement(trackOf(c),group);
+            c.configurationChanged();
             c.aiDifficulty(r.stars(),encode(reasons));
             long submitted=attempts.findAll().stream().filter(a -> a.getCaseId().equals(id) && a.submitted()).count();
             return teacherView(c,submitted);
         });
+    }
+    private static String acceptedTopic(String topic) {
+        return topic!=null && TOPICS.containsKey(topic) ? topic : null;
+    }
+    private static String acceptedGroup(String track,String group) {
+        return group!=null && GROUPS.get(track).containsKey(group) ? group : null;
     }
     /** Null when the model output is out of range; ai-service validates too, this guards the stored copy. */
     static List<String> validAiReasons(DifficultyContracts.Result r) {
@@ -1589,13 +1748,13 @@ public class TrainingService {
         return allInvites();
     }
     public List<InviteView> allInvites() {
-        return tx.execute(s -> invites.findAllByOrderByIdDesc().stream().map(i -> inviteView(i,null)).toList());
+        return tx.execute(s -> invites.findAllByOrderByIdDesc().stream().map(i -> inviteView(i, i.getShareCode())).toList());
     }
     public InviteView createInvite(DoctorAccount d,CreateInvite input) {
         requireTeacher(d);
         return createInvite(d.getId(),TrainingInvite.DOCTOR,input);
     }
-    /** The plaintext code is only in this response; the table keeps the hash. */
+    /** The plaintext code is returned to the teacher and kept so the registration link can be opened again. */
     public InviteView createInvite(Long createdBy,String creatorType,CreateInvite input) {
         if(input==null) throw new BusinessException("请求内容为空");
         String label=required(input.label(),64,"场次名称");
@@ -1605,7 +1764,9 @@ public class TrainingService {
         return tx.execute(s -> {
             String code; String hash;
             do { code=newCode(); hash=inviteHash(code); } while(invites.existsByCodeHash(hash));
-            TrainingInvite created=invites.saveAndFlush(new TrainingInvite(hash,label,max,expires,createdBy,creatorType));
+            TrainingInvite created=new TrainingInvite(hash,label,max,expires,createdBy,creatorType);
+            created.rememberCode(hash, code);
+            created=invites.saveAndFlush(created);
             if (assignmentStore != null) assignmentStore.assignPublishedLibraryCases(created.getId(), createdBy);
             return inviteView(created,code);
         });
@@ -1621,7 +1782,19 @@ public class TrainingService {
             if(input.maxUses()!=null && (input.maxUses()<i.getUsedCount() || input.maxUses()>500)) throw new BusinessException("名额不能少于已用数，且不超过500");
             i.edit(input.label()==null?null:required(input.label(),64,"场次名称"),input.maxUses(),
                     input.expiresAt()==null?null:expiry(input.expiresAt()),input.enabled());
-            return inviteView(i,null);
+            return inviteView(i, i.getShareCode());
+        });
+    }
+    /** Issues a new code when the original was not stored. The previous code stops working. */
+    public InviteView rotateInviteCode(DoctorAccount d, Long id) {
+        requireTeacher(d);
+        return tx.execute(s -> {
+            TrainingInvite invite = invites.findById(id).orElseThrow(() -> new BusinessException(404, "邀请码不存在"));
+            String code;
+            String hash;
+            do { code = newCode(); hash = inviteHash(code); } while (invites.existsByCodeHash(hash));
+            invite.rememberCode(hash, code);
+            return inviteView(invites.saveAndFlush(invite), code);
         });
     }
     /** Lists case/session pairs for the teacher's own case list without exposing any case content. */
@@ -1639,7 +1812,7 @@ public class TrainingService {
         if (input == null) throw new BusinessException("请选择可见场次");
         return tx.execute(s -> {
             TrainingCase c=lockCase(caseId);
-            if (!Objects.equals(c.getCreatedBy(), d.getId())) throw new BusinessException(403,"只能操作自己创建的案例");
+            if (!Objects.equals(c.getCreatedBy(), d.getId())) throw new BusinessException(403, c.getCaseCode() + " 是其他老师创建的，只能由创建者分配场次");
             List<Long> ids=input.inviteIds()==null?List.of():input.inviteIds().stream().filter(Objects::nonNull).distinct().toList();
             if (!ids.isEmpty()) {
                 long count=ids.stream().filter(id -> invites.existsById(id)).count();
@@ -1824,6 +1997,15 @@ public class TrainingService {
                     }
                 }
                 case "RESULT" -> {
+                    if(usesResultSynthesis(c)) {
+                        ResultAnswer ans=x==null || x.getAnswerJson()==null?new ResultAnswer(List.of()):decode(x.getAnswerJson(),new TypeReference<ResultAnswer>(){});
+                        row.accept(List.of("3 结果判断","0","综合总结",state,"",Objects.toString(ans.summary(),""),"UNSCORABLE"));
+                        // Retain every evidence row without interpreting absent range judgments as errors.
+                        for(LabBlock b:decode(st.getContentJson(),new TypeReference<ResultContent>(){}).labs()) for(LabMetric m:b.metrics())
+                            row.accept(List.of("3 结果资料",String.valueOf(m.index()+1),b.itemName()+" "+m.name()+" "+Objects.toString(m.value(),"")+" "+Objects.toString(m.unit(),""),
+                                    state,"","参考范围："+Objects.toString(m.reference(),""),"UNSCORABLE"));
+                        break;
+                    }
                     Map<Integer,String> judged=x==null?Map.of():Objects.requireNonNullElse(decode(x.getAnswerJson(),new TypeReference<ResultAnswer>(){}).labs(),List.<LabJudge>of())
                             .stream().collect(Collectors.toMap(LabJudge::index,LabJudge::flag,(p,q) -> p));
                     Map<Integer,String> key=decode(st.getKeyJson(),new TypeReference<ResultKey>(){}).labs().stream().filter(k -> k.expected()!=null)
@@ -1865,7 +2047,8 @@ public class TrainingService {
             Object key=null;
             if(submitted) key="RESULT".equals(st.getStageType())
                     ? new ResultKeyView(answerKey(c),decode(st.getKeyJson(),new TypeReference<ResultKey>(){}).labs(),
-                            decode(st.getKeyJson(),new TypeReference<ResultKey>(){}).teacherFindings())
+                            decode(st.getKeyJson(),new TypeReference<ResultKey>(){}).teacherFindings(),
+                            decode(st.getKeyJson(),new TypeReference<ResultKey>(){}).summary(),decode(st.getKeyJson(),new TypeReference<ResultKey>(){}).rationale())
                     : tree(st.getKeyJson());
             LabScript script=scriptOf(st);
             JsonNode content="CONSULT".equals(st.getStageType())?consultView(st.getContentJson(),x,submitted,
@@ -1912,7 +2095,8 @@ public class TrainingService {
                     if(!StagedContracts.LAB_FLAGS.contains(Objects.toString(j.flag(),""))) throw new BusinessException("检验判断只能是正常、偏高或偏低");
                     clean.put(j.index(),j);
                 }
-                yield new ResultAnswer(new ArrayList<>(clean.values()));
+                yield new ResultAnswer(new ArrayList<>(clean.values()),
+                        "RESULT".equals(stage.getStageType())?opt(convert(body,ResultAnswer.class).summary(),3000,"综合总结"):null);
             }
             default -> throw new IllegalStateException(stage.getStageType());
         };
@@ -2004,6 +2188,10 @@ public class TrainingService {
 
     // ---------- challenge scoring ----------
 
+    static boolean usesResultSynthesis(TrainingCase c) {
+        return c.isStaged() && "AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType());
+    }
+
     /** Single-exam case: share of findings whose accept/reject decision matches the key. */
     private double findingRate(TrainingCase c,TrainingAttempt a) {
         int total=aiFindings(c).size();
@@ -2012,6 +2200,10 @@ public class TrainingService {
     /** Consult 30 / order 30 / result 40. Without key questions the consult weight is redistributed 3:4. The impression is not scored. */
     static double stagedRate(ConsultScore consult,OrderScore order,ResultScore result) {
         double o=orderRate(order), r=resultRate(result);
+        if(result!=null && "UNSCORABLE".equals(result.assessment())) {
+            if(consult==null || consult.keyTotal()==0) return o;
+            return (W_CONSULT*consult.keyAsked()/consult.keyTotal()+W_ORDER*o)/(W_CONSULT+W_ORDER);
+        }
         if(consult==null || consult.keyTotal()==0) return (W_ORDER*o+W_RESULT*r)/(W_ORDER+W_RESULT);
         return W_CONSULT*consult.keyAsked()/consult.keyTotal()+W_ORDER*o+W_RESULT*r;
     }
@@ -2089,6 +2281,9 @@ public class TrainingService {
     private String difficultyFeatures(TrainingCase c) {
         Map<String,Object> f=new LinkedHashMap<>();
         f.put("caseType",c.getCaseType()); f.put("trapCategory",c.getCategory()); f.put("profile",c.getProfile());
+        f.put("track",trackOf(c));
+        f.put("allowedTopics",TOPICS.keySet());
+        f.put("allowedGroups",GROUPS.get(trackOf(c)).keySet());
         Map<Integer,AnswerKey> key=answerKey(c).stream().collect(Collectors.toMap(AnswerKey::findingIndex,k -> k,(x,y) -> x));
         List<Finding> findings=aiFindings(c);
         List<Map<String,Object>> fs=new ArrayList<>();
@@ -2198,6 +2393,36 @@ public class TrainingService {
             throw new BusinessException("发布前请为第"+(i+1)+"项检验指标填写答案");
         return new ArrayList<>(clean.values());
     }
+    /** Asks the other clinical teachers to sign, once the case is otherwise ready to publish. */
+    public TrainingMedicalReview.Notice requestMedicalReview(DoctorAccount d, Long id) {
+        requireTeacher(d);
+        return tx.execute(s -> {
+            TrainingCase c = lockCase(id);
+            if (!Objects.equals(c.getCreatedBy(), d.getId())) throw new BusinessException(403, "只能为自己创建的案例申请审核");
+            if (!"DRAFT".equals(c.getStatus())) throw new BusinessException("只有草稿可以申请医学审核");
+            if (!"AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType())) throw new BusinessException("这个案例不需要其他教师的医学审核");
+            if (medicalReview != null && medicalReview.approved(c.getId())) return new TrainingMedicalReview.Notice(false, null);
+            validateKey(answerKey(c), aiFindings(c).size(), true);
+            requireCaseAssignments(c);
+            if (c.getTopic() == null || c.getDifficulty() == null) throw new BusinessException("发布前请选择专题和难度星级");
+            if ((c.getGroupCode() != null ? c.getGroupCode() : defaultGroup(trackOf(c), c.getProfile())) == null)
+                throw new BusinessException("发布前请选择分组");
+            try {
+                requirePublishable(c);
+            } catch (BusinessException ex) {
+                if (ex.getMessage() == null || !ex.getMessage().contains("其他教师的医学审核")) throw ex;
+                if (medicalReview == null) throw ex;
+                return medicalReview.notifyReviewers(d, c.getId());
+            }
+            return new TrainingMedicalReview.Notice(false, null);
+        });
+    }
+
+    private TrainingMedicalReview.AuthorView reviewFor(TrainingCase c) {
+        if (medicalReview == null || !"AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType())) return null;
+        return medicalReview.authorView(c.getId());
+    }
+
     /** Every case type: provenance type, no privacy hits and a confirmation; then the stage keys of staged and lab-reading cases. */
     private void requirePublishable(TrainingCase c) {
         if(!StagedContracts.PROVENANCE_TYPES.contains(Objects.toString(c.getProvenanceType(),""))) throw new BusinessException("请选择数据来源类型");
@@ -2358,6 +2583,8 @@ public class TrainingService {
     }
     private TeacherCase teacherView(TrainingCase c,long submitted) {
         TrainingCaseConsentRequest consent=consentService==null?null:consentService.latestEntity(c.getId());
+        TrainingMedicalReview.AuthorView review = reviewFor(c);
+        boolean reviewApproved = !"AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType()) || review == null || "APPROVED".equals(review.status());
         return new TeacherCase(c.getId(),c.getCaseCode(),c.getTitle(),c.getProfile(),c.getCategory(),c.getScenarioId(),c.getStatus(),
                 c.getSourceOrderId(),c.getSourceTaskId(),c.getSourceVersion(),c.getProvenance(),c.getDerivationNote(),c.getSortOrder(),
                 sources(c),aiFindings(c),teacherFindings(c),answerKey(c),c.getDisagreementNote(),c.getPublishedAt(),submitted,
@@ -2365,7 +2592,8 @@ public class TrainingService {
                 c.getTopic(),c.getDifficulty(),c.getDifficultyNote(),c.getDifficultyAi(),
                 c.getDifficultyAiReason()==null?List.of():decode(c.getDifficultyAiReason(),new TypeReference<List<String>>(){}),c.getDifficultyAiAt(),
                 trackOf(c),c.getGroupCode(),c.getOrigin(),c.getContentRevision(),consent==null?null:consent.getStatus(),
-                consent==null?null:consent.getExpiresAt(),consent==null?null:consent.getDecidedAt(),assignmentIds(c.getId()));
+                consent==null?null:consent.getExpiresAt(),consent==null?null:consent.getDecidedAt(),assignmentIds(c.getId()),
+                reviewApproved, review==null?null:review.status(), review==null?null:review.note(), review==null?null:review.preferredReviewerName());
     }
     private List<CaptureEventView> captureTimeline(TrainingCase c) {
         if(c.getCaptureJobId()==null || captureEvents==null) return List.of();

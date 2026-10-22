@@ -1,0 +1,18 @@
+{
+  "bindingSha256": "409f1790e7eb85abfb6c38bb464eccf21fe2bcb336479d4483daf80e71302323",
+  "hostIdentityVerificationRelaxed": false,
+  "hostPowerState": "UNKNOWN_EXTERNAL_PROVIDER_ACCESS_REQUIRED",
+  "newInstancesProvisioned": false,
+  "probes": [
+    {
+      "endpointSha256": "93d0576704fc006b06882cf435f1e6d6ba5018e3f4f24acacb6055f013858a1d",
+      "port": 44277,
+      "status": "CONNECTION_REFUSED"
+    }
+  ],
+  "runId": "aic-p1-20261017-v3",
+  "schema": "aic-p1-gpu-probe-v1",
+  "sourceReceiptSha256": "605c220e3a3f6801e04718e225773fc151972517a82bdc7e8cf75292b019fe56",
+  "sshIdentityAndRemoteListener": "NOT_REACHED",
+  "tunnelStatus": "restarting"
+}

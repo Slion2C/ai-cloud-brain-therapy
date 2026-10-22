@@ -35,6 +35,7 @@ public class ExamModelClient {
     private final AiRagProperties config;
     private final ObjectMapper mapper;
     private final RestClient client;
+    private final RestClient flowClient;
     private final String visionUrl, visionModel, visionKey;
     private final long timeoutNanos;
 
@@ -49,6 +50,9 @@ public class ExamModelClient {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10000); factory.setReadTimeout(Math.max(1, timeout) * 1000);
         client = builder.clone().requestFactory(factory).build();
+        SimpleClientHttpRequestFactory flowFactory = new SimpleClientHttpRequestFactory();
+        flowFactory.setConnectTimeout(10000); flowFactory.setReadTimeout(40000);
+        flowClient = builder.clone().requestFactory(flowFactory).build();
     }
 
     public JsonNode vision(String system, List<Map<String, Object>> content) {
@@ -64,7 +68,17 @@ public class ExamModelClient {
         if (!llm.isEnabled()) throw new BusinessException("报告模型未启用，可继续手工填写");
         return call(llm.getBaseUrl(), llm.getModel(), llm.getApiKey(), system, content, "报告生成", false, null);
     }
+    public JsonNode text(String system, String content, String modelOverride, String stage) {
+        var llm = config.getLlm();
+        if (!llm.isEnabled()) throw new BusinessException("报告模型未启用，可继续手工填写");
+        return call(llm.getBaseUrl(), modelOverride, llm.getApiKey(), system, content, stage, false, null,
+                flowClient, Math.min(timeoutNanos, 40_000_000_000L));
+    }
     private JsonNode call(String url, String model, String key, String system, Object content, String stage, boolean vision, IntConsumer progress) {
+        return call(url, model, key, system, content, stage, vision, progress, client, timeoutNanos);
+    }
+    private JsonNode call(String url, String model, String key, String system, Object content, String stage, boolean vision, IntConsumer progress,
+            RestClient requestClient, long requestTimeoutNanos) {
         if (key == null || key.isBlank() || model == null || model.isBlank())
             throw new BusinessException("AI 模型或 API Key 未配置，可继续手工填写");
         try {
@@ -80,7 +94,7 @@ public class ExamModelClient {
             payload.put("stream_options", Map.of("include_usage", true));
             payload.put("messages", List.of(Map.of("role", "system", "content", redactPayload(system)),
                     Map.of("role", "user", "content", redactPayload(content))));
-            JsonNode response = request(url, key, payload, stage, model, progress);
+            JsonNode response = request(url, key, payload, stage, model, progress, requestClient, requestTimeoutNanos);
             return parseResponse(response);
         } catch (RestClientResponseException e) {
             int status = e.getStatusCode().value();
@@ -113,12 +127,13 @@ public class ExamModelClient {
         }
     }
 
-    private JsonNode request(String url, String key, Map<String, Object> payload, String stage, String model, IntConsumer progress) {
+    private JsonNode request(String url, String key, Map<String, Object> payload, String stage, String model, IntConsumer progress,
+            RestClient requestClient, long requestTimeoutNanos) {
         long started = System.nanoTime();
         for (int attempt = 1; ; attempt++) {
-            Stream stream = new Stream(progress, started + timeoutNanos);
+            Stream stream = new Stream(progress, started + requestTimeoutNanos);
             try {
-                JsonNode response = client.post().uri(url + "/chat/completions")
+                JsonNode response = requestClient.post().uri(url + "/chat/completions")
                         .header("Authorization", "Bearer " + key).body(payload).exchange((req, res) -> read(res, stream));
                 log.info("Exam model response received: stage={}, model={}, attempts={}, elapsedMs={}, outputTokens={}",
                         stage, model, attempt, (System.nanoTime() - started) / 1_000_000, stream.tokens);

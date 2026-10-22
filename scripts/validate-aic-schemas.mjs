@@ -25,18 +25,37 @@ const warnings = []
 const fail = message => failures.push(message)
 const warn = message => warnings.push(message)
 
+const CLINICAL_ENUMS = {
+  predictionMode: ['REAL_MODEL', 'LOCAL_CPU_DEMO', 'CPU_DEMO', 'DEMO_ONLY', 'AI_SIMULATED', 'SYNTHETIC_TEST', 'UNKNOWN'],
+  reviewMode: ['HUMAN_REVIEWED', 'SOURCE_EXPERT_LABELS', 'AI_SIMULATED', 'PENDING', 'UNKNOWN'],
+  dataAccessStatus: ['VERIFIED', 'PROJECT_OWNED', 'NOT_VERIFIED', 'REJECTED'],
+}
+const PREDICTION_STATUSES = ['OK', 'ERROR', 'FAILED', 'NOT_RUN', 'DEMO_ONLY']
+const CLINICAL_BOOLEAN_FIELDS = {
+  triage: ['expectedRedFlag', 'actualRedFlag', 'expectedEmergencyDecision', 'actualEmergencyDecision'],
+  lab: ['expectedCritical', 'actualCritical'],
+  prescription: ['expectedUnsafe', 'actualUnsafe'],
+}
+const SHA256_PATTERN = '^[a-f0-9]{64}$'
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
+const owns = (value, field) => Object.prototype.hasOwnProperty.call(value, field)
+const isSha256 = value => typeof value === 'string' && value.length === 64 && /^[a-f0-9]{64}$/.test(value)
+const sameValues = (actual, expected) => Array.isArray(actual) && actual.length === expected.length && expected.every(value => actual.includes(value))
+const optionalFields = (definition, fields) => definition?.required === undefined ||
+  (Array.isArray(definition.required) && definition.required.every(field => !fields.includes(field)))
+
 function readJson(relativePath) {
   const file = resolve(root, relativePath)
   if (!existsSync(file)) { fail(`${relativePath} 不存在`); return null }
   try { return JSON.parse(readFileSync(file, 'utf8')) }
-  catch (error) { fail(`${relativePath} 不是有效 JSON：${error.message}`); return null }
+  catch { fail(`${relativePath} 不是有效 JSON`); return null }
 }
 
 function readOptionalJson(relativePath) {
   const file = resolve(root, relativePath)
   if (!existsSync(file)) { warn(`${relativePath} 不存在；临床指标保持 UNSCORABLE`); return null }
   try { return JSON.parse(readFileSync(file, 'utf8')) }
-  catch (error) { fail(`${relativePath} 不是有效 JSON：${error.message}`); return null }
+  catch { fail(`${relativePath} 不是有效 JSON`); return null }
 }
 
 function checkManifest(manifest) {
@@ -65,6 +84,101 @@ function checkClinicalSchema(schema) {
   for (const field of ['annotationId', 'caseId', 'subjectId', 'source', 'reason', 'labelVersion', 'status', 'annotatedAt', 'split']) {
     if (!annotationRequired.has(field)) fail(`clinical-labels.schema.json annotation 缺少必填字段：${field}`)
   }
+}
+
+function checkClinicalMetricsSchema(schema) {
+  const prefix = 'clinical-metrics-input.schema.json'
+  const check = (valid, path) => { if (!valid) fail(`${prefix} ${path} 合约无效`) }
+  if (!isObject(schema)) { check(false, 'root'); return }
+  check(schema?.type === 'object', 'type')
+  check(schema?.properties?.schema?.const === 'aic-platform-evaluation-v3', 'properties.schema.const')
+  check(optionalFields(schema, ['clinicalEvaluation', 'triage', 'lab', 'prescription']), 'required')
+  check(schema?.properties?.clinicalEvaluation?.$ref === '#/$defs/clinicalEvaluation', 'properties.clinicalEvaluation.$ref')
+  const evaluation = schema?.$defs?.clinicalEvaluation
+  check(evaluation?.type === 'object', '$defs.clinicalEvaluation.type')
+  check(evaluation?.additionalProperties === false, '$defs.clinicalEvaluation.additionalProperties')
+  check(sameValues(evaluation?.required, Object.keys(CLINICAL_ENUMS)), '$defs.clinicalEvaluation.required')
+  for (const [field, values] of Object.entries(CLINICAL_ENUMS)) {
+    check(sameValues(evaluation?.properties?.[field]?.enum, values), `$defs.clinicalEvaluation.properties.${field}.enum`)
+  }
+  check(sameValues(evaluation?.properties?.modelRevision?.type, ['string', 'null']), '$defs.clinicalEvaluation.properties.modelRevision.type')
+  const hashVariants = evaluation?.properties?.frozenTestSetSha256?.anyOf
+  check(Array.isArray(hashVariants) && hashVariants.length === 2 &&
+    hashVariants.some(item => item?.type === 'string' && item.minLength === 64 && item.maxLength === 64 && item.pattern === SHA256_PATTERN) &&
+    hashVariants.some(item => item?.type === 'null'), '$defs.clinicalEvaluation.properties.frozenTestSetSha256.anyOf')
+  const realModel = Array.isArray(evaluation?.allOf) && evaluation.allOf.length === 1 ? evaluation.allOf[0] : null
+  check(realModel?.if?.properties?.predictionMode?.const === 'REAL_MODEL' &&
+    sameValues(realModel?.if?.required, ['predictionMode']), '$defs.clinicalEvaluation.allOf.if')
+  check(sameValues(realModel?.then?.required, ['modelRevision', 'frozenTestSetSha256']), '$defs.clinicalEvaluation.allOf.then.required')
+  check(realModel?.then?.properties?.modelRevision?.type === 'string' &&
+    realModel.then.properties.modelRevision.pattern === '\\S', '$defs.clinicalEvaluation.allOf.then.properties.modelRevision')
+  check(realModel?.then?.properties?.frozenTestSetSha256?.type === 'string' &&
+    realModel.then.properties.frozenTestSetSha256.minLength === 64 &&
+    realModel.then.properties.frozenTestSetSha256.maxLength === 64 &&
+    realModel.then.properties.frozenTestSetSha256.pattern === SHA256_PATTERN, '$defs.clinicalEvaluation.allOf.then.properties.frozenTestSetSha256')
+  const metadata = schema?.$defs?.predictionMetadata
+  check(metadata?.type === 'object', '$defs.predictionMetadata.type')
+  check(sameValues(metadata?.properties?.predictionStatus?.enum, PREDICTION_STATUSES), '$defs.predictionMetadata.properties.predictionStatus.enum')
+  check(metadata?.properties?.modelCalled?.type === 'boolean', '$defs.predictionMetadata.properties.modelCalled.type')
+  check(optionalFields(metadata, ['predictionStatus', 'modelCalled']), '$defs.predictionMetadata.required')
+  for (const [domain, fields] of Object.entries(CLINICAL_BOOLEAN_FIELDS)) {
+    const row = schema?.$defs?.[`${domain}Row`]
+    check(schema?.properties?.[domain]?.type === 'array' &&
+      schema.properties[domain].items?.$ref === `#/$defs/${domain}Row`, `properties.${domain}`)
+    check(row?.type === 'object', `$defs.${domain}Row.type`)
+    check(Array.isArray(row?.allOf) && row.allOf.some(item => item?.$ref === '#/$defs/predictionMetadata'), `$defs.${domain}Row.allOf`)
+    const extensionFields = domain === 'triage' ? [...fields, 'expectedEsi', 'actualEsi'] : fields
+    check(optionalFields(row, extensionFields), `$defs.${domain}Row.required`)
+    for (const field of fields) check(row?.properties?.[field]?.type === 'boolean', `$defs.${domain}Row.properties.${field}.type`)
+    if (domain === 'triage') for (const field of ['expectedEsi', 'actualEsi']) {
+      const definition = row?.properties?.[field]
+      check(definition?.type === 'integer' && definition.minimum === 1 && definition.maximum === 5, `$defs.triageRow.properties.${field}`)
+    }
+  }
+}
+
+// This validates optional input extensions, not evidence readiness or scoring.
+// Missing predictions remain valid inputs and are UNSCORABLE in the evaluator.
+// Diagnostics contain only fixed field paths and row indexes, never raw values.
+export function checkClinicalMetricsInput(input) {
+  const errors = []
+  const push = (path, reason) => errors.push(`clinical-metrics-input.json ${path} ${reason}`)
+  if (!isObject(input)) { push('root', '必须是对象'); return errors }
+  if (owns(input, 'schema') && input.schema !== 'aic-platform-evaluation-v3') push('schema', '版本无效')
+  if (owns(input, 'clinicalEvaluation')) {
+    const evaluation = input.clinicalEvaluation
+    if (!isObject(evaluation)) push('clinicalEvaluation', '必须是对象')
+    else {
+      for (const [field, values] of Object.entries(CLINICAL_ENUMS)) {
+        if (!owns(evaluation, field) || !values.includes(evaluation[field])) push(`clinicalEvaluation.${field}`, '必填枚举无效')
+      }
+      const allowed = [...Object.keys(CLINICAL_ENUMS), 'modelRevision', 'frozenTestSetSha256']
+      if (Object.keys(evaluation).some(field => !allowed.includes(field))) push('clinicalEvaluation', '不允许未声明字段')
+      if (evaluation.predictionMode === 'REAL_MODEL') {
+        if (typeof evaluation.modelRevision !== 'string' || !evaluation.modelRevision.trim()) push('clinicalEvaluation.modelRevision', '必须是非空字符串')
+        if (!isSha256(evaluation.frozenTestSetSha256)) push('clinicalEvaluation.frozenTestSetSha256', '必须是小写十六进制 SHA256')
+      } else {
+        if (owns(evaluation, 'modelRevision') && evaluation.modelRevision !== null && typeof evaluation.modelRevision !== 'string') push('clinicalEvaluation.modelRevision', '必须是字符串或 null')
+        if (owns(evaluation, 'frozenTestSetSha256') && evaluation.frozenTestSetSha256 !== null && !isSha256(evaluation.frozenTestSetSha256)) push('clinicalEvaluation.frozenTestSetSha256', '必须是小写十六进制 SHA256 或 null')
+      }
+    }
+  }
+  for (const [domain, booleanFields] of Object.entries(CLINICAL_BOOLEAN_FIELDS)) {
+    if (!owns(input, domain)) continue
+    if (!Array.isArray(input[domain])) { push(domain, '必须是数组'); continue }
+    for (const [index, row] of input[domain].entries()) {
+      const path = `${domain}[${index}]`
+      if (!isObject(row)) { push(path, '必须是对象'); continue }
+      if (domain === 'triage') for (const field of ['expectedEsi', 'actualEsi']) {
+        if (owns(row, field) && (!Number.isInteger(row[field]) || row[field] < 1 || row[field] > 5)) push(`${path}.${field}`, '必须是 1 到 5 的数值整数')
+      }
+      for (const field of [...booleanFields, 'modelCalled']) {
+        if (owns(row, field) && typeof row[field] !== 'boolean') push(`${path}.${field}`, '必须是布尔值')
+      }
+      if (owns(row, 'predictionStatus') && !PREDICTION_STATUSES.includes(row.predictionStatus)) push(`${path}.predictionStatus`, '枚举无效')
+    }
+  }
+  return errors
 }
 
 export function checkClinicalLabels(labels) {
@@ -99,6 +213,15 @@ if (isMain) {
   if (manifest) checkManifest(manifest)
   const schema = readJson('docs/evaluation/aic/clinical-labels.schema.json')
   if (schema) checkClinicalSchema(schema)
+  const metricsSchema = readJson('docs/evaluation/aic/clinical-metrics-input.schema.json')
+  checkClinicalMetricsSchema(metricsSchema)
+  for (const name of ['p0-run', 'p0-review', 'p0-imaging', 'p1-run', 'p1-child-run', 'p1-review', 'p1-reviewer-registry', 'p1-asset-audit', 'p1-preview-manifest', 'p1-asset-manifest', 'p1-ranking-export', 'p1-gpu-adapter-v2', 'p1-gpu-probe-v2']) {
+    const contract = readJson(`docs/evaluation/aic/${name}.schema.json`)
+    if (contract?.$schema !== 'https://json-schema.org/draft/2020-12/schema') fail(`${name}: missing schema dialect`)
+    if (!contract?.$id || (!contract.required && !contract.oneOf)) fail(`${name}: missing versioned contract`)
+  }
+  const pendingEvaluation = readJson('docs/evaluation/aic/platform-evaluation-pending.json')
+  failures.push(...checkClinicalMetricsInput(pendingEvaluation))
   const labels = readOptionalJson('docs/evaluation/aic/clinical-labels.json')
   const clinicalLabelsStatus = labels ? 'PRESENT' : 'MISSING_UNSCORABLE'
   if (labels) failures.push(...checkClinicalLabels(labels))

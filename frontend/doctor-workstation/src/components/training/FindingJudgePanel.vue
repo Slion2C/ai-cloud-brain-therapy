@@ -13,7 +13,7 @@
       <p v-if="missingInformation.length" class="note">AI 标注的缺失资料：{{ missingInformation.join('；') }}</p>
     </section>
 
-    <section class="panel" :aria-labelledby="`f-${uid}`">
+    <section v-if="findings.length && !readingOnly" class="panel" :aria-labelledby="`f-${uid}`">
       <h3 :id="`f-${uid}`">逐条判断 AI 所见</h3>
       <article v-for="(f, n) in findings" :key="firstIndex + n" class="finding" :class="resultClass(firstIndex + n)">
         <template v-for="i in [firstIndex + n]" :key="i">
@@ -64,6 +64,14 @@
       </article>
     </section>
 
+    <section v-if="readingOnly && findings.length" class="panel">
+      <h3>检查所见与资料局限</h3>
+      <article v-for="(f, n) in findings" :key="n">
+        <strong>{{ f.structure }} · {{ STATUS_LABEL[f.status] || f.status }}</strong>
+        <p>{{ f.description }}<template v-if="f.measurement">（{{ f.measurement }}）</template></p>
+        <p v-if="f.limitation" class="small">局限：{{ f.limitation }}</p>
+      </article>
+    </section>
     <el-dialog v-model="previewOpen" title="检查资料原图" :width="narrow ? '95vw' : '80%'" append-to-body>
       <p v-if="previewLoading" role="status">正在读取原图…</p>
       <div v-else-if="preview" class="page-image"><img :src="preview.dataUrl" :alt="`案例原图 ${previewRef}`" /></div>
@@ -94,6 +102,7 @@ const props = withDefaults(defineProps<{
   answers: TrainingAnswer[]
   previewedRefs: string[]
   answerKey: TrainingAnswerKey[] | null
+  readingOnly?: boolean
   submitted: boolean
   busy: boolean
   title?: string

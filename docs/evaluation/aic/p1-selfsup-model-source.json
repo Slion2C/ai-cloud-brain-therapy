@@ -1,0 +1,18 @@
+{
+  "schema": "aic-p1-selfsup-model-source-v1",
+  "modelId": "microsoft/rad-dino",
+  "revision": "110cbc18d5133582e320b43d53bf5c44e410c936",
+  "sourceUrl": "https://huggingface.co/microsoft/rad-dino/tree/110cbc18d5133582e320b43d53bf5c44e410c936",
+  "license": "MIT",
+  "modelCardSha256": "b2e30be71810db49214d14994ee83ba49e47ec5b9fede2ede12589e9f252ccda",
+  "licenseFileSha256": "18d3bb3458bb9dabcdf5e74dacf256a339b8a6486338ab09a97ba865d3214928",
+  "weightSha256": "dbfb9f54459c38773505de64a6ab7807bdcb392610fe1e697166342e43fb91ae",
+  "weightHashSource": "docs/research/rad-dino-ct-transfer-20261006.md",
+  "intendedUse": "INITIALIZATION_ONLY",
+  "trainingMembership": "UNKNOWN",
+  "pretrainingModality": "2D chest X-ray",
+  "notes": [
+    "The existing weight hash is registered in the historical RAD-DINO transfer report and must be rechecked against the local model file before freezing a run.",
+    "This record does not establish training-patient membership or independent validation."
+  ]
+}

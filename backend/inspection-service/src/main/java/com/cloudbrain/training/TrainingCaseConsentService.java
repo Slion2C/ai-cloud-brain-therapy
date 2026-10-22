@@ -81,7 +81,7 @@ public class TrainingCaseConsentService {
             requireRealCase(c);
             if (c.getConsentPatientId() == null) throw new BusinessException("该案例缺少可验证的患者来源");
             if (c.getPrivacyConfirmedAt() == null) throw new BusinessException("请先完成教师隐私核对");
-            if(c.isCapturedVisit() && c.getMediaReviewConfirmedAt()==null)
+            if(c.isCapturedVisit() && c.getMediaReviewConfirmedAt()==null && hasPendingMediaReview(c))
                 throw new BusinessException("请先逐张完成影像媒体复核，再申请患者授权");
             List<String> privacyHits = privacyHits(c);
             if (c.getPrivacyJson() == null || c.getPrivacyJson().isBlank()) {
@@ -230,7 +230,7 @@ public class TrainingCaseConsentService {
     }
 
     public void requirePublishable(TrainingCase c) {
-        if (!"AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType())) return;
+        if (!needsPatientConsent(c)) return;
         expirePending(LocalDateTime.now());
         String hash = contentHash(c);
         List<TrainingCaseConsentRequest> current = consents.findForCaseRevision(c.getId(), c.getContentRevision(),
@@ -242,7 +242,7 @@ public class TrainingCaseConsentService {
 
     /** Effective scopes for a currently published case. Student responses use this to omit ungranted media. */
     public Set<String> grantedScopes(TrainingCase c) {
-        if (!"AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType())) return Set.of(TEXT, MEDIA, AI_PROCESSING);
+        if (!needsPatientConsent(c)) return Set.of(TEXT, MEDIA, AI_PROCESSING);
         expirePending(LocalDateTime.now());
         String hash = contentHash(c);
         return consents.findForCaseRevision(c.getId(), c.getContentRevision(), Set.of(TrainingCaseConsentRequest.CONSENTED)).stream()
@@ -400,8 +400,13 @@ public class TrainingCaseConsentService {
     }
 
     /** True only while the current case revision has a non-expired, hash-matching text authorization. */
+    /** Captured cases already passed server-side de-identification, so patient consent is not required. */
+    private boolean needsPatientConsent(TrainingCase c) {
+        return c != null && "AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType()) && !c.isCapturedVisit();
+    }
+
     public boolean studentVisible(TrainingCase c) {
-        if (c == null || !"AUTHORIZED_DEIDENTIFIED".equals(c.getProvenanceType())) return true;
+        if (!needsPatientConsent(c)) return true;
         expirePending(LocalDateTime.now());
         String hash = contentHash(c);
         return consents.findForCaseRevision(c.getId(), c.getContentRevision(), Set.of(TrainingCaseConsentRequest.CONSENTED)).stream()
@@ -445,6 +450,17 @@ public class TrainingCaseConsentService {
     }
 
     /** Re-run the salted privacy scan at authorization time; teacher confirmation alone is stale after edits. */
+    private boolean hasPendingMediaReview(TrainingCase c) {
+        if (c.getPrivacyJson() == null || c.getPrivacyJson().isBlank()) return false;
+        try {
+            StagedContracts.Privacy privacy = json.readValue(c.getPrivacyJson(), new TypeReference<>() {});
+            return Objects.requireNonNullElse(privacy.mediaIssues(), List.<String>of()).stream()
+                    .anyMatch(issue -> issue.endsWith("MEDIA_REVIEW_REQUIRED"));
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
     private List<String> privacyHits(TrainingCase c) {
         if (c.getPrivacyJson() == null || c.getPrivacyJson().isBlank()) return List.of();
         try {

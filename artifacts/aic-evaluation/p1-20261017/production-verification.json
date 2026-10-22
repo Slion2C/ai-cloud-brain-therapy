@@ -1,0 +1,12 @@
+{
+  "activeAssetHashesVerified": 0,
+  "bindingSha256": "409f1790e7eb85abfb6c38bb464eccf21fe2bcb336479d4483daf80e71302323",
+  "configurationFilesVerified": 6,
+  "databaseTouched": false,
+  "gatewayImage": "sha256:9ad0c44559c6e4a89aed0d7b73dc601c053b5bebc9d928a4a6f3c143f3bd7c8f",
+  "newResearchDirectoryOnly": true,
+  "runId": "aic-p1-20261017-v3",
+  "schema": "aic-p1-production-verification-v1",
+  "sourceReceiptSha256": "8bbfc3b79a5ac50cbd5d21f899d07e0e185404666eb50eb8c8586f570deb51fa",
+  "status": "UNCHANGED"
+}

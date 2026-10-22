@@ -1,0 +1,45 @@
+{
+  "clinicalMetricsEligible": false,
+  "clinicalReleasePassed": false,
+  "clinicalStatus": "UNSCORABLE",
+  "clinicalUse": false,
+  "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a",
+  "containsCredentials": false,
+  "containsModelResponses": false,
+  "containsPrompts": false,
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "createdAt": "2026-10-17T06:37:07.540156+00:00",
+  "databaseBackupSha256": "91d3391de0ac065a95ee324699d2761cad9d1b30452c8003950e28944f835e35",
+  "engineeringStatus": "REAL_RUN_COMPLETE_REVIEW_HANDOFF_READY",
+  "gpuAndIndependenceResolved": false,
+  "preliminaryRuns": [
+    {
+      "confirmedModelCalls": 0,
+      "reservedAttempts": 12,
+      "runId": "aic-p0-20261017-v1",
+      "status": "PRESERVED_PRELIMINARY_OR_INFRASTRUCTURE_RUN",
+      "unknownTransportAttempts": 12
+    },
+    {
+      "confirmedModelCalls": 0,
+      "reservedAttempts": 12,
+      "runId": "aic-p0-20261017-v2",
+      "status": "PRESERVED_PRELIMINARY_OR_INFRASTRUCTURE_RUN",
+      "unknownTransportAttempts": 0
+    },
+    {
+      "confirmedModelCalls": 6,
+      "reservedAttempts": 6,
+      "runId": "aic-p0-20261017-v3",
+      "status": "PRESERVED_PRELIMINARY_OR_INFRASTRUCTURE_RUN",
+      "unknownTransportAttempts": 0
+    }
+  ],
+  "productionImageUnchanged": true,
+  "publicDisclosure": "AGGREGATE_ONLY",
+  "runId": "aic-p0-20261017-v4",
+  "schema": "aic-p0-engineering-release-v1",
+  "toolSha256": "8621ad716c4e73aeb458b4554c26b9284438f22508835dd92c736a4658bc9cc0",
+  "versionsSha256": "e0025b0dabc202fc76484ce923dc1ead2197f03eac6455613b6fa03fefcd883d"
+}

@@ -46,12 +46,12 @@ describe('training mock follows the server rules', () => {
   })
 
   it('accepts the demo invite code in any case and with or without the dash', async () => {
-    await expect(call('POST', '/api/doctor/student-register', { username: 'S01', password: 'secret1', inviteCode: 'demo1train' })).resolves.toEqual({ username: 'S01' })
-    await expect(call('POST', '/api/doctor/student-register', { username: 'S01', password: 'secret1', inviteCode: 'WRONG' })).rejects.toThrow('邀请码无效')
+    await expect(call('POST', '/api/doctor/student-register', { username: '20230101', password: 'secret1', inviteCode: 'demo1train' })).resolves.toEqual({ username: '20230101' })
+    await expect(call('POST', '/api/doctor/student-register', { username: '20230101', password: 'secret1', inviteCode: 'WRONG' })).rejects.toThrow('邀请码无效')
   })
 
   it('uses the same ASCII anonymous login rule as the registration page', async () => {
-    await expect(call('POST', '/api/doctor/student-register', { username: '影像学习者', password: 'secret1', inviteCode: 'DEMO1TRAIN' })).rejects.toThrow('以英文字母开头')
-    await expect(call('POST', '/api/doctor/student-register', { username: '1team', password: 'secret1', inviteCode: 'DEMO1TRAIN' })).rejects.toThrow('以英文字母开头')
+    await expect(call('POST', '/api/doctor/student-register', { username: '影像学习者', password: 'secret1', inviteCode: 'DEMO1TRAIN' })).rejects.toThrow('学号')
+    await expect(call('POST', '/api/doctor/student-register', { username: '1team', password: 'secret1', inviteCode: 'DEMO1TRAIN' })).rejects.toThrow('学号')
   })
 })

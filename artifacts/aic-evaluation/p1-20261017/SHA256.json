@@ -1,0 +1,12 @@
+{
+  "files": {
+    "README.md": "a012ef245892033c2e62640e835df858cacc25df535e88d50817b90d5c3afd6d",
+    "gpu-probe.json": "ca555680b9b1e0a023feaf32e13bff07d7554b33882fbd29a1fd4243ceb97229",
+    "infer-smoke.json": "72ff9f536e622b09417c381526bbf589fa884c6149c1eef38a79e5af316b1a76",
+    "private-archive-receipt.json": "68fd1f06b17f28d5c3b31dd282b4b78c23eb2d11339903fa01a3746261c0afed",
+    "production-verification.json": "118c298006232eef1b67456a4b4e032135bf84fdf2ddfa2e79b71f46d005478e",
+    "report.json": "88ef9bd01b0effd51ce1ff460270c27703bf29143449f9b15562c5a63708cec2",
+    "versions.json": "a29627b6ed5c6db8ba9e17e5bb5ed508e8d765bc84bef869321a0c9987e65c2f"
+  },
+  "schema": "aic-p1-public-checksums-v1"
+}

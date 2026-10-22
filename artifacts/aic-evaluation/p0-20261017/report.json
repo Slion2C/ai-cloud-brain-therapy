@@ -1,0 +1,169 @@
+{
+  "actualModelCalls": 40,
+  "blockingReasons": [
+    "HOSTED_TRAINING_MEMBERSHIP_UNKNOWN",
+    "CLINICAL_RELEASE_REQUIRES_EXISTING_GATE",
+    "HUMAN_REVIEW_INCOMPLETE"
+  ],
+  "candidateGenerationMillis": {
+    "count": 40,
+    "mean": 3744.9848857750003,
+    "p50": 3111.494227,
+    "p95": 8253.964614
+  },
+  "clinicalMetrics": null,
+  "clinicalMetricsEligible": false,
+  "clinicalStatus": "UNSCORABLE",
+  "clinicalUse": false,
+  "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a",
+  "containsCredentials": false,
+  "containsModelResponses": false,
+  "containsPrompts": false,
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "counts": {
+    "lab": {
+      "availablePatients": 28,
+      "selected": 10,
+      "shortfall": 0,
+      "target": 10
+    },
+    "prescription": {
+      "availablePatients": 28,
+      "selected": 10,
+      "shortfall": 0,
+      "target": 10
+    },
+    "triage": {
+      "availablePatients": 20,
+      "selected": 20,
+      "shortfall": 0,
+      "target": 20
+    }
+  },
+  "createdAt": "2026-10-17T06:37:06.491520+00:00",
+  "failureSummary": {},
+  "frozenCases": 40,
+  "gateCounts": {
+    "claim_level": {
+      "BLOCKED": 10,
+      "REVIEW_REQUIRED": 30
+    },
+    "none": {
+      "READY_FOR_REVIEW": 40
+    },
+    "source_validity": {
+      "BLOCKED": 10,
+      "REVIEW_REQUIRED": 30
+    },
+    "source_version": {
+      "BLOCKED": 10,
+      "REVIEW_REQUIRED": 30
+    }
+  },
+  "gateMillis": {
+    "claim_level": {
+      "count": 40,
+      "mean": 4.266512075,
+      "p50": 0.389148,
+      "p95": 9.926098
+    },
+    "none": {
+      "count": 40,
+      "mean": 0.17800527500000002,
+      "p50": 0.015158,
+      "p95": 0.046347
+    },
+    "source_validity": {
+      "count": 40,
+      "mean": 0.02204365,
+      "p50": 0.019887,
+      "p95": 0.039594
+    },
+    "source_version": {
+      "count": 40,
+      "mean": 0.035169075,
+      "p50": 0.017713,
+      "p95": 0.030687
+    }
+  },
+  "gateReplaySha256": "70afeb8f5df44f5a31557c2f40bc7f5016c2faf984976f8db2a14586a95734c9",
+  "gateTimingScope": "ISOLATED_COLD_REPLAY_INCLUDING_PRODUCTION_POLICY_COMPUTATION",
+  "generated": {
+    "lab": 10,
+    "prescription": 10,
+    "triage": 20
+  },
+  "limitations": [
+    "Triage evidence is aggregate-level; no invented entailment edges",
+    "Keyword retrieval profile; no production vector-store writes",
+    "Replay does not make additional model calls or establish cost savings",
+    "Critical-value and medication-unsafety labels are absent unless explicitly emitted"
+  ],
+  "missing": {},
+  "modelCallSavings": null,
+  "originalGateDecisionProjectionMillis": {
+    "claim_level": {
+      "count": 40,
+      "mean": 0.01355795,
+      "p50": 0.007875,
+      "p95": 0.030317
+    },
+    "none": {
+      "count": 40,
+      "mean": 0.01386165,
+      "p50": 0.011061,
+      "p95": 0.0272
+    },
+    "source_validity": {
+      "count": 40,
+      "mean": 0.027626675,
+      "p50": 0.007464,
+      "p95": 0.036298
+    },
+    "source_version": {
+      "count": 40,
+      "mean": 0.0069146,
+      "p50": 0.004919,
+      "p95": 0.014237
+    }
+  },
+  "pairedInputs": {
+    "claim_level": {
+      "candidateSetSha256": "041951397272dfe5d30493d72ea311998bc35e3e1dfca7724608ef6a70aa861f",
+      "cases": 40,
+      "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a"
+    },
+    "none": {
+      "candidateSetSha256": "041951397272dfe5d30493d72ea311998bc35e3e1dfca7724608ef6a70aa861f",
+      "cases": 40,
+      "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a"
+    },
+    "source_validity": {
+      "candidateSetSha256": "041951397272dfe5d30493d72ea311998bc35e3e1dfca7724608ef6a70aa861f",
+      "cases": 40,
+      "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a"
+    },
+    "source_version": {
+      "candidateSetSha256": "041951397272dfe5d30493d72ea311998bc35e3e1dfca7724608ef6a70aa861f",
+      "cases": 40,
+      "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a"
+    }
+  },
+  "reservedAttempts": 40,
+  "review": {
+    "clinicalStatus": "UNSCORABLE",
+    "completed": 0,
+    "pending": 340,
+    "reasons": [
+      "TRAINING_MEMBERSHIP_AND_EXISTING_CLINICAL_GATE_STILL_REQUIRED"
+    ],
+    "status": "PENDING",
+    "total": 340
+  },
+  "runId": "aic-p0-20261017-v4",
+  "schema": "aic-p0-report-v1",
+  "status": "ENGINEERING_RUN_COMPLETE_PENDING_CLINICAL_REVIEW",
+  "unknownTransportAttempts": 0,
+  "versionsSha256": "e0025b0dabc202fc76484ce923dc1ead2197f03eac6455613b6fa03fefcd883d"
+}

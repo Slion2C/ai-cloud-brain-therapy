@@ -1,0 +1,2698 @@
+{
+  "schema": "lidc-relevance-review-queue-v1",
+  "clinicalUse": false,
+  "clinicalEvaluation": false,
+  "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+  "pairGrain": "LESION_TO_LESION",
+  "metrics": "UNSCORABLE",
+  "eligiblePatientCount": 273,
+  "note": "同一患者划分内的病灶对。每名患者使用体素数最大的已匹配 SEG 病灶。相关性仍为空，未使用读者恶性评分。",
+  "pairs": [
+    {
+      "pairId": "00dff1dd6fc3e25b3cae",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "8e0d5eca0e035e85eb95f016",
+      "candidateLesionRef": "060635155be3f5e33a615661"
+    },
+    {
+      "pairId": "0107e897d7d65b7ce89a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "4dc9fe45af204c955825647a",
+      "candidateLesionRef": "5296e6b8697e684942b7ede5"
+    },
+    {
+      "pairId": "0182ca3c09947991672e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "a4ea8ee9a1f9d116645349a1",
+      "candidateLesionRef": "f082eaa418a55f6b31ebb868"
+    },
+    {
+      "pairId": "02a0981cecaa50972fdc",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "2ac01d681d8ead135a2c1934",
+      "candidateLesionRef": "a5bf08c9b1d0b4776fae9d96"
+    },
+    {
+      "pairId": "0351c798c0a6cf2863f6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "48941cc0d7acd0d9a8d4dfc4",
+      "candidateLesionRef": "68a189afd043b7109b06e4e4"
+    },
+    {
+      "pairId": "04289580f1f02eded1cf",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "d9db299a143ed76fbf1b040f",
+      "candidateLesionRef": "e35bb1df1c8773f2cb63775a"
+    },
+    {
+      "pairId": "04b6743506b95e6116f6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "61820036a7162b90402e7d0e",
+      "candidateLesionRef": "3611a435f7c5fd6793799683"
+    },
+    {
+      "pairId": "04ed555ad038469a6417",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "c4200d1685c9f440847784ca",
+      "candidateLesionRef": "cf1ee523881c7569f69cb9bd"
+    },
+    {
+      "pairId": "06175aaaeeefa52b36d1",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "05d6c4168163e54f7c70140d",
+      "candidateLesionRef": "145b9692b65eba2a8f07833e"
+    },
+    {
+      "pairId": "07b7927845c1f44d068b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f082eaa418a55f6b31ebb868",
+      "candidateLesionRef": "9c51a1725a0c1c01bbd6da9f"
+    },
+    {
+      "pairId": "07c50bc2a94a715a4f2f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "d1fbcf32af360801acd5331a",
+      "candidateLesionRef": "a4a84afbaa451b908ac3247d"
+    },
+    {
+      "pairId": "08b33fcc44646d19acc6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "26cbe882c8adc94f49e3ddf7",
+      "candidateLesionRef": "d05957339ca7660641901947"
+    },
+    {
+      "pairId": "09a0a7fe74f35e4a418e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b4947650447763f9e333b4b0",
+      "candidateLesionRef": "33f4131a8b4b49b73d47a70f"
+    },
+    {
+      "pairId": "09f7b8806a0c5efb3fc7",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "d1de733b3d7774a501c9f0d6",
+      "candidateLesionRef": "2295a571b6d60258252e65f5"
+    },
+    {
+      "pairId": "0ae49b89ddeeee84e108",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "53911fdaf36974095b3b811a",
+      "candidateLesionRef": "44fd06e8d795ba51f405ee05"
+    },
+    {
+      "pairId": "0bbf1e3a343a6000752d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "fb9c66054ff98649ea34ab49",
+      "candidateLesionRef": "75dad88e96d7e90718ddfc2f"
+    },
+    {
+      "pairId": "0db560d0202a679201c5",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "4b9887341988125728538df8",
+      "candidateLesionRef": "87c9d458d9cc67d86c62b523"
+    },
+    {
+      "pairId": "0e0cf5e5c816e54d0e8e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "2295a571b6d60258252e65f5",
+      "candidateLesionRef": "3a488dcbbcf194d181f0ad90"
+    },
+    {
+      "pairId": "0e1db4d6a0bb899ba712",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "488d870c23aea20eccca6125",
+      "candidateLesionRef": "472934b6e88904ed2013393d"
+    },
+    {
+      "pairId": "0f15821beb6af05642d8",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "53911fdaf36974095b3b811a",
+      "candidateLesionRef": "94213cf9b79e840db46edc21"
+    },
+    {
+      "pairId": "1041507117b52b38addf",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f58cd5633d1db55054c29eef",
+      "candidateLesionRef": "536dbec898532e3b4de3cfa2"
+    },
+    {
+      "pairId": "11769258c1aef89517d7",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "56c71e3a06494d9b6e48d238",
+      "candidateLesionRef": "61820036a7162b90402e7d0e"
+    },
+    {
+      "pairId": "12af344abc4c0b5cffd9",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "cfc3f9a00597d1cc9fa7e842",
+      "candidateLesionRef": "4a9aa0f0a208f3b7f985ffcb"
+    },
+    {
+      "pairId": "12f99400e6fde67ec00c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "d781a24bcce7d292f30bdd8c",
+      "candidateLesionRef": "4f41e4078bb569f922fde533"
+    },
+    {
+      "pairId": "1347e8f092547567acdc",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b403687152a5f174a6acc0ac",
+      "candidateLesionRef": "7305de39edbde1b9e9537606"
+    },
+    {
+      "pairId": "144485fc186f0f6da676",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "5b1c99f1543298a9b268fd9f",
+      "candidateLesionRef": "e10a7891bc9f71b8a00b2f60"
+    },
+    {
+      "pairId": "15657ef0828193943f90",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "61820036a7162b90402e7d0e",
+      "candidateLesionRef": "745c2efe559796672feb23a5"
+    },
+    {
+      "pairId": "15e865ff981a4e0be235",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b68cdb63d0717f53cbc3daf9",
+      "candidateLesionRef": "026a58a8f558b09f3f41f5ab"
+    },
+    {
+      "pairId": "16122ed73aefb7ce5e15",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "aa5a6c0077973489bbadc646",
+      "candidateLesionRef": "cea02a8fec940319c197a58d"
+    },
+    {
+      "pairId": "1901a90e5a27d4d6acf4",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "a48eea0fd0ba7d2c321eb459",
+      "candidateLesionRef": "092578c8cfac79b4b3e399e8"
+    },
+    {
+      "pairId": "1abd6025f80700bcf4ee",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "c2c2d028cd2e2a2c3611fb6f",
+      "candidateLesionRef": "b0a0ae9e1803982d46098d0f"
+    },
+    {
+      "pairId": "1b133c1f107604449164",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "00c382603bd112151a6c8cab",
+      "candidateLesionRef": "e50b1be1b1bd0d94c15736b2"
+    },
+    {
+      "pairId": "1d0aa038a1d5e121001f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "8848bacb7cf86a2ea265ca50",
+      "candidateLesionRef": "4a9aa0f0a208f3b7f985ffcb"
+    },
+    {
+      "pairId": "1e33f7e70792a0c7db45",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "cede5d5aba605cbd459107c5",
+      "candidateLesionRef": "91073e162332cb5bc8bb903b"
+    },
+    {
+      "pairId": "1ed79bbadda5bf59c172",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "46cc8b5c107b18874a10fb39",
+      "candidateLesionRef": "9ca3d0d73a2f9b4e1e0f6036"
+    },
+    {
+      "pairId": "1f391e3f757760ea413e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "a837860015c2299f1cd9788d",
+      "candidateLesionRef": "e85d123c573a0e7bd8c7b988"
+    },
+    {
+      "pairId": "1f455f822cad95f2b06d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "0bf52dca11082c5d4e0e9b48",
+      "candidateLesionRef": "1455183178b8fc808d45d790"
+    },
+    {
+      "pairId": "1ff3b93e45793da64cd4",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "d345fdbaec2dd9b5f45c9a5c",
+      "candidateLesionRef": "68a189afd043b7109b06e4e4"
+    },
+    {
+      "pairId": "20bd3d5ed49c7b13ca5e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "777fda468251d98dfd3e46a2",
+      "candidateLesionRef": "b0a0ae9e1803982d46098d0f"
+    },
+    {
+      "pairId": "21c9a0a9237f38f7862b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f6003b798a2ba8f822a96e7c",
+      "candidateLesionRef": "a04df511c6aca31f9fe9958c"
+    },
+    {
+      "pairId": "22c3cd2f299a7a7b2443",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "0cf11e8cbb111404e6190853",
+      "candidateLesionRef": "3f602c4fb1fb5c9efbe81917"
+    },
+    {
+      "pairId": "2435f07ac39b0aefe597",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "c4200d1685c9f440847784ca",
+      "candidateLesionRef": "a4a84afbaa451b908ac3247d"
+    },
+    {
+      "pairId": "253b97d4fcdd01f99935",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "3a488dcbbcf194d181f0ad90",
+      "candidateLesionRef": "cfbbf29de2f4f888d66fade9"
+    },
+    {
+      "pairId": "25bb9a0f349f9fa9ce8f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "cea02a8fec940319c197a58d",
+      "candidateLesionRef": "2fa285dcf9e031f5c5bf1e25"
+    },
+    {
+      "pairId": "28984a01d6c538416e3f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "b1deb92e983df3b7e36e2b48",
+      "candidateLesionRef": "b68cc78722e7117748e5ac31"
+    },
+    {
+      "pairId": "2a2be418de76e0d5a53b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "89ce792a6fd8e1fdba6789fd",
+      "candidateLesionRef": "f58cd5633d1db55054c29eef"
+    },
+    {
+      "pairId": "2a880fe52aeb54d9e7df",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "1da5b2cbff57f9f824fdb0c2",
+      "candidateLesionRef": "060635155be3f5e33a615661"
+    },
+    {
+      "pairId": "2c89e3af78bf0d8e731f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "03f93bfe913ec2d9f1c9aa3a",
+      "candidateLesionRef": "4400b49956fcb2844e5427b3"
+    },
+    {
+      "pairId": "2f982e0cc16f2a9894ae",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "e742d81c9d92f4845639c8a6",
+      "candidateLesionRef": "8851f353c70f08bc8d44ea49"
+    },
+    {
+      "pairId": "2fd67c67fe1a91a6db7c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "e1aed4fb43d938ae46aae410",
+      "candidateLesionRef": "93d297f0d4cb541c0cd3ef77"
+    },
+    {
+      "pairId": "3022ca7a67cf948451f8",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "e99dc922dbb8d40594c8f2c0",
+      "candidateLesionRef": "b1deb92e983df3b7e36e2b48"
+    },
+    {
+      "pairId": "30489d13fbfad99e3a4a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "3b7a6d26bf835faf09fd1c45",
+      "candidateLesionRef": "05684d5bd3c5963b55ba2cf9"
+    },
+    {
+      "pairId": "3168db8d13a1da060796",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "099ab0244bb1adf8d2c67267",
+      "candidateLesionRef": "e92bfe6d2e285a45604ac165"
+    },
+    {
+      "pairId": "3175ff535bb8b50e7b68",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "b119cab14d15c79389d0cd78",
+      "candidateLesionRef": "293d0b26e737c1432a8ef398"
+    },
+    {
+      "pairId": "330a7402e9d53494c6f8",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "f297bdac9d4979897292d60d",
+      "candidateLesionRef": "85e7ac183c4c4b0401b3f8ce"
+    },
+    {
+      "pairId": "331e096a09bb7b7dd4fb",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f6003b798a2ba8f822a96e7c",
+      "candidateLesionRef": "cb539bbc69d0121e5861f88e"
+    },
+    {
+      "pairId": "342107a37ea4edc0c9c7",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "89ce792a6fd8e1fdba6789fd",
+      "candidateLesionRef": "d345fdbaec2dd9b5f45c9a5c"
+    },
+    {
+      "pairId": "342d65ef1a3986e2f268",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f86603c01eda92958134b160",
+      "candidateLesionRef": "5296e6b8697e684942b7ede5"
+    },
+    {
+      "pairId": "34a13950079a05fcbb41",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "2295a571b6d60258252e65f5",
+      "candidateLesionRef": "2a19c12fbdf894294efc2215"
+    },
+    {
+      "pairId": "34dc80cd06ae58e958ea",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "0e4b2501ca8c9ffc33308324",
+      "candidateLesionRef": "91073e162332cb5bc8bb903b"
+    },
+    {
+      "pairId": "35350d4f571fa028d3d3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "fe87c6aba83d3468ddb88081",
+      "candidateLesionRef": "13aadfe30a89b1ce14b7aec6"
+    },
+    {
+      "pairId": "36169f4d37b9236b74af",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "dc5d43fd67e7f8f5d44cbec5",
+      "candidateLesionRef": "0bf52dca11082c5d4e0e9b48"
+    },
+    {
+      "pairId": "361bfa9d2af76bb19a67",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "00cfde599c2dc57469b00e49",
+      "candidateLesionRef": "a7dcf2a8a467a65ada6b8f1a"
+    },
+    {
+      "pairId": "364c8104befb563370a6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "7305de39edbde1b9e9537606",
+      "candidateLesionRef": "0a2e476d47081c90b9d3d703"
+    },
+    {
+      "pairId": "36edd8e2318aeab6dcda",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "919428697fa56e5469298015",
+      "candidateLesionRef": "dd499898406910371cbc100b"
+    },
+    {
+      "pairId": "3827c9db829b5b348189",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "5a588bc9f1998d3066c130c3",
+      "candidateLesionRef": "a4a84afbaa451b908ac3247d"
+    },
+    {
+      "pairId": "38329e961d6a86f336ea",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "a4ea8ee9a1f9d116645349a1",
+      "candidateLesionRef": "a04df511c6aca31f9fe9958c"
+    },
+    {
+      "pairId": "39541946965eda90a14e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "68a189afd043b7109b06e4e4",
+      "candidateLesionRef": "cea02a8fec940319c197a58d"
+    },
+    {
+      "pairId": "3aeb5dd8d0cd5430a215",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "099ab0244bb1adf8d2c67267",
+      "candidateLesionRef": "d781a24bcce7d292f30bdd8c"
+    },
+    {
+      "pairId": "3dc78f8c633ab389b1e8",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "e26b527879ebbc03ca925fae",
+      "candidateLesionRef": "c6d3d5544487c22c0d896a96"
+    },
+    {
+      "pairId": "3e82f4dcf73f6db7fdd5",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "8851f353c70f08bc8d44ea49",
+      "candidateLesionRef": "87c9d458d9cc67d86c62b523"
+    },
+    {
+      "pairId": "3f158e90b4cabed048d8",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "fec9eac5e3f12cc3f2834c37",
+      "candidateLesionRef": "b989c1b83e05cf8d342b9567"
+    },
+    {
+      "pairId": "3f431439c9eab1573dec",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b38a40a12a240d2d8cd76118",
+      "candidateLesionRef": "05684d5bd3c5963b55ba2cf9"
+    },
+    {
+      "pairId": "3f61fb01a8255d6101fc",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "89ce792a6fd8e1fdba6789fd",
+      "candidateLesionRef": "5688b57f9c1f2cf1d3cd371f"
+    },
+    {
+      "pairId": "402b624f7659ca486993",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "fb23f493cdb5cea77e523591",
+      "candidateLesionRef": "b403687152a5f174a6acc0ac"
+    },
+    {
+      "pairId": "404d6aada7c650c53849",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "b989c1b83e05cf8d342b9567",
+      "candidateLesionRef": "4e88718bb30fc01c52c7b1ae"
+    },
+    {
+      "pairId": "420474de7db46328298e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "5b1c99f1543298a9b268fd9f",
+      "candidateLesionRef": "d64d4f8f11f68639c0eb5310"
+    },
+    {
+      "pairId": "42f26c50a6d65a7eae97",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "50437b60f85478186ece584f",
+      "candidateLesionRef": "23e552077a310d9c15957035"
+    },
+    {
+      "pairId": "437b35f5b8bf0162971e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "c440bd3317f7774067175f02",
+      "candidateLesionRef": "bee12369fc79eeeeee29c229"
+    },
+    {
+      "pairId": "456bfb771cbd9a05e1b6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "1570c3a93ea7d0d61600d9a9",
+      "candidateLesionRef": "4033b837260a5e161cc6b0c3"
+    },
+    {
+      "pairId": "458746efcf6a3fb308e8",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "2195af4107975cacb12d0232",
+      "candidateLesionRef": "76b2d9126f92b99394f839f8"
+    },
+    {
+      "pairId": "46546e03146d0453e4ab",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "8fdff85f32d86379e2a71965",
+      "candidateLesionRef": "ab740e1a0eb9cbb3e293a1ac"
+    },
+    {
+      "pairId": "472fcdd8edeebc7a20aa",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "fb23f493cdb5cea77e523591",
+      "candidateLesionRef": "07259a503f868fea64a98632"
+    },
+    {
+      "pairId": "4785afb69e0ecced582f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "2a19c12fbdf894294efc2215",
+      "candidateLesionRef": "3b7a6d26bf835faf09fd1c45"
+    },
+    {
+      "pairId": "478b8e09f292ba697c21",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "d345fdbaec2dd9b5f45c9a5c",
+      "candidateLesionRef": "6d88d83637bdac086448851c"
+    },
+    {
+      "pairId": "48ca9b327f38a84fda7d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "dbfc3cf862bf884305047188",
+      "candidateLesionRef": "50ec490fac703bb32b430b9c"
+    },
+    {
+      "pairId": "4aed9ba72a50add9c521",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "a4426b8a155ef6be84dbc954",
+      "candidateLesionRef": "b68cdb63d0717f53cbc3daf9"
+    },
+    {
+      "pairId": "4b7e9b698df4590e99dc",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "9f4e556eba3b6e36666cb4f4",
+      "candidateLesionRef": "887298133e95f34a9052207a"
+    },
+    {
+      "pairId": "4c2810548ab34d8b8a03",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "4dc9fe45af204c955825647a",
+      "candidateLesionRef": "8adb8f3574b2094d0c5c9316"
+    },
+    {
+      "pairId": "4c5b1df87519d3e88ebd",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "b989c1b83e05cf8d342b9567",
+      "candidateLesionRef": "85e7ac183c4c4b0401b3f8ce"
+    },
+    {
+      "pairId": "4c92ab4efb42d7d80609",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "5485f6b95ee0b27ddd9f4906",
+      "candidateLesionRef": "23e552077a310d9c15957035"
+    },
+    {
+      "pairId": "4caacda7870f0c2f6c15",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "08bfda6a3ff543cc0c15ea99",
+      "candidateLesionRef": "109951080605e995a437cade"
+    },
+    {
+      "pairId": "4cdc254a6185af36de64",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "e40f90aa3b3c1801761436ee",
+      "candidateLesionRef": "099ab0244bb1adf8d2c67267"
+    },
+    {
+      "pairId": "4ea50a89ea171a7819a2",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "cede5d5aba605cbd459107c5",
+      "candidateLesionRef": "45fd72b86b55e43773e5d83b"
+    },
+    {
+      "pairId": "4f4ffc4f0f74e5efad97",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "536dbec898532e3b4de3cfa2",
+      "candidateLesionRef": "20007799dce5e1de736e2b14"
+    },
+    {
+      "pairId": "4f98acb7a19b950c78de",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "8bef423ce66127a17140989d",
+      "candidateLesionRef": "d781a24bcce7d292f30bdd8c"
+    },
+    {
+      "pairId": "51ba4ebfe1f0dc7126b3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "651f3a20a5090fac7a30419b",
+      "candidateLesionRef": "51c36fbdd7b0ca9961b9817d"
+    },
+    {
+      "pairId": "561e44f7257954c41868",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "6d88d83637bdac086448851c",
+      "candidateLesionRef": "a48eea0fd0ba7d2c321eb459"
+    },
+    {
+      "pairId": "5758ac86c8df74fef7e7",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "6d88d83637bdac086448851c",
+      "candidateLesionRef": "099ab0244bb1adf8d2c67267"
+    },
+    {
+      "pairId": "57a064f176eccf02b227",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "6d95435c55e74b5299f447da",
+      "candidateLesionRef": "05d6c4168163e54f7c70140d"
+    },
+    {
+      "pairId": "5a367fd4b0fb9807d5d1",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f7f147a2b89aebc63ac825c2",
+      "candidateLesionRef": "327be10f3d72ed8edbc8ad8c"
+    },
+    {
+      "pairId": "5a910e0a7c9670ec5ff2",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "83f517964f5e1fa6afd5d774",
+      "candidateLesionRef": "27ec544b40aa6f53b35c11e4"
+    },
+    {
+      "pairId": "5bd472e766dc492fab38",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "293d0b26e737c1432a8ef398",
+      "candidateLesionRef": "77ae9cdddf69650e39c9f92e"
+    },
+    {
+      "pairId": "5c2cce08f4cf899c2907",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "a4426b8a155ef6be84dbc954",
+      "candidateLesionRef": "084a0c7291c359cc17934159"
+    },
+    {
+      "pairId": "5c873fe941875952cd11",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "07259a503f868fea64a98632",
+      "candidateLesionRef": "856dd1f01779e68c9a5a7386"
+    },
+    {
+      "pairId": "5cae0e1b57c251dafa9b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "fe87c6aba83d3468ddb88081",
+      "candidateLesionRef": "a3b2a98a66b6eb46d6840e72"
+    },
+    {
+      "pairId": "5cb8a10e2696b606afec",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "3355f656a9e3aa8c714e1d1e",
+      "candidateLesionRef": "109951080605e995a437cade"
+    },
+    {
+      "pairId": "5cf757ec7d62e9b099c3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f67f3bf9c1b4fb7672be21d2",
+      "candidateLesionRef": "ada4b1c5075cfdf2b1a0f4fd"
+    },
+    {
+      "pairId": "5f9ab17a7d7c731cb12b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "9b8885fafb261611b8e33662",
+      "candidateLesionRef": "060635155be3f5e33a615661"
+    },
+    {
+      "pairId": "5fb467ba88985b8dddb1",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "cf1ee523881c7569f69cb9bd",
+      "candidateLesionRef": "77ae9cdddf69650e39c9f92e"
+    },
+    {
+      "pairId": "6188de3da4b6da659570",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "0fa5b0bef896cec8b842e9eb",
+      "candidateLesionRef": "b403687152a5f174a6acc0ac"
+    },
+    {
+      "pairId": "624a21ee8ecdb55c42cd",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "0bf52dca11082c5d4e0e9b48",
+      "candidateLesionRef": "93d297f0d4cb541c0cd3ef77"
+    },
+    {
+      "pairId": "62c3f567701d563a7a6b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "a48eea0fd0ba7d2c321eb459",
+      "candidateLesionRef": "b38a40a12a240d2d8cd76118"
+    },
+    {
+      "pairId": "63724933d9b8b540219b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "56767ac17ff462dc374c0ab2",
+      "candidateLesionRef": "edab60abb471efef3b68bd63"
+    },
+    {
+      "pairId": "63b20d72882273121bb6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "e99dc922dbb8d40594c8f2c0",
+      "candidateLesionRef": "14c789d981c567d908157bcc"
+    },
+    {
+      "pairId": "665bcf728c2ad3b9837b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b68cdb63d0717f53cbc3daf9",
+      "candidateLesionRef": "39080117d0b8abdbe5abdec7"
+    },
+    {
+      "pairId": "676f82a847f96b1efef6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "ec87119e3a4a3dff19168d82",
+      "candidateLesionRef": "52d81936ac7c84e885c9681a"
+    },
+    {
+      "pairId": "68e70fe47b294c1f2703",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "2295a571b6d60258252e65f5",
+      "candidateLesionRef": "2a27dfd4357807e08aed8d59"
+    },
+    {
+      "pairId": "699a259ad44e2a8493cb",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "77ae9cdddf69650e39c9f92e",
+      "candidateLesionRef": "293d0b26e737c1432a8ef398"
+    },
+    {
+      "pairId": "6b07340d8abf7722e530",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "084a0c7291c359cc17934159",
+      "candidateLesionRef": "075a705a5f70c3fa77f1b91d"
+    },
+    {
+      "pairId": "6b77671202587eb2fe9e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "49dbb0b67a9fc21db5ed73d7",
+      "candidateLesionRef": "2a27dfd4357807e08aed8d59"
+    },
+    {
+      "pairId": "6be445c1ab7989283e60",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "767d7029409bb013903d98a9",
+      "candidateLesionRef": "d05957339ca7660641901947"
+    },
+    {
+      "pairId": "6caf71c1ec2870ea4a0f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "ef3419cc58f3a17ac8e11ef3",
+      "candidateLesionRef": "a7dcf2a8a467a65ada6b8f1a"
+    },
+    {
+      "pairId": "6d5ad7ac8a7f588cd484",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "c2ca88d7ddd385789bd64856",
+      "candidateLesionRef": "2e1fe11a56d0d3d19c470112"
+    },
+    {
+      "pairId": "6e3ee811f60a7e30d730",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "919cf708e32a377cac6edba8",
+      "candidateLesionRef": "d9db299a143ed76fbf1b040f"
+    },
+    {
+      "pairId": "6fa05cd147f076284b3a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "94213cf9b79e840db46edc21",
+      "candidateLesionRef": "c30f8b7f6021644326a189f6"
+    },
+    {
+      "pairId": "6fae170bd08557ec6f5d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "1da5b2cbff57f9f824fdb0c2",
+      "candidateLesionRef": "8592dccfe8a71d680f1ead6c"
+    },
+    {
+      "pairId": "700b18b7e75b68ae588f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "6b459a059491e4cac67325d7",
+      "candidateLesionRef": "b5e871f63f40b6b07cc5159c"
+    },
+    {
+      "pairId": "704803c04579bc4929fd",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "9e418d6df078c6bd51331d19",
+      "candidateLesionRef": "56767ac17ff462dc374c0ab2"
+    },
+    {
+      "pairId": "70c265c803736e073718",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "3b7a6d26bf835faf09fd1c45",
+      "candidateLesionRef": "51624c0740cff40a7e1b288a"
+    },
+    {
+      "pairId": "718bbcf6b3ccaf9205ed",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "93d297f0d4cb541c0cd3ef77",
+      "candidateLesionRef": "767d7029409bb013903d98a9"
+    },
+    {
+      "pairId": "71938f9a5ccc8281ad59",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "51624c0740cff40a7e1b288a",
+      "candidateLesionRef": "05684d5bd3c5963b55ba2cf9"
+    },
+    {
+      "pairId": "71c8e08a8b0f750bee8c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "53911fdaf36974095b3b811a",
+      "candidateLesionRef": "2471daab35303942a2d6d8e8"
+    },
+    {
+      "pairId": "73155a8708d49aa93eb4",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f2eb57f77c10072e371bb6e6",
+      "candidateLesionRef": "651f3a20a5090fac7a30419b"
+    },
+    {
+      "pairId": "73cf7759f27ac2b6031c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "a837860015c2299f1cd9788d",
+      "candidateLesionRef": "9e418d6df078c6bd51331d19"
+    },
+    {
+      "pairId": "74d77be17ec7669d2f87",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "dd7973bea600e071ddd1efc0",
+      "candidateLesionRef": "39080117d0b8abdbe5abdec7"
+    },
+    {
+      "pairId": "762ee1ef6f467d16ff43",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "026a58a8f558b09f3f41f5ab",
+      "candidateLesionRef": "1da5b2cbff57f9f824fdb0c2"
+    },
+    {
+      "pairId": "764a7cd181e82923eca2",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "fc1e95111f2378a214eb948d",
+      "candidateLesionRef": "f6003b798a2ba8f822a96e7c"
+    },
+    {
+      "pairId": "767193c2cc487d55f657",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "ec87119e3a4a3dff19168d82",
+      "candidateLesionRef": "2a19c12fbdf894294efc2215"
+    },
+    {
+      "pairId": "76d20ce106d6c35e646d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "9d33ec1faac0314c501f5b84",
+      "candidateLesionRef": "c38a5ab0a21dc0aa42bb3681"
+    },
+    {
+      "pairId": "76eaa0e11d187ec7f1e7",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "a3b2a98a66b6eb46d6840e72",
+      "candidateLesionRef": "6b459a059491e4cac67325d7"
+    },
+    {
+      "pairId": "774652931a93f128699c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "109951080605e995a437cade",
+      "candidateLesionRef": "a5bf08c9b1d0b4776fae9d96"
+    },
+    {
+      "pairId": "7803bc09d6d1dc1b6db4",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "cb539bbc69d0121e5861f88e",
+      "candidateLesionRef": "5485f6b95ee0b27ddd9f4906"
+    },
+    {
+      "pairId": "786ea9b3effb77bf57f9",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "bee12369fc79eeeeee29c229",
+      "candidateLesionRef": "c30f8b7f6021644326a189f6"
+    },
+    {
+      "pairId": "794f0ccbcebf0120505c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f6003b798a2ba8f822a96e7c",
+      "candidateLesionRef": "c440bd3317f7774067175f02"
+    },
+    {
+      "pairId": "799936afb4779c9e9e97",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f897d6b004e7dc16280adc30",
+      "candidateLesionRef": "6d95435c55e74b5299f447da"
+    },
+    {
+      "pairId": "79c290d511622272fcb2",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "099ab0244bb1adf8d2c67267",
+      "candidateLesionRef": "fc1e95111f2378a214eb948d"
+    },
+    {
+      "pairId": "7a1e0f3530061cb91d8b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "9d8ce5097436babecd4a0d78",
+      "candidateLesionRef": "a7dcf2a8a467a65ada6b8f1a"
+    },
+    {
+      "pairId": "7a27bada4aaac3eb9d4e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "c54806731310915b3ee8cf0b",
+      "candidateLesionRef": "a5bf08c9b1d0b4776fae9d96"
+    },
+    {
+      "pairId": "7a8f2ad3d7acafb3b01a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "89ce792a6fd8e1fdba6789fd",
+      "candidateLesionRef": "15286e9a5e177dc5270f6d9e"
+    },
+    {
+      "pairId": "7b90f9b9615d9588fc71",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "5b1c99f1543298a9b268fd9f",
+      "candidateLesionRef": "14c789d981c567d908157bcc"
+    },
+    {
+      "pairId": "7bf34e4709418676ff30",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "77ae9cdddf69650e39c9f92e",
+      "candidateLesionRef": "2ac01d681d8ead135a2c1934"
+    },
+    {
+      "pairId": "7c206ad1ebf34d27ffb9",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "d60d9d92a623fbb457cbdcad",
+      "candidateLesionRef": "4dc9fe45af204c955825647a"
+    },
+    {
+      "pairId": "7e0a4117e8d3881a9fd3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "1c69e115e15100313d87fafd",
+      "candidateLesionRef": "e26b527879ebbc03ca925fae"
+    },
+    {
+      "pairId": "7fd66b11ec1bd27eccea",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "e92bfe6d2e285a45604ac165",
+      "candidateLesionRef": "50437b60f85478186ece584f"
+    },
+    {
+      "pairId": "7ff1ddfa9d9a834481be",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "ea376f524c2d2c8e3871ba6d",
+      "candidateLesionRef": "8592dccfe8a71d680f1ead6c"
+    },
+    {
+      "pairId": "806647cd2f1103088535",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "3812fa0a3b1ecfee27374d33",
+      "candidateLesionRef": "14c789d981c567d908157bcc"
+    },
+    {
+      "pairId": "80ec1488d822914905ce",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "4033b837260a5e161cc6b0c3",
+      "candidateLesionRef": "d9b38b00b10d29ecbf0e2536"
+    },
+    {
+      "pairId": "80feae468439e79760a7",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "5b1c99f1543298a9b268fd9f",
+      "candidateLesionRef": "6371730fa95ed2277a3bebcd"
+    },
+    {
+      "pairId": "813a7975c09d481b0d93",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "aa5a6c0077973489bbadc646",
+      "candidateLesionRef": "084a0c7291c359cc17934159"
+    },
+    {
+      "pairId": "81d66dfa8828015d891b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f7f147a2b89aebc63ac825c2",
+      "candidateLesionRef": "d781a24bcce7d292f30bdd8c"
+    },
+    {
+      "pairId": "820951c03f1bf0940771",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "75dad88e96d7e90718ddfc2f",
+      "candidateLesionRef": "274721226c9af876cf5cfce0"
+    },
+    {
+      "pairId": "82b5afae02d4d3719350",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "dd7973bea600e071ddd1efc0",
+      "candidateLesionRef": "20007799dce5e1de736e2b14"
+    },
+    {
+      "pairId": "848a2cee6405a3ff09d4",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "919cf708e32a377cac6edba8",
+      "candidateLesionRef": "a4426b8a155ef6be84dbc954"
+    },
+    {
+      "pairId": "84b0cd61a40a5454835d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "cfc3f9a00597d1cc9fa7e842",
+      "candidateLesionRef": "2b8efabbf9059fafa3a2eadf"
+    },
+    {
+      "pairId": "860555feec181f442c49",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "4400b49956fcb2844e5427b3",
+      "candidateLesionRef": "758d243363ec07a2937f20af"
+    },
+    {
+      "pairId": "864b5419727697e1e964",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "cfbbf29de2f4f888d66fade9",
+      "candidateLesionRef": "9e418d6df078c6bd51331d19"
+    },
+    {
+      "pairId": "867b0af58421e77c4674",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "2295a571b6d60258252e65f5",
+      "candidateLesionRef": "f7f147a2b89aebc63ac825c2"
+    },
+    {
+      "pairId": "8684686420737c64060f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "0e4b2501ca8c9ffc33308324",
+      "candidateLesionRef": "61820036a7162b90402e7d0e"
+    },
+    {
+      "pairId": "86b0685ad4ef3c0a5ef6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "3a488dcbbcf194d181f0ad90",
+      "candidateLesionRef": "1a3928e2c993df4a2d7021bf"
+    },
+    {
+      "pairId": "88aa8bdc602cd63f6dab",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "c30f8b7f6021644326a189f6",
+      "candidateLesionRef": "23e552077a310d9c15957035"
+    },
+    {
+      "pairId": "8a089061577b013fbce2",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "68a189afd043b7109b06e4e4",
+      "candidateLesionRef": "0fa5b0bef896cec8b842e9eb"
+    },
+    {
+      "pairId": "8b3164c99c75ece82a57",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "d64d4f8f11f68639c0eb5310",
+      "candidateLesionRef": "b1deb92e983df3b7e36e2b48"
+    },
+    {
+      "pairId": "8b5b956224795b621947",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "9c2ff87c1b72ad37dd0b8edc",
+      "candidateLesionRef": "488d870c23aea20eccca6125"
+    },
+    {
+      "pairId": "8ce7ee887c728afb47d5",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b7e5968fa0155ee04c247e32",
+      "candidateLesionRef": "8592dccfe8a71d680f1ead6c"
+    },
+    {
+      "pairId": "8cf8f0fd2e103fdeb0d3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f897d6b004e7dc16280adc30",
+      "candidateLesionRef": "07259a503f868fea64a98632"
+    },
+    {
+      "pairId": "8e6b4c346f03f30d2643",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "3c8d08d81e5ee878c905c40d",
+      "candidateLesionRef": "f7f147a2b89aebc63ac825c2"
+    },
+    {
+      "pairId": "909a69ffe97de15a2413",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "6d95435c55e74b5299f447da",
+      "candidateLesionRef": "a4426b8a155ef6be84dbc954"
+    },
+    {
+      "pairId": "913b85aed24ef0634e0d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "e99dc922dbb8d40594c8f2c0",
+      "candidateLesionRef": "611dec839265a53029fd882c"
+    },
+    {
+      "pairId": "91703f1172429395ef8a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f897d6b004e7dc16280adc30",
+      "candidateLesionRef": "48941cc0d7acd0d9a8d4dfc4"
+    },
+    {
+      "pairId": "92494d6688cbb22c5c97",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "d1fbcf32af360801acd5331a",
+      "candidateLesionRef": "1455183178b8fc808d45d790"
+    },
+    {
+      "pairId": "93d50efd4f2e0977830c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "a4ea8ee9a1f9d116645349a1",
+      "candidateLesionRef": "c2c2d028cd2e2a2c3611fb6f"
+    },
+    {
+      "pairId": "94896b3e6e5511be5575",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "a7dcf2a8a467a65ada6b8f1a",
+      "candidateLesionRef": "6489c065e186395895c25598"
+    },
+    {
+      "pairId": "94ddd150887391891b84",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "94213cf9b79e840db46edc21",
+      "candidateLesionRef": "d345fdbaec2dd9b5f45c9a5c"
+    },
+    {
+      "pairId": "94f2ef706614afe4b6e3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "cf1ee523881c7569f69cb9bd",
+      "candidateLesionRef": "b119cab14d15c79389d0cd78"
+    },
+    {
+      "pairId": "953530bfc6b1d122c0c4",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "51c36fbdd7b0ca9961b9817d",
+      "candidateLesionRef": "2195af4107975cacb12d0232"
+    },
+    {
+      "pairId": "966421b7d891d7794099",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "327be10f3d72ed8edbc8ad8c",
+      "candidateLesionRef": "39cb03858c9cdb1ebed62864"
+    },
+    {
+      "pairId": "9696dde2be4750688aeb",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "50437b60f85478186ece584f",
+      "candidateLesionRef": "488d870c23aea20eccca6125"
+    },
+    {
+      "pairId": "96b987740f02867f8777",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "83f517964f5e1fa6afd5d774",
+      "candidateLesionRef": "70e100b3cd33561cdfa69269"
+    },
+    {
+      "pairId": "980cf12bb0c1ea5f09f3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "8851f353c70f08bc8d44ea49",
+      "candidateLesionRef": "264461a3bdcd407b470801a1"
+    },
+    {
+      "pairId": "9813fd4febbf54754d83",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "c38a5ab0a21dc0aa42bb3681",
+      "candidateLesionRef": "46cc8b5c107b18874a10fb39"
+    },
+    {
+      "pairId": "9895b3ae7f2b8f8bfd75",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "e35bb1df1c8773f2cb63775a",
+      "candidateLesionRef": "9e1cc713219d178ae01bee9f"
+    },
+    {
+      "pairId": "995a6511a0d442811851",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "1570c3a93ea7d0d61600d9a9",
+      "candidateLesionRef": "611dec839265a53029fd882c"
+    },
+    {
+      "pairId": "99e38ecc5fb253bbda3e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "c30f8b7f6021644326a189f6",
+      "candidateLesionRef": "f082eaa418a55f6b31ebb868"
+    },
+    {
+      "pairId": "9a35f87f49062179feeb",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "27ec544b40aa6f53b35c11e4",
+      "candidateLesionRef": "a48eea0fd0ba7d2c321eb459"
+    },
+    {
+      "pairId": "9a3d8a7a8fb59245917c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "5b1c99f1543298a9b268fd9f",
+      "candidateLesionRef": "ab740e1a0eb9cbb3e293a1ac"
+    },
+    {
+      "pairId": "9b962e04527e04548bbc",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "2d7dbaf96f0482eecc10f7cd",
+      "candidateLesionRef": "53911fdaf36974095b3b811a"
+    },
+    {
+      "pairId": "9d7f33fa04a759bb4390",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "b68cc78722e7117748e5ac31",
+      "candidateLesionRef": "be46a501e57a8fab6fa28f6a"
+    },
+    {
+      "pairId": "9e6e417c5c7b85fc3a6a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "e1aed4fb43d938ae46aae410",
+      "candidateLesionRef": "c4200d1685c9f440847784ca"
+    },
+    {
+      "pairId": "9e7e6efa328780899b82",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "e1aed4fb43d938ae46aae410",
+      "candidateLesionRef": "109951080605e995a437cade"
+    },
+    {
+      "pairId": "9e849e76d78bd8e6329b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b38a40a12a240d2d8cd76118",
+      "candidateLesionRef": "05d6c4168163e54f7c70140d"
+    },
+    {
+      "pairId": "9e8c5be68163bba5130d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "07259a503f868fea64a98632",
+      "candidateLesionRef": "651f3a20a5090fac7a30419b"
+    },
+    {
+      "pairId": "9f068cfd9a5253b38ce9",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f897d6b004e7dc16280adc30",
+      "candidateLesionRef": "ed6fa53f7fa1ef0c481729a7"
+    },
+    {
+      "pairId": "9f1bb0d9b7849c28eb62",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "3b8971f47cca66f756228612",
+      "candidateLesionRef": "f7f147a2b89aebc63ac825c2"
+    },
+    {
+      "pairId": "a0faf4446cdcb64f7991",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "075a705a5f70c3fa77f1b91d",
+      "candidateLesionRef": "d60d9d92a623fbb457cbdcad"
+    },
+    {
+      "pairId": "a25763014e126971a667",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "23bb783d66b4ec97db6c6cc4",
+      "candidateLesionRef": "8e0d5eca0e035e85eb95f016"
+    },
+    {
+      "pairId": "a3439db844173d59f755",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "d60d9d92a623fbb457cbdcad",
+      "candidateLesionRef": "5b13aaa04965e942ac1d043d"
+    },
+    {
+      "pairId": "a410deb141accc6705fa",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "23e552077a310d9c15957035",
+      "candidateLesionRef": "39080117d0b8abdbe5abdec7"
+    },
+    {
+      "pairId": "a4ed336f482e8c15e287",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "13aadfe30a89b1ce14b7aec6",
+      "candidateLesionRef": "590de5db89b3864cd9be608c"
+    },
+    {
+      "pairId": "a5012d183c56b707b902",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "14c789d981c567d908157bcc",
+      "candidateLesionRef": "e8dfe17c1e3a8caed3c4135e"
+    },
+    {
+      "pairId": "a5635ae5960cdb4af18f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "4e88718bb30fc01c52c7b1ae",
+      "candidateLesionRef": "8fdff85f32d86379e2a71965"
+    },
+    {
+      "pairId": "a5890c11fc1f05ce00d3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "d345fdbaec2dd9b5f45c9a5c",
+      "candidateLesionRef": "bd3eaa30249355c221e624f7"
+    },
+    {
+      "pairId": "a702bd0e32abcaaa957b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "5d7cd3b54633a0f66898fc7b",
+      "candidateLesionRef": "49dbb0b67a9fc21db5ed73d7"
+    },
+    {
+      "pairId": "a77a0f38e04ab1dc5030",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "77ae9cdddf69650e39c9f92e",
+      "candidateLesionRef": "a5bf08c9b1d0b4776fae9d96"
+    },
+    {
+      "pairId": "a78b63d2fb77e74637f6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "4b9887341988125728538df8",
+      "candidateLesionRef": "ea376f524c2d2c8e3871ba6d"
+    },
+    {
+      "pairId": "a7a38087d1b59e647bff",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "8210a4d753c9cfc3e7a76485",
+      "candidateLesionRef": "d05957339ca7660641901947"
+    },
+    {
+      "pairId": "a7dab94564f61fe07b9e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "5296e6b8697e684942b7ede5",
+      "candidateLesionRef": "b403687152a5f174a6acc0ac"
+    },
+    {
+      "pairId": "a9259903f7af8efbe4f2",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b4947650447763f9e333b4b0",
+      "candidateLesionRef": "48941cc0d7acd0d9a8d4dfc4"
+    },
+    {
+      "pairId": "aa11d0e0756479134424",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "6d6c13a704082d6b8c31ce5d",
+      "candidateLesionRef": "c6d3d5544487c22c0d896a96"
+    },
+    {
+      "pairId": "aa20887449825f5cd61a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "4f41e4078bb569f922fde533",
+      "candidateLesionRef": "2471daab35303942a2d6d8e8"
+    },
+    {
+      "pairId": "ac3aea95d7f4f6b10a2d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "00c382603bd112151a6c8cab",
+      "candidateLesionRef": "c2ca88d7ddd385789bd64856"
+    },
+    {
+      "pairId": "aefdeb3437e51aa086b2",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "ada4b1c5075cfdf2b1a0f4fd",
+      "candidateLesionRef": "488d870c23aea20eccca6125"
+    },
+    {
+      "pairId": "af82f119dcbe22cebd16",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "919428697fa56e5469298015",
+      "candidateLesionRef": "b68cc78722e7117748e5ac31"
+    },
+    {
+      "pairId": "afcb28c7cdc3c82e9721",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "f68454ebc7341c144c298ab9",
+      "candidateLesionRef": "c4200d1685c9f440847784ca"
+    },
+    {
+      "pairId": "b1d2ed38879d36168e48",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "bee12369fc79eeeeee29c229",
+      "candidateLesionRef": "56c71e3a06494d9b6e48d238"
+    },
+    {
+      "pairId": "b3034dfdf4cc6c149951",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "5a588bc9f1998d3066c130c3",
+      "candidateLesionRef": "109951080605e995a437cade"
+    },
+    {
+      "pairId": "b32e3133e1a46935f820",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "05d6c4168163e54f7c70140d",
+      "candidateLesionRef": "327be10f3d72ed8edbc8ad8c"
+    },
+    {
+      "pairId": "b331aba2a3901b63984f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "85e7ac183c4c4b0401b3f8ce",
+      "candidateLesionRef": "e99dc922dbb8d40594c8f2c0"
+    },
+    {
+      "pairId": "b3c78459d0cfada9eccd",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "48941cc0d7acd0d9a8d4dfc4",
+      "candidateLesionRef": "ada4b1c5075cfdf2b1a0f4fd"
+    },
+    {
+      "pairId": "b3fd6b63f527036588a0",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "15286e9a5e177dc5270f6d9e",
+      "candidateLesionRef": "777fda468251d98dfd3e46a2"
+    },
+    {
+      "pairId": "b52a236cc58de3a4e77f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "be46a501e57a8fab6fa28f6a",
+      "candidateLesionRef": "e8dfe17c1e3a8caed3c4135e"
+    },
+    {
+      "pairId": "b56f71b148e4f4043282",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "bee12369fc79eeeeee29c229",
+      "candidateLesionRef": "a48eea0fd0ba7d2c321eb459"
+    },
+    {
+      "pairId": "b805bcff3b012c15a6c1",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "f082eaa418a55f6b31ebb868",
+      "candidateLesionRef": "2e1fe11a56d0d3d19c470112"
+    },
+    {
+      "pairId": "b86ff6e8432c3f264ac8",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "48941cc0d7acd0d9a8d4dfc4",
+      "candidateLesionRef": "5296e6b8697e684942b7ede5"
+    },
+    {
+      "pairId": "b8abeb135a63e2ce647d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b55f2b2dac0b114dbbadad0d",
+      "candidateLesionRef": "5296e6b8697e684942b7ede5"
+    },
+    {
+      "pairId": "ba4bf63b3a759c070737",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "be46a501e57a8fab6fa28f6a",
+      "candidateLesionRef": "80326beaed34a25176eb579a"
+    },
+    {
+      "pairId": "baa3ff726056a140f3e8",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "9d8ce5097436babecd4a0d78",
+      "candidateLesionRef": "85e7ac183c4c4b0401b3f8ce"
+    },
+    {
+      "pairId": "baa632500f5cbe091c88",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "0fa5b0bef896cec8b842e9eb",
+      "candidateLesionRef": "488d870c23aea20eccca6125"
+    },
+    {
+      "pairId": "baebe9b381d3a4f47d3a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "ed6fa53f7fa1ef0c481729a7",
+      "candidateLesionRef": "f6003b798a2ba8f822a96e7c"
+    },
+    {
+      "pairId": "bb10c814fcca315dde5e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "3355f656a9e3aa8c714e1d1e",
+      "candidateLesionRef": "5a588bc9f1998d3066c130c3"
+    },
+    {
+      "pairId": "bc1b869999fb69bd77e5",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "33f4131a8b4b49b73d47a70f",
+      "candidateLesionRef": "00c382603bd112151a6c8cab"
+    },
+    {
+      "pairId": "be2ad1e526e0646b7515",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "e742d81c9d92f4845639c8a6",
+      "candidateLesionRef": "d345fdbaec2dd9b5f45c9a5c"
+    },
+    {
+      "pairId": "c0aca26d7894781a869e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "1816d565d18b55fa31854bbf",
+      "candidateLesionRef": "fc1e95111f2378a214eb948d"
+    },
+    {
+      "pairId": "c1cf2b4cce0ca1606e4b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "48941cc0d7acd0d9a8d4dfc4",
+      "candidateLesionRef": "9b8885fafb261611b8e33662"
+    },
+    {
+      "pairId": "c2a10082d8922cba5745",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "fb9c66054ff98649ea34ab49",
+      "candidateLesionRef": "a4a84afbaa451b908ac3247d"
+    },
+    {
+      "pairId": "c3c6cf72b825ccee5a65",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "e26b527879ebbc03ca925fae",
+      "candidateLesionRef": "87c9d458d9cc67d86c62b523"
+    },
+    {
+      "pairId": "c57d64847094655c601e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "e40f90aa3b3c1801761436ee",
+      "candidateLesionRef": "c2c2d028cd2e2a2c3611fb6f"
+    },
+    {
+      "pairId": "c5f479f8eef70307117f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "c9c8b78c3075f26993531b6c",
+      "candidateLesionRef": "f58cd5633d1db55054c29eef"
+    },
+    {
+      "pairId": "c67e241e4442cea19e63",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "e10a7891bc9f71b8a00b2f60",
+      "candidateLesionRef": "9d8ce5097436babecd4a0d78"
+    },
+    {
+      "pairId": "c6ddb12663fc6a57ee16",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b55f2b2dac0b114dbbadad0d",
+      "candidateLesionRef": "f7f147a2b89aebc63ac825c2"
+    },
+    {
+      "pairId": "ca2ad1ddfc84f50a30e9",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "78760eca2a8fc3a91f0be317",
+      "candidateLesionRef": "c38a5ab0a21dc0aa42bb3681"
+    },
+    {
+      "pairId": "cb4ff71e47e800f2a4d4",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "c440bd3317f7774067175f02",
+      "candidateLesionRef": "5296e6b8697e684942b7ede5"
+    },
+    {
+      "pairId": "cb5e947f9a141b099047",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "ed6fa53f7fa1ef0c481729a7",
+      "candidateLesionRef": "35b10f05e6dcbfd62324ee3e"
+    },
+    {
+      "pairId": "cbd86d9ed4c34c10d4c3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "a9a5474c10491ae312b556e3",
+      "candidateLesionRef": "e742d81c9d92f4845639c8a6"
+    },
+    {
+      "pairId": "cc2f6fc8d90e34a465d3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "9ca3d0d73a2f9b4e1e0f6036",
+      "candidateLesionRef": "b403687152a5f174a6acc0ac"
+    },
+    {
+      "pairId": "cd91c8bc10ac97bee020",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "b55f2b2dac0b114dbbadad0d",
+      "candidateLesionRef": "3611a435f7c5fd6793799683"
+    },
+    {
+      "pairId": "ce7847e8c8fc8f848cf4",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "f297bdac9d4979897292d60d",
+      "candidateLesionRef": "2041dc1d44a44f671d2294ae"
+    },
+    {
+      "pairId": "ce9fd8f3be54ffb043be",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "6d356a824795a41d7bca84de",
+      "candidateLesionRef": "25acdbe656620095427d062f"
+    },
+    {
+      "pairId": "cf18a592afd41fb7294a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "56c71e3a06494d9b6e48d238",
+      "candidateLesionRef": "ec87119e3a4a3dff19168d82"
+    },
+    {
+      "pairId": "d1db1d710ec8d31889be",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "1769a1259d181e9916f53138",
+      "candidateLesionRef": "b0a0ae9e1803982d46098d0f"
+    },
+    {
+      "pairId": "d273561b733c70ba314c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "2425344532fcd51c4e4bd49d",
+      "candidateLesionRef": "dc5d43fd67e7f8f5d44cbec5"
+    },
+    {
+      "pairId": "d2e0414b811296119d1f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "10f18214cbbdadbe9663722c",
+      "candidateLesionRef": "b68cc78722e7117748e5ac31"
+    },
+    {
+      "pairId": "d3aa8961d455fc9aa17d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "6ff6c9d10385218b26b302a2",
+      "candidateLesionRef": "15286e9a5e177dc5270f6d9e"
+    },
+    {
+      "pairId": "d3d6df0b877506c7271b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "07259a503f868fea64a98632",
+      "candidateLesionRef": "f86603c01eda92958134b160"
+    },
+    {
+      "pairId": "d448af6971047d813676",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "767d7029409bb013903d98a9",
+      "candidateLesionRef": "6a16c3a68914f6d7d2b43d91"
+    },
+    {
+      "pairId": "d5f219413d6e0e43b020",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "19d5ddca2337c3ebfff3e85d",
+      "candidateLesionRef": "48941cc0d7acd0d9a8d4dfc4"
+    },
+    {
+      "pairId": "d76acf397df3e23e81df",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "19d5ddca2337c3ebfff3e85d",
+      "candidateLesionRef": "8592dccfe8a71d680f1ead6c"
+    },
+    {
+      "pairId": "d8522977bddd06769fc2",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "8f4a3b7b2c32f9950af9dcb3",
+      "candidateLesionRef": "b68cc78722e7117748e5ac31"
+    },
+    {
+      "pairId": "d8ddb92945350084cc46",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "0fa5b0bef896cec8b842e9eb",
+      "candidateLesionRef": "dc715cabba9ece028c46931d"
+    },
+    {
+      "pairId": "d979cdf72448a6d90ffa",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "49dbb0b67a9fc21db5ed73d7",
+      "candidateLesionRef": "f6003b798a2ba8f822a96e7c"
+    },
+    {
+      "pairId": "da158750c6725b91c55c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "611dec839265a53029fd882c",
+      "candidateLesionRef": "8f4a3b7b2c32f9950af9dcb3"
+    },
+    {
+      "pairId": "daab8ff7914a4cf8a474",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "c0c14761dd3ce8048e658bf2",
+      "candidateLesionRef": "d1de733b3d7774a501c9f0d6"
+    },
+    {
+      "pairId": "dc3b109b91bae72a28fe",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "cfc3f9a00597d1cc9fa7e842",
+      "candidateLesionRef": "35b10f05e6dcbfd62324ee3e"
+    },
+    {
+      "pairId": "dd663d6e7492abf8d445",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "145b9692b65eba2a8f07833e",
+      "candidateLesionRef": "e35bb1df1c8773f2cb63775a"
+    },
+    {
+      "pairId": "e07f970e5ae0cd7e2dcb",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "5688b57f9c1f2cf1d3cd371f",
+      "candidateLesionRef": "8bef423ce66127a17140989d"
+    },
+    {
+      "pairId": "e2dcf02da307e27204f2",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "bee12369fc79eeeeee29c229",
+      "candidateLesionRef": "9e1cc713219d178ae01bee9f"
+    },
+    {
+      "pairId": "e2e0062aae26c4d5779d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "94213cf9b79e840db46edc21",
+      "candidateLesionRef": "cb539bbc69d0121e5861f88e"
+    },
+    {
+      "pairId": "e429b23d774fd03db8f0",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "75dad88e96d7e90718ddfc2f",
+      "candidateLesionRef": "08bfda6a3ff543cc0c15ea99"
+    },
+    {
+      "pairId": "e4bfa4eb2f68b2295000",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "20007799dce5e1de736e2b14",
+      "candidateLesionRef": "6c8bc9fe92f71cc5629b32b3"
+    },
+    {
+      "pairId": "e529c10b744eb4a64c16",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "8bf115753ae49d3b257e34bc",
+      "candidateLesionRef": "e10a7891bc9f71b8a00b2f60"
+    },
+    {
+      "pairId": "e5770a6a13de4b7b15c3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "2295a571b6d60258252e65f5",
+      "candidateLesionRef": "05d6c4168163e54f7c70140d"
+    },
+    {
+      "pairId": "e5e0197e04262eecbf12",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "1c69e115e15100313d87fafd",
+      "candidateLesionRef": "9b8885fafb261611b8e33662"
+    },
+    {
+      "pairId": "e606d52a0aa6aeb4447c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "50ec490fac703bb32b430b9c",
+      "candidateLesionRef": "312403f2f69995c18e3d7c1c"
+    },
+    {
+      "pairId": "e7879ac33b57397edefb",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "758d243363ec07a2937f20af",
+      "candidateLesionRef": "9c51a1725a0c1c01bbd6da9f"
+    },
+    {
+      "pairId": "e7a8552947fe22599282",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "bd3eaa30249355c221e624f7",
+      "candidateLesionRef": "1a3928e2c993df4a2d7021bf"
+    },
+    {
+      "pairId": "e82e4a082430a72feb95",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "52d81936ac7c84e885c9681a",
+      "candidateLesionRef": "9e1cc713219d178ae01bee9f"
+    },
+    {
+      "pairId": "e8ae5ad99e6a86a8398a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "20007799dce5e1de736e2b14",
+      "candidateLesionRef": "e85d123c573a0e7bd8c7b988"
+    },
+    {
+      "pairId": "e94eddbfae42f035797a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "293d0b26e737c1432a8ef398",
+      "candidateLesionRef": "5a588bc9f1998d3066c130c3"
+    },
+    {
+      "pairId": "eabeffad245cd0b4f652",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "56c71e3a06494d9b6e48d238",
+      "candidateLesionRef": "f67f3bf9c1b4fb7672be21d2"
+    },
+    {
+      "pairId": "f0571f530e22c9feccee",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "ef3419cc58f3a17ac8e11ef3",
+      "candidateLesionRef": "6371730fa95ed2277a3bebcd"
+    },
+    {
+      "pairId": "f38ce0bb18b8db788810",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "d3bff9a0f71ed24cba0bcc29",
+      "candidateLesionRef": "39cb03858c9cdb1ebed62864"
+    },
+    {
+      "pairId": "f3fa1f8f2fe213e595b1",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "b989c1b83e05cf8d342b9567",
+      "candidateLesionRef": "8fdff85f32d86379e2a71965"
+    },
+    {
+      "pairId": "f49b9c5c8b5d8ca0123b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "cfbbf29de2f4f888d66fade9",
+      "candidateLesionRef": "060635155be3f5e33a615661"
+    },
+    {
+      "pairId": "f5ecf62b6b1bcea519bd",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "05d6c4168163e54f7c70140d",
+      "candidateLesionRef": "c6d3d5544487c22c0d896a96"
+    },
+    {
+      "pairId": "f68f4521f3a088123b94",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "19d5ddca2337c3ebfff3e85d",
+      "candidateLesionRef": "44fd06e8d795ba51f405ee05"
+    },
+    {
+      "pairId": "f6b551c97519054ddd86",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "fec9eac5e3f12cc3f2834c37",
+      "candidateLesionRef": "32b0b611a3352cb9e5215c65"
+    },
+    {
+      "pairId": "f8717c8a63d19b8b5286",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "test",
+      "queryLesionRef": "919428697fa56e5469298015",
+      "candidateLesionRef": "1570c3a93ea7d0d61600d9a9"
+    },
+    {
+      "pairId": "f906115ed93ad8c65df3",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "52d81936ac7c84e885c9681a",
+      "candidateLesionRef": "777fda468251d98dfd3e46a2"
+    },
+    {
+      "pairId": "f95dd348352e2bfde8fd",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "gallery",
+      "queryLesionRef": "ddede0a414235ac5e97952e9",
+      "candidateLesionRef": "c6d3d5544487c22c0d896a96"
+    },
+    {
+      "pairId": "feb8d157d296c6c8bf31",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "split": "development",
+      "queryLesionRef": "590de5db89b3864cd9be608c",
+      "candidateLesionRef": "50ec490fac703bb32b430b9c"
+    }
+  ],
+  "repeatAnnotations": [
+    {
+      "pairId": "dca544818a1dcf67a133",
+      "repeatOf": "00dff1dd6fc3e25b3cae",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "933624d2d2ab88915e9a",
+      "repeatOf": "0107e897d7d65b7ce89a",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "915a24e9c5db678b133e",
+      "repeatOf": "0182ca3c09947991672e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "605c7a1f8987db762163",
+      "repeatOf": "02a0981cecaa50972fdc",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "1883e0b1712cebc219ae",
+      "repeatOf": "0351c798c0a6cf2863f6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "892e0c15bf2dbf4d5324",
+      "repeatOf": "04289580f1f02eded1cf",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "0cce945149a1cd56fef0",
+      "repeatOf": "04b6743506b95e6116f6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "9bed49e072a72879aefe",
+      "repeatOf": "04ed555ad038469a6417",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "c2bb8b2e317bfb6c06ae",
+      "repeatOf": "06175aaaeeefa52b36d1",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "f4057e35991804ecbe83",
+      "repeatOf": "07b7927845c1f44d068b",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "1e46d9276dd2d6fc5dc0",
+      "repeatOf": "07c50bc2a94a715a4f2f",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "4e25d3e3a88f39f1dc45",
+      "repeatOf": "08b33fcc44646d19acc6",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "5f403cb9f9e01cc2b7a7",
+      "repeatOf": "09a0a7fe74f35e4a418e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "a02bc9c647ce02c01e4a",
+      "repeatOf": "09f7b8806a0c5efb3fc7",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "81e3fc356cf92b11757b",
+      "repeatOf": "0ae49b89ddeeee84e108",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "c55d33bd06b0c840e278",
+      "repeatOf": "0bbf1e3a343a6000752d",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "badd4179184e8260498c",
+      "repeatOf": "0db560d0202a679201c5",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "a13d2d6fda0b306a65ad",
+      "repeatOf": "0e0cf5e5c816e54d0e8e",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "f935f5e0d994eef736d6",
+      "repeatOf": "0e1db4d6a0bb899ba712",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "00f4710b514ae3e8592d",
+      "repeatOf": "0f15821beb6af05642d8",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "7e5a4e95995d8e658260",
+      "repeatOf": "1041507117b52b38addf",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "092448807dd6fdaf5d47",
+      "repeatOf": "11769258c1aef89517d7",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "3573ce5f39e3b8eb1599",
+      "repeatOf": "12af344abc4c0b5cffd9",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "5c975d28fe2a23f593e1",
+      "repeatOf": "12f99400e6fde67ec00c",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "1405ecbcaf7079be6874",
+      "repeatOf": "1347e8f092547567acdc",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "8c9745bff2d64b5cce4f",
+      "repeatOf": "144485fc186f0f6da676",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "5662d5b5811746814edd",
+      "repeatOf": "15657ef0828193943f90",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "c51470a804df39f87527",
+      "repeatOf": "15e865ff981a4e0be235",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "dd3295f3d256c6967aab",
+      "repeatOf": "16122ed73aefb7ce5e15",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    },
+    {
+      "pairId": "996f03983a569d370ba7",
+      "repeatOf": "1901a90e5a27d4d6acf4",
+      "relevance": null,
+      "labelStatus": "PENDING_CLINICAL_ADJUDICATION",
+      "minimumIntervalDays": 7,
+      "annotatedAt": null,
+      "reason": "至少间隔 7 天后再做重复标注"
+    }
+  ],
+  "splitPairCounts": {
+    "gallery": 212,
+    "test": 43,
+    "development": 45
+  },
+  "patientSplit": {
+    "schema": "lidc-patient-splits-v1",
+    "sha256": "735d95c1ad6625502d1e12d3355360bf65f1d9639167d819922c778cb62814af",
+    "counts": {
+      "gallery": 210,
+      "development": 45,
+      "test": 45
+    }
+  }
+}

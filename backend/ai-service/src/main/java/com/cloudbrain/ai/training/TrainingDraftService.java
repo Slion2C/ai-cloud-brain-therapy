@@ -27,10 +27,16 @@ public class TrainingDraftService {
             目标是把病例变成模拟医患对话：生成 3 到 12 个有教学价值的问诊或查体问题，
             每个问题给出只能从快照推出的患者回答，标记是否为关键问题，并可用 after 指向前置问题 id。
             同时给出首要判断、教学说明、1 到 5 星难度和不超过 5 条难度理由，以及医生发布前的复核清单。
+            再给开单判断 orders：只能使用快照里出现的 option code。level 只能是 REQUIRED、OPTIONAL、UNNECESSARY。
+            快照中实际已做的检查或检验通常是 REQUIRED，与主诉无关的是 UNNECESSARY，可做可不做的是 OPTIONAL。reason 最多 200 字。
+            再给检验判断 labs：index 必须是快照中检验指标的 index。expected 只能是 HIGH、LOW、NORMAL。
+            对照结果数值和参考范围，并结合病历判断。每项指标都要给出 expected；数字无法判断时选 NORMAL，并在 note 说明。
             不输出患者姓名、电话、挂号号、患者 ID、订单号、媒体路径或任何身份线索。
             严格输出 JSON，不要 Markdown：
             {"suggestedTitle":"...","scenario":"...","impression":"...","note":"...",
              "questions":[{"id":"q1","category":"问诊","prompt":"...","answer":"...","key":true,"after":[]}],
+             "orders":[{"code":"选项编码","level":"REQUIRED","reason":"..."}],"orderNote":"...",
+             "labs":[{"index":0,"expected":"NORMAL","note":"..."}],
              "difficulty":1,"difficultyReasons":["..."],"reviewChecklist":["..."],"modelUsed":true}
             """;
 
@@ -94,7 +100,38 @@ public class TrainingDraftService {
         List<String> difficultyReasons = strings(out.path("difficultyReasons"), 5, 100);
         List<String> checklist = strings(out.path("reviewChecklist"), 8, 160);
         if (!out.path("modelUsed").asBoolean(false)) throw new BusinessException(INVALID);
-        return new Result(title, scenario, impression, note, questions, difficulty, difficultyReasons, checklist, true);
+        return new Result(title, scenario, impression, note, questions, difficulty, difficultyReasons, checklist, true,
+                orderItems(out.path("orders")), optional(out, "orderNote", 500), labItems(out.path("labs")));
+    }
+
+    private static List<LabItem> labItems(JsonNode node) {
+        if (node.isMissingNode() || node.isNull()) return List.of();
+        if (!node.isArray() || node.size() > 80) throw new BusinessException(INVALID);
+        Set<Integer> indexes = new HashSet<>();
+        List<LabItem> items = new ArrayList<>();
+        for (JsonNode item : node) {
+            int index = item.path("index").asInt(-1);
+            if (index < 0 || !indexes.add(index)) throw new BusinessException(INVALID);
+            String expected = required(item, "expected", 8);
+            if (!Set.of("HIGH", "LOW", "NORMAL").contains(expected)) throw new BusinessException(INVALID);
+            items.add(new LabItem(index, expected, optional(item, "note", 200)));
+        }
+        return items;
+    }
+
+    private static List<OrderItem> orderItems(JsonNode node) {
+        if (node.isMissingNode() || node.isNull()) return List.of();
+        if (!node.isArray() || node.size() > 80) throw new BusinessException(INVALID);
+        Set<String> codes = new HashSet<>();
+        List<OrderItem> items = new ArrayList<>();
+        for (JsonNode item : node) {
+            String code = required(item, "code", 64);
+            if (!codes.add(code)) throw new BusinessException(INVALID);
+            String level = required(item, "level", 16);
+            if (!Set.of("REQUIRED", "OPTIONAL", "UNNECESSARY").contains(level)) throw new BusinessException(INVALID);
+            items.add(new OrderItem(code, level, optional(item, "reason", 200)));
+        }
+        return items;
     }
 
     private static String required(JsonNode node, String name, int max) {

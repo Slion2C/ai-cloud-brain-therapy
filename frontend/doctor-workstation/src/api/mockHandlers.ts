@@ -3,6 +3,7 @@
  * 已覆盖 doctor-api.md 全部 30+ 端点
  */
 import { config } from '@/config'
+import { DIAGNOSIS_CODE_SYSTEM, diagnosisCodeStarter } from './diagnosisCodeStarter'
 import { trainingMockHandlers } from './trainingMock'
 
 type MockHandler = (params?: any, path?: string, query?: URLSearchParams) => any
@@ -215,8 +216,17 @@ const handlers: Record<string, MockHandler> = {
     return { data: { attributions, modelUsed: false, mockUsed: true } }
   },
 
-  // The code dictionary is imported from the official ICD-10 file; mock mode has none, so searches come back empty.
-  'GET /api/medical-record/doctor/diagnosis-codes': async () => ({ data: [] }),
+  'GET /api/medical-record/doctor/diagnosis-codes': async (_params, _path, query) => {
+    const q = (query?.get('q') || '').trim()
+    if (!q || q.length > 50) return { data: [] }
+    const upper = q.toUpperCase()
+    const data = diagnosisCodeStarter
+      .filter(row => row.code.toUpperCase().startsWith(upper) || row.name.includes(q))
+      .sort((a, b) => a.code.length - b.code.length || a.code.localeCompare(b.code))
+      .slice(0, 20)
+      .map(row => ({ codeSystem: DIAGNOSIS_CODE_SYSTEM, code: row.code, name: row.name }))
+    return { data }
+  },
 
   'POST /api/medical-record/save': async (params: any) => {
     await delay(300)

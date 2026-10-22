@@ -1,0 +1,25 @@
+{
+  "schema": "aic-p1-gpu-adapter-v1",
+  "bindingSha256": "REPLACE_WITH_PRIVATE_RUN_BINDING_SHA256",
+  "verifiedGpu": true,
+  "tokenVerified": true,
+  "modelRevision": "REPLACE_WITH_RUN_ENCODER_REVISION",
+  "preprocessing": "REPLACE_WITH_RUN_PREPROCESSING_VERSION",
+  "executable": "bin/adapter",
+  "executableSha256": "REPLACE_WITH_ADAPTER_SHA256",
+  "arguments": [],
+  "rois": [
+    {
+      "caseId": "PRIVATE_CASE_A",
+      "sourceSha256": "REPLACE_WITH_COHORT_SOURCE_SHA256",
+      "input": "input/roi-a.nii.gz",
+      "inputSha256": "REPLACE_WITH_ROI_SHA256"
+    },
+    {
+      "caseId": "PRIVATE_CASE_B",
+      "sourceSha256": "REPLACE_WITH_COHORT_SOURCE_SHA256",
+      "input": "input/roi-b.nii.gz",
+      "inputSha256": "REPLACE_WITH_ROI_SHA256"
+    }
+  ]
+}

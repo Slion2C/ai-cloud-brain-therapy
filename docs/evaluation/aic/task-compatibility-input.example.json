@@ -1,0 +1,22 @@
+{
+  "triage": {
+    "productFields": ["actualDepartment"],
+    "referenceFields": ["expectedDepartment"],
+    "labelStatus": "PENDING"
+  },
+  "lab": {
+    "productFields": ["actualAbnormalItems"],
+    "referenceFields": ["expectedAbnormalItems"],
+    "labelStatus": "PENDING"
+  },
+  "prescription": {
+    "productFields": ["actualCovered"],
+    "referenceFields": ["expectedCovered"],
+    "labelStatus": "PENDING"
+  },
+  "imaging": {
+    "productFields": ["actualCtLesionRelevance"],
+    "referenceFields": ["expectedCtLesionRelevance"],
+    "labelStatus": "PENDING"
+  }
+}

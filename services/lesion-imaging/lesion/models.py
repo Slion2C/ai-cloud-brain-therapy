@@ -133,9 +133,12 @@ def detect_chest(volume, affine_lps):
     """
     from .anatomy import segment, lung_mask, regions
     from .detection_filter import filter_candidates, DEFAULT_SCORE_MIN, DEFAULT_MAX_PER_SCAN
+    from .providers import active_provider, resolve_detector
     import time
     spacing = spacing_from_affine(affine_lps)
-    segmenter = manifest().get("segmenter")
+    provider = active_provider()
+    manifest_data = manifest()
+    segmenter = manifest_data.get("segmenter")
     labels, segmenter_version, warnings, timings = None, None, [], {}
     started = time.monotonic()
     if segmenter:
@@ -152,7 +155,7 @@ def detect_chest(volume, affine_lps):
     else:
         warnings.append("未配置解剖分割模型，未生成区域且未执行肺野过滤")
     started = time.monotonic()
-    raw = detect(volume, affine_lps)
+    raw = resolve_detector(provider, manifest_data).detect(volume, affine_lps)
     timings["noduleDetectionSeconds"] = time.monotonic()-started
     filtered = filter_candidates(
         raw["lesions"], volume, spacing, None if labels is None else lung_mask(labels),

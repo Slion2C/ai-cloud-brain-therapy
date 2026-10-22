@@ -1,0 +1,67 @@
+{
+  "activeModelAssetHashesVerified": 46,
+  "bindingSha256": "f5483998a8e41978393ece9ac555931c6dc0330fe47c89c912bfe49e255fa0e3",
+  "blockers": [],
+  "candidatePoolSha256": "510786afeb1be37460279614ddfa05f6fedb515b934f6c56d435ce701f90a4fa",
+  "clinicalMetrics": null,
+  "clinicalStatus": "UNSCORABLE",
+  "cohortSha256": "d839fb865bf77d206c7ac080bc38c47d94eb5574e99bcb9a46a4ab4202a3414f",
+  "configurationFilesVerified": 6,
+  "containsModelResponses": false,
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "containsVectors": false,
+  "cudaForwardCalls": [
+    3276,
+    2184
+  ],
+  "cudaInputOutputObserved": true,
+  "dispatchAttempts": 2,
+  "executionMode": "REAL_GPU_INFERENCE",
+  "finiteNonzeroOutputs": 2,
+  "gallerySha256": "f055f8a59f000d0ea56fa80f15450a8533ccd23e2408c01be266bc5d17e61e60",
+  "independentValidation": false,
+  "modelCallUnit": "logical ROI encode request",
+  "modelParameterDevice": "cuda",
+  "modelRevision": "8b332dbcc542ca6b84b955269e547533960ab197",
+  "newModelCalls": 2,
+  "outputDimension": 1024,
+  "parentBindingSha256": "409f1790e7eb85abfb6c38bb464eccf21fe2bcb336479d4483daf80e71302323",
+  "parentRunId": "aic-p1-20261017-v3",
+  "preprocessing": "ct-nodule-roi-v2-axial3-lung1500-600-margin10mm-w06-fit512",
+  "privateEvidenceSha256": {
+    "gpu-probe-after.json": "6c2f80a648f57d349c2dec6644136a02d40eeaf51786673f57da57e82f27679f",
+    "gpu-probe.json": "b720b83af757c0f5cc1799ea3a1f7dee16bb1748590d5032ed0f0f2d54895eca",
+    "production-verification.json": "88324809b10e93501def465c546085a5d5bf491ea6b1d38edce7887a199d11cd",
+    "research-lifecycle-result.json": "e59134a6e7ee7bc8d91bd915685abaaa1396b7b8eaa3772d55c9996f3c1626b0",
+    "run/infer-smoke.json": "d834e1a65380c3b68aea8ef6959f4d465bb2856fafc5b02def41b36a0939f23f"
+  },
+  "productionModified": false,
+  "productionRetrievalIndexVerified": false,
+  "productionVerification": "UNCHANGED",
+  "representativeSlices": [
+    3,
+    2
+  ],
+  "researchIndexBeforeAfter": "UNCHANGED",
+  "researchIndexBinding": {
+    "dimension": 1024,
+    "gallerySha256": "f055f8a59f000d0ea56fa80f15450a8533ccd23e2408c01be266bc5d17e61e60",
+    "productionIndexChanged": false,
+    "researchGalleryFileSha256": "f96b91407f0b11a3998fe6411dd2f214915e3ba5271378b71f6e2290c2eebaf4",
+    "researchIndexSha256": "6b8540fdfcee74e7961b52af95af967cdf716a1219cef6952597b82339be23be",
+    "rows": 1764,
+    "scope": "RESEARCH_READ_ONLY"
+  },
+  "roiCount": 2,
+  "runId": "aic-p1-20261018-cuda-smoke-v5",
+  "schema": "aic-p1-cuda-smoke-acceptance-v1",
+  "status": "SUCCEEDED",
+  "synchronizedEncodingSeconds": [
+    0.6035643555223942,
+    0.28879595175385475
+  ],
+  "technicalOnly": true,
+  "temporaryResourcesStopped": true,
+  "verificationScope": "ENCODING_SMOKE"
+}

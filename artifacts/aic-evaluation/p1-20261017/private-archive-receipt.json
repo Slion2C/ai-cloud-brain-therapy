@@ -1,0 +1,10 @@
+{
+  "bindingSha256": "409f1790e7eb85abfb6c38bb464eccf21fe2bcb336479d4483daf80e71302323",
+  "bytes": 33612037,
+  "mode": "0600",
+  "publicContents": false,
+  "runId": "aic-p1-20261017-v3",
+  "schema": "aic-p1-private-archive-receipt-v1",
+  "sha256": "967821e27f5487b8ee69f81358ac3ea72a8b6b7fdae613a05682a8db80eaf739",
+  "sourceReceiptSha256": "9eec29741715b46716bf7b7dd304ab3643263057ab1bf8b9489942d6a52f80ed"
+}

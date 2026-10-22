@@ -77,10 +77,18 @@ public final class StagedContracts {
     public record ResultContent(List<ExamBlock> exams, List<LabBlock> labs) {}
     public record LabKey(int index, String expected, String note) {}
     public record TeacherExam(String itemName, List<Finding> findings) {}
-    public record ResultKey(List<LabKey> labs, List<TeacherExam> teacherFindings) {}
+    public record ResultKey(List<LabKey> labs, List<TeacherExam> teacherFindings, String summary, String rationale) {
+        public ResultKey(List<LabKey> labs,List<TeacherExam> teacherFindings) { this(labs,teacherFindings,null,null); }
+    }
     public record LabJudge(int index, String flag) {}
-    public record ResultAnswer(List<LabJudge> labs) {}
-    public record ResultScore(int findingTotal, int findingMatched, int labTotal, int labMatched) {}
+    public record ResultAnswer(List<LabJudge> labs, String summary) {
+        public ResultAnswer(List<LabJudge> labs) { this(labs,null); }
+    }
+    public record ResultScore(int findingTotal, int findingMatched, int labTotal, int labMatched, String assessment) {
+        public ResultScore(int findingTotal,int findingMatched,int labTotal,int labMatched) {
+            this(findingTotal,findingMatched,labTotal,labMatched,null);
+        }
+    }
 
     // LAB_READING: a single stage of type LAB. context is a short teacher-editable scene (e.g. "孕 32 周产检"),
     // age and gender are kept because reference ranges depend on them. Answers reuse ResultAnswer, scores ResultScore

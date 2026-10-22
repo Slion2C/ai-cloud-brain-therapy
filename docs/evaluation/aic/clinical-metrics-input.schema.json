@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cloudbrain.local/schemas/aic-clinical-metrics-input-v1.json",
+  "title": "AIC clinical metric input extensions",
+  "description": "Optional extensions to platform evaluation v3. Missing fields remain UNSCORABLE; valid JSON alone does not prove human review, access permission, frozen patient splits or model independence. Labels and predictions are distinct.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "aic-platform-evaluation-v3" },
+    "clinicalEvaluation": { "$ref": "#/$defs/clinicalEvaluation" },
+    "triage": { "type": "array", "items": { "$ref": "#/$defs/triageRow" } },
+    "lab": { "type": "array", "items": { "$ref": "#/$defs/labRow" } },
+    "prescription": { "type": "array", "items": { "$ref": "#/$defs/prescriptionRow" } }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "clinicalEvaluation": {
+      "type": "object",
+      "required": ["predictionMode", "reviewMode", "dataAccessStatus"],
+      "properties": {
+        "predictionMode": { "enum": ["REAL_MODEL", "LOCAL_CPU_DEMO", "CPU_DEMO", "DEMO_ONLY", "AI_SIMULATED", "SYNTHETIC_TEST", "UNKNOWN"] },
+        "reviewMode": { "enum": ["HUMAN_REVIEWED", "SOURCE_EXPERT_LABELS", "AI_SIMULATED", "PENDING", "UNKNOWN"] },
+        "dataAccessStatus": { "enum": ["VERIFIED", "PROJECT_OWNED", "NOT_VERIFIED", "REJECTED"], "description": "VERIFIED records verified external-source access; PROJECT_OWNED records project-owned evaluation data that does not require external-source authorization. Neither replaces label, split, review or training-overlap audits." },
+        "modelRevision": { "type": ["string", "null"] },
+        "frozenTestSetSha256": { "anyOf": [{ "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" }, { "type": "null" }] }
+      },
+      "allOf": [{
+        "if": { "properties": { "predictionMode": { "const": "REAL_MODEL" } }, "required": ["predictionMode"] },
+        "then": {
+          "required": ["modelRevision", "frozenTestSetSha256"],
+          "properties": {
+            "modelRevision": { "type": "string", "pattern": "\\S" },
+            "frozenTestSetSha256": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" }
+          }
+        }
+      }],
+      "additionalProperties": false
+    },
+    "predictionMetadata": {
+      "type": "object",
+      "properties": {
+        "predictionStatus": { "enum": ["OK", "ERROR", "FAILED", "NOT_RUN", "DEMO_ONLY"] },
+        "modelCalled": { "type": "boolean" }
+      }
+    },
+    "triageRow": {
+      "allOf": [{ "$ref": "#/$defs/predictionMetadata" }],
+      "type": "object",
+      "properties": {
+        "expectedEsi": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "actualEsi": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "expectedRedFlag": { "type": "boolean" },
+        "actualRedFlag": { "type": "boolean" },
+        "expectedEmergencyDecision": { "type": "boolean" },
+        "actualEmergencyDecision": { "type": "boolean" }
+      }
+    },
+    "labRow": {
+      "allOf": [{ "$ref": "#/$defs/predictionMetadata" }],
+      "type": "object",
+      "properties": {
+        "expectedCritical": { "type": "boolean" },
+        "actualCritical": { "type": "boolean" }
+      }
+    },
+    "prescriptionRow": {
+      "allOf": [{ "$ref": "#/$defs/predictionMetadata" }],
+      "type": "object",
+      "properties": {
+        "expectedUnsafe": { "type": "boolean" },
+        "actualUnsafe": { "type": "boolean" }
+      }
+    }
+  }
+}

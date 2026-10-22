@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cloudbrain.local/schemas/aic-p0-imaging-inventory-v1.json",
+  "title": "Private model-specific independence inventory",
+  "type": "object",
+  "required": ["schema", "patients", "models"],
+  "properties": {
+    "schema": {"const": "aic-p0-imaging-inventory-v1"},
+    "binding": {"type": "object", "required": ["runId", "cohortSha256", "versionsSha256"]},
+    "patients": {"type": "array", "items": {
+      "type": "object", "required": ["patientId", "authorization", "identityComplete", "annotationStatus", "modelHistory"],
+      "properties": {"patientId": {"type": "string", "minLength": 1}, "authorization": {"enum": ["VERIFIED", "UNKNOWN", "REJECTED"]}, "identityComplete": {"type": "boolean"}, "annotationStatus": {"type": "string"}, "modelHistory": {"type": "object", "additionalProperties": {"type": "object", "properties": {"trainingMembership": {"enum": ["OVERLAP", "UNKNOWN", "VERIFIED_DISJOINT"]}, "historicalTestUse": {"type": ["boolean", "null"]}, "trainingEvidenceSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "historyEvidenceSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}}
+      }
+    }},
+    "models": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["id", "stage", "version"], "properties": {"id": {"type": "string"}, "stage": {"type": "string"}, "version": {"type": "string"}}}},
+    "gpu": {"type": "object"},
+    "reviewPairsAvailable": {"type": "integer", "minimum": 0},
+    "repeatPairsPlanned": {"type": "integer", "minimum": 0}
+  }
+}

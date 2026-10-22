@@ -1,0 +1,496 @@
+{
+  "bindingSha256": "6d927b3213a0964e3cb2308ccf06bac8d5b714de78ed301b35341c8404cfbdd6",
+  "candidatePoolSha256": "510786afeb1be37460279614ddfa05f6fedb515b934f6c56d435ce701f90a4fa",
+  "clinicalMetrics": null,
+  "clinicalStatus": "UNSCORABLE",
+  "cohortSha256": "d839fb865bf77d206c7ac080bc38c47d94eb5574e99bcb9a46a4ab4202a3414f",
+  "containsModelResponses": false,
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "containsVectors": false,
+  "evidenceClass": "HISTORICAL_EXPLORATORY_REEVALUATION",
+  "gallerySha256": "f055f8a59f000d0ea56fa80f15450a8533ccd23e2408c01be266bc5d17e61e60",
+  "independentValidation": false,
+  "methodRegistry": [
+    {
+      "algorithm": "image",
+      "configuration": {
+        "rankingExportAssets": {
+          "full_gallery": {
+            "asset": "verified/image-full-gallery.json",
+            "sha256": "956e86c8a50f30c629eeaf5c9fcf8868a394140313aa82f68976780c503bc606"
+          }
+        },
+        "rrfK": 60
+      },
+      "id": "image",
+      "scopeBlockers": {
+        "fixed_pool": [],
+        "full_gallery": []
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "size",
+      "configuration": {
+        "rrfK": 60
+      },
+      "id": "size",
+      "scopeBlockers": {
+        "fixed_pool": [],
+        "full_gallery": []
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "bge",
+      "configuration": {
+        "rrfK": 60
+      },
+      "id": "bge_shared",
+      "scopeBlockers": {
+        "fixed_pool": [],
+        "full_gallery": [
+          "FULL_GALLERY_QUERY_SCORES_NOT_CACHED"
+        ]
+      },
+      "sourceProxyCircularity": true,
+      "validControl": true
+    },
+    {
+      "algorithm": "bge",
+      "configuration": {
+        "rrfK": 60
+      },
+      "id": "bge_source",
+      "scopeBlockers": {
+        "fixed_pool": [],
+        "full_gallery": [
+          "FULL_GALLERY_QUERY_SCORES_NOT_CACHED"
+        ]
+      },
+      "sourceProxyCircularity": true,
+      "validControl": true
+    },
+    {
+      "algorithm": "joint",
+      "configuration": {
+        "rrfK": 60
+      },
+      "id": "rrf_shared",
+      "scopeBlockers": {
+        "fixed_pool": [],
+        "full_gallery": [
+          "FULL_GALLERY_QUERY_SCORES_NOT_CACHED"
+        ]
+      },
+      "sourceProxyCircularity": true,
+      "validControl": true
+    },
+    {
+      "algorithm": "joint",
+      "configuration": {
+        "rrfK": 60
+      },
+      "id": "rrf_source",
+      "scopeBlockers": {
+        "fixed_pool": [],
+        "full_gallery": [
+          "FULL_GALLERY_QUERY_SCORES_NOT_CACHED"
+        ]
+      },
+      "sourceProxyCircularity": true,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {
+        "channelWeights": {
+          "anatomy": 0.4,
+          "image": 1.0,
+          "morphology": 0.6,
+          "size": 0.5,
+          "text": 0.5
+        },
+        "configurationEvidenceSha256": [
+          "5f060e8c2fa27385ede412b41da5dbad9fc9946a7abadb3411d0228373df2035",
+          "a1b1d142b99b9faa77f3549b9df5854c60c45e57f47cf602a51796958e7a9b66",
+          "d06f8cc76a2f57483da6209a5d8e04ff02d159784c0c47afb89d1c79a2878ff1"
+        ],
+        "rrfK": 60,
+        "version": "confidence-structured-rrf-textgated-v4"
+      },
+      "id": "structured_v4",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "FROZEN_QUERY_CHANNEL_RANKS_NOT_EXPORTED"
+        ],
+        "full_gallery": [
+          "FROZEN_QUERY_CHANNEL_RANKS_NOT_EXPORTED"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {},
+      "id": "without_size",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+        ],
+        "full_gallery": [
+          "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {},
+      "id": "without_text",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+        ],
+        "full_gallery": [
+          "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {},
+      "id": "without_structured",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+        ],
+        "full_gallery": [
+          "STRUCTURED_V4_BASELINE_NOT_EXPORTED"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {},
+      "id": "fixed_physical_fov",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ],
+        "full_gallery": [
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {
+        "frozenAssetSha256": [
+          "1f9a45ee6a62b09f5aa024d4b4f3186b9ca308fe61cd77d81f903b853ca87294"
+        ],
+        "parametersRetuned": false
+      },
+      "id": "strict_image_fusion",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "MATCHING_QUERY_FEATURES_AND_MODEL_REVISION_MISSING"
+        ],
+        "full_gallery": [
+          "MATCHING_QUERY_FEATURES_AND_MODEL_REVISION_MISSING"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {
+        "frozenAssetSha256": [
+          "06df18fe2e5545d82239e99072f457ad9486e37d8b47beb9412350cde7b18746"
+        ],
+        "parametersRetuned": false
+      },
+      "id": "full_proxy",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "KNOWN_CIRCULAR_PROXY_INVALID_CONTROL"
+        ],
+        "full_gallery": [
+          "KNOWN_CIRCULAR_PROXY_INVALID_CONTROL"
+        ]
+      },
+      "sourceProxyCircularity": true,
+      "validControl": false
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {
+        "frozenTrainingConfiguration": {
+          "embeddingDimension": 768,
+          "epochs": 3,
+          "globalSize": 224,
+          "localCrops": 4,
+          "localSize": 98,
+          "seed": 20261006
+        },
+        "historicalManifestSha256": "a41889357fa1765adbf6bf162fb437fbbadd5f58fa5dda2ea2b453ebb70756a0",
+        "historicalParametersOnly": true,
+        "historyReportSha256": "fb21c0971cd4c8bbe2e3e7724f54354b6bc37f2357b7d1b76a87d5f27704598e",
+        "modelRevision": "1fd6a3932133bd96af3d1bb501538d90297d8ee602fe9b3252ca0321e5295127"
+      },
+      "id": "ct-rad-dino-phase2-20261006",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ],
+        "full_gallery": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {
+        "frozenTrainingConfiguration": {
+          "crossSliceGlobal": false,
+          "embeddingDimension": 768,
+          "epochs": 2,
+          "globalSize": 224,
+          "localCrops": 4,
+          "localSize": 98,
+          "seed": 20261006,
+          "sliceStack": true
+        },
+        "historicalManifestSha256": "a41889357fa1765adbf6bf162fb437fbbadd5f58fa5dda2ea2b453ebb70756a0",
+        "historicalParametersOnly": true,
+        "historyReportSha256": "b145f3cc10eb026a25358d1311c95da1412210058cef1bc5ccf9b9fb19a38adc",
+        "modelRevision": "3f40e714262092eaebe44eed8e2f82a0733add01fb2811fa54ffb7b665e5ead2"
+      },
+      "id": "ct-rad-dino-phase4-stack-20261006",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ],
+        "full_gallery": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {
+        "frozenTrainingConfiguration": {
+          "crossSliceGlobal": false,
+          "embeddingDimension": 768,
+          "epochs": 2,
+          "globalSize": 224,
+          "localCrops": 4,
+          "localSize": 98,
+          "seed": 20261006,
+          "sliceStack": true
+        },
+        "historicalManifestSha256": "a41889357fa1765adbf6bf162fb437fbbadd5f58fa5dda2ea2b453ebb70756a0",
+        "historicalParametersOnly": true,
+        "historyReportSha256": "11e60cb86f82577387b5f2c0d0b461c726354fb87a3ea907a627ccd3fce0cffe",
+        "modelRevision": "47910f4f472d885f80450936dad664d47e104be3b3e979a6aaa5816fa565bd71"
+      },
+      "id": "ct-rad-dino-phase5-stack-20261006",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ],
+        "full_gallery": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {
+        "frozenTrainingConfiguration": {
+          "crossSliceGlobal": false,
+          "embeddingDimension": 768,
+          "epochs": 2,
+          "globalSize": 224,
+          "localCrops": 4,
+          "localSize": 98,
+          "seed": 20261006,
+          "sliceStack": true
+        },
+        "historicalManifestSha256": "a41889357fa1765adbf6bf162fb437fbbadd5f58fa5dda2ea2b453ebb70756a0",
+        "historicalParametersOnly": true,
+        "historyReportSha256": "87c87aff6f09bdb52a03acbeb058c339e2d0fd919ab5d9e073288d49963aa4b6",
+        "modelRevision": "5d9423691ee33d86a3e5aae1576da3f3dc3081161b4de12bf2f2526702a58c68"
+      },
+      "id": "ct-rad-dino-phase6-stack-20261006",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ],
+        "full_gallery": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {
+        "frozenTrainingConfiguration": {
+          "embeddingDimension": 768,
+          "epochs": 3,
+          "globalSize": 224,
+          "localCrops": 2,
+          "localSize": 98,
+          "seed": 20261006
+        },
+        "historicalManifestSha256": "a41889357fa1765adbf6bf162fb437fbbadd5f58fa5dda2ea2b453ebb70756a0",
+        "historicalParametersOnly": true,
+        "historyReportSha256": "a6acee6698ed788dcb498ea94992f220e6d01a3f4c77b62256b35ed2bca4ac80",
+        "modelRevision": "bd0693573bb717dc790ab27d43c58bad32584d10fc311eaec79a912dac402a76"
+      },
+      "id": "ct-rad-dino-style-20261006",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ],
+        "full_gallery": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {
+        "frozenTrainingConfiguration": {
+          "crossSliceGlobal": false,
+          "embeddingDimension": 768,
+          "epochs": 2,
+          "globalSize": 224,
+          "localCrops": 4,
+          "localSize": 98,
+          "seed": 20261006,
+          "sliceStack": true
+        },
+        "historicalManifestSha256": "a41889357fa1765adbf6bf162fb437fbbadd5f58fa5dda2ea2b453ebb70756a0",
+        "historicalParametersOnly": true,
+        "historyReportSha256": "11e60cb86f82577387b5f2c0d0b461c726354fb87a3ea907a627ccd3fce0cffe",
+        "modelRevision": "47910f4f472d885f80450936dad664d47e104be3b3e979a6aaa5816fa565bd71"
+      },
+      "id": "research-ct-dino-phase5-stack-20261006",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ],
+        "full_gallery": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    },
+    {
+      "algorithm": "registered_only",
+      "configuration": {
+        "frozenTrainingConfiguration": {
+          "crossSliceGlobal": false,
+          "embeddingDimension": 768,
+          "epochs": 2,
+          "globalSize": 224,
+          "localCrops": 4,
+          "localSize": 98,
+          "seed": 20261006,
+          "sliceStack": true
+        },
+        "historicalManifestSha256": "a41889357fa1765adbf6bf162fb437fbbadd5f58fa5dda2ea2b453ebb70756a0",
+        "historicalParametersOnly": true,
+        "historyReportSha256": "87c87aff6f09bdb52a03acbeb058c339e2d0fd919ab5d9e073288d49963aa4b6",
+        "modelRevision": "5d9423691ee33d86a3e5aae1576da3f3dc3081161b4de12bf2f2526702a58c68"
+      },
+      "id": "research-ct-dino-phase6-stack-20261006",
+      "scopeBlockers": {
+        "fixed_pool": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ],
+        "full_gallery": [
+          "HISTORICAL_PROTOCOL_OR_ROW_MAPPING_MISMATCH",
+          "MATCHING_ORIGINAL_100_QUERY_VECTORS_MISSING"
+        ]
+      },
+      "sourceProxyCircularity": false,
+      "validControl": true
+    }
+  ],
+  "p0SourceRun": "aic-p0-20261017-v4",
+  "productionModified": false,
+  "runId": "aic-p1-20261018-original100-review-v1",
+  "schema": "aic-p1-versions-v1",
+  "technicalOnly": true,
+  "versions": {
+    "codeRevision": "workspace-p1-original100-v2",
+    "historicalFreezeSha256": "6d487d843973b7f320bcf4d4ea0af3636c3d6dfda37fe434f89fae87c500f05f",
+    "inventorySha256": "54d370297ad5b1602f6a9a86f5efc5323bc902cdc2cb764ff590c8fa042d0569",
+    "models": {
+      "detector": "9d6622fda0e52be0a4155fed2e0afb9c17bcd80b",
+      "encoder": "8b332dbcc542ca6b84b955269e547533960ab197",
+      "reranker": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+    },
+    "preprocessing": "ct-nodule-roi-v2-axial3-lung1500-600-margin10mm-w06-fit512",
+    "tools": {
+      "scripts/aic_p0/core.py": "ea7d796c4991e47b1d9d25a1c6f89734ddf298416e4b1811dd6a18ff22281130",
+      "scripts/aic_p0/workflow.py": "17cbaa75e494cd4ac9f35ea539ae988f86d226a0567dd49ad243752fcacd45b1",
+      "scripts/aic_p1/__init__.py": "d7895c785b3b5d7038e82e595c8955356c627888405953fe5e42519667c6cdef",
+      "scripts/aic_p1/adapter.py": "d18445749219625c5b7cd64e49b2354fcb6bd56e504d1365adfc092bc23abb56",
+      "scripts/aic_p1/asset_audit.py": "c2391fd09ab92baad1f54270912313df619817b9f7a2d7f278406497e7fc5b8e",
+      "scripts/aic_p1/assets.py": "0cc498bfdb0d5ea5082cee5d2898239ddf0a96b9386c5de9d658525e69246925",
+      "scripts/aic_p1/batch.py": "28698d74e10d97fd9dc35677fff50ecc34fbe91b596e9c86694323a9136df7ee",
+      "scripts/aic_p1/previews.py": "88fd436a2f90c6044c88604e990ac937b019f6a9719c769793856e03361eff5e",
+      "scripts/aic_p1/review.py": "43076390040fb613ea08f772a37e8c9857a251e52487b1b0bc7aae7f5e669c98",
+      "scripts/aic_p1/smoke_inputs.py": "4d225024ef772d27e1a3bb1a82aab1069d81043e9fab7d83385a7b1c14512144",
+      "scripts/aic_p1/smoke_probe.py": "8230a52903c2fe69b2275b1e8ca796a4713eb0a8f4cfd6490e2dc7805ceecc54",
+      "scripts/aic_p1/workflow.py": "230a8b470007ea32509e42e96cf79589b5691c0337e94638ced5d87733c4a768",
+      "scripts/aic_p1_gpu_adapter.py": "bf86e2f2789d6f634141180f8cfc4c6131271e08e80fd2fc0b5c44b49edd5b7c",
+      "scripts/aic_p1_remote.py": "c6f4f163d006c6dd01153252643828d4d240794155d0afd9e3ab2b47e26df2b3",
+      "scripts/aic_p1_remote_evidence.py": "24781eb50c8ac8e964cad5681ce505d867b45c893ee1bae5650b8034319ce411",
+      "scripts/aic_p1_research_gpu.py": "4193904e770e23882d9ea60725f5332f717441d10917336b980a15ede2d6c232",
+      "scripts/aic_p1_research_smoke.py": "4fead2e794ef0bbf5b7d0f5aadf53df1ca0eba5ccaa882e505d6450214402d28",
+      "scripts/run_aic_p1.py": "5f459e3e9f6d00340dab4426a461fa62461f88bfe73e81b47d78b7b7254fe9fd",
+      "services/lesion-imaging/lesion/evaluation.py": "7329a3cefa638c59f93838f2797ee5ce9e8d742167a46c5b61a0198d86be655c",
+      "services/lesion-imaging/scripts/audit_lidc_ranking.py": "d8b6fb378c90baab2a60a8462f8c609cc58a87cc5a82f0255d2cb122b1fdbdbc"
+    }
+  }
+}

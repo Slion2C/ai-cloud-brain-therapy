@@ -1,0 +1,393 @@
+{
+  "schema": "aic-ai-text-task-labels-v1",
+  "status": "AI_SIMULATED",
+  "humanReviewed": false,
+  "clinicalMetricsEligible": false,
+  "sameModelCorrelatedRoleSimulation": true,
+  "priorLabelsUnchanged": true,
+  "addedSubjects": {
+    "triage": 0,
+    "lab": 18,
+    "prescription": 18
+  },
+  "pairCount": 36,
+  "failed": 0,
+  "labelCounts": {
+    "lab": {
+      "NORMAL": 6,
+      "ABNORMAL": 10,
+      "UNKNOWN": 2
+    },
+    "prescription": {
+      "INSUFFICIENT_INFORMATION": 18
+    }
+  },
+  "coverageGaps": {
+    "triage": "冻结测试集只有 20 名患者且已全部模拟过，不能再追加。既有结果仍是 TRUE 5、FALSE 3、UNKNOWN 12，未达到红旗阴阳各 10。",
+    "lab": "新追加的 18 名患者没有任何带参考范围的检验值。模型返回 NORMAL 6、ABNORMAL 10、UNKNOWN 2，没有 CRITICAL。缺少参考范围时，NORMAL 和 ABNORMAL 不能当作危急值证据。",
+    "prescription": "新追加的 18 名患者全部返回 INSUFFICIENT_INFORMATION。没有 ALLERGY、INTERACTION、CONTRAINDICATION 或 NO_IDENTIFIED_ISSUE。"
+  },
+  "note": "只追加原先未抽中的患者。旧标签未改写，不能解除临床门禁。",
+  "items": [
+    {
+      "domain": "lab",
+      "caseId": "000656b08be54aac",
+      "label": "NORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "000d16c840097d08",
+      "label": "NORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "000e66ccf5cab818",
+      "label": "ABNORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "000eefb3734b1f04",
+      "label": "NORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "0010974ea8e47091",
+      "label": "UNKNOWN",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "00115ded75b23ce4",
+      "label": "ABNORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "00190a5a279e69d8",
+      "label": "ABNORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "001a57c06666b9b7",
+      "label": "NORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "001fc9fa82c256f2",
+      "label": "ABNORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "0029ffcec1d4c3ea",
+      "label": "ABNORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "0030d7816c8a96cf",
+      "label": "NORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "003228d338b7d280",
+      "label": "ABNORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "007d997b626a16c3",
+      "label": "NORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "0092e3e007f093d7",
+      "label": "ABNORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "00aa2c0c3e872b21",
+      "label": "UNKNOWN",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "00bee036d8710365",
+      "label": "ABNORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "0150aeda1367fd1f",
+      "label": "ABNORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "lab",
+      "caseId": "0a9b14f252361343",
+      "label": "ABNORMAL",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "003b124cac1f18ab",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "004ac5899c3b1792",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "005fed70dc1a1f5b",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "006e2911cb45033f",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "00acce787137bde1",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "00c118bedfcaa6b5",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "00c9d39d706956f0",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "011abdfd9c7120e8",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "013aaf02e280bdcc",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "02363348df77343a",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "0242344a9cd7ed99",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "02432cdab0888fc1",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "045dcc74affb4dfd",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "05dba8c87ebf20ca",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "067b171fa6fbaca5",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "09f707c2602eeada",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "151d4558ae9fc9d3",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "domain": "prescription",
+      "caseId": "442e33fe7c5dea1b",
+      "label": "INSUFFICIENT_INFORMATION",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    }
+  ]
+}

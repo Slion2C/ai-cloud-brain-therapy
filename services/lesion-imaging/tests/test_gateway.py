@@ -289,6 +289,123 @@ def test_local_cpu_demo_mode_is_explicit_and_does_not_call_remote(tmp_path, monk
     assert health.json()["remoteModelConfigured"] is False
 
 
+def test_unavailable_remote_gpu_host_refuses_calls_without_demo_fallback(tmp_path, monkeypatch):
+    monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)
+    monkeypatch.setenv("LESION_EXECUTION_MODE", "remote")
+    monkeypatch.setenv("LESION_REMOTE_GPU_HOST_STATUS", "UNAVAILABLE")
+    monkeypatch.setenv("LESION_ALLOW_REMOTE_RETRIEVAL", "true")
+    monkeypatch.setenv("LESION_GPU_URL", "http://127.0.0.1:8097")
+    monkeypatch.setenv("LESION_GPU_TOKEN", "y" * 32)
+    monkeypatch.setenv("LESION_LIBRARY_URL", "http://127.0.0.1:8098")
+    monkeypatch.setenv("LESION_LIBRARY_TOKEN", "z" * 32)
+    from lesion import app as module
+    importlib.reload(module)
+    volume = np.zeros((8, 8, 3), dtype=np.float32)
+    monkeypatch.setattr(module, "load_series", lambda *args: (volume, {"affineLps": np.eye(4).tolist(), "spacing": [1, 1, 1]}))
+    monkeypatch.setattr(module.httpx, "post", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("unavailable host must not open a network call")))
+    monkeypatch.setattr(module.httpx, "get", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("unavailable host must not open a network call")))
+    headers = {"Authorization": "Bearer " + "x" * 32}
+    client = TestClient(module.app)
+    detected = client.post("/detect", headers=headers,
+                           json={"batchId": "a" * 32, "seriesId": "b" * 32, "pixelsReviewed": True})
+    assert detected.status_code == 422
+    assert detected.json()["detail"] == module.REMOTE_HOST_UNAVAILABLE_MESSAGE
+    retrieved = client.post("/retrieve", headers=headers,
+                            json={"batchId": "a" * 32, "seriesId": "b" * 32, "pixelsReviewed": True,
+                                  "lesions": [{"lesionId": "L1", "box": [1, 1, 0, 4, 4, 2], "origin": "DOCTOR"}]})
+    assert retrieved.status_code == 422
+    assert retrieved.json()["detail"] == module.REMOTE_HOST_UNAVAILABLE_MESSAGE
+    try:
+        module.library_get("/library/evidence/demo")
+    except ValueError as exc:
+        assert str(exc) == module.REMOTE_HOST_UNAVAILABLE_MESSAGE
+    else:
+        raise AssertionError("library read must be refused")
+    health = client.get("/health", headers=headers).json()
+    assert health["executionMode"] == "REMOTE_GPU_UNAVAILABLE"
+    assert health["demoOnly"] is False
+    assert health["runtimeAvailable"] is False
+    assert health["remoteGpuHostStatus"] == "UNAVAILABLE"
+    assert health["customModelAttached"] is False
+    assert health["gpuConfigured"] is False
+    assert health["remoteModelConfigured"] is False
+    assert health["imageLibraryConfigured"] is False
+    assert health["retrievalExecutionLocation"] == "REMOTE_GPU_UNAVAILABLE"
+
+
+def test_remote_detection_does_not_switch_retrieval_to_demo(tmp_path, monkeypatch):
+    monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)
+    monkeypatch.setenv("LESION_EXECUTION_MODE", "remote")
+    monkeypatch.setenv("LESION_REMOTE_GPU_HOST_STATUS", "AVAILABLE")
+    monkeypatch.setenv("LESION_ALLOW_REMOTE_RETRIEVAL", "false")
+    monkeypatch.setenv("LESION_GPU_URL", "http://127.0.0.1:8097")
+    monkeypatch.setenv("LESION_GPU_TOKEN", "y" * 32)
+    from lesion import app as module
+    importlib.reload(module)
+    volume = np.zeros((8, 8, 3), dtype=np.float32)
+    monkeypatch.setattr(module, "load_series", lambda *args: (volume, {"affineLps": np.eye(4).tolist(), "spacing": [1, 1, 1]}))
+    monkeypatch.setattr(module, "series_path", lambda *args: tmp_path)
+
+    def fake_remote(path, **kwargs):
+        assert path == "/gpu/detect"
+        return {"lesions": [], "executionMode": "LOCAL_CPU_DEMO", "demoOnly": True, "clinicalStatus": "SCORED"}
+
+    monkeypatch.setattr(module, "remote", fake_remote)
+    headers = {"Authorization": "Bearer " + "x" * 32}
+    client = TestClient(module.app)
+    health = client.get("/health", headers=headers).json()
+    assert health["detectionExecutionLocation"] == "REMOTE_GPU"
+    assert health["retrievalExecutionLocation"] == "REMOTE_RETRIEVAL_DISABLED"
+    assert health["retrievalEnabled"] is False
+    assert health["demoOnly"] is False
+    detected = client.post("/detect", headers=headers,
+                           json={"batchId": "a" * 32, "seriesId": "b" * 32, "pixelsReviewed": True})
+    assert detected.status_code == 200
+    assert detected.json()["executionMode"] == "REMOTE_GPU"
+    assert detected.json()["demoOnly"] is False
+    assert detected.json()["researchOnly"] is True
+    assert detected.json()["clinicalStatus"] == "UNSCORABLE"
+    retrieved = client.post("/retrieve", headers=headers,
+                            json={"batchId": "a" * 32, "seriesId": "b" * 32, "pixelsReviewed": True,
+                                  "lesions": [{"lesionId": "L1", "box": [1, 1, 0, 4, 4, 2], "origin": "DOCTOR"}]})
+    assert retrieved.status_code == 200
+    body = retrieved.json()
+    assert body["status"] == "RETRIEVAL_DISABLED"
+    assert body["matches"] == []
+    assert body["similarCases"] == 0
+    assert body["demoOnly"] is False
+    assert body["reportDraft"] == "PREPARED_WITHOUT_SIMILAR_CASES"
+    assert body["doctorConfirmRequired"] is True
+    assert body["warnings"] == [module.REMOTE_RETRIEVAL_DISABLED_MESSAGE]
+
+
+def test_local_demo_stays_local_when_remote_host_is_unavailable(tmp_path, monkeypatch):
+    monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)
+    monkeypatch.setenv("LESION_EXECUTION_MODE", "local")
+    monkeypatch.setenv("LESION_REMOTE_GPU_HOST_STATUS", "UNAVAILABLE")
+    from lesion import app as module
+    importlib.reload(module)
+    volume = np.zeros((8, 8, 3), dtype=np.float32)
+    volume[3, 4, 1] = 100
+    monkeypatch.setattr(module, "load_series", lambda *args: (volume, {"affineLps": np.eye(4).tolist(), "spacing": [1, 1, 1]}))
+    monkeypatch.setattr(module, "series_path", lambda *args: tmp_path)
+    monkeypatch.setattr(module, "remote", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("local demo must not call remote")))
+    headers = {"Authorization": "Bearer " + "x" * 32}
+    client = TestClient(module.app)
+    detected = client.post("/detect", headers=headers,
+                           json={"batchId": "a" * 32, "seriesId": "b" * 32, "pixelsReviewed": True})
+    assert detected.status_code == 200
+    assert detected.json()["executionMode"] == "LOCAL_CPU_DEMO"
+    assert detected.json()["demoOnly"] is True
+    health = client.get("/health", headers=headers).json()
+    assert health["executionMode"] == "LOCAL_CPU_DEMO"
+    assert health["remoteGpuHostStatus"] == "UNAVAILABLE"
+    assert health["demoOnly"] is True
+
+
 def test_local_cpu_demo_retrieval_is_safe_review_required(tmp_path, monkeypatch):
     monkeypatch.setenv("LESION_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("LESION_SERVICE_TOKEN", "x" * 32)

@@ -161,8 +161,8 @@ public class InternalAdminAiController {
     @GetMapping("/indicator-rules")
     public Result<List<ClinicalIndicatorRuleSummaryResponse>> indicatorRules(@RequestParam(required = false) String resultType,
                                                                              @RequestParam(required = false) String keyword) {
-        String type = normalizeOptional(resultType);
-        String normalized = normalizeOptional(keyword);
+        String type = blankToNull(normalizeOptional(resultType));
+        String normalized = blankToNull(normalizeOptional(keyword));
         return Result.success(clinicalIndicatorRuleRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
                 .filter(rule -> type == null || rule.getResultType().equalsIgnoreCase(type))
                 .filter(rule -> normalized == null || containsRuleText(normalized, rule.getItemName(),
@@ -304,6 +304,11 @@ public class InternalAdminAiController {
 
     private static String normalizeOptional(String value) {
         return value == null ? null : value.trim();
+    }
+
+    /** Query filters arrive as empty strings when the caller omits them. */
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     private static boolean containsRuleText(String keyword, String... values) {

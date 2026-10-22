@@ -1,0 +1,16 @@
+{
+  "archiveSha256": "53978368e29f4bde06d0de858fb8e6012e947e702ce327f1f59acdedefb8fb2f",
+  "bytes": 282649063,
+  "clinicalMetricsEligible": false,
+  "clinicalUse": false,
+  "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a",
+  "containsCredentials": false,
+  "containsModelResponses": false,
+  "containsPrompts": false,
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "location": "VM_PRIVATE_ONLY",
+  "runId": "aic-p0-20261017-v4",
+  "schema": "aic-p0-private-archive-receipt-v1",
+  "versionsSha256": "e0025b0dabc202fc76484ce923dc1ead2197f03eac6455613b6fa03fefcd883d"
+}

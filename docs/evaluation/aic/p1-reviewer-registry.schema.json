@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-reviewer-registry-v1",
+  "title": "Private P1 imaging reviewer registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "status", "reviewers"],
+  "properties": {
+    "schema": {"const": "aic-p1-reviewer-registry-v1"},
+    "status": {"enum": ["NO_QUALIFIED_REVIEWERS_REGISTERED", "READY"]},
+    "reviewers": {"type": "array", "items": {"$ref": "#/$defs/reviewer"}}
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "reviewer": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "human", "status", "role", "domains", "verifiedAt", "credentialEvidence", "credentialEvidenceSha256"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$"},
+        "human": {"const": true},
+        "status": {"const": "VERIFIED"},
+        "role": {"const": "radiologist"},
+        "domains": {"type": "array", "contains": {"const": "imaging"}},
+        "verifiedAt": {"type": "string", "format": "date-time"},
+        "credentialEvidence": {"type": "string"},
+        "credentialEvidenceSha256": {"$ref": "#/$defs/sha"}
+      }
+    }
+  }
+}

@@ -1,0 +1,2721 @@
+{
+  "schema": "aic-ai-relevance-labels-v1",
+  "name": "AI相关性标签",
+  "status": "AI_SIMULATED",
+  "humanReviewed": false,
+  "clinicalMetricsEligible": false,
+  "sameModelCorrelatedRoleSimulation": true,
+  "pairSource": "frozen-20261010-test-gallery-pairs",
+  "completedAt": "2026-10-14T15:05:07.823011+00:00",
+  "pairCount": 300,
+  "failed": 1,
+  "labelCounts": {
+    "0": 227,
+    "1": 9,
+    "2": 56,
+    "UNKNOWN": 7
+  },
+  "note": "同一模型扮演两名审核者和仲裁者。这是正式的 AI 相关性标签，不是人工审核，不能写入 imaging-relevance-labels.json，也不能计算临床检索或检测指标。1 对请求失败，未补造标签。",
+  "pairs": [
+    {
+      "pairId": "pair-0000",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0001",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0002",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0003",
+      "label": "1",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0004",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0005",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0006",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0007",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0008",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0009",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0010",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0011",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0012",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0013",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0014",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0015",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0016",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0017",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0018",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0019",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0020",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0021",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0022",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0023",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0024",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0025",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0026",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0027",
+      "label": "UNKNOWN",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0028",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0029",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0030",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0031",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0032",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0033",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0034",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0035",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0036",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0037",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0038",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0039",
+      "label": "0",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0040",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0041",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0042",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0043",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0044",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0045",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0046",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0047",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0048",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0049",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0050",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0051",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0052",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0053",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0054",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0055",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0056",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0057",
+      "label": "2",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0058",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0059",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0060",
+      "label": "UNKNOWN",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0061",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0062",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0063",
+      "label": "1",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0064",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0065",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0066",
+      "label": "0",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0067",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0068",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0069",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0070",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0071",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0072",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0073",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0074",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0075",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0076",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0077",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0078",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0079",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0080",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0081",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0082",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0083",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0084",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0085",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0086",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0087",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0088",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0089",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0090",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0091",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0092",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0093",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0094",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0095",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0096",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0097",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0098",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0099",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0100",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0101",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0102",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0103",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0104",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0105",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0106",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0107",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0108",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0109",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0110",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0111",
+      "label": "UNKNOWN",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0112",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0113",
+      "label": "0",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0114",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0115",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0116",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0117",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0118",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0119",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0120",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0121",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0122",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0123",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0124",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0125",
+      "label": "1",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0126",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0127",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0128",
+      "label": "0",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0129",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0130",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0131",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0132",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0133",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0134",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0135",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0136",
+      "label": "1",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0137",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0138",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0139",
+      "label": "1",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0140",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0141",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0142",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0143",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0144",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0145",
+      "label": "UNKNOWN",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0146",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0147",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0148",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0149",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0150",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0151",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0152",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0153",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0154",
+      "label": "1",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0155",
+      "label": "1",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0156",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0157",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0158",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0159",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0160",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0161",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0162",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0163",
+      "label": "UNKNOWN",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0164",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0165",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0166",
+      "label": "0",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0167",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0168",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0169",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0170",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0171",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0172",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0173",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0174",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0175",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0176",
+      "label": "2",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0177",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0178",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0179",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0180",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0181",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0182",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0183",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0184",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0185",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0186",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0187",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0188",
+      "label": null,
+      "agreement": null,
+      "adjudicatedBySameModel": false,
+      "error": true,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0189",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0190",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0191",
+      "label": "2",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0192",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0193",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0194",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0195",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0196",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0197",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0198",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0199",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0200",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0201",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0202",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0203",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0204",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0205",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0206",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0207",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0208",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0209",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0210",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0211",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0212",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0213",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0214",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0215",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0216",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0217",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0218",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0219",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0220",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0221",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0222",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0223",
+      "label": "UNKNOWN",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0224",
+      "label": "1",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0225",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0226",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0227",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0228",
+      "label": "2",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0229",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0230",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0231",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0232",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0233",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0234",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0235",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0236",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0237",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0238",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0239",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0240",
+      "label": "1",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0241",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0242",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0243",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0244",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0245",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0246",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0247",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0248",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0249",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0250",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0251",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0252",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0253",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0254",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0255",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0256",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0257",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0258",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0259",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0260",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0261",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0262",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0263",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0264",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0265",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0266",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0267",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0268",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0269",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0270",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0271",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0272",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0273",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0274",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0275",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0276",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0277",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0278",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0279",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0280",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0281",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0282",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0283",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0284",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0285",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0286",
+      "label": "UNKNOWN",
+      "agreement": false,
+      "adjudicatedBySameModel": true,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0287",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0288",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0289",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0290",
+      "label": "2",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0291",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0292",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0293",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0294",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0295",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0296",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0297",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0298",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    },
+    {
+      "pairId": "pair-0299",
+      "label": "0",
+      "agreement": true,
+      "adjudicatedBySameModel": false,
+      "error": false,
+      "status": "AI_SIMULATED",
+      "humanReviewed": false
+    }
+  ]
+}

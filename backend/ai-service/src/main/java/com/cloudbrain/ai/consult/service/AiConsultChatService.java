@@ -103,7 +103,7 @@ public class AiConsultChatService {
 
         long startedAt = System.currentTimeMillis();
         String prompt = PromptRedactor.redact(
-                promptBuilder.build(history, ragHits, whitelistNames),
+                promptBuilder.build(history, ragHits, whitelistNames, patientTurns),
                 Arrays.asList(patient.getName(), patient.getPhone(), patient.getUsername())
         );
         ConversationalTriageResult parsed = responseParser.parse(llmClientService.chat(prompt));
@@ -141,8 +141,7 @@ public class AiConsultChatService {
                 !parsed.modelUsed(),
                 ragHit,
                 List.of(),
-                evidenceGateService.evaluate(ragHit ? "MIXED" : "NONE", 0, null, validSourceCount(ragHits), false,
-                        evidenceReasons(ragHits, ragHit))
+                TriageEvidencePolicy.conversation(evidenceGateService, ragHits, ragHit, false)
         );
     }
 
@@ -173,9 +172,7 @@ public class AiConsultChatService {
                 ? "已为您完成初步分诊，请查看推荐结果。"
                 : parsed.reply();
         saveAiMessage(session, patient, reply);
-        AiEvidenceSummary evidenceSummary = evidenceGateService.evaluate(
-                ragHit ? "MIXED" : "NONE", 1, ragHit ? 1 : 0, validSourceCount(ragHits), false,
-                evidenceReasons(ragHits, ragHit));
+        AiEvidenceSummary evidenceSummary = TriageEvidencePolicy.conversation(evidenceGateService, ragHits, ragHit, true);
         return new AiConsultChatResponse(
                 session.getSessionId(),
                 reply,

@@ -277,14 +277,17 @@ class TrainingChallengeTest {
 
     // ---------- AI suggestion ----------
 
-    @Test void aiSuggestionIsStoredButDoesNotChangeConfirmedStars() {
+    @Test void aiAssessmentFillsStarsTopicGroupAndNote() {
         exam(2L,"HEMATOLOGY",2);
-        when(ai.rateTrainingDifficulty(any())).thenReturn(new DifficultyContracts.Result(4,List.of("关键线索需主动问出")));
+        when(ai.rateTrainingDifficulty(any())).thenReturn(new DifficultyContracts.Result(4,List.of("关键线索需主动问出"),"NEURO","CHEST_CT","结节需要对照切面"));
         TeacherCase v=service.aiDifficulty(teacher,2L);
         assertThat(v.difficultyAi()).isEqualTo(4);
         assertThat(v.difficultyAiReasons()).containsExactly("关键线索需主动问出");
-        assertThat(v.difficulty()).isEqualTo(2);
-        verify(ai).rateTrainingDifficulty(argThat(r -> r.features().contains("aiFindings") && r.features().contains("REJECT")));
+        assertThat(v.difficulty()).isEqualTo(4);
+        assertThat(v.topic()).isEqualTo("NEURO");
+        assertThat(v.group()).isEqualTo("CHEST_CT");
+        assertThat(v.difficultyNote()).isEqualTo("结节需要对照切面");
+        verify(ai).rateTrainingDifficulty(argThat(r -> r.features().contains("allowedTopics") && r.features().contains("allowedGroups")));
     }
     @Test void outOfRangeOrFailingAiIsReportedAsManualFallback() {
         TrainingCase c=exam(2L,"HEMATOLOGY",2);

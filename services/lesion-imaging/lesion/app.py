@@ -39,6 +39,37 @@ EXECUTION_MODE = os.getenv("LESION_EXECUTION_MODE", "legacy").strip().lower()
 if EXECUTION_MODE in {"demo", "local_cpu_demo"}:
     EXECUTION_MODE = "local"
 DEMO_INDEX_DIR = os.getenv("LESION_DEMO_INDEX_DIR", "").strip()
+# Research GPU host availability gate. Unset keeps the historical default of
+# AVAILABLE; only an explicit UNAVAILABLE refuses remote calls before any
+# network request, without falling back to the demo model or fabricating output.
+REMOTE_GPU_HOST_STATUS = (
+    "UNAVAILABLE"
+    if os.getenv("LESION_REMOTE_GPU_HOST_STATUS", "AVAILABLE").strip().upper() == "UNAVAILABLE"
+    else "AVAILABLE"
+)
+REMOTE_HOST_UNAVAILABLE_MESSAGE = "已拒绝远程调用：研究 GPU 主机不可用，未回退到演示模型，也未生成模拟结果"
+REMOTE_RETRIEVAL_DISABLED_MESSAGE = "远程模式未允许检索；检测仍使用研究 GPU，检索不会回退到演示索引"
+
+
+def retrieval_allowed() -> bool:
+    return os.getenv("LESION_ALLOW_REMOTE_RETRIEVAL", "false").lower() in {"1", "true", "yes", "on"}
+
+
+def interface_plan(remote_host_unavailable: bool) -> dict:
+    """Separate the detection interface from the retrieval interface.
+
+    Remote detection must not advertise retrieval as remote when that call is
+    switched off, and a disabled retrieval path must not fall back to the demo index.
+    """
+    if EXECUTION_MODE == "local":
+        return {"detectionExecutionLocation": "LOCAL_CPU_DEMO", "retrievalExecutionLocation": "LOCAL_CPU_DEMO", "retrievalEnabled": True}
+    if remote_host_unavailable:
+        return {"detectionExecutionLocation": "REMOTE_GPU_UNAVAILABLE", "retrievalExecutionLocation": "REMOTE_GPU_UNAVAILABLE", "retrievalEnabled": False}
+    if EXECUTION_MODE == "remote":
+        if retrieval_allowed():
+            return {"detectionExecutionLocation": "REMOTE_GPU", "retrievalExecutionLocation": "REMOTE_GPU", "retrievalEnabled": True}
+        return {"detectionExecutionLocation": "REMOTE_GPU", "retrievalExecutionLocation": "REMOTE_RETRIEVAL_DISABLED", "retrievalEnabled": False}
+    return {"detectionExecutionLocation": "LEGACY", "retrievalExecutionLocation": "LOCAL", "retrievalEnabled": True}
 app = FastAPI(title="Chest CT lesion service", docs_url=None, redoc_url=None)
 security = HTTPBearer()
 gpu_lock = threading.Lock()
@@ -81,6 +112,8 @@ def load_series(batch, series):
 
 
 def remote(path, *, data=None, files=None):
+    if REMOTE_GPU_HOST_STATUS == "UNAVAILABLE":
+        raise ValueError(REMOTE_HOST_UNAVAILABLE_MESSAGE)
     url = os.getenv("LESION_GPU_URL", "").rstrip("/")
     token = os.getenv("LESION_GPU_TOKEN", "")
     if not url or len(token) < 32:
@@ -99,6 +132,8 @@ def remote(path, *, data=None, files=None):
 
 def library_get(path):
     """Read one allowlisted evidence resource; this endpoint never accepts a file path."""
+    if REMOTE_GPU_HOST_STATUS == "UNAVAILABLE":
+        raise ValueError(REMOTE_HOST_UNAVAILABLE_MESSAGE)
     if not LIBRARY_URL or len(LIBRARY_TOKEN) < 32:
         raise ValueError("未配置远程影像库访问令牌")
     if not LIBRARY_URL.startswith("https://") and not LIBRARY_URL.startswith((
@@ -170,6 +205,7 @@ def health():
             "lidcCt": "lidc-idri-ct-300/provenance.json",
             "lidcAnnotations": "lidc-idri-annotations-300/provenance.json",
             "physionet": "physionet/selected-provenance.json",
+            "lidcDerivedDemo": "lidc-derived-audit/lidc-derived-demo-audit.json",
         }.items():
             path = SOURCE_DATA_ROOT / relative
             if path.is_file():
@@ -182,6 +218,22 @@ def health():
                             "selectedPatients", "annotationObjects", "bytes", "gigabytes",
                         ) if key in summary
                     }
+                    if name == "lidcDerivedDemo":
+                        source = payload.get("source") or {}
+                        scope = payload.get("useScope") or {}
+                        totals = payload.get("totals") or {}
+                        inventory = {
+                            "archiveBytes": source.get("archiveBytes"),
+                            "archiveSha256": source.get("archiveSha256"),
+                            "format": source.get("format"),
+                            "images": totals.get("images"),
+                            "labels": totals.get("labels"),
+                            "clinicalScorable": scope.get("clinicalScorable"),
+                            "clinicalStatus": scope.get("clinicalStatus"),
+                            "internalTechnicalMetricsEligible": scope.get("internalTechnicalMetricsEligible"),
+                            "patientSplitStatus": scope.get("patientSplitStatus"),
+                            "crossSplitPatientOverlap": payload.get("crossSplitPatientOverlap"),
+                        }
                     if name == "physionet":
                         inventory["fileCount"] = len(payload.get("files", []))
                         inventory["sourceNames"] = [item.get("name") for item in payload.get("sources", [])]
@@ -197,23 +249,42 @@ def health():
     else:
         model_revision, index_revision = None, None
     legacy_runtime_configured = remote_model_configured or (model_manifest_configured and CORPUS_ROOT.is_dir())
-    runtime_available = local_demo or (
-        EXECUTION_MODE == "remote" and remote_model_configured
-    ) or (
-        EXECUTION_MODE not in {"local", "remote"} and legacy_runtime_configured
-    )
+    remote_host_unavailable = EXECUTION_MODE == "remote" and REMOTE_GPU_HOST_STATUS == "UNAVAILABLE"
+    if remote_host_unavailable:
+        # Remote mode selected but the research GPU host is unavailable: the
+        # runtime is explicitly not available and must not report as REMOTE_GPU.
+        runtime_available = False
+        remote_model_configured_report = False
+        gpu_configured_report = False
+        demo_only = False
+        execution_mode = "REMOTE_GPU_UNAVAILABLE"
+    else:
+        runtime_available = local_demo or (
+            EXECUTION_MODE == "remote" and remote_model_configured
+        ) or (
+            EXECUTION_MODE not in {"local", "remote"} and legacy_runtime_configured
+        )
+        remote_model_configured_report = remote_model_configured
+        gpu_configured_report = remote_model_configured
+        demo_only = local_demo
+        execution_mode = "LOCAL_CPU_DEMO" if local_demo else ("REMOTE_GPU" if EXECUTION_MODE == "remote" else "LEGACY")
+    interfaces = interface_plan(remote_host_unavailable)
     return {"role": ROLE, "pipeline": PIPELINE_VERSION,
-            "executionMode": "LOCAL_CPU_DEMO" if local_demo else ("REMOTE_GPU" if EXECUTION_MODE == "remote" else "LEGACY"),
-            "demoOnly": local_demo,
+            "executionMode": execution_mode,
+            "demoOnly": demo_only,
+            "remoteGpuHostStatus": REMOTE_GPU_HOST_STATUS,
+            "detectionExecutionLocation": interfaces["detectionExecutionLocation"],
+            "retrievalEnabled": interfaces["retrievalEnabled"],
+            "customModelAttached": False,
             "modelRevision": model_revision,
             "indexRevision": index_revision,
             "runtimeAvailable": runtime_available,
             "localModelConfigured": local_demo or model_manifest_configured,
-            "remoteModelConfigured": remote_model_configured,
-            "gpuConfigured": remote_model_configured,
-            "retrievalExecutionLocation": "LOCAL_CPU_DEMO" if local_demo else ("REMOTE_GPU" if EXECUTION_MODE == "remote" else "LOCAL"),
+            "remoteModelConfigured": remote_model_configured_report,
+            "gpuConfigured": gpu_configured_report,
+            "retrievalExecutionLocation": interfaces["retrievalExecutionLocation"],
             "retrievalConfigured": (local_demo and True) or (model_manifest_configured and CORPUS_ROOT.is_dir()),
-            "imageLibraryConfigured": bool(LIBRARY_URL and len(LIBRARY_TOKEN) >= 32),
+            "imageLibraryConfigured": False if remote_host_unavailable else bool(LIBRARY_URL and len(LIBRARY_TOKEN) >= 32),
             "modelManifestConfigured": model_manifest_configured,
             "sourceDataConfigured": bool(source_inventory),
             "sourceDataInventory": source_inventory,
@@ -271,13 +342,19 @@ def detect_series(body: SeriesInput):
         from .demo import detect as demo_detect
         result = demo_detect(volume, meta["affineLps"])
     else:
+        if EXECUTION_MODE == "remote" and REMOTE_GPU_HOST_STATUS == "UNAVAILABLE":
+            raise ValueError(REMOTE_HOST_UNAVAILABLE_MESSAGE)
         # Only voxel intensities and geometry leave the local gateway, no IDs, dates or filenames.
         with tempfile.TemporaryFile() as payload:
             np.savez_compressed(payload, volume=volume, affine=np.asarray(meta["affineLps"]))
             payload.seek(0)
             result = remote("/gpu/detect", files={"volume": ("volume.npz", payload, "application/octet-stream")})
-        result.setdefault("executionMode", "REMOTE_GPU" if EXECUTION_MODE == "remote" else "LEGACY")
-        result.setdefault("demoOnly", False)
+        # The GPU payload cannot choose the interface. Remote results stay research-only.
+        result["executionMode"] = "REMOTE_GPU" if EXECUTION_MODE == "remote" else "LEGACY"
+        result["demoOnly"] = False
+        if EXECUTION_MODE == "remote":
+            result["researchOnly"] = True
+            result["clinicalStatus"] = "UNSCORABLE"
     encoded = result.pop("regionLabels", None)
     target = series_path(body.batchId, body.seriesId)/"regions.npz"
     if encoded:
@@ -398,6 +475,8 @@ def retrieve(body: RetrievalInput):
     started = time.monotonic()
     if not body.pixelsReviewed:
         raise ValueError("像素身份信息尚未核对")
+    if EXECUTION_MODE == "remote" and REMOTE_GPU_HOST_STATUS == "UNAVAILABLE":
+        raise ValueError(REMOTE_HOST_UNAVAILABLE_MESSAGE)
     volume, meta = load_series(body.batchId, body.seriesId)
     images, queries = [], []
     for lesion in body.lesions:
@@ -406,9 +485,12 @@ def retrieve(body: RetrievalInput):
         images.append({"lesionId": lesion["lesionId"], "representatives": rows})
         queries.append({"lesionId": lesion["lesionId"], "images": [{"tight": r["tight"], "context": r["context"]} for r in rows]})
     if not queries:
+        interfaces = interface_plan(EXECUTION_MODE == "remote" and REMOTE_GPU_HOST_STATUS == "UNAVAILABLE")
         return {"status": "NO_LESIONS", "snapshot": None, "matches": [], "images": [], "caseRanking": [],
-                "retrievalExecutionLocation": "LOCAL_CPU_DEMO" if EXECUTION_MODE == "local" else ("REMOTE_GPU" if EXECUTION_MODE == "remote" else "LOCAL"),
-                "executionMode": "LOCAL_CPU_DEMO" if EXECUTION_MODE == "local" else ("REMOTE_GPU" if EXECUTION_MODE == "remote" else "LEGACY"),
+                "retrievalExecutionLocation": interfaces["retrievalExecutionLocation"],
+                "detectionExecutionLocation": interfaces["detectionExecutionLocation"],
+                "retrievalEnabled": interfaces["retrievalEnabled"],
+                "executionMode": "LOCAL_CPU_DEMO" if EXECUTION_MODE == "local" else ("REMOTE_GPU_UNAVAILABLE" if interfaces["detectionExecutionLocation"] == "REMOTE_GPU_UNAVAILABLE" else ("REMOTE_GPU" if EXECUTION_MODE == "remote" else "LEGACY")),
                 "demoOnly": EXECUTION_MODE == "local"}
     if EXECUTION_MODE == "local":
         from .demo import retrieve as demo_retrieve
@@ -418,8 +500,16 @@ def retrieve(body: RetrievalInput):
         result["timings"] = {"retrievalSeconds": time.monotonic() - started}
         return result
     if EXECUTION_MODE == "remote":
-        if os.getenv("LESION_ALLOW_REMOTE_RETRIEVAL", "false").lower() not in {"1", "true", "yes", "on"}:
-            raise ValueError("远程模式未允许检索；请先开启 LESION_ALLOW_REMOTE_RETRIEVAL")
+        if not retrieval_allowed():
+            # Keep the confirmed ROI images, but do not search and do not fall
+            # back to the CPU demo index. The draft still needs a doctor.
+            return {"status": "RETRIEVAL_DISABLED", "snapshot": None, "matches": [], "images": images,
+                    "caseRanking": [], "warnings": [REMOTE_RETRIEVAL_DISABLED_MESSAGE],
+                    "retrievalExecutionLocation": "REMOTE_RETRIEVAL_DISABLED",
+                    "executionMode": "REMOTE_GPU", "demoOnly": False, "researchOnly": True,
+                    "clinicalStatus": "UNSCORABLE", "retrievalEnabled": False,
+                    "reportDraft": "PREPARED_WITHOUT_SIMILAR_CASES", "doctorConfirmRequired": True,
+                    "similarCases": 0}
         remote_lesions, lesion_ids = remote_lesion_payload(body.lesions)
         # The encoder only needs image arrays; replace local lesion IDs with
         # the same ordinal aliases used by the search request.

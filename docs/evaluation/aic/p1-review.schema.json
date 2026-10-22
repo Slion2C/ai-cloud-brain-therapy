@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-review-pack-v1",
+  "title": "Private P1 fixed-pool blind relevance review",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "runId", "bindingSha256", "planSha256", "packId", "packVersion", "domain", "role", "issuedAt", "status", "reviewerId", "tasks", "instructions"],
+  "properties": {
+    "schema": {"const": "aic-p1-review-pack-v1"},
+    "runId": {"type": "string", "minLength": 1},
+    "bindingSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "planSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "packId": {"type": "string", "minLength": 1},
+    "packVersion": {"const": 1},
+    "domain": {"const": "imaging"},
+    "role": {"enum": ["A", "B", "C"]},
+    "issuedAt": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["PENDING", "PARTIAL", "COMPLETE", "DISPUTED", "ADJUDICATED"]},
+    "reviewerId": {"type": ["string", "null"]},
+    "tasks": {"type": "array", "items": {"$ref": "#/$defs/task"}},
+    "instructions": {"type": "object"},
+    "repeatOf": {"type": "object", "additionalProperties": {"$ref": "#/$defs/repeat"}},
+    "clinicalStatus": {"const": "UNSCORABLE"}
+  },
+  "$defs": {
+    "task": {
+      "type": "object",
+      "required": ["taskId", "context", "source", "answer", "reason", "annotatedAt", "confirmed"],
+      "properties": {
+        "taskId": {"type": "string"},
+        "context": {"$ref": "#/$defs/context"},
+        "source": {"$ref": "#/$defs/source"},
+        "answer": {"anyOf": [{"$ref": "#/$defs/answer"}, {"type": "null"}]},
+        "reason": {"type": ["string", "null"]},
+        "annotatedAt": {"type": ["string", "null"], "format": "date-time"},
+        "confirmed": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "context": {
+      "type": "object", "additionalProperties": false,
+      "required": ["queryCaseId", "candidateCaseId", "partition"],
+      "properties": {
+        "queryCaseId": {"type": "string"}, "candidateCaseId": {"type": "string"},
+        "queryEvidenceId": {"type": ["string", "null"]},
+        "candidateEvidenceId": {"type": ["string", "null"]},
+        "partition": {"enum": ["development", "test"]},
+        "previews": {"type": "object"},
+        "independentAnswers": {"type": "array"},
+        "independentReasons": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["p1BindingSha256", "querySourceSha256", "candidateSourceSha256", "pairSha256"],
+      "properties": {
+        "p1BindingSha256": {"$ref": "#/$defs/sha"},
+        "querySourceSha256": {"$ref": "#/$defs/sha"},
+        "candidateSourceSha256": {"$ref": "#/$defs/sha"},
+        "pairSha256": {"$ref": "#/$defs/sha"}
+      }
+    },
+    "answer": {
+      "type": "object", "additionalProperties": false, "required": ["relevance", "reason"],
+      "properties": {"relevance": {"type": "integer", "minimum": 0, "maximum": 2}, "reason": {"type": "string", "minLength": 1}}
+    },
+    "repeat": {
+      "type": "object", "additionalProperties": false, "required": ["reviewerId", "annotatedAt"],
+      "properties": {"reviewerId": {"type": "string"}, "annotatedAt": {"type": "string", "format": "date-time"}}
+    },
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}

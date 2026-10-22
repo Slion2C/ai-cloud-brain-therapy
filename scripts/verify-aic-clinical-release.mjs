@@ -24,7 +24,7 @@ function readJson(relativePath) {
 const manifest = readJson('docs/evaluation/aic/case-manifest.json')
 if (manifest) {
   if (!Array.isArray(manifest.cases) || manifest.cases.length === 0) {
-    fail('case-manifest.json cases 为空；临床释放门禁要求已冻结的非空病例清单')
+    fail('case-manifest.json cases 为空；本临床门禁尚未加载可作临床声称的私有冻结清单，独立工程运行回执不能代替审核材料')
   }
   if (manifest.clinicalUse !== true) fail('case-manifest.json clinicalUse 必须为 true 才能作临床声称')
   const split = manifest.patientLevelSplit
@@ -59,7 +59,7 @@ if (report) {
   const scored = Object.entries(metrics).filter(([, metric]) => metric?.status === 'SCORED')
   if (!scored.length) fail('platform-report.json 没有任何 SCORED 临床指标')
   const ablations = report.gateAblations
-  if (ablations?.paired !== true) fail('platform-report.json gateAblations.paired 必须为 true（四组门控运行未配对）')
+  if (ablations?.paired !== true) fail('platform-report.json gateAblations.paired 必须为 true（尚无可评分的临床配对对照；工程候选配对不等于审核标签完备）')
 }
 
 const result = { schema: 'aic-clinical-release-gate-v1', ok: failures.length === 0, failures }

@@ -1,0 +1,83 @@
+{
+  "schema": "aic-imported-dataset-audit-v1",
+  "clinicalMetricsEligible": false,
+  "clinicalStatus": "UNSCORABLE",
+  "trainingOverlap": "UNKNOWN",
+  "patientSplitStatus": "UNVERIFIABLE",
+  "transferManifest": {
+    "filesVerified": 110,
+    "failures": []
+  },
+  "datasets": {
+    "vindr-cxr-demo": {
+      "name": "vindr-cxr-demo",
+      "status": "PASS",
+      "patientSplitStatus": "UNVERIFIABLE",
+      "images": {
+        "count": 50,
+        "duplicates": 0,
+        "missing": 0,
+        "extra": 0
+      },
+      "selectedImageLabels": {
+        "rows": 50,
+        "abnormal": 25,
+        "noFinding": 25
+      },
+      "selectedAnnotations": {
+        "rows": 75
+      },
+      "pixelDecodeVerified": true,
+      "failures": [],
+      "dicom": {
+        "verified": true,
+        "emptyPatientId": 50,
+        "emptyPatientName": 50,
+        "emptyStudyInstanceUid": 50,
+        "emptyModality": 50,
+        "jpeg2000Count": 20
+      }
+    },
+    "mietic-demo": {
+      "name": "mietic-demo",
+      "status": "PASS",
+      "sha256sums": {
+        "entries": 49,
+        "verified": 49,
+        "failures": []
+      },
+      "mieticCsv": {
+        "rows": 9630
+      },
+      "validateSamples": {
+        "rows": 50,
+        "subjects": 50,
+        "expertOpinionCounts": {
+          "DISAGREE": 28,
+          "AGREE": 71,
+          "UNCERTAIN": 17
+        },
+        "finalDecisionCounts": {
+          "REMOVE": 14,
+          "RETAIN": 36
+        },
+        "acuityRange": [
+          1,
+          5
+        ]
+      },
+      "subjectIdHeaderNormalized": true,
+      "failures": []
+    },
+    "mimic4-ed-demo": {
+      "name": "mimic4-ed-demo",
+      "status": "PASS",
+      "zipMembers": 22,
+      "macJunkMembers": 11,
+      "shaManifestMembers": 8,
+      "shaManifestVerified": 8,
+      "failures": []
+    }
+  },
+  "ok": true
+}

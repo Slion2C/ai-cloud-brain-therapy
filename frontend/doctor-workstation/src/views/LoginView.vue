@@ -53,7 +53,7 @@
 
             <div class="login-form">
               <div class="form-field">
-                <label for="doctor-username">工号 / 用户名</label>
+                <label for="doctor-username">工号 / 学号</label>
                 <div class="input-wrapper">
                   <svg class="input-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
                     <circle cx="10" cy="7" r="3.5"/><path d="M3 18c1.2-3 4-5 7-5s5.8 2 7 5"/>
@@ -63,7 +63,7 @@
                     v-model="username"
                     type="text"
                     class="form-input"
-                    placeholder="请输入工号"
+                    placeholder="请输入工号或学号"
                     autocomplete="username"
                     @keydown.enter="handleLogin"
                   />
@@ -111,7 +111,7 @@
             </div>
 
             <p class="demo-hint">演示账号：doctor001 / 密码：123456</p>
-            <p class="student-entry">参加实训的学生？<router-link to="/student-register">用邀请码注册</router-link></p>
+            <p class="student-entry">参加实训的学生？<router-link to="/student-register">用学号注册</router-link></p>
           </div>
         </div>
 

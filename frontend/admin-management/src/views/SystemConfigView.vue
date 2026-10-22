@@ -292,8 +292,11 @@
         {{ indicatorExpanded ? '▼' : '▶' }} 检验/检查指标规则
       </div>
       <div v-if="indicatorExpanded" class="section-body">
+        <p style="margin:0 0 10px;font-size:13px;line-height:1.6;color:var(--muted);">
+          这些规则用于健康建议匹配。参考范围是常见成人提示，不是本院审核区间，也不写入危急值。
+        </p>
         <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
-          <el-input v-model="indicatorSearch" placeholder="搜索指标名称…" clearable style="width:200px" size="small" />
+          <el-input v-model="indicatorSearch" placeholder="搜索项目、指标或命中词…" clearable style="width:220px" size="small" />
           <el-select v-model="indicatorTypeFilter" placeholder="类型筛选" style="width:120px" size="small">
             <el-option value="all" label="全部类型" />
             <el-option value="lab" label="检验" />
@@ -304,16 +307,16 @@
         </div>
         <el-table :data="filteredIndicatorRules" stripe style="width:100%" size="small">
           <el-table-column prop="id" label="ID" width="50" />
-          <el-table-column prop="indicatorName" label="指标名称" min-width="120" />
+          <el-table-column prop="itemName" label="项目" min-width="120" />
+          <el-table-column prop="indicatorName" label="指标" min-width="120" />
           <el-table-column label="类型" width="70">
             <template #default="{ row }">
               <el-tag :type="row.itemType === 'lab' ? 'primary' : 'warning'" size="small">{{ row.itemType === 'lab' ? '检验' : '检查' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="normalRange" label="正常范围" width="100" />
-          <el-table-column prop="unit" label="单位" width="80" />
-          <el-table-column prop="criticalLow" label="危急值下限" width="100" />
-          <el-table-column prop="criticalHigh" label="危急值上限" width="100" />
+          <el-table-column prop="normalRange" label="参考提示" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="riskLevel" label="风险" width="80" />
+          <el-table-column prop="abnormalKeywords" label="命中词" min-width="160" show-overflow-tooltip />
           <el-table-column label="状态" width="70">
             <template #default="{ row }">
               <el-tag :type="row.enabled ? 'success' : 'info'" size="small">{{ row.enabled ? '启用' : '禁用' }}</el-tag>
@@ -629,9 +632,24 @@ const indicatorDialogOpen = ref(false)
 const indicatorEditing = ref<IndicatorRule | null>(null)
 const indicatorForm = ref<Partial<IndicatorRule>>({})
 
-const filteredIndicatorRules = computed(() => indicatorRules.value.filter(r => {
-  const matchSearch = !indicatorSearch.value || r.indicatorName.includes(indicatorSearch.value)
-  const matchType = indicatorTypeFilter.value === 'all' || r.itemType === indicatorTypeFilter.value
+const indicatorRows = computed(() => indicatorRules.value.map(rule => {
+  const resultType = String(rule.resultType || (rule.itemType === 'exam' ? 'EXAM' : 'LAB')).toUpperCase()
+  return {
+    ...rule,
+    resultType,
+    itemType: resultType === 'EXAM' ? 'exam' : 'lab',
+    itemName: rule.itemName || rule.indicatorName,
+    normalRange: rule.normalRange || '',
+    riskLevel: rule.riskLevel || '',
+    abnormalKeywords: rule.abnormalKeywords || '',
+  }
+}))
+
+const filteredIndicatorRules = computed(() => indicatorRows.value.filter(rule => {
+  const q = indicatorSearch.value.trim()
+  const haystack = `${rule.itemName || ''}${rule.indicatorName || ''}${rule.abnormalKeywords || ''}`
+  const matchSearch = !q || haystack.includes(q)
+  const matchType = indicatorTypeFilter.value === 'all' || rule.itemType === indicatorTypeFilter.value
   return matchSearch && matchType
 }))
 

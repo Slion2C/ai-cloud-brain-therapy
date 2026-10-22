@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Lookup in the diagnosis code dictionary (V58), which only holds codes imported from the official file. */
+/** Lookup in the diagnosis code dictionary. Rows come from the starter seed or an official import. */
 @Component
 public class DiagnosisCodeSearch {
     public record Code(String codeSystem, String code, String name) {}

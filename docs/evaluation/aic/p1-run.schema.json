@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-run-v1",
+  "title": "Private P1 historical research run",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "runId", "createdAt", "p0Binding", "cohortSha256", "gallerySha256", "candidatePoolSha256", "migrationSha256", "bindingSha256", "versions", "methods", "seed", "bootstrapDraws", "executionMode", "clinicalStatus", "modelSelectionAllowed", "independentValidation"],
+  "properties": {
+    "schema": {"const": "aic-p1-run-v1"},
+    "runId": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$"},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "p0Binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["runId", "cohortSha256", "versionsSha256"],
+      "properties": {"runId": {"type": "string"}, "cohortSha256": {"$ref": "#/$defs/sha"}, "versionsSha256": {"$ref": "#/$defs/sha"}}
+    },
+    "cohortSha256": {"$ref": "#/$defs/sha"},
+    "gallerySha256": {"$ref": "#/$defs/sha"},
+    "candidatePoolSha256": {"$ref": "#/$defs/sha"},
+    "migrationSha256": {"$ref": "#/$defs/sha"},
+    "bindingSha256": {"$ref": "#/$defs/sha"},
+    "versions": {
+      "type": "object", "additionalProperties": false,
+      "required": ["models", "preprocessing", "tools", "inventorySha256", "historicalFreezeSha256", "codeRevision"],
+      "properties": {
+        "models": {"type": "object", "additionalProperties": {"type": "string"}},
+        "preprocessing": {"type": "string", "minLength": 1},
+        "tools": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/sha"}},
+        "inventorySha256": {"$ref": "#/$defs/sha"},
+        "historicalFreezeSha256": {"$ref": "#/$defs/sha"},
+        "codeRevision": {"type": "string", "minLength": 1}
+      }
+    },
+    "methods": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/method"}},
+    "seed": {"const": 42}, "bootstrapDraws": {"const": 2000},
+    "executionMode": {"const": "VECTOR_CACHE_REPLAY"},
+    "clinicalStatus": {"const": "UNSCORABLE"},
+    "modelSelectionAllowed": {"const": false},
+    "independentValidation": {"const": false}
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "method": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "algorithm", "validControl", "sourceProxyCircularity", "configuration", "scopeBlockers"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$"},
+        "algorithm": {"enum": ["image", "size", "bge", "joint", "registered_only"]},
+        "validControl": {"type": "boolean"}, "sourceProxyCircularity": {"type": "boolean"},
+        "configuration": {"type": "object"},
+        "scopeBlockers": {"type": "object", "additionalProperties": false,
+          "required": ["full_gallery", "fixed_pool"],
+          "properties": {"full_gallery": {"type": "array", "items": {"type": "string"}}, "fixed_pool": {"type": "array", "items": {"type": "string"}}}
+        }
+      }
+    }
+  }
+}

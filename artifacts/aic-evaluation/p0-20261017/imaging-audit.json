@@ -1,0 +1,202 @@
+{
+  "clinicalMetricsEligible": false,
+  "clinicalStatus": "UNSCORABLE",
+  "clinicalUse": false,
+  "cohortSha256": "151c74f7ca80805916e29c1a9afe8a1a19a9d5220152682c6986596e1f5e7f0a",
+  "containsCredentials": false,
+  "containsModelResponses": false,
+  "containsPrompts": false,
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "createdAt": "2026-10-17T06:22:20.935205+00:00",
+  "gpu": {
+    "checkedAt": "2026-10-17T06:21:27.594199+00:00",
+    "modelFilesOnVm": 0,
+    "restartCount": 838,
+    "status": "restarting"
+  },
+  "inventorySha256": "cc101c4c4e1bd1de91e09ac6bfc3487d6c75a9fbadcf6823f5280930ebfcd6a4",
+  "knownPublishedFoldOverlap": {
+    "evidenceSha256": "5aa3fe2ee752f8f7cbf872e27890593594dca29785981abcf66826cf8d564821",
+    "originalCohort": 300,
+    "status": "KNOWN_OVERLAP_AGGREGATE_IN_EXISTING_AUDIT_NOT_RESOLVED_TO_THIS_INVENTORY",
+    "testOverlap": 36
+  },
+  "models": [
+    {
+      "blockingCounts": {
+        "AUTHORIZATION_UNVERIFIED": 586,
+        "HISTORICAL_TEST_USE_OR_UNKNOWN": 859,
+        "HUMAN_ANNOTATION_MISSING": 859,
+        "PATIENT_IDENTITY_INCOMPLETE": 586,
+        "TRAINING_MEMBERSHIP_UNKNOWN": 859
+      },
+      "eligible": 0,
+      "eligibleSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelId": "monai-luna16-fold0",
+      "modelVersion": "9d6622fda0e52be0a4155fed2e0afb9c17bcd80b",
+      "patients": 859,
+      "stage": "detector",
+      "status": "BLOCKED_NO_INDEPENDENT_COHORT"
+    },
+    {
+      "blockingCounts": {
+        "AUTHORIZATION_UNVERIFIED": 586,
+        "HISTORICAL_TEST_USE_OR_UNKNOWN": 859,
+        "HUMAN_ANNOTATION_MISSING": 859,
+        "PATIENT_IDENTITY_INCOMPLETE": 586,
+        "TRAINING_MEMBERSHIP_UNKNOWN": 859
+      },
+      "eligible": 0,
+      "eligibleSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelId": "rad-dino-pretrained",
+      "modelVersion": "UNKNOWN_TRAINING_MEMBERSHIP",
+      "patients": 859,
+      "stage": "encoder",
+      "status": "BLOCKED_NO_INDEPENDENT_COHORT"
+    },
+    {
+      "blockingCounts": {
+        "AUTHORIZATION_UNVERIFIED": 586,
+        "HISTORICAL_TEST_USE_OR_UNKNOWN": 859,
+        "HUMAN_ANNOTATION_MISSING": 859,
+        "PATIENT_IDENTITY_INCOMPLETE": 586,
+        "TRAINING_MEMBERSHIP_UNKNOWN": 859
+      },
+      "eligible": 0,
+      "eligibleSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelId": "structured-fusion",
+      "modelVersion": "HISTORICAL_SELECTION_REUSED",
+      "patients": 859,
+      "stage": "fusion",
+      "status": "BLOCKED_NO_INDEPENDENT_COHORT"
+    },
+    {
+      "blockingCounts": {
+        "AUTHORIZATION_UNVERIFIED": 586,
+        "HISTORICAL_TEST_USE_OR_UNKNOWN": 859,
+        "HUMAN_ANNOTATION_MISSING": 859,
+        "PATIENT_IDENTITY_INCOMPLETE": 586,
+        "TRAINING_MEMBERSHIP_UNKNOWN": 859
+      },
+      "eligible": 0,
+      "eligibleSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelId": "ct-rad-dino-phase2-20261006",
+      "modelVersion": "fb21c0971cd4c8bbe2e3e7724f54354b6bc37f2357b7d1b76a87d5f27704598e",
+      "patients": 859,
+      "stage": "encoder-training",
+      "status": "BLOCKED_NO_INDEPENDENT_COHORT"
+    },
+    {
+      "blockingCounts": {
+        "AUTHORIZATION_UNVERIFIED": 586,
+        "HISTORICAL_TEST_USE_OR_UNKNOWN": 859,
+        "HUMAN_ANNOTATION_MISSING": 859,
+        "PATIENT_IDENTITY_INCOMPLETE": 586,
+        "TRAINING_MEMBERSHIP_UNKNOWN": 859
+      },
+      "eligible": 0,
+      "eligibleSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelId": "ct-rad-dino-phase4-stack-20261006",
+      "modelVersion": "b145f3cc10eb026a25358d1311c95da1412210058cef1bc5ccf9b9fb19a38adc",
+      "patients": 859,
+      "stage": "encoder-training",
+      "status": "BLOCKED_NO_INDEPENDENT_COHORT"
+    },
+    {
+      "blockingCounts": {
+        "AUTHORIZATION_UNVERIFIED": 586,
+        "HISTORICAL_TEST_USE_OR_UNKNOWN": 859,
+        "HUMAN_ANNOTATION_MISSING": 859,
+        "PATIENT_IDENTITY_INCOMPLETE": 586,
+        "TRAINING_MEMBERSHIP_UNKNOWN": 859
+      },
+      "eligible": 0,
+      "eligibleSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelId": "ct-rad-dino-phase5-stack-20261006",
+      "modelVersion": "11e60cb86f82577387b5f2c0d0b461c726354fb87a3ea907a627ccd3fce0cffe",
+      "patients": 859,
+      "stage": "encoder-training",
+      "status": "BLOCKED_NO_INDEPENDENT_COHORT"
+    },
+    {
+      "blockingCounts": {
+        "AUTHORIZATION_UNVERIFIED": 586,
+        "HISTORICAL_TEST_USE_OR_UNKNOWN": 859,
+        "HUMAN_ANNOTATION_MISSING": 859,
+        "PATIENT_IDENTITY_INCOMPLETE": 586,
+        "TRAINING_MEMBERSHIP_UNKNOWN": 859
+      },
+      "eligible": 0,
+      "eligibleSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelId": "ct-rad-dino-phase6-stack-20261006",
+      "modelVersion": "87c87aff6f09bdb52a03acbeb058c339e2d0fd919ab5d9e073288d49963aa4b6",
+      "patients": 859,
+      "stage": "encoder-training",
+      "status": "BLOCKED_NO_INDEPENDENT_COHORT"
+    },
+    {
+      "blockingCounts": {
+        "AUTHORIZATION_UNVERIFIED": 586,
+        "HISTORICAL_TEST_USE_OR_UNKNOWN": 859,
+        "HUMAN_ANNOTATION_MISSING": 859,
+        "PATIENT_IDENTITY_INCOMPLETE": 586,
+        "TRAINING_MEMBERSHIP_UNKNOWN": 859
+      },
+      "eligible": 0,
+      "eligibleSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelId": "ct-rad-dino-style-20261006",
+      "modelVersion": "a6acee6698ed788dcb498ea94992f220e6d01a3f4c77b62256b35ed2bca4ac80",
+      "patients": 859,
+      "stage": "encoder-training",
+      "status": "BLOCKED_NO_INDEPENDENT_COHORT"
+    },
+    {
+      "blockingCounts": {
+        "AUTHORIZATION_UNVERIFIED": 586,
+        "HISTORICAL_TEST_USE_OR_UNKNOWN": 859,
+        "HUMAN_ANNOTATION_MISSING": 859,
+        "PATIENT_IDENTITY_INCOMPLETE": 586,
+        "TRAINING_MEMBERSHIP_UNKNOWN": 859
+      },
+      "eligible": 0,
+      "eligibleSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelId": "research-ct-dino-phase5-stack-20261006",
+      "modelVersion": "11e60cb86f82577387b5f2c0d0b461c726354fb87a3ea907a627ccd3fce0cffe",
+      "patients": 859,
+      "stage": "encoder-training",
+      "status": "BLOCKED_NO_INDEPENDENT_COHORT"
+    },
+    {
+      "blockingCounts": {
+        "AUTHORIZATION_UNVERIFIED": 586,
+        "HISTORICAL_TEST_USE_OR_UNKNOWN": 859,
+        "HUMAN_ANNOTATION_MISSING": 859,
+        "PATIENT_IDENTITY_INCOMPLETE": 586,
+        "TRAINING_MEMBERSHIP_UNKNOWN": 859
+      },
+      "eligible": 0,
+      "eligibleSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "modelId": "research-ct-dino-phase6-stack-20261006",
+      "modelVersion": "87c87aff6f09bdb52a03acbeb058c339e2d0fd919ab5d9e073288d49963aa4b6",
+      "patients": 859,
+      "stage": "encoder-training",
+      "status": "BLOCKED_NO_INDEPENDENT_COHORT"
+    }
+  ],
+  "requiredResources": [
+    "Documented training manifests for every model and stage",
+    "Independent authorized patients with verified identities and annotations",
+    "Two radiologists plus an independent adjudicator",
+    "Verified GPU tunnel"
+  ],
+  "reviewPairs": {
+    "available": 300,
+    "eligibleForFullLibraryRecall": false,
+    "repeatRequired": 30,
+    "required": 300
+  },
+  "runId": "aic-p0-20261017-v4",
+  "schema": "aic-p0-imaging-audit-v1",
+  "versionsSha256": "e0025b0dabc202fc76484ce923dc1ead2197f03eac6455613b6fa03fefcd883d"
+}

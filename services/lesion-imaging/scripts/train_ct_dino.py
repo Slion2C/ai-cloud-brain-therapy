@@ -41,6 +41,15 @@ def seed_everything(seed: int) -> None:
     torch.cuda.manual_seed_all(seed)
 
 
+def validate_resume_binding(report: dict, manifest_sha256: str, run_binding_sha256: str,
+                            source_split_sha256: str) -> None:
+    if report.get("manifestSHA256") != manifest_sha256:
+        raise ValueError("resume checkpoint was trained from a different manifest")
+    if (report.get("runBindingSha256") != run_binding_sha256
+            or report.get("sourceSplitSha256") != source_split_sha256):
+        raise ValueError("resume checkpoint is bound to another run or patient split")
+
+
 def load_rows(manifest: Path, partition: str, max_samples: int) -> tuple[list[dict], list[dict]]:
     rows = json.loads(manifest.read_text(encoding="utf-8"))
     if not isinstance(rows, list) or not rows:
@@ -55,9 +64,13 @@ def load_rows(manifest: Path, partition: str, max_samples: int) -> tuple[list[di
         raise ValueError("too few gallery patients for a domain adaptation run")
     samples = []
     for row in selected:
+        if set(row) - {"caseId", "evidenceId", "subjectId", "partition", "images"}:
+            raise ValueError("training manifest contains non-image or label fields")
         if not row.get("evidenceId") or not row.get("subjectId"):
             raise ValueError("every training row needs evidenceId and subjectId")
         for image in row.get("images") or []:
+            if set(image) - {"slice", "tightPath", "tightSHA256", "contextPath", "contextSHA256"}:
+                raise ValueError("training image manifest contains unexpected fields")
             for scale in SCALES:
                 path = Path(image.get(scale + "Path", ""))
                 expected = image.get(scale + "SHA256")
@@ -231,10 +244,18 @@ def save_checkpoint(output: Path, student, teacher, optimizer, center, report):
         "do_rescale": True, "rescale_factor": 1 / 255, "do_normalize": True,
         "image_mean": list(MEAN), "image_std": list(STD), "do_convert_rgb": True,
     }, indent=2) + "\n", encoding="utf-8")
+    state_path = output / "training-state.pt"
+    temporary_state = output / ".training-state.pt.tmp"
     torch.save({"head": student.module.head.state_dict(), "teacherHead": teacher.module.head.state_dict(),
-                "center": center.cpu(), "optimizer": optimizer.state_dict(), "report": report}, output / "training-state.pt")
+                "center": center.cpu(), "optimizer": optimizer.state_dict(), "report": report,
+                "rng": {"python": random.getstate(), "numpy": np.random.get_state(),
+                        "torch": torch.get_rng_state(), "torchCuda": torch.cuda.get_rng_state_all()}}, temporary_state)
+    temporary_state.replace(state_path)
     report["studentBackboneSHA256"] = sha256_file(backbone / "model.safetensors")
-    (output / "training-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report_path = output / "training-report.json"
+    temporary_report = output / ".training-report.json.tmp"
+    temporary_report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary_report.replace(report_path)
 
 
 def train(args):
@@ -246,6 +267,12 @@ def train(args):
         raise ValueError("CUDA is required for CT self-distillation")
     if args.global_size % 14 or args.local_size % 14:
         raise ValueError("global-size and local-size must be divisible by the ViT patch size 14")
+    if args.max_training_seconds < 1 or args.checkpoint_every_steps < 1:
+        raise ValueError("training time limit and checkpoint interval must be positive")
+    if bool(args.run_binding_sha256) != bool(args.source_split_sha256):
+        raise ValueError("run binding and source split binding must be supplied together")
+    if args.output_dir.exists() and not args.resume_dir and any(args.output_dir.iterdir()):
+        raise ValueError("output directory already contains a candidate; use a bound resume")
     seed_everything(args.seed)
     rows, samples = load_rows(args.manifest, "gallery", args.max_samples)
     model_config = json.loads((args.init_model_dir / "config.json").read_text(encoding="utf-8"))
@@ -267,8 +294,8 @@ def train(args):
         previous_report = resume_state.get("report") or {}
         if previous_report.get("embeddingDimension") != 768 or previous_report.get("outDim") != args.out_dim:
             raise ValueError("resume checkpoint dimensions do not match current DINO head")
-        if previous_report.get("manifestSHA256") != sha256_file(args.manifest):
-            raise ValueError("resume checkpoint was trained from a different manifest")
+        validate_resume_binding(previous_report, sha256_file(args.manifest),
+                                args.run_binding_sha256, args.source_split_sha256)
         student.module.head.load_state_dict(resume_state["head"])
         teacher_backbone_path = args.resume_dir / "teacher-backbone"
         teacher_backbone_reset = False
@@ -284,8 +311,16 @@ def train(args):
         del previous_teacher
         teacher.module.head.load_state_dict(resume_state["head"] if teacher_backbone_reset
                                             else resume_state["teacherHead"])
+        rng_state = resume_state.get("rng")
+        if rng_state:
+            random.setstate(rng_state["python"])
+            np.random.set_state(rng_state["numpy"])
+            torch.set_rng_state(rng_state["torch"])
+            if rng_state.get("torchCuda"):
+                torch.cuda.set_rng_state_all(rng_state["torchCuda"])
     else:
         teacher_backbone_reset = False
+    started = time.monotonic()
     student.module.cuda().train()
     teacher.module.cuda().eval()
     for parameter in teacher.parameters:
@@ -296,7 +331,8 @@ def train(args):
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True, drop_last=True,
                         num_workers=args.workers, pin_memory=True, persistent_workers=args.workers > 0,
                         collate_fn=collate_views)
-    total_steps = args.epochs * max(1, len(loader))
+    steps_per_epoch = len(loader)
+    total_steps = args.epochs * max(1, steps_per_epoch)
     optimizer = torch.optim.AdamW(student.parameters, lr=args.learning_rate, weight_decay=args.weight_decay)
     if resume_state and resume_state.get("optimizer") and not args.reset_optimizer_on_resume:
         optimizer.load_state_dict(resume_state["optimizer"])
@@ -308,10 +344,20 @@ def train(args):
     if resume_state and not teacher_backbone_reset and resume_state.get("center") is not None:
         center.copy_(resume_state["center"].to("cuda"))
     losses = []
-    started = time.monotonic()
+    completed_steps = int((resume_state or {}).get("report", {}).get("steps", 0))
+    if completed_steps < 0 or completed_steps > total_steps:
+        raise ValueError("resume checkpoint step count is outside the frozen training schedule")
+    budget_exhausted = False
     for epoch in range(args.epochs):
-        for batch in loader:
-            step = len(losses)
+        for batch_index, batch in enumerate(loader):
+            global_step = epoch * steps_per_epoch + batch_index
+            if global_step < completed_steps:
+                continue
+            if global_step >= total_steps:
+                break
+            if time.monotonic() - started >= args.max_training_seconds:
+                budget_exhausted = True
+                break
             views = [view.cuda(non_blocking=True) for view in batch]
             with torch.autocast("cuda", dtype=torch.bfloat16 if args.amp == "bf16" else torch.float16,
                                 enabled=args.amp != "off"):
@@ -319,28 +365,46 @@ def train(args):
                 teacher_outputs = [teacher.forward(view) for view in views[:2]]
                 loss = dino_loss(student_outputs, teacher_outputs, center, args.student_temp, args.teacher_temp)
             if not torch.isfinite(loss):
-                raise ValueError(f"non-finite DINO loss at step {step}")
+                raise ValueError(f"non-finite DINO loss at step {global_step}")
             optimizer.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(student.parameters, args.grad_clip)
             scaler.step(optimizer)
             scaler.update()
-            momentum = cosine_momentum(args.teacher_momentum, step + 1, total_steps)
+            momentum = cosine_momentum(args.teacher_momentum, global_step + 1, total_steps)
             update_teacher(teacher, student, momentum)
             with torch.no_grad():
                 center.mul_(args.center_momentum).add_(torch.cat(teacher_outputs).float().mean(0, keepdim=True),
                                                          alpha=1.0 - args.center_momentum)
             losses.append(float(loss.detach().cpu()))
-            if len(losses) % args.log_every == 0 or len(losses) == total_steps:
-                print(json.dumps({"epoch": epoch + 1, "step": len(losses), "totalSteps": total_steps,
+            current_steps = global_step + 1
+            elapsed = time.monotonic() - started
+            if current_steps % args.log_every == 0 or current_steps == total_steps:
+                print(json.dumps({"epoch": epoch + 1, "step": current_steps, "totalSteps": total_steps,
                                   "loss": round(losses[-1], 6), "meanLoss": round(float(np.mean(losses[-args.log_every:])), 6),
                                   "teacherMomentum": round(momentum, 6),
-                                  "elapsedSeconds": round(time.monotonic() - started, 1)}), flush=True)
+                                  "elapsedSeconds": round(elapsed, 1)}), flush=True)
+            if current_steps % args.checkpoint_every_steps == 0:
+                checkpoint = {
+                    "schema": "lesion-ct-rad-dino-style-training-v1", "technicalOnly": True,
+                    "clinicalUsePermitted": False, "manifestSHA256": sha256_file(args.manifest),
+                    "runBindingSha256": args.run_binding_sha256,
+                    "sourceSplitSha256": args.source_split_sha256, "steps": current_steps,
+                    "totalSteps": total_steps, "stepsPerEpoch": steps_per_epoch,
+                    "trainingComplete": False, "trainingStatus": "CHECKPOINTED",
+                    "trainingElapsedSeconds": elapsed, "seed": args.seed,
+                    "globalSize": args.global_size, "localSize": args.local_size,
+                    "embeddingDimension": 768, "outDim": args.out_dim,
+                }
+                save_checkpoint(args.output_dir, student, teacher, optimizer, center, checkpoint)
+        if budget_exhausted:
+            break
     report = {
         "schema": "lesion-ct-rad-dino-style-training-v1", "technicalOnly": True,
         "clinicalUsePermitted": False, "method": "DINO-style multi-crop CT self-distillation with EMA teacher",
-        "initialization": {"directory": str(args.init_model_dir), "modelSHA256": sha256_file(args.init_model_dir / "model.safetensors"),
+        "initialization": {"directory": str(args.init_model_dir),
+                            "modelSHA256": args.initialization_sha256 or sha256_file(args.init_model_dir / "model.safetensors"),
                             "modality": "CT-domain self-supervised student backbone" if args.resume_dir
                             else "2D chest X-ray public checkpoint used only for initialization"},
         "resumedFrom": str(args.resume_dir) if args.resume_dir else None,
@@ -357,11 +421,21 @@ def train(args):
         "crossSliceGlobal": args.cross_slice_global,
         "sliceStack": args.slice_stack,
         "crossSliceEligibleSamples": sum(bool(neighbors) for neighbors in dataset.neighbors),
-        "steps": len(losses), "embeddingDimension": 768, "outDim": args.out_dim,
+        "steps": completed_steps + len(losses), "totalSteps": total_steps, "stepsPerEpoch": steps_per_epoch,
+        "embeddingDimension": 768, "outDim": args.out_dim,
         "learningRate": args.learning_rate, "teacherMomentumStart": args.teacher_momentum,
         "centerMomentum": args.center_momentum, "studentTemperature": args.student_temp,
         "teacherTemperature": args.teacher_temp, "amp": args.amp, "seed": args.seed,
-        "lossFirst": losses[0] if losses else None, "lossLast": losses[-1] if losses else None,
+        "lossFirst": (resume_state or {}).get("report", {}).get("lossFirst") or (losses[0] if losses else None),
+        "lossLast": losses[-1] if losses else (resume_state or {}).get("report", {}).get("lossLast"),
+        "runBindingSha256": args.run_binding_sha256, "sourceSplitSha256": args.source_split_sha256,
+        "trainingComplete": completed_steps + len(losses) >= total_steps,
+        "trainingStatus": "COMPLETE" if completed_steps + len(losses) >= total_steps else "BUDGET_EXHAUSTED",
+        "trainingElapsedSeconds": round(time.monotonic() - started, 2),
+        "checkpointIntervalSteps": args.checkpoint_every_steps,
+        "resumeStepStart": completed_steps,
+        "resumeBitwiseIdentical": False if args.resume_dir else None,
+        "resumeCheckpointSha256": sha256_file(args.resume_dir / "training-state.pt") if args.resume_dir else None,
         "activeIndexModified": False, "productionModelModified": False,
         "limitations": ["Self-supervised training has no clinical relevance labels.",
                          "The phase-one public initialization checkpoint was trained on 2D chest X-ray, then adapted on gallery CT crops.",
@@ -401,6 +475,11 @@ def main():
     parser.add_argument("--grad-clip", type=float, default=3.0)
     parser.add_argument("--amp", choices=("bf16", "fp16", "off"), default="bf16")
     parser.add_argument("--max-samples", type=int, default=0, help="smoke limit; zero means all gallery crops")
+    parser.add_argument("--max-training-seconds", type=int, default=10800)
+    parser.add_argument("--checkpoint-every-steps", type=int, default=500)
+    parser.add_argument("--run-binding-sha256", default="")
+    parser.add_argument("--source-split-sha256", default="")
+    parser.add_argument("--initialization-sha256", default="")
     parser.add_argument("--log-every", type=int, default=10)
     parser.add_argument("--seed", type=int, default=20261006)
     args = parser.parse_args()

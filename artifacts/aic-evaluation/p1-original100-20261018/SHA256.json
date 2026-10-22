@@ -1,0 +1,8 @@
+{
+  "files": {
+    "infer-smoke.json": "16d917535b64dfc5fb4f198bb2270be8dd1443f736d53c3351945bfd5ce343b1",
+    "report.json": "578c263be36eded4d9cfc9d8c7eef05ec0256bf62e5cc36b5347759ef201f732",
+    "versions.json": "0e511d85391e822c437452aaa2c19fa1e333eb09c4b8d3b3737a84e59c3b8023"
+  },
+  "schema": "aic-p1-public-checksums-v1"
+}

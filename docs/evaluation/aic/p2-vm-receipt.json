@@ -1,0 +1,28 @@
+{
+  "schema": "aic-p2-vm-receipt-v1",
+  "runId": "aic-p2-20261017-v3",
+  "bindingSha256": "4fbbbc70f2bef5b1a8cde3db3744a6d7bfffead7098fae2ad95a99a821804b99",
+  "engineeringStatus": "PASS",
+  "clinicalStatus": "UNSCORABLE",
+  "newModelCalls": 0,
+  "productionVerification": {
+    "configurationFilesVerified": 6,
+    "databaseTouched": false,
+    "gatewayImage": "sha256:9ad0c44559c6e4a89aed0d7b73dc601c053b5bebc9d928a4a6f3c143f3bd7c8f",
+    "schema": "aic-p2-production-verification-v1",
+    "status": "UNCHANGED"
+  },
+  "productionVerificationSha256": "065ae8e3a9749eb6384eac1281c141d864c8ab7fd1cccac040ab1b5fdb4cb7c3",
+  "validationSha256": "9c8c648d437962088548462509e9ea25934345215e86edda471fb7cbcab86bbe",
+  "executionSha256": "b270db3157671960ff9e8b25d24d393bdd13f428514ed2e07c736bad17c67983",
+  "publicManifestSha256": "f6f2c290048def9a3dcb1ce69038147b2497a143b0bbdaaddb04072178509e0d",
+  "regressionTestsPassed": 26,
+  "privatePathsExcluded": true,
+  "historicalFailedRunsPreserved": 2,
+  "privateArchive": {
+    "sha256": "4cde9fb570bdcd43587ebd99eda18c2c6f225641f05ecc66262d7afd09e546e6",
+    "bytes": 126662785,
+    "mode": "0600",
+    "publicContents": false
+  }
+}

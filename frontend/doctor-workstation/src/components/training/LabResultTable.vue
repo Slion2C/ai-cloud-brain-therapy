@@ -3,7 +3,7 @@
     <table v-for="b in blocks" :key="b.itemName">
       <caption>{{ b.itemName }}</caption>
       <thead>
-        <tr><th scope="col">指标</th><th scope="col">结果</th><th scope="col">单位</th><th scope="col">参考范围</th><th scope="col">你的判断</th><th v-if="keys" scope="col">答案</th></tr>
+        <tr><th scope="col">指标</th><th scope="col">结果</th><th scope="col">单位</th><th scope="col">参考范围</th><th v-if="!readingOnly" scope="col">你的判断</th><th v-if="keys && !readingOnly" scope="col">答案</th></tr>
       </thead>
       <tbody>
         <tr v-for="m in b.metrics" :key="m.index" :class="rowClass(m.index)">
@@ -11,7 +11,7 @@
           <td class="num" data-label="结果">{{ m.value }}</td>
           <td data-label="单位">{{ m.unit || '—' }}</td>
           <td data-label="参考范围">{{ m.reference || '—' }}</td>
-          <td class="judge">
+          <td v-if="!readingOnly" class="judge">
             <fieldset :disabled="disabled">
               <legend class="sr-only">{{ m.name }} 的判断</legend>
               <label v-for="(label, flag) in TRAINING_LAB_FLAG_LABEL" :key="flag">
@@ -19,7 +19,7 @@
               </label>
             </fieldset>
           </td>
-          <td v-if="keys" class="answer" data-label="答案">
+          <td v-if="keys && !readingOnly" class="answer" data-label="答案">
             {{ keyOf(m.index) ? TRAINING_LAB_FLAG_LABEL[keyOf(m.index)!.expected] : '—' }}
             <span v-if="keyOf(m.index)?.note" class="small">（{{ keyOf(m.index)!.note }}）</span>
           </td>
@@ -33,7 +33,7 @@
 import { TRAINING_LAB_FLAG_LABEL } from '@/types/training'
 import type { LabBlock, LabJudge, LabKey, TrainingLabFlag } from '@/types/training'
 
-const props = defineProps<{ blocks: LabBlock[]; modelValue: LabJudge[]; keys?: LabKey[] | null; disabled?: boolean }>()
+const props = defineProps<{ blocks: LabBlock[]; modelValue: LabJudge[]; keys?: LabKey[] | null; disabled?: boolean; readingOnly?: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [labs: LabJudge[]] }>()
 
 function flagOf(i: number) { return props.modelValue.find(j => j.index === i)?.flag }
@@ -42,7 +42,7 @@ function judge(index: number, flag: TrainingLabFlag) {
   emit('update:modelValue', [...props.modelValue.filter(j => j.index !== index), { index, flag }].sort((a, b) => a.index - b.index))
 }
 function rowClass(i: number) {
-  const k = keyOf(i)
+  const k = props.readingOnly ? undefined : keyOf(i)
   if (!k) return ''
   return flagOf(i) === k.expected ? 'match' : 'mismatch'
 }

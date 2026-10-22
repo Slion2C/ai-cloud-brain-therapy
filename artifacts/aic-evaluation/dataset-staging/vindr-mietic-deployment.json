@@ -1,0 +1,141 @@
+{
+  "deploymentId": "vindr-mietic-demo-20261012-v1",
+  "deployedOn": "2026-10-12",
+  "host": "cloudbrain-vm",
+  "root": "/data/aic-datasets",
+  "datasets": [
+    {
+      "name": "VinDr-CXR",
+      "version": "v1.0.0",
+      "path": "vindr-cxr-demo",
+      "files": 58,
+      "bytes": 549294525,
+      "scope": "50 DICOM images (25 abnormal, 25 pure No finding) with selected labels and annotations",
+      "sourceLabelRows": 3000,
+      "sourceAnnotationRows": 4748,
+      "selectedLabelRows": 50,
+      "selectedAnnotationRows": 75,
+      "pixelDecodeAudit": {
+        "decoded": 50,
+        "failed": 0,
+        "runtimeImageId": "sha256:c5b0a305cf98a9308af6619455045f7d757f03b24f5b89325ac3a6e722b41443",
+        "numpy": "1.26.4",
+        "pydicom": "3.0.1",
+        "Pillow": "11.2.1",
+        "mediaPrivacyReviewed": false
+      },
+      "patientSplitStatus": "UNVERIFIABLE_MISSING_SUBJECT_IDENTIFIERS",
+      "status": "STAGED_PENDING_SOURCE_REVIEW",
+      "intendedUse": "RESEARCH_DEMO_ONLY",
+      "clinicalMetricsEligible": false
+    },
+    {
+      "name": "MIETIC",
+      "version": "1.0.0",
+      "path": "mietic-demo/mietic_1.0.0",
+      "files": 50,
+      "bytes": 23815677,
+      "scope": "Dataset tables, validation samples, prompts, SQL and evaluation code",
+      "instructionRows": 9629,
+      "rawInstructionCsvDataRows": 9630,
+      "repeatedHeaderRows": 1,
+      "validationRows": 50,
+      "validationSubjects": 50,
+      "validationDecisions": { "RETAIN": 36, "REMOVE": 14 },
+      "expertOpinionCounts": {
+        "first": { "AGREE": 33, "DISAGREE": 12, "UNCERTAIN": 5 },
+        "second": { "AGREE": 29, "DISAGREE": 9, "UNCERTAIN": 12 },
+        "third": { "AGREE": 9, "DISAGREE": 7, "missing": 34 }
+      },
+      "expertOpinionType": "RETENTION_JUDGMENT_AGREE_DISAGREE_UNCERTAIN",
+      "humanReviewerAttribution": "INDIVIDUAL_IDENTITIES_NOT_VERIFIED",
+      "sourceExpertReviewMethod": "PUBLISHER_DOCUMENTED_TWO_REVIEWERS_WITH_THIRD_REVIEWER_FOR_DISAGREEMENTS",
+      "patientSplitStatus": "NOT_FROZEN",
+      "status": "STAGED_PENDING_SOURCE_REVIEW",
+      "intendedUse": "RESEARCH_DEMO_ONLY",
+      "clinicalMetricsEligible": false
+    },
+    {
+      "name": "MIMIC-IV-ED",
+      "version": "2.2 (official public release verified; local archive bytes not authenticated)",
+      "path": "mimic4-ed-demo/mimic-iv-ed_2.2.zip",
+      "files": 1,
+      "bytes": 121986287,
+      "scope": "Full MIMIC-IV-ED source archive; separate from the existing public Demo cohort",
+      "zipEntries": 22,
+      "archiveExpandedBytes": 121988981,
+      "patientSplitStatus": "NOT_FROZEN",
+      "status": "STAGED_PENDING_SOURCE_REVIEW",
+      "intendedUse": "RESEARCH_DEMO_ONLY",
+      "clinicalMetricsEligible": false
+    }
+  ],
+  "integrity": {
+    "checksumManifest": "checksums.json",
+    "checksumManifestSha256": "3fb37b8a4bb64c890a3523aabbb16b8ac7c84eebfb319a492ff01cc299d35cbd",
+    "checksumVerified": true,
+    "verifiedFiles": 110,
+    "mismatches": 0,
+    "packageChecksums": {
+      "MIETIC": { "checked": 49, "mismatches": 0 },
+      "MIMIC-IV-ED": { "checked": 8, "mismatches": 0 },
+      "VinDr-CXR": { "status": "SOURCE_CHECKSUM_MANIFEST_NOT_SUPPLIED" }
+    },
+    "scope": "Transfer and package integrity; does not establish official origin, license eligibility or clinical validity",
+    "rawDataInGit": false
+  },
+  "license": {
+    "name": "PhysioNet Credentialed Health Data License",
+    "version": "1.5.0",
+    "appliesTo": ["VinDr-CXR", "MIETIC", "MIMIC-IV-ED archive"],
+    "credentialAndDataUseAgreementStatus": "NOT_VERIFIED",
+    "thirdPartyAiUpload": "DISABLED",
+    "studentExposure": "DISABLED"
+  },
+  "storage": {
+    "datasetDirectoryMode": "0700",
+    "datasetFileMode": "0600",
+    "importedIntoBusinessDatabase": false,
+    "includedInExistingFrozenCohort": false
+  },
+  "sourceVerification": {
+    "report": "docs/evaluation/aic/imported-source-verification.json",
+    "officialReleaseMetadata": "VERIFIED_ALL_THREE",
+    "officialLicenseTerms": "VERIFIED_ALL_THREE",
+    "officialPackageBytes": "PENDING_AUTHENTICATED_MANIFEST",
+    "credentialAndProjectDuaStatus": "NOT_VERIFIED",
+    "projectHumanReviewed": false
+  },
+  "auditExecution": {
+    "script": "scripts/audit_imported_aic_datasets.py",
+    "scriptSha256": "8b80b033574df40b04c8e0b9fb8b51f27d6bdbbdfc67d51303a0235d64c4ce8c",
+    "report": "artifacts/aic-evaluation/imported-dataset-audit-report.json",
+    "reportSha256": "3ca4ed1db79520b791aa77295f4dfccfd9b06263d18035e386bb3e30f28e7998",
+    "vmReport": "/data/aic-evidence/aic-imported-20261012-v1/source-audit.json",
+    "runtimeImageId": "sha256:c5b0a305cf98a9308af6619455045f7d757f03b24f5b89325ac3a6e722b41443",
+    "executionMode": "OFFLINE_READ_ONLY",
+    "uid": 1000,
+    "cpus": 1,
+    "memoryMiB": 768,
+    "allSourcesPassed": true,
+    "pixelsVerified": true,
+    "vmRegressionTests": { "total": 35, "passed": 35, "skipped": 0 },
+    "aicTechnicalGate": "PASS",
+    "clinicalReleaseGate": "FAILED_UNSCORABLE"
+  },
+  "excluded": [
+    {
+      "path": "D:/BaiduNetdiskDownload/29648/2/PC/mezzmg327087_pc.7z2",
+      "bytes": 3385059924,
+      "reason": "Unidentified multi-volume archive; excluded from the selected CXR/Mietic demo"
+    }
+  ],
+  "limitations": [
+    "Source finding labels and ESI acuity preserve their original meanings; they are not new red-flag or retrieval-relevance ground truth.",
+    "MIETIC expert columns judge retention, not a new ESI level; 9629 instruction records have no subject identifiers; one repeated header is preserved among 9630 raw CSV data rows.",
+    "VinDr filenames are image identifiers and cannot establish patient-level independence; the balanced subset is for technical demonstration.",
+    "All three packages require credential and data-use agreement verification under their included license.",
+    "AI-simulated review cannot be represented as human clinical annotation.",
+    "No clinical performance claim may use this deployment without patient-level split and human review audits."
+  ]
+}

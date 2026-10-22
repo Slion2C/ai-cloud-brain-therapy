@@ -9,9 +9,47 @@
 | `local`（Azure VM 默认） | 轻量 CPU 演示适配器和脱敏演示索引 | 结果必须标记 `demoOnly=true`，不能作为临床性能结论 |
 | `remote` | 通过本机 SSH 隧道调用已审核的 GPU 研究主机 | 只允许 `127.0.0.1`/`localhost`/`host.docker.internal` 或 HTTPS；需要独立 GPU 令牌 |
 
-Compose 的 `remote-gpu` profile 只建立 SSH 本地转发，不发布远程主机端口。远程主机关闭或隧道不可用时，服务应明确失败，不能把 CPU 演示结果伪装成完整模型结果。默认配置使用 `local`；切换前应保存模型、索引和配置版本收据。
+Compose 的 `remote-gpu` profile 只建立 SSH 本地转发，不发布远程主机端口。检测和检索是两条接口：`local` 时两者都走 CPU 演示；`remote` 时检测走研究 GPU。`LESION_ALLOW_REMOTE_RETRIEVAL` 未开启时，检索位置是 `REMOTE_RETRIEVAL_DISABLED`，不会改走演示索引。`LESION_REMOTE_GPU_HOST_STATUS=UNAVAILABLE` 时，两条接口都在网络请求前失败，`/health` 的 `executionMode` 为 `REMOTE_GPU_UNAVAILABLE`，`demoOnly` 保持 false。未设置该变量时仍按 `AVAILABLE` 处理。默认配置使用 `local`；切换前应保存模型、索引和配置版本收据。
 
 演示模式的路径由 `LESION_DEMO_MANIFEST` 和 `LESION_DEMO_INDEX_DIR` 指定。演示清单与索引只能放置脱敏、非临床真值的固定资产，并通过 SHA-256 收据记录版本。患者端不会读取执行模式；医生工作区可以展示 `DEMO_ONLY` 或 `RESEARCH_ONLY` 标记。
+
+## 远程检测模型提供方（provider）契约
+
+GPU 节点用 `LESION_REMOTE_MODEL_PROVIDER` 选择 `/gpu/detect` 实际运行的 3D 检测器：
+
+| 值 | 行为 | 结果元数据 |
+| --- | --- | --- |
+| `monai`（默认） | 沿用已审核的 MONAI bundle，行为不变 | 保持现有输出 |
+| `custom` | 通过适配器边界调用外部 3D 检测器 | `executionMode=REMOTE_GPU`、`researchOnly=true`/`researchStatus=RESEARCH_ONLY`、`clinicalStatus=UNSCORABLE` |
+
+`custom` 是契约门控的外部模型：仓库只实现适配器边界和确定性校验，不猜测模型运行时。清单在
+`manifest.json` 中增加 `providers.custom` 条目：
+
+```json
+{
+  "providers": {
+    "custom": {
+      "kind": "custom-lung-nodule-3d",
+      "revision": "custom-detector-<版本号>",
+      "directory": "/root/autodl-tmp/cloudbrain-lesion/models/custom",
+      "sha256": { "model.bin": "<64 位十六进制 SHA-256>" },
+      "config": { "inputShape": [512, 512, 200] }
+    }
+  }
+}
+```
+
+契约校验规则：`kind` 必须为 `custom-lung-nodule-3d`；`revision` 必须是非空安全版本串；
+`sha256` 必须是非空 `{文件名: 64 位十六进制摘要}` 对象；`config` 必须是非空 JSON 对象。
+缺失或格式非法直接拒绝该路径，不回退到 MONAI 或演示模型。
+
+真实运行时通过 `LESION_CUSTOM_DETECTOR_ADAPTER=module:factory` 注册，工厂签名为
+`factory(entry, volume, affine_lps) -> {"lesions": [...], "warnings": [...]}`，返回结果与
+MONAI 检测器同构，再走既有解剖过滤和候选保留流程。未注册适配器时 `/gpu/detect` 显式失败；
+每次调用前用声明摘要校验权重文件，摘要不符即拒绝推理。
+
+远程主机前置条件：`providers.custom` 指向的权重目录、适配器模块及其运行时依赖必须由受控部署
+渠道安装到 GPU 节点；仓库不提交权重、密钥或适配器实现。
 
 本服务包含本地 DICOM 网关、**本地检索运行时**和远程影像库。默认 `legacy` 配置下，原始 DICOM 留在本地；远程节点只按 `evidenceId` 提供历史病灶图像，不能执行编码、FAISS、BGE 或 RRF。显式启用 `remote` 研究 profile 后，经过白名单过滤的几何/数值字段和图像向量才可通过 SSH 隧道送往远程检索，患者与订单标识、自由文本和主体排除列表始终不发送，结果必须人工复核。检测器仍可暂时使用远程 GPU，直到本地检测模型完成迁移。研究辅助用途，不提供自动确诊。
 

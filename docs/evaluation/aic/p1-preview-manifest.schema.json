@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aic-p1-preview-manifest-v1",
+  "title": "Private P1 pair preview references",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "runId", "bindingSha256", "scope", "pairCount", "pairs"],
+  "properties": {
+    "schema": {"const": "aic-p1-preview-manifest-v1"},
+    "runId": {"type": "string", "minLength": 1},
+    "bindingSha256": {"$ref": "#/$defs/sha"},
+    "scope": {"const": "fixed_pool"},
+    "pairCount": {"type": "integer", "minimum": 0},
+    "pairs": {"type": "array", "items": {"$ref": "#/$defs/pair"}}
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "preview": {"type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+      "properties": {"path": {"type": "string"}, "sha256": {"$ref": "#/$defs/sha"},
+        "sourceSha256": {"$ref": "#/$defs/sha"}}},
+    "pair": {"type": "object", "additionalProperties": false, "required": ["queryId", "candidateId", "query", "candidate"],
+      "properties": {"queryId": {"type": "string"}, "candidateId": {"type": "string"},
+        "query": {"$ref": "#/$defs/preview"}, "candidate": {"$ref": "#/$defs/preview"}}}
+  }
+}

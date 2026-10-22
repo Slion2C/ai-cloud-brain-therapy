@@ -84,10 +84,19 @@
         </span>
         <div class="header-spacer"></div>
         <div class="header-actions">
-          <button class="icon-btn" @click="showToast(unreadCount > 0 ? `未读 ${unreadCount} 条通知` : '暂无新通知','info')" title="通知">
+          <div class="note-wrap">
+          <button class="icon-btn" type="button" :aria-expanded="noteOpen" aria-controls="doctor-notes" @click="toggleNotes" title="通知">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18"><path d="M10 2a6 6 0 0 0-6 6v3l-1 2h14l-1-2V8a6 6 0 0 0-6-6zM8 16a2 2 0 1 0 4 0"/></svg>
             <span v-if="unreadCount > 0" class="dot"></span>
           </button>
+          <div v-if="noteOpen" id="doctor-notes" class="note-panel" role="region" aria-label="通知">
+            <p v-if="!notes.length" class="note-empty">暂无通知</p>
+            <button v-for="note in notes.slice(0, 8)" :key="note.id" type="button" class="note-item" :class="{ unread: isUnread(note) }" @click="openNote(note)">
+              <strong>{{ note.title }}</strong>
+              <span>{{ noteText(note) }}</span>
+            </button>
+          </div>
+          </div>
           <div class="doctor-info">
             <div class="doctor-avatar">{{ doctorAvatar }}</div>
             <div class="doctor-meta">
@@ -110,17 +119,21 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useRole } from '@/composables/useRole'
-import { DOCTOR_INFO_EVENT, getDoctorInfo, fetchNotifications } from '@/api/client'
+import { DOCTOR_INFO_EVENT, getDoctorInfo, fetchNotifications, markNotificationRead } from '@/api/client'
+import type { NotificationItem } from '@/types'
 
 const route = useRoute()
+const router = useRouter()
 const sidebarCollapsed = ref(false)
 const mobileNavOpen = ref(false)
 const toastVisible = ref(false)
 const toastMsg = ref('')
 const toastType = ref('info')
 const unreadCount = ref(0)
+const noteOpen = ref(false)
+const notes = ref<NotificationItem[]>([])
 const shellDocumentClass = 'doctor-shell-page'
 
 const title = computed(() => route.meta?.title || '')
@@ -133,6 +146,7 @@ window.addEventListener(DOCTOR_INFO_EVENT, reloadDoctorInfo)
 onMounted(() => {
   document.documentElement.classList.add(shellDocumentClass)
   document.body.classList.add(shellDocumentClass)
+  void loadNotes()
 })
 onBeforeUnmount(() => {
   window.removeEventListener(DOCTOR_INFO_EVENT, reloadDoctorInfo)
@@ -247,6 +261,39 @@ function onNavClick() {
   if (window.innerWidth < 769) mobileNavOpen.value = false
 }
 
+function isUnread(note: NotificationItem) {
+  return note.read === false || (note.read == null && !(note as NotificationItem & { readAt?: string | null }).readAt)
+}
+function noteText(note: NotificationItem) {
+  return note.content.replace(/reviewCase=\d+\s*/g, '').trim()
+}
+async function loadNotes() {
+  try {
+    const res = await fetchNotifications() as NotificationListShape
+    const list = res.messages || res.items || []
+    notes.value = list
+    unreadCount.value = typeof res.unreadCount === 'number' ? res.unreadCount : list.filter(isUnread).length
+  } catch { /* the bell stays quiet when notifications are unavailable */ }
+}
+async function toggleNotes() {
+  noteOpen.value = !noteOpen.value
+  if (noteOpen.value) await loadNotes()
+}
+async function openNote(note: NotificationItem) {
+  noteOpen.value = false
+  if (isUnread(note)) {
+    try { await markNotificationRead(note.id) } catch { /* opening the case still matters */ }
+    note.read = true
+    unreadCount.value = Math.max(0, unreadCount.value - 1)
+  }
+  const match = note.content.match(/reviewCase=(\d+)/)
+  if (!match) return
+  const caseId = Number(match[1])
+  await router.push({ path: '/training-manage', query: { reviewCase: String(caseId) } })
+  window.dispatchEvent(new CustomEvent('training-review-focus', { detail: { caseId } }))
+}
+type NotificationListShape = { unreadCount?: number; messages?: NotificationItem[]; items?: NotificationItem[] }
+
 function showToast(msg: string, type: string = 'info') {
   toastMsg.value = msg
   toastType.value = type || 'info'
@@ -260,6 +307,14 @@ defineExpose({ showToast })
 <style scoped>
 .mobile-nav-toggle,
 .mobile-nav-backdrop { display: none; }
+.note-wrap { position: relative; }
+.note-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(360px, 80vw); max-height: 360px; overflow: auto; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+.note-item, .note-empty { display: block; width: 100%; margin: 0; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; }
+.note-item { cursor: pointer; }
+.note-item strong, .note-item span { display: block; }
+.note-item span { margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.note-item.unread strong { color: var(--accent); }
+.note-empty { color: var(--muted); font-size: 13px; }
 
 /* 个人中心固定在侧边栏底部 */
 .nav-bottom { margin-top: auto; }

@@ -1,10 +1,10 @@
 <template>
-  <!-- ICD-10 dictionary import. Only the official file goes in; nothing is preset. -->
+  <!-- ICD-10 dictionary. A starter set may already be loaded; the official file still updates names. -->
   <div class="section-card">
     <div class="section-title">诊断编码字典（ICD-10）</div>
     <div class="section-body">
       <p class="hint">
-        请导入国家卫生健康委发布的 ICD-10 国家临床版官方文件，另存为两列 CSV：编码,名称（UTF-8 或 GBK）。
+        系统预置了本平台常用诊断的起步编码，不是完整官方文件。请再导入国家卫生健康委发布的 ICD-10 国家临床版，另存为两列 CSV：编码,名称（UTF-8 或 GBK）。
         同一编码再次导入时更新名称；文件中有任何一行格式错误，整份文件都不导入。医生在门诊病历中可选填编码，书写的诊断文字仍以医生为准。
       </p>
       <p v-if="!summary.length" class="empty">尚未导入编码字典，门诊病历的编码检索为空。</p>

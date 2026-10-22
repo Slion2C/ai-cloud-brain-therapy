@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,5 +32,15 @@ class AdminDiagnosisCodeControllerTest {
         assertThat(parsed.rows()).hasSize(1);
         assertThat(parsed.errors()).hasSize(3);
         assertThat(String.join("|", parsed.errors())).contains("第3行编码格式无效", "第4行编码重复", "第5行名称为空");
+    }
+
+    @Test
+    void starterDictionaryParsesAsOfficialImportShape() throws Exception {
+        byte[] csv = Objects.requireNonNull(getClass().getResourceAsStream("/diagnosis/icd10-cn-clinical-2.0-starter.csv")).readAllBytes();
+        var parsed = AdminDiagnosisCodeController.parse(csv);
+        assertThat(parsed.errors()).isEmpty();
+        assertThat(parsed.rows()).hasSize(57);
+        assertThat(parsed.rows()).extracting(AdminDiagnosisCodeController.Row::code).contains("I63.900", "I10.x00", "E11.900");
+        assertThat(parsed.rows()).extracting(AdminDiagnosisCodeController.Row::name).contains("脑梗死", "2型糖尿病");
     }
 }

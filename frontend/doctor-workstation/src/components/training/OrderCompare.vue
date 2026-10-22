@@ -45,7 +45,9 @@ table { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 13p
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
 th { color: var(--muted); font-weight: 500; }
 tr.hit td:first-child { color: var(--success); }
-tr.miss td:first-child, tr.extra td:first-child { color: var(--danger); }
+tr.miss, tr.extra { background: var(--danger-soft, #fff1f0); }
+tr.miss td, tr.extra td { color: var(--danger, #b42318); }
+tr.miss td:first-child, tr.extra td:first-child { font-weight: 600; }
 .tag { margin-left: 6px; font-size: 12px; padding: 0 6px; border-radius: 999px; background: var(--danger-soft); color: var(--danger); }
 .small { font-size: 12px; color: var(--muted); }
 </style>

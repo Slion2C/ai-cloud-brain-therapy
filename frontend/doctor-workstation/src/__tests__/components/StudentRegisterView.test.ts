@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 const state = vi.hoisted(() => ({
-  route: { query: {} as Record<string, string> },
+  route: { query: {} as Record<string, string | string[]>, params: {} as Record<string, string> },
   studentRegister: vi.fn(),
 }))
 
@@ -18,6 +18,7 @@ import StudentRegisterView from '@/views/StudentRegisterView.vue'
 describe('StudentRegisterView invite links', () => {
   beforeEach(() => {
     state.route.query = {}
+    state.route.params = {}
     state.studentRegister.mockReset()
   })
 
@@ -32,6 +33,15 @@ describe('StudentRegisterView invite links', () => {
     expect(w.find('#sr-code').attributes('disabled')).toBeUndefined()
   })
 
+  it('prefills the invite code from the path when the query is missing', async () => {
+    state.route.params = { invite: 'DH2EB-7NDNR' }
+    const w = mount(StudentRegisterView, {
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    })
+    await flushPromises()
+    expect(w.find('#sr-code').element).toHaveProperty('value', 'DH2EB-7NDNR')
+  })
+
   it('uses the first invite when the query parameter is repeated', async () => {
     state.route.query = { invite: [' DH2EB-7NDNR ', 'IGNORED'] as unknown as string }
     const w = mount(StudentRegisterView, {
@@ -42,24 +52,33 @@ describe('StudentRegisterView invite links', () => {
     expect(w.find('#sr-code').element).toHaveProperty('value', 'DH2EB-7NDNR')
   })
 
-  it('submits the invite code together with the anonymous login credentials', async () => {
+  it('submits the invite code together with the student number', async () => {
     state.route.query = { invite: 'DEMO1TRAIN' }
-    state.studentRegister.mockResolvedValue({ username: 'team-blue' })
+    state.studentRegister.mockResolvedValue({ username: '2023010101' })
     const w = mount(StudentRegisterView, {
       global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
     })
     await flushPromises()
-    await w.find('#sr-user').setValue('team-blue')
+    await w.find('#sr-user').setValue('2023010101')
     await w.find('#sr-pwd').setValue('secret1')
     await w.find('#sr-pwd2').setValue('secret1')
     await w.find('form').trigger('submit')
     await flushPromises()
 
-    expect(state.studentRegister).toHaveBeenCalledWith({ username: 'team-blue', password: 'secret1', inviteCode: 'DEMO1TRAIN' })
-    expect(w.find('.success').text()).toContain('team-blue')
+    expect(state.studentRegister).toHaveBeenCalledWith({ username: '2023010101', password: 'secret1', inviteCode: 'DEMO1TRAIN' })
+    expect(w.find('.success').text()).toContain('2023010101')
   })
 
-  it('keeps Chinese names in the display-name field and rejects them as login accounts', async () => {
+  it('ignores a registration link that captured a click instead of an invite code', async () => {
+    state.route.query = { invite: '[object PointerEvent]' }
+    const w = mount(StudentRegisterView, {
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    })
+    await flushPromises()
+    expect(w.find('#sr-code').element).toHaveProperty('value', '')
+  })
+
+  it('rejects a name in place of a student number', async () => {
     state.route.query = { invite: 'DEMO1TRAIN' }
     const w = mount(StudentRegisterView, {
       global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
@@ -70,6 +89,6 @@ describe('StudentRegisterView invite links', () => {
     await w.find('form').trigger('submit')
 
     expect(state.studentRegister).not.toHaveBeenCalled()
-    expect(w.find('.error').text()).toContain('以英文字母开头')
+    expect(w.find('.error').text()).toContain('学号')
   })
 })
