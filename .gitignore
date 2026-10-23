@@ -1,0 +1,72 @@
+.playwright-mcp/
+.impeccable/
+.superpowers/
+
+# playwright-cli screenshots and logs
+.playwright-cli/
+
+# Vite cache
+.vite/
+
+*.png
+
+# Maven build output
+backend/*/target/
+
+# 环境变量（包含敏感 API 密钥，使用 .env.example 作为模板）
+deploy/.env
+deploy/docker-compose.override.yml
+deploy/lesion-secrets/
+scripts/backend/.env
+
+# Python tooling cache
+__pycache__/
+*.py[cod]
+
+# Public lesion demo data and generated GPU/index artifacts are migrated separately.
+# Keep raw CT/SEG/SR, arrays, snapshots, tokens and service-local state out of Git.
+services/lesion-imaging/artifacts/
+services/lesion-imaging/.env
+
+# Vite 临时文件与自定义缓存目录
+*.timestamp-*.mjs
+.vite-cache/
+frontend/ai-cloud-brain-therapy/dist-microphone-check/
+artifacts/doctor-web-asr-20261004/
+
+# 历史打包产物与本地备份包
+*.tgz
+*.tar
+doctor-dist-*.tar
+/doctor-workstation-dist-*.tar.gz
+/patient-dist-*.tar.gz
+
+# Accidental local command output
+/CURDATE()-INTERVAL
+/NOW()-INTERVAL
+
+# 训练影像库与本地生成的教学素材不进入源码仓库
+deploy/training-library/
+
+# 本地部署日志
+artifacts/admin-deploy/**/*.log
+artifacts/**/*.log
+# AIC evaluation outputs are safe to submit only when they are aggregate metadata.
+# Keep any ad-hoc exports ignored by default; explicitly allow the reviewed files.
+artifacts/aic-evaluation/*
+!artifacts/aic-evaluation/
+!artifacts/aic-evaluation/README.md
+!artifacts/aic-evaluation/platform-report.json
+!artifacts/aic-evaluation/checksums.json
+!artifacts/aic-evaluation/public-evidence-freeze-report.json
+!artifacts/aic-evaluation/training-overlap-report.json
+!artifacts/aic-evaluation/ai-simulated-review-report.json
+!artifacts/aic-evaluation/gate-ablation-technical-report.json
+!artifacts/aic-evaluation/gate-ablation-run.json
+!artifacts/aic-evaluation/dataset-staging/
+!artifacts/aic-evaluation/dataset-staging/README.md
+!artifacts/aic-evaluation/dataset-staging/*.py
+artifacts/eval-ai-safety/
+
+# lesion 服务内误嵌套的产物目录
+services/lesion-imaging/**/artifacts/

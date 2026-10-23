@@ -1,0 +1,10 @@
+artifacts/
+.env
+.pytest_cache/
+__pycache__/
+*.pyc
+tests/
+*.npy
+*.npz
+*.faiss
+*.dcm

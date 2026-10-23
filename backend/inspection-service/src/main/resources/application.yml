@@ -1,0 +1,129 @@
+﻿server:
+  port: ${INSPECTION_SERVICE_PORT:8088}
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 2048MB
+      max-request-size: 2050MB
+      file-size-threshold: 0
+  application:
+    name: inspection-service
+  config:
+    import: ${CONFIG_IMPORT:optional:configserver:http://localhost:8888}
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/cloudbrain?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+cloudbrain:
+  lesion:
+    enabled: ${LESION_ENABLED:false}
+    gateway-url: ${LESION_GATEWAY_URL:http://127.0.0.1:8096}
+    token: ${LESION_SERVICE_TOKEN:}
+  auth:
+    jwt-secret: ${JWT_SECRET:cloudbrain-demo-jwt-secret-key-please-change-in-production-2026}
+    current-key-id: ${JWT_KEY_ID_CURRENT:current}
+    current-secret: ${JWT_SECRET_CURRENT:}
+    previous-key-id: ${JWT_KEY_ID_PREVIOUS:}
+    previous-secret: ${JWT_SECRET_PREVIOUS:}
+    jwt-expire-seconds: ${JWT_EXPIRE_SECONDS:7200}
+    remember-expire-days: ${REMEMBER_EXPIRE_DAYS:30}
+    aes-secret: ${AES_SECRET:cloudbrain-demo-aes-secret-32bit}
+    mock-captcha-code: ${MOCK_CAPTCHA_CODE:123456}
+    remember-password-key: ${REMEMBER_PASSWORD_KEY:cloudbrain-demo-remember-key-2026}
+    token-expiration-seconds: ${JWT_TOKEN_EXPIRATION_SECONDS:7200}
+    captcha-expiration-seconds: ${CAPTCHA_EXPIRATION_SECONDS:300}
+  rag:
+    enabled: ${RAG_ENABLED:true}
+    sync-on-startup: ${RAG_SYNC_ON_STARTUP:true}
+    top-k: ${RAG_TOP_K:3}
+  embedding:
+    base-url: ${SILICONFLOW_BASE_URL:https://api.siliconflow.cn/v1}
+    api-key: ${SILICONFLOW_API_KEY:}
+    model: ${SILICONFLOW_EMBEDDING_MODEL:Qwen/Qwen3-Embedding-8B}
+    timeout-seconds: ${SILICONFLOW_TIMEOUT_SECONDS:15}
+  chroma:
+    base-url: ${CHROMA_BASE_URL:http://localhost:8000}
+    collection-name: ${CHROMA_COLLECTION:cloudbrain_triage}
+  llm:
+    enabled: ${LLM_ENABLED:true}
+    base-url: ${LLM_BASE_URL:https://api.siliconflow.cn/v1}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:Qwen/Qwen2.5-72B-Instruct}
+    timeout-seconds: ${LLM_TIMEOUT_SECONDS:20}
+  training:
+    learning:
+      enabled: ${TRAINING_LEARNING_ENABLED:false}
+    flow:
+      model: ${TRAINING_FLOW_MODEL:Qwen/Qwen2.5-14B-Instruct}
+    model: ${TRAINING_MODEL:Qwen/Qwen2.5-72B-Instruct}
+  internal:
+    enabled: ${INTERNAL_SERVICE_AUTH_ENABLED:true}
+    service-name: ${INTERNAL_SERVICE_NAME:${spring.application.name}}
+    signature-secret: ${INTERNAL_SIGNATURE_SECRET:cloudbrain-internal-demo-secret-please-change}
+    current-key-id: ${INTERNAL_SIGNATURE_KEY_ID_CURRENT:current}
+    current-signature-secret: ${INTERNAL_SIGNATURE_SECRET_CURRENT:}
+    previous-key-id: ${INTERNAL_SIGNATURE_KEY_ID_PREVIOUS:}
+    previous-signature-secret: ${INTERNAL_SIGNATURE_SECRET_PREVIOUS:}
+    max-skew-seconds: ${INTERNAL_SIGNATURE_MAX_SKEW_SECONDS:300}
+    mtls:
+      enabled: ${INTERNAL_MTLS_ENABLED:false}
+      key-store: ${INTERNAL_MTLS_KEY_STORE:}
+      key-store-password: ${INTERNAL_MTLS_KEY_STORE_PASSWORD:}
+      key-store-type: ${INTERNAL_MTLS_KEY_STORE_TYPE:PKCS12}
+      trust-store: ${INTERNAL_MTLS_TRUST_STORE:}
+      trust-store-password: ${INTERNAL_MTLS_TRUST_STORE_PASSWORD:}
+      trust-store-type: ${INTERNAL_MTLS_TRUST_STORE_TYPE:PKCS12}
+  internal-auth:
+    enabled: ${INTERNAL_AUTH_ENABLED:false}
+    trusted-service-name: ${INTERNAL_AUTH_TRUSTED_SERVICE_NAME:gateway-service}
+    shared-secret: ${INTERNAL_AUTH_SECRET:cloudbrain-internal-demo-secret-please-change}
+    timestamp-tolerance-seconds: ${INTERNAL_AUTH_MAX_SKEW_SECONDS:300}
+  notification:
+    cluster:
+      enabled: ${NOTIFICATION_CLUSTER_ENABLED:true}
+      topic: ${NOTIFICATION_REDIS_TOPIC:cloudbrain:notifications:broadcast}
+    retry:
+      max-attempts: ${NOTIFICATION_RETRY_MAX_ATTEMPTS:5}
+      scan-interval-seconds: ${NOTIFICATION_RETRY_SCAN_INTERVAL_SECONDS:30}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+server:
+  ssl:
+    enabled: ${SERVER_SSL_ENABLED:true}
+    key-store: ${SERVER_SSL_KEY_STORE:${INTERNAL_MTLS_KEY_STORE:}}
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:${INTERNAL_MTLS_KEY_STORE_PASSWORD:}}
+    key-store-type: ${SERVER_SSL_KEY_STORE_TYPE:${INTERNAL_MTLS_KEY_STORE_TYPE:PKCS12}}
+    trust-store: ${SERVER_SSL_TRUST_STORE:${INTERNAL_MTLS_TRUST_STORE:}}
+    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:${INTERNAL_MTLS_TRUST_STORE_PASSWORD:}}
+    trust-store-type: ${SERVER_SSL_TRUST_STORE_TYPE:${INTERNAL_MTLS_TRUST_STORE_TYPE:PKCS12}}
+    client-auth: ${SERVER_SSL_CLIENT_AUTH:need}
+
+cloudbrain:
+  internal:
+    mtls:
+      enabled: ${INTERNAL_MTLS_ENABLED:true}
+

@@ -1,0 +1,45 @@
+server:
+  port: ${CONFIG_PORT:8888}
+
+spring:
+  application:
+    name: config-service
+  profiles:
+    active: ${CONFIG_PROFILE:native}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+encrypt:
+  key: ${CONFIG_ENCRYPT_KEY:cloudbrain-config-dev-encrypt-key-change-me}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: native
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: ${CONFIG_REPO_PATH:file:../config-repo}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: git
+  cloud:
+    config:
+      server:
+        git:
+          uri: ${CONFIG_GIT_URI}
+          default-label: ${CONFIG_GIT_DEFAULT_LABEL:main}
+          username: ${CONFIG_GIT_USERNAME:}
+          password: ${CONFIG_GIT_PASSWORD:}
+          clone-on-start: ${CONFIG_GIT_CLONE_ON_START:true}
+          force-pull: ${CONFIG_GIT_FORCE_PULL:true}

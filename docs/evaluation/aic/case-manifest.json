@@ -1,0 +1,37 @@
+{
+  "schema": "aic-case-manifest-v2",
+  "status": "TEMPLATE_PENDING_CLINICAL_LABELS",
+  "clinicalUse": false,
+  "patientLevelSplit": {
+    "status": "PENDING_FREEZE",
+    "strategy": "subject_disjoint",
+    "splits": ["train", "development", "test"],
+    "overlapCount": null,
+    "checkedAt": null,
+    "checkerVersion": null
+  },
+  "requiredSets": {
+    "triage": { "minimumCases": 20, "minimumRedFlagCases": 10, "minimumNonRedFlagCases": 10, "labelFile": "clinical-labels.json" },
+    "lab": { "minimumCases": 10, "labelFile": "clinical-labels.json" },
+    "prescription": { "minimumCases": 10, "labelFile": "clinical-labels.json" },
+    "imaging": { "minimumPairs": 300, "repeatFraction": 0.1, "minimumRepeatPairs": 30, "labelFile": "imaging-relevance-labels.json" }
+  },
+  "annotationRequirements": {
+    "triage": { "raters": 2, "adjudicatorRequired": true, "role": "clinical" },
+    "lab": { "raters": 2, "adjudicatorRequired": true, "role": "clinical_laboratory" },
+    "prescription": { "raters": 2, "adjudicatorRequired": true, "role": "pharmacist_and_clinician" },
+    "imaging": { "raters": 2, "adjudicatorRequired": true, "role": "radiology" }
+  },
+  "caseIdentity": {
+    "requiredFields": ["caseId", "subjectId", "labelVersion", "source", "reason", "annotatedAt", "status", "split"],
+    "subjectIdPolicy": "脱敏伪名；不得写入姓名、电话、账号、挂号号、患者 ID 或媒体路径",
+    "duplicatePolicy": "同一患者在一个 split 只允许一个原始病例；重复标注必须进入 repeatAnnotations 并引用 repeatOf"
+  },
+  "cases": [],
+  "notes": [
+    "不得用模板条目生成临床指标；完成脱敏、来源、版本、理由和患者级划分后再填入 cases。",
+    "PENDING 或 DISPUTED 标签不进入任何医学指标分母；缺字段不得通过删除行缩小分母。",
+    "当前没有合资格标注数据，所有临床指标保持 UNSCORABLE。",
+    "本文件只保存脱敏清单元数据，不保存患者原文、原始影像、Prompt 或完整模型响应。"
+  ]
+}

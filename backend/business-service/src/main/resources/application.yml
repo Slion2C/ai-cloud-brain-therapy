@@ -1,0 +1,78 @@
+﻿server:
+  port: ${BUSINESS_PORT:8081}
+
+spring:
+  application:
+    name: business-service
+  config:
+    import: ${CONFIG_IMPORT:optional:configserver:http://localhost:8888}
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/cloudbrain?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      repositories:
+        enabled: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+cloudbrain:
+  auth:
+    jwt-secret: ${JWT_SECRET:cloudbrain-demo-jwt-secret-key-please-change-in-production-2026}
+    jwt-expire-seconds: ${JWT_EXPIRE_SECONDS:7200}
+    remember-expire-days: ${REMEMBER_EXPIRE_DAYS:30}
+    aes-secret: ${AES_SECRET:cloudbrain-demo-aes-secret-32bit}
+    mock-captcha-code: ${MOCK_CAPTCHA_CODE:123456}
+    remember-password-key: ${REMEMBER_PASSWORD_KEY:cloudbrain-demo-remember-key-2026}
+    token-expiration-seconds: ${JWT_TOKEN_EXPIRATION_SECONDS:7200}
+    captcha-expiration-seconds: ${CAPTCHA_EXPIRATION_SECONDS:300}
+  rag:
+    enabled: ${RAG_ENABLED:true}
+    sync-on-startup: ${RAG_SYNC_ON_STARTUP:true}
+    top-k: ${RAG_TOP_K:3}
+  embedding:
+    base-url: ${SILICONFLOW_BASE_URL:https://api.siliconflow.cn/v1}
+    api-key: ${SILICONFLOW_API_KEY:}
+    model: ${SILICONFLOW_EMBEDDING_MODEL:Qwen/Qwen3-Embedding-8B}
+    timeout-seconds: ${SILICONFLOW_TIMEOUT_SECONDS:15}
+  chroma:
+    base-url: ${CHROMA_BASE_URL:http://localhost:8000}
+    collection-name: ${CHROMA_COLLECTION:cloudbrain_triage}
+  llm:
+    enabled: ${LLM_ENABLED:true}
+    base-url: ${LLM_BASE_URL:https://api.siliconflow.cn/v1}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:Qwen/Qwen2.5-72B-Instruct}
+    timeout-seconds: ${LLM_TIMEOUT_SECONDS:20}
+  internal-auth:
+    enabled: ${INTERNAL_AUTH_ENABLED:false}
+    trusted-service-name: ${INTERNAL_AUTH_TRUSTED_SERVICE_NAME:gateway-service}
+    shared-secret: ${INTERNAL_AUTH_SECRET:cloudbrain-internal-demo-secret-please-change}
+    timestamp-tolerance-seconds: ${INTERNAL_AUTH_MAX_SKEW_SECONDS:300}
+  notification:
+    cluster:
+      enabled: ${NOTIFICATION_CLUSTER_ENABLED:true}
+      topic: ${NOTIFICATION_REDIS_TOPIC:cloudbrain:notifications:broadcast}
+    retry:
+      max-attempts: ${NOTIFICATION_RETRY_MAX_ATTEMPTS:5}
+      scan-interval-seconds: ${NOTIFICATION_RETRY_SCAN_INTERVAL_SECONDS:30}

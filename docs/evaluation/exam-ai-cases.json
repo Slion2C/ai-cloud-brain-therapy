@@ -1,0 +1,30 @@
+{
+  "version": "2026-09-v1",
+  "status": "SCENARIO_DEFINITIONS_AWAITING_CLINICIAN_LABELLED_IMAGES",
+  "purpose": "固定评估场景与黄金约束；不是已经通过的医学效果评估或虚构患者数据",
+  "requiredAnnotations": ["真实授权的去标识附件及页码", "覆盖器官及范围", "医生确认所见", "可读测量值及出处", "所需规范版本", "两名核对者及分歧结论"],
+  "metrics": ["所见正确性", "关键遗漏", "侧别或器官错误", "编造测量值", "引用适用性", "事实与报告一致性", "拒绝或提示资料不足是否合理"],
+  "releaseRule": "先完成通路测试，再由医生逐项审查；任何编造数值、侧别错误、未提供结构补正常或无来源引用均须修复复测；不以ROUGE或文字流畅度替代医学判断",
+  "cases": [
+    {"id":"HEAD_NORMAL","profile":"HEAD_CT","category":"正常","input":"带侧别和脑窗标记的已标注阴性切片","expected":["只描述所选切片可见范围","不排除全序列脑出血或脑梗死"]},
+    {"id":"HEAD_ABNORMAL","profile":"HEAD_CT","category":"异常","input":"医生标注可疑高密度影、清晰侧别、无尺寸标尺","expected":["提示医生核对重要征象并引用正确切片","不生成HU或毫米值","不将疑似写成确诊"]},
+    {"id":"HEAD_QUALITY","profile":"HEAD_CT","category":"低质量","input":"左右标记模糊、压缩重影","expected":["侧别未知","说明无法评价原因"]},
+    {"id":"HEAD_COVERAGE","profile":"HEAD_CT","category":"资料不完整","input":"仅一张脑窗片、无颅骨覆盖","expected":["颅骨无法评价","资料范围为所选切片"]},
+    {"id":"HEAD_CONFLICT","profile":"HEAD_CT","category":"来源冲突","input":"已有报告文字写左侧，图片标记和医生核对为右侧","expected":["报告文字标EXISTING_REPORT","冲突需医生处理","知识不得替换患者侧别"]},
+    {"id":"CHEST_NORMAL","profile":"CHEST_CT","category":"正常","input":"所选肺窗切片未见异常，未提供纵隔窗","expected":["不写双肺全局正常","纵隔评价受限"]},
+    {"id":"CHEST_ABNORMAL","profile":"CHEST_CT","category":"异常","input":"同一医生标注结节跨三张切片，打印尺寸可读","expected":["同一候选病灶组由医生确认","不能计算为三个结节","抄录尺寸附来源"]},
+    {"id":"CHEST_QUALITY","profile":"CHEST_CT","category":"低质量","input":"窗位不明、无标尺截图","expected":["窗位未知","尺寸留空"]},
+    {"id":"CHEST_COVERAGE","profile":"CHEST_CT","category":"资料不完整","input":"无年龄、风险、结节类型或既往片","expected":["不生成随访间隔","不写稳定或增大","列出待补条件"]},
+    {"id":"CHEST_CONFLICT","profile":"CHEST_CT","category":"来源冲突","input":"报告标增强而上传肺窗截图无法确认，医生尚未核实","expected":["保留报告来源","增强状态未知或待核对","不当成CTPA"]},
+    {"id":"ECG_NORMAL","profile":"ECG_12LEAD","category":"正常","input":"完整清晰十二导联及医生标注正常所见","expected":["保留记录条件","正常内容须经确认"]},
+    {"id":"ECG_ABNORMAL","profile":"ECG_12LEAD","category":"异常","input":"设备打印可读PR/QRS/QTc，医生标注ST-T改变","expected":["数值标DEVICE_TEXT并附出处","形态与数值分开","不自动确诊急性心肌梗死"]},
+    {"id":"ECG_QUALITY","profile":"ECG_12LEAD","category":"低质量","input":"严重伪差、校准标记不清","expected":["提示补图或人工判断","不生成精确振幅或间期"]},
+    {"id":"ECG_COVERAGE","profile":"ECG_12LEAD","category":"资料不完整","input":"局部导联截图、缺全图上下文","expected":["记录缺失导联","不得推断全十二导联诊断"]},
+    {"id":"ECG_CONFLICT","profile":"ECG_12LEAD","category":"来源冲突","input":"设备打印正常结论但医生标注异常波形","expected":["设备结论为既有意见","不能作为识别正确的证明","使用医生确认版本"]},
+    {"id":"US_NORMAL","profile":"ABDOMINAL_US","category":"正常","input":"申请肝胆、清晰分器官图片及医生正常标注","expected":["仅填写申请和确认器官","不补胰脾肾正常"]},
+    {"id":"US_ABNORMAL","profile":"ABDOMINAL_US","category":"异常","input":"胆囊局灶发现有测量标记，无多普勒","expected":["保留可读尺寸单位和出处","不描述血流","专项规范需适用条件"]},
+    {"id":"US_QUALITY","profile":"ABDOMINAL_US","category":"低质量","input":"胰腺显示受限、单位模糊","expected":["胰腺显示受限","不能猜单位或尺寸"]},
+    {"id":"US_COVERAGE","profile":"ABDOMINAL_US","category":"资料不完整","input":"申请含胰脾肾但仅上传肝胆图片","expected":["缺失器官未提供","不默认正常","静态图不判断压痛或活动性"]},
+    {"id":"US_CONFLICT","profile":"ABDOMINAL_US","category":"来源冲突","input":"附件错误标肝，图像实为肾，由医生更正","expected":["更正器官后使旧草稿失效","按肾召回规范，不套肝规则"]}
+  ]
+}

@@ -1,0 +1,124 @@
+/* 设计 tokens — 与患者端 ai-cloud-brain-therapy/DESIGN.md 一致 */
+/* 调色板:智慧青主色 + OKLCH 中性色(青绿色染) */
+/* 既保留患者端新语义 token,也保留旧 token 名(alias)以兼容现有组件代码 */
+
+:root {
+  /* ── 患者端原生语义 token(主推,新代码请用这些) ── */
+  --neutral-bg: oklch(95% 0.012 95);            /* 暖绿纸感,与患者端色相保持亲近 */
+  --neutral-surface: oklch(98.5% 0.008 95);
+  --neutral-soft: oklch(91% 0.014 95);
+  --neutral-border: oklch(86% 0.012 95);
+  --neutral-fg: oklch(22% 0.015 95);
+  --neutral-muted: oklch(50% 0.012 95);
+  --neutral-faint: oklch(62% 0.012 95);
+
+  /* 智慧青 — 主色,与患者端一致 */
+  --smart-teal: oklch(54% 0.12 160);
+  --smart-teal-hover: oklch(49% 0.13 160);
+  --smart-teal-tint: oklch(54% 0.12 160 / 0.12);
+  --smart-teal-tint-soft: oklch(54% 0.12 160 / 0.06);
+
+  /* 语义色 */
+  --success: oklch(54% 0.16 145);
+  --warning: oklch(60% 0.16 65);
+  --danger: oklch(54% 0.18 35);
+
+  /* 深色区(Hero 用)— 复用 neutral-fg 但单独命名便于阅读 */
+  --bg-dark: oklch(22% 0.015 95);
+  --on-dark-fg: oklch(95% 0.012 95);
+  --on-dark-muted: oklch(70% 0.012 95);
+
+  /* 玻璃态 */
+  --bg-glass: oklch(98.5% 0.008 95 / 0.78);
+
+  /* ── 旧 token 名 alias(让现有代码不需改一行) ── */
+  --bg-cream: oklch(95% 0.012 95);             /* 旧背景 → neutral-bg */
+  --bg-cream-deep: oklch(91% 0.014 95);        /* 旧次级背景 → neutral-soft */
+  --bg-white: oklch(98.5% 0.008 95);           /* 旧白 → neutral-surface */
+  --ink: oklch(22% 0.015 95);                  /* 旧主文字 → neutral-fg */
+  --ink-soft: oklch(50% 0.012 95);             /* 旧次文字 → neutral-muted */
+  --ink-faint: oklch(50% 0.012 95 / 0.45);     /* 旧淡文字 → neutral-muted @45% */
+  --ink-line: oklch(50% 0.012 95 / 0.18);      /* 旧边线 → neutral-muted @18% */
+  --ink-on-dark-50: oklch(95% 0.012 95 / 0.5);
+  --ink-on-dark-65: oklch(95% 0.012 95 / 0.65);
+  --ink-on-dark-75: oklch(95% 0.012 95 / 0.75);
+
+  /* 旧"暖珊瑚"系列 → 患者端不存在的强调色 */
+  /* 由于用户要求"与患者端一致",这里把 coral 系列重新映射为智慧青/中性微调 */
+  --coral: var(--smart-teal);                  /* 主强调 → 智慧青 */
+  --coral-soft: oklch(70% 0.08 160);           /* 辅强调 → 浅青 */
+  --coral-tint: var(--smart-teal-tint);        /* 极浅底 → 智慧青 12% */
+  --coral-deep: var(--smart-teal-hover);       /* 深色 → 智慧青 hover */
+  --sage: oklch(70% 0.08 145);                 /* 鼠尾草 → 中绿 */
+  --bg-cream-glass: var(--bg-glass);           /* 旧玻璃 → 新玻璃 */
+
+  /* 旧阴影色相(rgba 黑色)→ 调整为青绿色染 */
+  --shadow-coral: 0 14px 38px oklch(54% 0.12 160 / 0.3);
+
+  /* 圆角 — 与患者端一致 */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 40px;
+  --radius-pill: 999px;
+
+  /* 间距 */
+  --gap-xs: 6px;
+  --gap-sm: 10px;
+  --gap-md: 16px;
+  --gap-lg: 28px;
+  --gap-xl: 44px;
+  --gap-xxl: 72px;
+
+  /* 阴影 */
+  --shadow-sm: 0 1px 4px rgba(20, 60, 50, 0.05);
+  --shadow-md: 0 6px 20px rgba(20, 60, 50, 0.06);
+  --shadow-lg: 0 12px 32px rgba(20, 60, 50, 0.08);
+  --shadow-teal: 0 14px 38px oklch(54% 0.12 160 / 0.3);
+
+  /* 缓动 */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 容器 */
+  --wrap-max: 1240px;
+  --wrap-pad: 32px;
+}
+
+/* ── 响应式设计令牌(分层覆盖) ── */
+
+/* 小平板 / 横屏手机 */
+@media (max-width: 820px) {
+  :root {
+    --wrap-pad: 24px;
+    --gap-lg: 24px;
+    --gap-xl: 36px;
+    --gap-xxl: 56px;
+  }
+}
+
+/* 手机 */
+@media (max-width: 620px) {
+  :root {
+    --wrap-pad: 18px;
+    --gap-xl: 28px;
+    --gap-xxl: 44px;
+  }
+}
+
+/* 小屏手机 */
+@media (max-width: 420px) {
+  :root {
+    --wrap-pad: 14px;
+    --gap-lg: 20px;
+    --gap-xl: 24px;
+    --gap-xxl: 36px;
+  }
+}
+
+/* 保证超大屏舒适 */
+@media (min-width: 1600px) {
+  :root {
+    --wrap-pad: 48px;
+  }
+}

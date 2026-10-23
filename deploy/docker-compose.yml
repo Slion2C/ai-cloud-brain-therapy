@@ -1,0 +1,495 @@
+# ==============================================
+# AI 智慧云脑诊疗平台 — Docker Compose 编排
+# ==============================================
+# 使用方式:
+#   docker compose --env-file .env up -d
+# ==============================================
+
+# ─── 共享配置锚点 ────────────────────────────
+x-common-service: &common-service
+  env_file: ${CLOUDBRAIN_ENV_FILE:-.env}
+  restart: unless-stopped
+  networks:
+    - cloudbrain-net
+
+# Build metadata is deliberately non-secret. Release automation supplies the
+# commit, build time and frozen model/rule/index manifest hashes so an image can
+# be traced back to the exact source and evaluation inputs.
+x-build-metadata: &build-metadata
+  BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+  BUILD_TIME: ${BUILD_TIME:-unknown}
+  MODEL_MANIFEST_SHA: ${MODEL_MANIFEST_SHA:-unknown}
+  RULESET_VERSION: ${RULESET_VERSION:-unknown}
+  INDEX_VERSION: ${INDEX_VERSION:-unknown}
+
+# 内部服务端点（避免 config-service 未就绪时回退到 localhost）
+x-internal-endpoints: &internal-endpoints
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_AUTH_SERVICE_BASE_URL: http://auth-service:8082
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_AI_SERVICE_BASE_URL: http://ai-service:8083
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_NOTIFICATION_SERVICE_BASE_URL: http://notification-service:8084
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_REGISTRATION_SERVICE_BASE_URL: http://registration-service:8085
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_OUTPATIENT_SERVICE_BASE_URL: http://outpatient-service:8086
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_PRESCRIPTION_SERVICE_BASE_URL: http://prescription-service:8087
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_INSPECTION_SERVICE_BASE_URL: http://inspection-service:8088
+  CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_ADMIN_SERVICE_BASE_URL: http://admin-service:8089
+
+# ─── 基础设施 ─────────────────────────────────
+services:
+  admin-web:
+    image: cloudbrain-admin-web:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/admin-web.Dockerfile
+      args:
+        <<: *build-metadata
+    container_name: cloudbrain-admin-web
+    volumes:
+      - acme-webroot:/var/www/acme:ro
+    ports:
+      - "${ADMIN_WEB_PORT:-4000}:80"
+    networks:
+      - cloudbrain-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  mysql:
+    image: mysql:8.0
+    container_name: cloudbrain-mysql
+    ports:
+      - "3309:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-cloudbrain}
+      MYSQL_USER: ${MYSQL_USER:-cloudbrain}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-cloudbrain123}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - cloudbrain-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: cloudbrain-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - cloudbrain-net
+    restart: unless-stopped
+
+  chroma:
+    image: chromadb/chroma:latest
+    container_name: cloudbrain-chroma
+    ports:
+      - "8000:8000"
+    environment:
+      IS_PERSISTENT: "TRUE"
+      PERSIST_DIRECTORY: /chroma/chroma
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma-data:/chroma/chroma
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8000"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - cloudbrain-net
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    container_name: cloudbrain-minio
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - cloudbrain-net
+    restart: unless-stopped
+
+  # ─── 核心基础设施 ──────────────────────────
+
+  registry-service:
+    image: cloudbrain-registry:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: registry-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: registry-service
+    <<: *common-service
+    container_name: cloudbrain-registry
+    ports:
+      - "${REGISTRY_PORT:-8761}:8761"
+    environment:
+      SERVICE_NAME: registry-service
+      REGISTRY_PORT: 8761
+
+  config-service:
+    image: cloudbrain-config:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: config-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: config-service
+    <<: *common-service
+    container_name: cloudbrain-config
+    ports:
+      - "${CONFIG_PORT:-8888}:8888"
+    depends_on:
+      - registry-service
+    environment:
+      SERVICE_NAME: config-service
+      CONFIG_PORT: 8888
+      CONFIG_PROFILE: ${CONFIG_PROFILE:-native}
+      CONFIG_REPO_PATH: ${CONFIG_REPO_PATH:-/app/config-repo}
+      EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://registry-service:8761/eureka/}
+
+  gateway-service:
+    image: cloudbrain-gateway:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: gateway-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: gateway-service
+    <<: *common-service
+    container_name: cloudbrain-gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      registration-service:
+        condition: service_healthy
+      admin-service:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: gateway-service
+      GATEWAY_PORT: 8080
+      <<: *internal-endpoints
+      # 各业务服务 URI（Docker 网络内使用服务名）
+      AUTH_SERVICE_URI: http://auth-service:8082
+      AI_SERVICE_URI: http://ai-service:8083
+      NOTIFICATION_SERVICE_URI: http://notification-service:8084
+      NOTIFICATION_WS_URI: ws://notification-service:8084
+      REGISTRATION_SERVICE_URI: http://registration-service:8085
+      OUTPATIENT_SERVICE_URI: http://outpatient-service:8086
+      PRESCRIPTION_SERVICE_URI: http://prescription-service:8087
+      INSPECTION_SERVICE_URI: http://inspection-service:8088
+      ADMIN_SERVICE_URI: http://admin-service:8089
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 8080"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  # ─── 业务服务 ──────────────────────────────
+
+  auth-service:
+    image: cloudbrain-auth:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: auth-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: auth-service
+    <<: *common-service
+    container_name: cloudbrain-auth
+    ports:
+      - "${AUTH_SERVICE_PORT:-8082}:8082"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      # admin-service owns the shared Flyway migrations. Wait for V71 before
+      # Hibernate validates profile_completed and patient_phone_binding.
+      admin-service:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: auth-service
+      AUTH_SERVICE_PORT: 8082
+      <<: *internal-endpoints
+
+  ai-service:
+    image: cloudbrain-ai:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: ai-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: ai-service
+    <<: *common-service
+    container_name: cloudbrain-ai
+    ports:
+      - "${AI_SERVICE_PORT:-8083}:8083"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      chroma:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: ai-service
+      AI_SERVICE_PORT: 8083
+      VISION_BASE_URL: ${VISION_BASE_URL:-https://api.siliconflow.cn/v1}
+      VISION_MODEL: ${VISION_MODEL:-Qwen/Qwen3.6-35B-A3B}
+      VISION_API_KEY: ${VISION_API_KEY:-}
+      VISION_TIMEOUT_SECONDS: ${VISION_TIMEOUT_SECONDS:-120}
+      CHROMA_BASE_URL: ${CHROMA_BASE_URL:-http://chroma:8000}
+      <<: *internal-endpoints
+
+  notification-service:
+    image: cloudbrain-notification:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: notification-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: notification-service
+    <<: *common-service
+    container_name: cloudbrain-notification
+    ports:
+      - "${NOTIFICATION_SERVICE_PORT:-8084}:8084"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: notification-service
+      NOTIFICATION_SERVICE_PORT: 8084
+      <<: *internal-endpoints
+
+  registration-service:
+    image: cloudbrain-registration:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: registration-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: registration-service
+    <<: *common-service
+    container_name: cloudbrain-registration
+    ports:
+      - "${REGISTRATION_SERVICE_PORT:-8085}:8085"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      # admin-service owns the shared Flyway migrations.  Wait for its
+      # row_version migration before Hibernate validates registration.
+      admin-service:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: registration-service
+      REGISTRATION_SERVICE_PORT: 8085
+      REDIS_HOST: redis
+      <<: *internal-endpoints
+    healthcheck:
+      # Internal auth is enabled in evaluation/deployment environments. Use the
+      # explicitly public actuator endpoint so readiness does not depend on a
+      # business API or a signed gateway request.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8085/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 120s
+
+  outpatient-service:
+    image: cloudbrain-outpatient:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: outpatient-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: outpatient-service
+    <<: *common-service
+    container_name: cloudbrain-outpatient
+    ports:
+      - "${OUTPATIENT_SERVICE_PORT:-8086}:8086"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: outpatient-service
+      OUTPATIENT_SERVICE_PORT: 8086
+      <<: *internal-endpoints
+
+  prescription-service:
+    image: cloudbrain-prescription:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: prescription-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: prescription-service
+    <<: *common-service
+    container_name: cloudbrain-prescription
+    ports:
+      - "${PRESCRIPTION_SERVICE_PORT:-8087}:8087"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      admin-service:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: prescription-service
+      PRESCRIPTION_SERVICE_PORT: 8087
+      <<: *internal-endpoints
+
+  inspection-service:
+    image: cloudbrain-inspection:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: inspection-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: inspection-service
+    <<: *common-service
+    container_name: cloudbrain-inspection
+    ports:
+      - "${INSPECTION_SERVICE_PORT:-8088}:8088"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: inspection-service
+      INSPECTION_SERVICE_PORT: 8088
+      TRAINING_LEARNING_ENABLED: ${TRAINING_LEARNING_ENABLED:-false}
+      TRAINING_FLOW_MODEL: ${TRAINING_FLOW_MODEL:-Qwen/Qwen2.5-14B-Instruct}
+      TRAINING_MODEL: ${TRAINING_MODEL:-Qwen/Qwen2.5-72B-Instruct}
+      MINIO_ENABLED: ${MINIO_ENABLED:-true}
+      MINIO_ENDPOINT: ${MINIO_INTERNAL_ENDPOINT:-http://minio:9000}
+      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-http://localhost:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_EXAM_BUCKET: ${MINIO_EXAM_BUCKET:-exam-attachments}
+      <<: *internal-endpoints
+
+  admin-service:
+    image: cloudbrain-admin:${TAG:-latest}
+    build:
+      context: ../
+      dockerfile: deploy/Dockerfile
+      target: admin-service
+      args:
+        <<: *build-metadata
+        BUILD_MODULE: admin-service
+    <<: *common-service
+    container_name: cloudbrain-admin
+    ports:
+      - "${ADMIN_SERVICE_PORT:-8089}:8089"
+    depends_on:
+      registry-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: admin-service
+      ADMIN_SERVICE_PORT: 8089
+      <<: *internal-endpoints
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8089"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+# ─── 命名卷 ──────────────────────────────────
+volumes:
+  acme-webroot:
+    name: cloudbrain-acme-webroot
+  mysql-data:
+    name: cloudbrain-mysql-data
+  redis-data:
+    name: cloudbrain-redis-data
+  chroma-data:
+    name: cloudbrain-chroma-data
+  minio-data:
+    name: cloudbrain-minio-data
+
+# ─── 网络 ────────────────────────────────────
+networks:
+  cloudbrain-net:
+    name: cloudbrain-net
+    driver: bridge

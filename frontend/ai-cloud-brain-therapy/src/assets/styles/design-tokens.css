@@ -1,0 +1,86 @@
+/* ═══════════════════════════════════════════════════════════════
+   design-tokens.css — 智慧云脑诊疗设计令牌
+   创意北极星：清澈诊室
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  /* ═══ 中性色 (h160 向智慧青微染，避免纯白/纯黑/暖黄) ═══ */
+  --bg:      oklch(97.5% 0.006 160);
+  --surface: oklch(99% 0.004 160);
+  --fg:      oklch(18% 0.015 160);
+  --muted:   oklch(48% 0.01 160);
+  --border:  oklch(89% 0.007 160);
+  --fg-soft: oklch(93% 0.008 160);
+
+  /* ═══ 强调色：智慧青 ═══ */
+  --accent:  oklch(54% 0.12 160);
+
+  --accent-soft:  color-mix(in oklch, var(--accent) 14%, transparent);
+  --accent-light: color-mix(in oklch, var(--accent) 6%, var(--surface));
+  --accent-bg:    color-mix(in oklch, var(--accent) 5%, var(--bg));
+
+  /* ═══ 语义色 ═══ */
+  --warn:    oklch(60% 0.16 65);
+  --warn-soft:   color-mix(in oklch, var(--warn) 12%, transparent);
+  --danger:  oklch(54% 0.18 35);
+  --danger-soft: color-mix(in oklch, var(--danger) 10%, transparent);
+  --success: oklch(54% 0.16 145);
+  --success-soft: color-mix(in oklch, var(--success) 12%, transparent);
+
+  /* ═══ 字号 ═══ */
+  --fs-h1: clamp(34px, 4.2vw, 48px);
+  --fs-h2: clamp(26px, 3vw, 36px);
+  --fs-h3: 19px;
+  --fs-lead: 16px;
+  --fs-body: 15px;
+  --fs-meta: 13px;
+  --fs-sm: 12px;
+
+  /* ═══ 间距 ═══ */
+  --gap-xs: 6px;
+  --gap-sm: 10px;
+  --gap-md: 16px;
+  --gap-lg: 28px;
+  --gap-xl: 44px;
+  --gap-2xl: 72px;
+
+  /* ═══ 布局 ═══ */
+  --container: 1120px;
+  --gutter: 28px;
+
+  /* ═══ 圆角 ═══ */
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+
+  /* ═══ 字族 ═══ */
+  --font-display: 'PingFang SC', 'Microsoft YaHei', -apple-system, system-ui, sans-serif;
+  --font-body:    'PingFang SC', 'Microsoft YaHei', -apple-system, system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+
+  /* ═══ 阴影（扁平优先：仅交互态使用） ═══ */
+  --shadow-sm: 0 1px 4px rgba(0,0,0,0.05);
+  --shadow-md: 0 6px 20px rgba(0,0,0,0.06);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,0.08);
+
+  /* ═══ 缓动曲线 ═══ */
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-out-quart: cubic-bezier(0.25, 0.75, 0.5, 1);
+}
+
+/* ═══ 窄屏：缩减 gutter，释放横向空间 ═══ */
+@media (max-width: 640px) {
+  :root {
+    --gutter: 16px;
+    --gap-lg: 20px;
+    --gap-xl: 28px;
+    --gap-2xl: 48px;
+    --radius-lg: 12px;
+  }
+}
+
+:root {
+  /* ═══ 分诊对话色 ═══ */
+  --chat-ai-bg:   oklch(95% 0.008 160);
+  --chat-user-bg: var(--accent-soft);
+  --chat-user-fg: var(--accent);
+}

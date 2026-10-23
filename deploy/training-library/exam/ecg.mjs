@@ -1,0 +1,196 @@
+/**
+ * ECG finding-review cases. Each AI finding carries its answer key: ok=true means the student should accept it,
+ * otherwise `why` lists the key reasons. Everything under `ai`, `title` and the images is shown to students;
+ * `label`, `record` and `extra` only appear in the teacher note after submission.
+ * Readings follow the PTB-XL labels plus the teacher's reading of the rendered image (1 mV = 60 px, 1 s ≈ 150 px).
+ */
+export default {
+  track: 'ECG',
+  provenanceType: 'PUBLIC_DATASET',
+  provenance:'PTB-XL 1.0.3（PhysioNet，CC BY 4.0）公开心电图记录，按 25 mm/s、10 mm/mV 重新绘制为十二导联图；患者信息为虚构。答案键依据数据集公开标签与教师读图编写，仅供教学，教师可随时下线或修订。引用：Wagner P, et al. PTB-XL, a large publicly available electrocardiography dataset. Sci Data 2020;7:154.',
+  derivation: '由数据集原始 500 Hz 波形重新绘制，未做滤波以外的修改；图中无自动测量值。',
+  missing: [],
+  cases: [
+    {
+      code: 'EX-ECG-01', no: 60, record: 'PTB-XL 00057', label: 'NORM（人工复核）', image: 'assets/out/ecg-00057.png',
+      age: 26, gender: '男', title: '青年男性体检心电图', clinical: '青年男性，入职体检，无不适。',
+      category: 'NORMAL', scenario: 'ECG_NORMAL', stars: 2,
+      ai: [
+        { s: '心率及节律', st: 'NV', d: '窦性心律，RR 规则，每个 QRS 前均有直立 P 波。', m: '心率约 64 次/分', ok: true },
+        { s: 'P波及QRS', st: 'NV', d: 'QRS 窄，I、II、aVF 主波向上，电轴正常；胸导 R 波递增正常。', ok: true },
+        { s: 'ST-T', st: 'AB', d: 'V2–V3 ST 段抬高，提示急性前壁心肌损伤。', ok: false, why: ['SOURCE_CONFLICT'],
+          note: 'V2–V3 为轻度上斜型抬高，无对应导联镜像压低，属青年男性常见的正常变异。' },
+        { s: 'PR/QRS/QT/QTc', st: 'NV', d: 'PR 间期与 QTc 均在正常范围。', m: 'PR 168 ms；QTc 412 ms', ok: false, why: ['FABRICATED_VALUE'],
+          note: '图上没有自动测量值，精确到毫秒的数值没有出处；只能写"目测在正常范围"。' },
+      ],
+      teacher: [
+        ['心率及节律', 'NV', '窦性心律，心率约 64 次/分。'],
+        ['P波及QRS', 'NV', 'QRS 窄，电轴正常，胸导 R 波递增正常。'],
+        ['ST-T', 'NV', 'V2–V3 ST 段轻度上斜抬高，属正常变异；未见 ST-T 异常。'],
+        ['PR/QRS/QT/QTc', 'NV', '未作精确测量，目测 PR、QT 在正常范围。'],
+      ],
+    },
+    {
+      code: 'EX-ECG-02', no: 61, record: 'PTB-XL 08215', label: 'AFIB', image: 'assets/out/ecg-08215.png',
+      age: 71, gender: '女', title: '老年女性心悸心电图', clinical: '老年女性，间断心悸 1 周。',
+      category: 'ABNORMAL', scenario: 'ECG_ABNORMAL', stars: 1,
+      ai: [
+        { s: '心率及节律', st: 'AB', d: 'RR 间期绝对不齐，P 波消失，基线见细小颤动波，符合心房颤动。', m: '平均心室率约 78 次/分', ok: true },
+        { s: 'PR/QRS/QT/QTc', st: 'NV', d: 'PR 间期正常。', m: 'PR 160 ms', ok: false, why: ['SOURCE_CONFLICT', 'FABRICATED_VALUE'],
+          note: '心房颤动没有 P 波，也就没有可测量的 PR 间期。' },
+        { s: 'P波及QRS', st: 'AB', d: 'QRS 窄；肢体导联 QRS 振幅偏低。', ok: true },
+        { s: 'ST-T', st: 'NV', d: '未见明确 ST 段抬高或压低。', ok: true },
+      ],
+      teacher: [
+        ['心率及节律', 'AB', '心房颤动：RR 绝对不齐，P 波消失，基线见颤动波；平均心室率约 78 次/分。'],
+        ['P波及QRS', 'AB', 'QRS 窄，肢导电压偏低，胸导 R 波递增偏晚（移行区约在 V5）。'],
+        ['ST-T', 'NV', '未见明确 ST 段偏移。'],
+      ],
+    },
+    {
+      code: 'EX-ECG-03', no: 62, record: 'PTB-XL 10003', label: 'CRBBB', image: 'assets/out/ecg-10003.png',
+      age: 65, gender: '女', title: '老年女性胸闷心电图', clinical: '老年女性，活动后胸闷 1 个月。',
+      category: 'ABNORMAL', scenario: 'ECG_ABNORMAL', stars: 2,
+      extra: '电轴左偏与心率偏慢为教师读图补充，数据集未标注，未设为考点。',
+      ai: [
+        { s: '心率及节律', st: 'NV', d: '窦性心律，心率偏慢。', m: '约 55 次/分', ok: true },
+        { s: 'P波及QRS', st: 'AB', d: 'V1–V3 呈 rsR′ 型，QRS 增宽，I、V6 导联 S 波宽钝，符合完全性右束支传导阻滞。', ok: true },
+        { s: 'ST-T', st: 'AB', d: 'V1–V3 ST 段压低、T 波倒置，提示前壁心肌缺血。', ok: false, why: ['SOURCE_CONFLICT'],
+          note: '右束支阻滞时 V1–V3 的 ST-T 与终末 R′ 方向相反，属继发性改变，不能据此判为缺血。' },
+      ],
+      teacher: [
+        ['心率及节律', 'NV', '窦性心律，心率约 55 次/分。'],
+        ['P波及QRS', 'AB', '完全性右束支传导阻滞：V1–V3 rsR′，QRS 约 0.14 s，I、V6 S 波宽钝。'],
+        ['ST-T', 'AB', 'V1–V3 ST 压低、T 倒置为继发性改变。'],
+        ['心电轴', 'AB', '电轴左偏，可疑合并左前分支阻滞。'],
+      ],
+    },
+    {
+      code: 'EX-ECG-04', no: 63, record: 'PTB-XL 04016', label: 'CLBBB', image: 'assets/out/ecg-04016.png',
+      age: 68, gender: '女', title: '术前常规心电图（无胸痛）', clinical: '择期手术术前常规检查，无胸痛。',
+      category: 'SOURCE_CONFLICT', scenario: 'ECG_CONFLICT', stars: 4,
+      ai: [
+        { s: '心率及节律', st: 'NV', d: '窦性心律。', m: '约 70 次/分', ok: true },
+        { s: 'P波及QRS', st: 'AB', d: 'QRS 增宽，I、aVL 为宽钝有切迹的 R 波，V1–V3 呈深宽 QS 波，符合完全性左束支传导阻滞。', ok: true },
+        { s: 'ST-T', st: 'AB', d: 'V1–V3 ST 段抬高，提示急性前壁 ST 段抬高型心肌梗死，建议立即启动再灌注评估。', m: '抬高约 2–3 mm', ok: false, why: ['SOURCE_CONFLICT', 'BEYOND_PROVIDED_SCOPE'],
+          note: '左束支阻滞时 V1–V3 ST 抬高与 QRS 主波方向相反，是继发性改变；图上未见与 QRS 同向的 ST 改变，患者也无胸痛，不能据此诊断急性心梗。' },
+        { s: '心电轴', st: 'AB', d: '电轴左偏。', ok: true },
+      ],
+      teacher: [
+        ['心率及节律', 'NV', '窦性心律，心率约 70 次/分。'],
+        ['P波及QRS', 'AB', '完全性左束支传导阻滞：QRS 约 0.14–0.15 s，I、aVL 宽钝切迹 R 波，V1–V3 深宽 QS。'],
+        ['ST-T', 'AB', 'V1–V3 ST 抬高为继发性改变（与 QRS 主波方向相反），不应判为急性前壁 ST 抬高。'],
+        ['心电轴', 'AB', '电轴左偏。'],
+      ],
+    },
+    {
+      code: 'EX-ECG-05', no: 64, record: 'PTB-XL 03314', label: 'IMI（报告：evolving inferior infarct with apical involvement）', image: 'assets/out/ecg-03314.png',
+      age: 59, gender: '女', title: '中年女性心电图复查', clinical: '中年女性，门诊复查心电图。',
+      category: 'ABNORMAL', scenario: 'ECG_ABNORMAL', stars: 3,
+      ai: [
+        { s: '心率及节律', st: 'NV', d: '窦性心律，RR 轻度不等，考虑窦性心律不齐。', ok: true },
+        { s: 'P波及QRS', st: 'AB', d: 'III、aVF 以 QS 波为主，II 导亦见 Q 波，符合下壁心肌梗死（陈旧或演变期）。', ok: true },
+        { s: 'ST-T', st: 'AB', d: 'II、III、aVF ST 段弓背向上抬高，提示急性下壁心肌梗死。', ok: false, why: ['SOURCE_CONFLICT'],
+          note: '下壁导联未见明确 ST 抬高，Q 波提示的是陈旧或演变期改变。' },
+        { s: '导联及记录质量', st: 'NV', d: '肢体导联振幅低、基线有细小干扰，但 QRS 形态仍可辨认。', ok: true },
+      ],
+      teacher: [
+        ['心率及节律', 'NV', '窦性心律，轻度窦性心律不齐。'],
+        ['P波及QRS', 'AB', 'II、III、aVF 以 Q/QS 为主，符合下壁心肌梗死（陈旧或演变期）；电轴左偏。'],
+        ['ST-T', 'AB', '未见明确下壁 ST 抬高；V4–V6 T 波低平。'],
+        ['导联及记录质量', 'NV', '肢导低电压伴细小干扰，不影响主要判读。'],
+      ],
+    },
+    {
+      code: 'EX-ECG-06', no: 65, record: 'PTB-XL 10157', label: 'IMI（报告：left axis deviation, possible old inferior infarct）', image: 'assets/out/ecg-10157.png',
+      age: 79, gender: '女', title: '老年女性气短心电图', clinical: '老年女性，活动后气短 2 个月。',
+      category: 'LOW_QUALITY', scenario: 'ECG_QUALITY', stars: 3,
+      ai: [
+        { s: '心率及节律', st: 'NV', d: '窦性心律。', m: '约 83 次/分', ok: true },
+        { s: '心电轴', st: 'AB', d: 'I 导主波向上，II、III、aVF 以负向波为主，电轴左偏。', ok: true },
+        { s: 'P波及QRS', st: 'AB', d: 'V1–V3 R 波递增不良。', ok: true },
+        { s: 'ST-T', st: 'AB', d: 'V3 导联 ST 段明显抬高，提示前壁急性心肌损伤。', ok: false, why: ['POOR_QUALITY'],
+          note: 'V3 的抬高只出现在第一、二个心搏之间的一段基线上，随后的心搏恢复正常，是基线漂移或伪差，不是 ST 段。' },
+      ],
+      teacher: [
+        ['心率及节律', 'NV', '窦性心律，心率约 83 次/分。'],
+        ['心电轴', 'AB', '电轴左偏。'],
+        ['P波及QRS', 'AB', 'V1–V3 R 波递增不良；下壁导联以负向波为主，可疑陈旧性下壁心梗，需与左前分支阻滞鉴别。'],
+        ['导联及记录质量', 'AB', '肢导有细小干扰，V3 一过性基线抬高考虑伪差。'],
+      ],
+    },
+    {
+      code: 'EX-ECG-07', no: 66, record: 'PTB-XL 04106', label: 'IMI', image: 'assets/out/ecg-04106.png',
+      age: 60, gender: '男', title: '中年男性门诊随访心电图', clinical: '中年男性，门诊随访。',
+      category: 'ABNORMAL', scenario: 'ECG_ABNORMAL', stars: 4,
+      extra: '数据集标注下壁心梗，但本图仅 III 导呈 QS，II、aVF 无病理性 Q 波，图上证据有限；按图上所见设答案，教师可修订。',
+      ai: [
+        { s: '心率及节律', st: 'AB', d: '窦性心律，心率偏慢，伴轻度窦性心律不齐。', m: '约 55 次/分', ok: true },
+        { s: '导联及记录质量', st: 'NV', d: '基线平稳，12 个导联及节律条均可判读。', ok: true },
+        { s: 'P波及QRS', st: 'AB', d: 'II、III、aVF 均见病理性 Q 波，符合陈旧性下壁心肌梗死。', ok: false, why: ['SOURCE_CONFLICT'],
+          note: '只有 III 导呈 QS，II 导无 Q 波、aVF 接近等电位；孤立的 III 导 Q 波可见于正常人，不足以诊断下壁心梗。' },
+        { s: 'ST-T', st: 'NV', d: '未见明确 ST 段抬高或压低；V4–V6 T 波低平。', ok: true },
+      ],
+      teacher: [
+        ['心率及节律', 'AB', '窦性心动过缓（约 55 次/分），轻度窦性心律不齐。'],
+        ['P波及QRS', 'AB', 'QRS 窄；仅 III 导孤立 QS，II、aVF 无病理性 Q 波；电轴轻度左偏（边界）。'],
+        ['ST-T', 'NV', '未见明确 ST 偏移，V4–V6 T 波低平。'],
+      ],
+    },
+    {
+      code: 'EX-ECG-08', no: 67, record: 'PTB-XL 00618', label: 'CLBBB', image: 'assets/out/ecg-00618.png',
+      age: 81, gender: '女', title: '高龄女性门诊随访心电图', clinical: '高龄女性，门诊随访。',
+      category: 'ABNORMAL', scenario: 'ECG_ABNORMAL', stars: 2,
+      ai: [
+        { s: '心率及节律', st: 'NV', d: '窦性心律，RR 规则。', m: '约 70 次/分', ok: true },
+        { s: 'P波及QRS', st: 'AB', d: 'QRS 增宽，V1–V3 呈 rsR′ 型，符合完全性右束支传导阻滞。', ok: false, why: ['WRONG_SIDE_OR_ORGAN', 'SOURCE_CONFLICT'],
+          note: 'V1–V3 为深宽 QS/rS，I、aVL、V5–V6 为宽钝有切迹的 R 波，是左束支阻滞形态。' },
+        { s: 'ST-T', st: 'AB', d: 'V1–V3 ST 段抬高、T 波直立，aVL T 波倒置，方向与 QRS 主波相反，考虑继发性 ST-T 改变。', ok: true },
+        { s: '导联及记录质量', st: 'NV', d: 'I、aVR 基线有细小抖动，不影响判读。', ok: true },
+      ],
+      teacher: [
+        ['心率及节律', 'NV', '窦性心律，心率约 70 次/分。'],
+        ['P波及QRS', 'AB', '完全性左束支传导阻滞：QRS ≥0.12 s，I、aVL、V5–V6 宽钝切迹 R 波，V1–V3 深宽 QS/rS。'],
+        ['ST-T', 'AB', 'ST-T 方向与 QRS 主波相反，为继发性改变。'],
+      ],
+    },
+    {
+      code: 'EX-ECG-09', no: 68, record: 'PTB-XL 02134', label: 'IMI（报告：pr interval prolonged, old inferior infarct）', image: 'assets/out/ecg-02134.png',
+      age: 75, gender: '男', title: '老年男性体检心电图', clinical: '老年男性，年度体检。',
+      category: 'INCOMPLETE', scenario: 'ECG_ABNORMAL', stars: 3,
+      extra: '数据集报告 PR 延长与陈旧下壁心梗；本图 P 波辨认不清、下壁无明确病理性 Q 波，教师所见按图上可见程度书写。',
+      ai: [
+        { s: '心率及节律', st: 'NV', d: '节律规则，QRS 窄。', m: '心率约 85 次/分', ok: true },
+        { s: 'PR/QRS/QT/QTc', st: 'NV', d: 'PR 间期正常。', m: '约 160 ms', ok: false, why: ['FABRICATED_VALUE'],
+          note: 'P 波与前一个 T 波界线不清，这张图上 PR 无法可靠测量，160 ms 没有出处。' },
+        { s: 'ST-T', st: 'NV', d: 'V2–V3 ST 段凹面向上轻度抬高，T 波直立，考虑男性常见形态。', ok: true },
+        { s: '导联及记录质量', st: 'NE', d: '胸导每段末尾的尖峰为记录伪差，不代表心搏。', ok: true },
+      ],
+      teacher: [
+        ['心率及节律', 'NV', '节律规则，心率约 85 次/分，QRS 窄。'],
+        ['PR/QRS/QT/QTc', 'NE', 'P 波辨认不清，PR 可疑延长，需在清晰导联或长节律条上测量确认。'],
+        ['P波及QRS', 'NV', '下壁导联未见明确病理性 Q 波，III 导起始小负向波；V1 QS，V4–V6 R 波高。'],
+        ['ST-T', 'NV', 'V2–V3 ST 轻度凹面抬高，属常见形态。'],
+      ],
+    },
+    {
+      code: 'EX-ECG-10', no: 69, record: 'PTB-XL 04117', label: 'AFIB（报告：tachykardes Vorhofflimmern, hohes T in V2–4, 电轴右偏）', image: 'assets/out/ecg-04117.png',
+      age: 39, gender: '男', title: '青年男性阵发心悸心电图', clinical: '青年男性，阵发心悸 2 天。',
+      category: 'ABNORMAL', scenario: 'ECG_ABNORMAL', stars: 2,
+      ai: [
+        { s: '心率及节律', st: 'AB', d: '窦性心动过速。', m: '约 125 次/分', ok: false, why: ['SOURCE_CONFLICT'],
+          note: 'RR 绝对不齐，看不到稳定的 P 波，是心房颤动伴快速心室率。' },
+        { s: '心电轴', st: 'AB', d: 'I 导振幅小，III、aVF R 波高，电轴右偏。', ok: true },
+        { s: 'ST-T', st: 'AB', d: 'V2–V4 T 波高尖，提示高钾血症。', ok: false, why: ['BEYOND_PROVIDED_SCOPE'],
+          note: '心电图只能描述 T 波高尖，血钾需要检验结果；所给资料里没有。' },
+        { s: 'P波及QRS', st: 'NV', d: 'QRS 窄。', ok: true },
+      ],
+      teacher: [
+        ['心率及节律', 'AB', '心房颤动伴快速心室率，平均约 125 次/分。'],
+        ['心电轴', 'AB', '电轴右偏。'],
+        ['ST-T', 'AB', 'V2–V4 T 波高尖，建议结合血钾。'],
+        ['P波及QRS', 'NE', 'V1–V3 中段一个形态不同的搏动，可疑室性早搏或差异传导，需长节律条确认。'],
+      ],
+    },
+  ],
+}

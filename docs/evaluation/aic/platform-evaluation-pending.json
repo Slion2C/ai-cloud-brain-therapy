@@ -1,0 +1,32 @@
+{
+  "schema": "aic-platform-evaluation-v3",
+  "labelStatus": "PENDING",
+  "clinicalEvaluation": {
+    "predictionMode": "LOCAL_CPU_DEMO",
+    "reviewMode": "PENDING",
+    "dataAccessStatus": "NOT_VERIFIED",
+    "modelRevision": "demo-cpu-baseline-v1",
+    "frozenTestSetSha256": null
+  },
+  "runtime": { "executionMode": "LOCAL_CPU_DEMO", "demoOnly": true },
+  "annotationAudit": {
+    "raterIds": [],
+    "adjudicatorRequired": true,
+    "adjudicationStatus": "PENDING"
+  },
+  "splitAudit": { "patientDisjoint": false },
+  "trainingOverlap": { "status": "UNKNOWN", "overlapCount": null },
+  "triage": [],
+  "lab": [],
+  "prescription": [],
+  "evidence": [],
+  "imaging": [],
+  "repeatAnnotations": [],
+  "performance": [],
+  "gateAblations": {
+    "none": [],
+    "source_validity": [],
+    "source_version": [],
+    "claim_level": []
+  }
+}

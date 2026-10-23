@@ -1,0 +1,14 @@
+[Unit]
+Description=Renew Cloudbrain public HTTPS certificate and reload Nginx
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=azureuser
+SupplementaryGroups=docker
+WorkingDirectory=/home/azureuser/cloudbrain-app/deploy
+ExecStart=/bin/bash /home/azureuser/cloudbrain-app/deploy/renew-public-https.sh
+TimeoutStartSec=15min
+

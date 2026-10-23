@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cloudbrain.local/schemas/aic-clinical-labels-v2.json",
+  "title": "AIC 脱敏临床标注（患者级、可追溯）",
+  "description": "临床标签的结构契约。未完成或争议标签不能进入医学指标分母。subjectId 只能使用脱敏伪名，不得写入患者姓名、电话、账号或业务 ID。",
+  "type": "object",
+  "required": ["schema", "labelVersion", "domain", "split", "expert", "annotationAudit", "annotations", "repeatAnnotations", "splitAudit", "trainingOverlap"],
+  "properties": {
+    "schema": { "const": "aic-clinical-labels-v2" },
+    "labelVersion": { "type": "string", "minLength": 1 },
+    "domain": { "enum": ["triage", "lab", "prescription", "imaging", "evidence"] },
+    "split": {
+      "oneOf": [
+        { "enum": ["train", "development", "test"] },
+        { "type": "array", "items": { "enum": ["train", "development", "test"] }, "minItems": 1, "uniqueItems": true }
+      ]
+    },
+    "expert": {
+      "type": "object",
+      "required": ["id", "role"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.-]+$" },
+        "role": { "type": "string", "minLength": 1 },
+        "institution": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "annotationAudit": {
+      "type": "object",
+      "description": "每个临床域必须由两名独立标注者完成，分歧由第三人仲裁。",
+      "required": ["raterIds", "adjudicatorRequired", "adjudicationStatus"],
+      "properties": {
+        "raterIds": { "type": "array", "items": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.-]+$" }, "minItems": 2, "uniqueItems": true },
+        "adjudicatorRequired": { "const": true },
+        "adjudicatorId": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.-]+$" },
+        "adjudicationStatus": { "enum": ["PENDING", "COMPLETE", "NOT_REQUIRED"] },
+        "checkedAt": { "type": "string", "format": "date-time" }
+      },
+      "allOf": [{ "if": { "properties": { "adjudicationStatus": { "const": "COMPLETE" } } }, "then": { "required": ["adjudicatorId", "checkedAt"] } }],
+      "additionalProperties": false
+    },
+    "annotations": { "$ref": "#/$defs/annotationList", "minItems": 1 },
+    "repeatAnnotations": { "$ref": "#/$defs/repeatList" },
+    "splitAudit": { "$ref": "#/$defs/splitAudit" },
+    "trainingOverlap": { "$ref": "#/$defs/trainingOverlap" }
+  },
+  "$defs": {
+    "annotation": {
+      "type": "object",
+      "required": ["annotationId", "caseId", "subjectId", "source", "reason", "labelVersion", "status", "annotatedAt", "split"],
+      "properties": {
+        "annotationId": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "caseId": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "source": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "labelVersion": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["PENDING", "LABELED", "DISPUTED"] },
+        "annotatedAt": { "type": "string", "format": "date-time" },
+        "split": { "enum": ["train", "development", "test"] },
+        "label": { "type": "object" },
+        "raterId": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.-]+$" },
+        "rationale": { "type": "string", "minLength": 1 },
+        "adjudicatedBy": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "repeatAnnotation": {
+      "type": "object",
+      "required": ["annotationId", "repeatOf", "repeatReason", "caseId", "subjectId", "source", "reason", "labelVersion", "status", "annotatedAt", "split"],
+      "properties": {
+        "annotationId": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "repeatOf": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "repeatReason": { "type": "string", "minLength": 1 },
+        "caseId": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "source": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "labelVersion": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["PENDING", "LABELED", "DISPUTED"] },
+        "annotatedAt": { "type": "string", "format": "date-time" },
+        "split": { "enum": ["train", "development", "test"] },
+        "label": { "type": "object" },
+        "raterId": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.-]+$" },
+        "rationale": { "type": "string", "minLength": 1 },
+        "adjudicatedBy": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "annotationList": { "type": "array", "items": { "$ref": "#/$defs/annotation" } },
+    "repeatList": { "type": "array", "items": { "$ref": "#/$defs/repeatAnnotation" } },
+    "splitAudit": {
+      "type": "object",
+      "required": ["patientDisjoint", "checkedAt"],
+      "properties": {
+        "patientDisjoint": { "const": true },
+        "checkedAt": { "type": "string", "format": "date-time" },
+        "method": { "type": "string", "minLength": 1 },
+        "trainSubjectCount": { "type": "integer", "minimum": 0 },
+        "developmentSubjectCount": { "type": "integer", "minimum": 0 },
+        "testSubjectCount": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "trainingOverlap": {
+      "type": "object",
+      "description": "训练/开发/测试及外部预训练数据重叠检查。未明确验证为零不得评分。",
+      "required": ["status", "overlapCount", "checkedAt", "method"],
+      "properties": {
+        "status": { "const": "VALIDATED" },
+        "overlapCount": { "type": "integer", "minimum": 0, "maximum": 0 },
+        "checkedAt": { "type": "string", "format": "date-time" },
+        "method": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

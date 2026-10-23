@@ -1,0 +1,10 @@
+# Use the already running host-side Python gateway and SSH tunnel.
+# The token is supplied through the shell environment at startup; do not commit it.
+services:
+  inspection-service:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      LESION_ENABLED: ${LESION_ENABLED:-true}
+      LESION_GATEWAY_URL: http://host.docker.internal:8096
+      LESION_SERVICE_TOKEN: ${LESION_SERVICE_TOKEN:?LESION_SERVICE_TOKEN is required}

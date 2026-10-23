@@ -1,0 +1,12 @@
+**/target
+**/node_modules
+**/.git
+**/.idea
+*.tgz
+*.zip
+ai-cloud-brain-tests-only
+combined-port
+services
+docs
+frontend
+scripts

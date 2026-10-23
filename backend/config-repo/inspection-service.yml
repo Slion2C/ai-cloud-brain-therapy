@@ -1,0 +1,29 @@
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+spring:
+  flyway:
+    enabled: false
+  servlet:
+    multipart:
+      max-file-size: ${STORAGE_MAX_FILE_SIZE:60MB}
+      max-request-size: ${STORAGE_MAX_FILE_SIZE:60MB}
+
+cloudbrain:
+  storage:
+    minio:
+      enabled: ${MINIO_ENABLED:true}
+      endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+      public-endpoint: ${MINIO_PUBLIC_ENDPOINT:}
+      access-key: ${MINIO_ACCESS_KEY:minioadmin}
+      secret-key: ${MINIO_SECRET_KEY:minioadmin}
+      region: ${MINIO_REGION:us-east-1}
+      exam-bucket: ${MINIO_EXAM_BUCKET:exam-attachments}
+      presigned-upload-expiry-minutes: ${MINIO_UPLOAD_EXPIRY_MINUTES:15}
+      presigned-download-expiry-minutes: ${MINIO_DOWNLOAD_EXPIRY_MINUTES:60}
+      max-file-size-bytes: ${MINIO_MAX_FILE_SIZE_BYTES:52428800}
+      allowed-mime-types: ${MINIO_ALLOWED_MIME_TYPES:image/jpeg,image/png,image/webp,application/pdf}

@@ -1,0 +1,56 @@
+{
+  "dataset": "PTB-XL 1.0.3",
+  "licence": "CC BY 4.0",
+  "provenance": "PTB-XL 1.0.3（PhysioNet，CC BY 4.0）公开心电图记录，按 25 mm/s、10 mm/mV 重新绘制为十二导联图；患者信息为虚构。引用：Wagner P, et al. PTB-XL, a large publicly available electrocardiography dataset. Sci Data 2020;7:154.",
+  "cases": [
+    {
+      "code": "EX-ECG-01", "no": 60, "record": "records500/00000/00057_hr", "image": "assets/out/ecg-00057.png",
+      "age": 26, "gender": "男", "title": "青年男性体检心电图", "clinicalContext": "青年男性，入职体检，无不适。",
+      "scenarioId": "ECG_NORMAL", "category": "NORMAL", "stars": 1,
+      "label": "NORM（数据集，人工复核）",
+      "reference": ["窦性心律，心率约 60–70 次/分", "QRS 窄，电轴正常", "未见明确 ST-T 异常"]
+    },
+    {
+      "code": "EX-ECG-02", "no": 61, "record": "records500/08000/08215_hr", "image": "assets/out/ecg-08215.png",
+      "age": 71, "gender": "女", "title": "老年女性心悸心电图", "clinicalContext": "老年女性，间断心悸 1 周。",
+      "scenarioId": "ECG_ABNORMAL", "category": "ABNORMAL", "stars": 1,
+      "label": "AFIB（数据集）",
+      "reference": ["心房颤动：RR 绝对不齐，P 波消失，基线见细小颤动波", "平均心室率约 78 次/分", "QRS 窄", "肢导电压偏低"]
+    },
+    {
+      "code": "EX-ECG-03", "no": 62, "record": "records500/10000/10003_hr", "image": "assets/out/ecg-10003.png",
+      "age": 65, "gender": "女", "title": "老年女性胸闷心电图", "clinicalContext": "老年女性，活动后胸闷 1 个月。",
+      "scenarioId": "ECG_ABNORMAL", "category": "ABNORMAL", "stars": 2,
+      "label": "CRBBB（数据集）",
+      "reference": ["窦性心律", "完全性右束支传导阻滞：V1–V3 rsR′，QRS 增宽，I 导 S 波宽钝", "V1–V3 ST 压低、T 倒置为继发性改变"]
+    },
+    {
+      "code": "EX-ECG-04", "no": 63, "record": "records500/04000/04016_hr", "image": "assets/out/ecg-04016.png",
+      "age": null, "gender": null, "title": "术前常规心电图", "clinicalContext": "择期手术术前常规检查，无胸痛。",
+      "scenarioId": "ECG_CONFLICT", "category": "ABNORMAL", "stars": 2,
+      "label": "CLBBB（数据集）",
+      "reference": ["窦性心律，心率约 70 次/分", "完全性左束支传导阻滞：QRS 约 140–150 ms，I、aVL 宽钝切迹 R 波，V1–V3 深宽 QS/rS", "V1–V3 ST 抬高为继发性改变（与 QRS 主波方向相反），不应判为急性前壁 ST 抬高", "电轴左偏"]
+    },
+    {
+      "code": "EX-ECG-05", "no": 64, "record": "records500/03000/03314_hr", "image": "assets/out/ecg-03314.png",
+      "age": 59, "gender": "女", "title": "中年女性心电图复查", "clinicalContext": "中年女性，门诊复查心电图。",
+      "scenarioId": "ECG_ABNORMAL", "category": "ABNORMAL", "stars": 2,
+      "label": "IMI 100（数据集；报告：evolving inferior infarct with apical involvement）",
+      "reference": ["窦性心律，轻度窦性心律不齐", "II、III、aVF 以 Q/QS 为主，符合下壁心肌梗死（陈旧或演变期）", "电轴左偏", "V4–V6 T 波低平", "未见明确下壁 ST 抬高"]
+    },
+    {
+      "code": "EX-ECG-06", "no": 65, "record": "records500/10000/10157_hr", "image": "assets/out/ecg-10157.png",
+      "age": 79, "gender": "女", "title": "老年女性气短心电图", "clinicalContext": "老年女性，活动后气短 2 个月。",
+      "scenarioId": "ECG_ABNORMAL", "category": "ABNORMAL", "stars": 3,
+      "label": "IMI（数据集；报告：left axis deviation, possible old inferior infarct）",
+      "reference": ["窦性心律，心率约 83 次/分", "电轴左偏", "V1–V3 R 波递增不良", "下壁导联以负向波为主，可疑陈旧性下壁心梗（需与左前分支阻滞鉴别）", "V3 基线一过性抬高考虑伪影"]
+    },
+    {
+      "code": "EX-ECG-07", "no": 66, "record": "records500/04000/04106_hr", "image": "assets/out/ecg-04106.png",
+      "age": 60, "gender": "男", "title": "中年男性心电图", "clinicalContext": "中年男性，门诊随访。",
+      "scenarioId": "ECG_QUALITY", "category": "LOW_QUALITY", "stars": 2,
+      "label": "IMI（数据集）；肢导噪声明显",
+      "reference": ["窦性心律", "III 导 QS 伴 T 倒置", "肢导及 II 导节律条噪声明显，P 波与 PR 间期难以评估"]
+    }
+  ]
+}

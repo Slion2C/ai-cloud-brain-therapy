@@ -1,0 +1,70 @@
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+cloudbrain:
+  auth:
+    jwt-secret: ${JWT_SECRET:cloudbrain-demo-jwt-secret-key-please-change-in-production-2026}
+    current-key-id: ${JWT_KEY_ID_CURRENT:current}
+    current-secret: ${JWT_SECRET_CURRENT:}
+    previous-key-id: ${JWT_KEY_ID_PREVIOUS:}
+    previous-secret: ${JWT_SECRET_PREVIOUS:}
+  internal:
+    enabled: ${INTERNAL_SERVICE_AUTH_ENABLED:true}
+    service-name: ${INTERNAL_SERVICE_NAME:${spring.application.name}}
+    signature-secret: ${INTERNAL_SIGNATURE_SECRET:cloudbrain-internal-demo-secret-please-change}
+    current-key-id: ${INTERNAL_SIGNATURE_KEY_ID_CURRENT:current}
+    current-signature-secret: ${INTERNAL_SIGNATURE_SECRET_CURRENT:}
+    previous-key-id: ${INTERNAL_SIGNATURE_KEY_ID_PREVIOUS:}
+    previous-signature-secret: ${INTERNAL_SIGNATURE_SECRET_PREVIOUS:}
+    max-skew-seconds: ${INTERNAL_SIGNATURE_MAX_SKEW_SECONDS:300}
+    mtls:
+      enabled: ${INTERNAL_MTLS_ENABLED:false}
+      key-store: ${INTERNAL_MTLS_KEY_STORE:}
+      key-store-password: ${INTERNAL_MTLS_KEY_STORE_PASSWORD:}
+      key-store-type: ${INTERNAL_MTLS_KEY_STORE_TYPE:PKCS12}
+      trust-store: ${INTERNAL_MTLS_TRUST_STORE:}
+      trust-store-password: ${INTERNAL_MTLS_TRUST_STORE_PASSWORD:}
+      trust-store-type: ${INTERNAL_MTLS_TRUST_STORE_TYPE:PKCS12}
+  internal-services:
+    endpoints:
+      auth-service:
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_AUTH_SERVICE_BASE_URL:http://localhost:8082}
+      ai-service:
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_AI_SERVICE_BASE_URL:http://localhost:8083}
+      notification-service:
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_NOTIFICATION_SERVICE_BASE_URL:http://localhost:8084}
+      registration-service:
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_REGISTRATION_SERVICE_BASE_URL:http://localhost:8085}
+      outpatient-service:
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_OUTPATIENT_SERVICE_BASE_URL:http://localhost:8086}
+      prescription-service:
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_PRESCRIPTION_SERVICE_BASE_URL:http://localhost:8087}
+      inspection-service:
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_INSPECTION_SERVICE_BASE_URL:http://localhost:8088}
+      admin-service:
+        base-url: ${CLOUDBRAIN_INTERNAL_SERVICES_ENDPOINTS_ADMIN_SERVICE_BASE_URL:http://localhost:8089}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+server:
+  ssl:
+    enabled: ${SERVER_SSL_ENABLED:true}
+    key-store: ${SERVER_SSL_KEY_STORE:${INTERNAL_MTLS_KEY_STORE:}}
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:${INTERNAL_MTLS_KEY_STORE_PASSWORD:}}
+    key-store-type: ${SERVER_SSL_KEY_STORE_TYPE:${INTERNAL_MTLS_KEY_STORE_TYPE:PKCS12}}
+    trust-store: ${SERVER_SSL_TRUST_STORE:${INTERNAL_MTLS_TRUST_STORE:}}
+    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:${INTERNAL_MTLS_TRUST_STORE_PASSWORD:}}
+    trust-store-type: ${SERVER_SSL_TRUST_STORE_TYPE:${INTERNAL_MTLS_TRUST_STORE_TYPE:PKCS12}}
+    client-auth: ${SERVER_SSL_CLIENT_AUTH:need}
+
+cloudbrain:
+  internal:
+    mtls:
+      enabled: ${INTERNAL_MTLS_ENABLED:true}
