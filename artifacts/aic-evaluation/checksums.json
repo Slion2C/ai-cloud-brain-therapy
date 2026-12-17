@@ -1,9 +1,9 @@
 {
   "schema": "aic-checksums-v1",
-  "generatedAt": "2026-12-17T05:34:37.094Z",
+  "generatedAt": "2026-12-17T14:07:21.905Z",
   "textLineEndings": "LF",
   "files": {
-    ".github/workflows/aic-p0.yml": "914ea61ba0aa21b975e1ac71b2c44bc2bf2a5fb2c908154fbd0a1fa763849855",
+    ".github/workflows/aic-p0.yml": "7a31eb80e72dbaff91e548a74932618bea1dede45bae999f79c686a9e7845994",
     "artifacts/aic-evaluation/ai-relevance-labels.json": "6e18898176feff55c6ba6d45769396bc512fca78710b5a2797a991a502f9f6c2",
     "artifacts/aic-evaluation/ai-simulated-imaging-demo-start.json": "34016b12eb4c81b132aeaebc4a3f068fd2ef10d08c863587db6ed09f421396bd",
     "artifacts/aic-evaluation/ai-simulated-review-report.json": "5744e72041bf06b7f1ba0aa90383bd1b55343c0101301b133189b526633a0ee1",
@@ -317,7 +317,7 @@
     "scripts/audit_imported_aic_datasets.py": "8b80b033574df40b04c8e0b9fb8b51f27d6bdbbdfc67d51303a0235d64c4ce8c",
     "scripts/audit_lidc_derived_demo.py": "5949e230900c67a75e2dcebc101e84160720675f53d7930b352d6c5c58cec194",
     "scripts/ci/aic-p0.sh": "3719f4b94990cd5cc592d06a8130ba5013d76097df09f41bd08e712853302b64",
-    "scripts/create-aic-checksums.mjs": "9eba7f878a19065c44c6e5fc05355d0a679210ee05479695101ad212e106b1da",
+    "scripts/create-aic-checksums.mjs": "a08983fee5d5a6e0ce2453593b32ba63fa614561d03d9a3edfa1b1a45f199b99",
     "scripts/deploy_lidc_demo_health_patch.py": "f8add11013008cd29cfde41de1907a07c664c2cb1c8b6883c915e63aa91471c1",
     "scripts/evaluate-aic-platform.mjs": "4103e999bc6ed149d53f7269ab37dfbb9d3d0c3614d0583cd299df5acfb30ec0",
     "scripts/lib/aic-clinical-metrics.mjs": "4d1aa5b40bc66460afc75d169ff8327a612ac0f137b0ff603c67903d0115e1e4",

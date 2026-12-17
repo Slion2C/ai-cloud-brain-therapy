@@ -106,6 +106,15 @@ artifacts/aic-evaluation/p1-original100-20261018/*
 !artifacts/aic-evaluation/p1-original100-20261018/versions.json
 !artifacts/aic-evaluation/p1-original100-20261018/infer-smoke.json
 !artifacts/aic-evaluation/p1-original100-20261018/SHA256.json
+!artifacts/aic-evaluation/lesion-gpu-technical-smoke.json
+!artifacts/aic-evaluation/p1-selfsup-crossfov-execution-20261018/
+artifacts/aic-evaluation/p1-selfsup-crossfov-execution-20261018/*
+!artifacts/aic-evaluation/p1-selfsup-crossfov-execution-20261018/checksums.json
+!artifacts/aic-evaluation/p1-selfsup-crossfov-execution-20261018/report.json
+!artifacts/aic-evaluation/p1-selfsup-crossfov-resume-20261018/
+artifacts/aic-evaluation/p1-selfsup-crossfov-resume-20261018/*
+!artifacts/aic-evaluation/p1-selfsup-crossfov-resume-20261018/checksums.json
+!artifacts/aic-evaluation/p1-selfsup-crossfov-resume-20261018/report.json
 !artifacts/aic-evaluation/p2-20261017/
 artifacts/aic-evaluation/p2-20261017/*
 !artifacts/aic-evaluation/p2-20261017/report.json
