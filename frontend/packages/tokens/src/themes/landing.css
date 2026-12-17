@@ -1,3 +1,4 @@
+/* Landing page theme tokens */
 /* 设计 tokens — 与患者端 ai-cloud-brain-therapy/DESIGN.md 一致 */
 /* 调色板:智慧青主色 + OKLCH 中性色(青绿色染) */
 /* 既保留患者端新语义 token,也保留旧 token 名(alias)以兼容现有组件代码 */
@@ -122,3 +123,7 @@
     --wrap-pad: 48px;
   }
 }
+
+:root { --warning-soft: color-mix(in oklch, var(--warning) 12%, transparent); }
+:root { --surface-muted: color-mix(in oklch, var(--neutral-surface) 86%, var(--neutral-bg)); }
+

@@ -1,28 +1,28 @@
 import { config } from '@/config'
 import { getMockHandler } from './mockHandlers'
+import {
+  consumeLandingSessionHandoff as consumeSharedLandingHandoff,
+  createApiClient,
+  parseSseStream,
+  StreamRequestError,
+  type StreamErrorKind,
+} from '@cloud-brain/http-core'
 import type { SseEvent, TrainingConsentDetail, TrainingConsentScope, TrainingConsentSummary } from '@/types'
 
+export type { StreamErrorKind }
+export { StreamRequestError }
+
 const API_BASE_URL = config.apiBaseUrl
+const patientApiClient = createApiClient({
+  baseUrl: API_BASE_URL,
+  getToken: getPatientToken,
+  retryDelaysMs: [200, 400, 800],
+  retryableStatuses: [502, 503, 504],
+})
 
 function patientLoginPath(): string {
   const base = String(import.meta.env.BASE_URL || '/').replace(/\/+$/, '')
   return `${base || ''}/login` || '/login'
-}
-
-export type StreamErrorKind = 'network' | 'http' | 'protocol' | 'business'
-
-export class StreamRequestError extends Error {
-  readonly kind: StreamErrorKind
-  readonly status?: number
-  readonly cause?: unknown
-
-  constructor(kind: StreamErrorKind, message: string, status?: number, cause?: unknown) {
-    super(message)
-    this.name = 'StreamRequestError'
-    this.kind = kind
-    this.status = status
-    this.cause = cause
-  }
 }
 
 // ===== Token / Session 管理 =====
@@ -39,42 +39,19 @@ export function getPatientToken(): string | null {
  * gateway), then gets removed from the address bar immediately.
  */
 export function consumeLandingSessionHandoff(): boolean {
-  if (typeof window === 'undefined' || !window.location.hash) return false
-
-  const params = new URLSearchParams(window.location.hash.slice(1))
-  const encoded = params.get('landing_handoff')
-  if (!encoded) return false
-
-  let payload: unknown
-  try {
-    payload = JSON.parse(encoded)
-  } catch {
-    clearLandingHandoffFragment()
-    return false
-  }
-
-  const record = payload && typeof payload === 'object' ? payload as Record<string, unknown> : null
-  const token = typeof record?.token === 'string' ? record.token.trim() : ''
-  if (record?.role !== 'patient' || !token) {
-    clearLandingHandoffFragment()
-    return false
-  }
-
-  localStorage.setItem('patientToken', token)
-  // The landing page intentionally does not put profile data in the URL. A
-  // safe marker lets the Pinia store recognise the session; normal patient
-  // API calls can hydrate the complete profile afterwards.
-  const patient = record.patient && typeof record.patient === 'object' ? record.patient : {}
-  localStorage.setItem('patientInfo', JSON.stringify(patient))
-  window.dispatchEvent(new Event('patient-session-changed'))
-  clearLandingHandoffFragment(typeof record.hash === 'string' ? record.hash : '')
-  return true
-}
-
-function clearLandingHandoffFragment(restoreHash = ''): void {
-  if (typeof window === 'undefined') return
-  const safeHash = restoreHash ? `#${restoreHash.replace(/^#/, '')}` : ''
-  window.history.replaceState(window.history.state, document.title, `${window.location.pathname}${window.location.search}${safeHash}`)
+  return consumeSharedLandingHandoff({
+    role: 'patient',
+    restoreHash: true,
+    onSession: (record, token) => {
+      localStorage.setItem('patientToken', token)
+      // The landing page intentionally does not put profile data in the URL. A
+      // safe marker lets the Pinia store recognise the session; normal patient
+      // API calls can hydrate the complete profile afterwards.
+      const patient = record.patient && typeof record.patient === 'object' ? record.patient : {}
+      localStorage.setItem('patientInfo', JSON.stringify(patient))
+      window.dispatchEvent(new Event('patient-session-changed'))
+    },
+  })
 }
 
 export function savePatientSession(loginData: Record<string, any>): void {
@@ -120,10 +97,13 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   }
-  const token = getPatientToken()
-  if (token) headers.Authorization = `Bearer ${token}`
-
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers })
+  const response = await patientApiClient.request(path, {
+    method,
+    headers,
+    body: options.body as BodyInit | null | undefined,
+    signal: options.signal as AbortSignal | undefined,
+    skipRetry: method !== 'GET',
+  })
 
   // 先检查 HTTP 401，确保即使 body 非 JSON 也能跳转
   if (response.status === 401) {
@@ -199,7 +179,6 @@ export async function streamJson(
   const token = getPatientToken()
   if (token) headers.Authorization = `Bearer ${token}`
 
-  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
@@ -233,83 +212,15 @@ export async function streamJson(
       throw new StreamRequestError('http', message, response.status)
     }
 
-    reader = response.body?.getReader()
-    if (!reader) throw new Error('响应体不可读')
-
-    const decoder = new TextDecoder()
-    let buffer = ''
-    let currentEvent = ''
-    let dataLines: string[] = []
-
-    const dispatchEvent = () => {
-      if (!currentEvent && dataLines.length === 0) return
-      if (!currentEvent) {
-        throw new StreamRequestError('protocol', '流式响应协议异常：事件缺少 event 字段')
-      }
-      if (!isSseEventName(currentEvent)) {
-        throw new StreamRequestError('protocol', `流式响应协议异常：不支持的事件 ${currentEvent}`)
-      }
-      onEvent({ event: currentEvent, data: dataLines.join('\n') })
-      currentEvent = ''
-      dataLines = []
-    }
-
-    const processLine = (rawLine: string) => {
-      const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine
-      if (line === '') {
-        dispatchEvent()
-        return
-      }
-      if (line.startsWith(':')) return
-
-      const separator = line.indexOf(':')
-      const field = separator >= 0 ? line.slice(0, separator) : line
-      let value = separator >= 0 ? line.slice(separator + 1) : ''
-      if (value.startsWith(' ')) value = value.slice(1)
-
-      if (field === 'event') currentEvent = value.trim()
-      if (field === 'data') dataLines.push(value)
-      // id/retry 以及未知字段不影响本次业务事件。
-    }
-
-    const processText = (text: string) => {
-      buffer += text
-      let lineEnd = buffer.indexOf('\n')
-      while (lineEnd >= 0) {
-        processLine(buffer.slice(0, lineEnd))
-        buffer = buffer.slice(lineEnd + 1)
-        lineEnd = buffer.indexOf('\n')
-      }
-    }
-
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      processText(decoder.decode(value, { stream: true }))
-    }
-
-    processText(decoder.decode())
-    // SSE 通常以空行结束；若服务端在最后一个空行前关闭连接，只分发
-    // 已经完整收到的实际 event，不把残留 data 伪造成 final。
-    if (buffer) {
-      processLine(buffer)
-      buffer = ''
-    }
-    dispatchEvent()
-  } catch (e: any) {
-    if (reader) {
-      try { await reader.cancel() } catch { /* 连接已经关闭 */ }
-    }
+    await parseSseStream(response.body, {
+      allowedEvents: ['start', 'delta', 'final', 'error', 'done'],
+      onEvent: (event) => onEvent(event as SseEvent),
+    })
+  } catch (e: unknown) {
     const err = toStreamError(e, 'network', '流式请求连接失败')
     notifyStreamError(onError, err)
     throw err
-  } finally {
-    reader?.releaseLock()
   }
-}
-
-function isSseEventName(value: string): value is SseEvent['event'] {
-  return value === 'start' || value === 'delta' || value === 'final' || value === 'error' || value === 'done'
 }
 
 function toStreamError(error: unknown, fallbackKind: StreamErrorKind, fallbackMessage: string): StreamRequestError {

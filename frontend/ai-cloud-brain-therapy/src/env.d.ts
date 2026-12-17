@@ -17,3 +17,7 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+declare module '@cloud-brain/tokens'
+declare module '@cloud-brain/tokens/element-overrides.scss'
+declare module '@cloud-brain/tokens/themes/patient.css'

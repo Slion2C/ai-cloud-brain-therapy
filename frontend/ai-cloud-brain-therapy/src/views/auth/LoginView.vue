@@ -158,7 +158,6 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
@@ -193,7 +192,7 @@ const captchaToken = ref('')
 const captchaPhone = ref('')
 const captchaSending = ref(false)
 const privacyConsent = ref(false)
-let codeTimer = null
+let codeTimer: number | undefined = undefined
 
 const features = [
   {
@@ -234,21 +233,22 @@ async function sendVerificationCode() {
     captchaPhone.value = candidate
     startCodeCountdown()
   } catch (error) {
-    errorMsg.value = error.message || '验证码发送失败'
-    if (error.status === 429 || error.code === 429) startCodeCountdown()
+    const err = error as { message?: string; status?: number; code?: number }
+    errorMsg.value = err.message || '验证码发送失败'
+    if (err.status === 429 || err.code === 429) startCodeCountdown()
   } finally {
     captchaSending.value = false
   }
 }
 
 function startCodeCountdown() {
-  clearInterval(codeTimer)
+  window.clearInterval(codeTimer)
   const deadline = Date.now() + 60000
   codeCountdown.value = 60
-  codeTimer = setInterval(() => {
+  codeTimer = window.setInterval(() => {
     codeCountdown.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
     if (codeCountdown.value <= 0) {
-      clearInterval(codeTimer)
+      window.clearInterval(codeTimer)
     }
   }, 1000)
 }
@@ -298,7 +298,8 @@ async function handleLogin() {
       router.push(redirect)
     }
   } catch (error) {
-    errorMsg.value = error.message || '登录失败'
+    const err = error as { message?: string }
+    errorMsg.value = err.message || '登录失败'
   } finally {
     loading.value = false
   }
@@ -315,13 +316,13 @@ onMounted(() => {
     } catch { /* ignore */ }
   }
 })
-onUnmounted(() => clearInterval(codeTimer))
+onUnmounted(() => window.clearInterval(codeTimer))
 watch(phone, (value) => {
   if (value.trim() !== captchaPhone.value) {
     captchaToken.value = ''
     code.value = ''
     codeCountdown.value = 0
-    clearInterval(codeTimer)
+    window.clearInterval(codeTimer)
   }
 })
 </script>

@@ -4,7 +4,7 @@
 
       <div class="page-head" v-animate>
         <nav class="breadcrumb" aria-label="breadcrumb">
-          <a href="/">首页</a>
+          <router-link to="/">首页</router-link>
           <span class="sep">/</span>
           <span class="current">处方记录</span>
         </nav>
@@ -26,7 +26,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载处方记录失败</p>
-        <button type="primary" size="small" @click="retryLoad">重新加载</button>
+        <button type="button" size="small" @click="retryLoad">重新加载</button>
       </div>
 
       <!-- Empty -->
@@ -73,7 +73,7 @@
             <p>{{ selectedPrescription.diagnosis }}</p>
           </div>
           <div class="detail-meds">
-            <div v-for="item in selectedPrescription.items" :key="item.itemId" class="detail-med">
+            <div v-for="(item, index) in selectedPrescription.items" :key="index" class="detail-med">
               <strong>{{ item.drugName }}</strong>
               <span>{{ item.specification }} · {{ item.dosage }} · {{ item.frequency }} · {{ item.usageMethod }} · {{ item.quantity }}</span>
               <small v-if="item.notes">{{ item.notes }}</small>
@@ -87,43 +87,48 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRecords } from '@/composables/useRecords'
+import type { PrescriptionDetail, PrescriptionSummary } from '@/types'
 
 const { getPrescriptionList, getPrescriptionDetail } = useRecords()
 
 const loading = ref(true)
 const error = ref(false)
-const selectedPrescription = ref(null)
-const prescriptions = ref([])
+const selectedPrescription = ref<PrescriptionDetail | null>(null)
+interface PrescriptionRow {
+  id: number; no: string; dept: string; doctor: string; date: string
+  status: string; statusLabel: string; remaining: number
+  medications: Array<{ name: string; dosage: string; frequency: string }>
+}
+const prescriptions = ref<PrescriptionRow[]>([])
 const detailOpen = ref(false)
 const dialogWidth = ref('600px')
 function updateDialogWidth() { dialogWidth.value = window.innerWidth < 640 ? 'calc(100vw - 32px)' : '600px' }
 onMounted(() => { updateDialogWidth(); window.addEventListener('resize', updateDialogWidth) })
 onBeforeUnmount(() => window.removeEventListener('resize', updateDialogWidth))
 
-function formatDate(iso) {
+function formatDate(iso?: string | null) {
   if (!iso) return '—'
   iso = iso.slice(0, 10)
   const [y, m, d] = iso.split('-')
   return `${y}/${m}/${d}`
 }
 
-function mapStatus(status) {
+function mapStatus(status: string) {
   return status === 'PENDING_DISPENSE' ? 'pending' : 'done'
 }
 
 async function loadPrescriptions() {
-  const list = await getPrescriptionList()
+  const list = await getPrescriptionList() as Array<PrescriptionSummary & { departmentName?: string; statusLabel?: string }>
   prescriptions.value = list.map(item => ({
     id: item.prescriptionId,
     no: item.prescriptionNo,
-    dept: item.departmentName,
+    dept: item.departmentName ?? '',
     doctor: item.doctorName,
     date: item.createdAt,
     status: mapStatus(item.status),
-    statusLabel: item.statusLabel,
+    statusLabel: item.statusLabel ?? item.statusText ?? '',
     remaining: 2,
     medications: item.items.map(med => ({
       name: med.drugName,
@@ -133,7 +138,7 @@ async function loadPrescriptions() {
   }))
 }
 
-async function openPrescription(rx) {
+async function openPrescription(rx: { id: number }) {
   try {
     selectedPrescription.value = await getPrescriptionDetail(rx.id)
     detailOpen.value = true

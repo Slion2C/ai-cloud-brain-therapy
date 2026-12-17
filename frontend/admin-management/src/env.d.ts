@@ -5,3 +5,6 @@ declare module '*.vue' {
   const component: DefineComponent<{}, {}, any>
   export default component
 }
+
+declare module '@cloud-brain/tokens'
+declare module '@cloud-brain/tokens/element-overrides.scss'

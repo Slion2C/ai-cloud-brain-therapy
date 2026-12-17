@@ -1,7 +1,13 @@
 import { config } from '@/config'
+import {
+  addLocalSessionHandoff as addSharedLocalSessionHandoff,
+  createApiClient,
+  createMockRegistry,
+  type DoctorRoleId,
+  type LandingRole,
+} from '@cloud-brain/http-core'
 
-export type LandingRole = 'patient' | 'doctor'
-export type DoctorRoleId = 'doctor' | 'exam' | 'lab' | 'pharmacy' | 'student'
+export type { DoctorRoleId, LandingRole }
 
 export interface PatientLoginRequest {
   loginMode?: 'PASSWORD' | 'PHONE_CODE'
@@ -43,21 +49,20 @@ export interface CaptchaResponse {
 }
 
 export type LandingMockHandler = (body: unknown) => unknown | Promise<unknown>
-const mockHandlers = new Map<string, LandingMockHandler>()
+const mockRegistry = createMockRegistry<unknown>()
+const landingApiClient = createApiClient({
+  baseUrl: () => config.apiBaseUrl,
+  retryDelaysMs: [200, 400, 800],
+  retryableStatuses: [502, 503, 504],
+})
 
 /** Register a deterministic handler in VITE_USE_MOCK mode (used by demos/tests). */
 export function registerLandingMock(path: string, handler: LandingMockHandler): void {
-  mockHandlers.set(path, handler)
+  mockRegistry.register(`* ${path}`, handler)
 }
 
 export function clearLandingMocks(): void {
-  mockHandlers.clear()
-}
-
-function endpoint(path: string): string {
-  if (/^https?:\/\//i.test(path)) return path
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`
-  return `${config.apiBaseUrl}${normalizedPath}`
+  mockRegistry.clear()
 }
 
 export class LandingRequestError extends Error {
@@ -86,7 +91,7 @@ function errorMessage(payload: unknown, fallback: string): string {
 /** Request wrapper that understands the project's {code, message, data} envelope. */
 export async function requestJson<T>(path: string, body?: unknown, init: RequestInit = {}): Promise<T> {
   if (config.useMock) {
-    const handler = mockHandlers.get(path)
+    const handler = mockRegistry.find('GET', path) ?? mockRegistry.find('POST', path)
     if (!handler) throw new LandingRequestError(`未配置模拟接口：${path}`, 'network')
     const result = await handler(body)
     const payload = result && typeof result === 'object' ? result as Record<string, unknown> : { data: result }
@@ -96,15 +101,18 @@ export async function requestJson<T>(path: string, body?: unknown, init: Request
     return (('data' in payload) ? payload.data : payload) as T
   }
 
-  const headers = new Headers(init.headers)
-  if (body !== undefined && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  const headers: Record<string, string> = {}
+  new Headers(init.headers).forEach((value, key) => { headers[key] = value })
+  if (body !== undefined && !('Content-Type' in headers) && !('content-type' in headers)) headers['Content-Type'] = 'application/json'
   let response: Response
   try {
-    response = await fetch(endpoint(path), {
-      ...init,
-      method: init.method || (body === undefined ? 'GET' : 'POST'),
+    const method = (init.method || (body === undefined ? 'GET' : 'POST')).toUpperCase()
+    response = await landingApiClient.request(path, {
+      method,
       headers,
-      body: body === undefined ? init.body : JSON.stringify(body),
+      body: (body === undefined ? init.body : JSON.stringify(body)) as BodyInit | null | undefined,
+      signal: init.signal ?? undefined,
+      skipRetry: method !== 'GET',
     })
   } catch (cause) {
     const detail = cause instanceof Error ? `：${cause.message}` : ''
@@ -180,19 +188,11 @@ export function isLoggedIn(role: LandingRole): boolean {
  */
 export function addLocalSessionHandoff(target: string, role: LandingRole): string {
   const token = role === 'patient' ? getPatientToken() : getDoctorToken()
-  if (!token) return target
-  let url: URL
-  try { url = new URL(target, window.location.origin) } catch { return target }
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-  if (!loopback || url.origin === window.location.origin) return target
-  const payload = {
+  return addSharedLocalSessionHandoff(target, {
     role,
     token,
     roleId: role === 'doctor' ? getDoctorRoleId() : undefined,
-    hash: url.hash.replace(/^#/, ''),
-  }
-  url.hash = `landing_handoff=${encodeURIComponent(JSON.stringify(payload))}`
-  return url.toString()
+  })
 }
 
 export async function sendCaptcha(phone: string): Promise<CaptchaResponse> {

@@ -24,9 +24,9 @@
       <template v-else>
         <div class="page-head" v-animate>
           <nav class="breadcrumb" aria-label="breadcrumb">
-            <a href="/">首页</a>
+            <router-link to="/">首页</router-link>
             <span class="sep">/</span>
-            <a href="/triage">智能分诊</a>
+            <router-link to="/triage">智能分诊</router-link>
             <span class="sep">/</span>
             <span class="current">分诊结果</span>
           </nav>

@@ -4,7 +4,7 @@
 
       <div class="page-head" v-animate>
         <nav class="breadcrumb" aria-label="breadcrumb">
-          <a href="/">首页</a>
+          <router-link to="/">首页</router-link>
           <span class="sep">/</span>
           <span class="current">电子病历</span>
         </nav>
@@ -26,7 +26,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载病历记录失败，请重试</p>
-        <button type="primary" size="small" @click="retryLoad">重新加载</button>
+        <button type="button" size="small" @click="retryLoad">重新加载</button>
       </div>
 
       <!-- Empty -->
@@ -73,30 +73,34 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRecords } from '@/composables/useRecords'
+import type { MedicalRecordDetail, MedicalRecordSummary } from '@/types'
 
 const { getMedicalRecordList, getMedicalRecordDetail } = useRecords()
 
 const loading = ref(true)
 const error = ref(false)
-const selectedRecord = ref(null)
-const records = ref([])
+const selectedRecord = ref<MedicalRecordDetail | null>(null)
+interface MedicalRecordRow {
+  id: number; dept: string; doctor: string; date: string; chiefComplaint: string
+  diagnosis: string; treatment?: string; aiGenerated: boolean; doctorConfirmed: boolean
+}
+const records = ref<MedicalRecordRow[]>([])
 const detailOpen = ref(false)
 const dialogWidth = ref('1080px')
 function updateDialogWidth() { dialogWidth.value = window.innerWidth < 640 ? 'calc(100vw - 32px)' : 'min(1080px, 94vw)' }
 onMounted(() => { updateDialogWidth(); window.addEventListener('resize', updateDialogWidth) })
 onBeforeUnmount(() => window.removeEventListener('resize', updateDialogWidth))
 
-function formatDate(iso) {
+function formatDate(iso?: string | null) {
   if (!iso) return '—'
   iso = iso.slice(0, 10)
   const [y, m, d] = iso.split('-')
   return `${y}/${m}/${d}`
 }
 
-async function openRecord(rec) {
+async function openRecord(rec: { id: number }) {
   try {
     selectedRecord.value = await getMedicalRecordDetail(rec.id)
     detailOpen.value = true
@@ -104,7 +108,7 @@ async function openRecord(rec) {
 }
 
 async function loadRecords() {
-  const list = await getMedicalRecordList()
+  const list = await getMedicalRecordList() as Array<MedicalRecordSummary & { treatmentAdvice?: string }>
   records.value = list.map(item => ({
     id: item.recordId,
     dept: item.departmentName,
@@ -112,7 +116,7 @@ async function loadRecords() {
     date: item.visitTime,
     chiefComplaint: item.chiefComplaint,
     diagnosis: item.diagnosis,
-    treatment: item.treatmentAdvice,
+    treatment: item.treatmentAdvice ?? '',
     aiGenerated: item.aiGenerated,
     doctorConfirmed: item.doctorConfirmed
   }))

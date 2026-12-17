@@ -5,9 +5,9 @@
       <!-- ═══ Page head ═══ -->
       <div class="page-head" v-animate>
         <nav class="breadcrumb" aria-label="breadcrumb">
-          <a href="/">首页</a>
+          <router-link to="/">首页</router-link>
           <span class="sep">/</span>
-          <a href="/records">挂号记录</a>
+          <router-link to="/records">挂号记录</router-link>
           <span class="sep">/</span>
           <span class="current">生活与饮食推荐</span>
         </nav>

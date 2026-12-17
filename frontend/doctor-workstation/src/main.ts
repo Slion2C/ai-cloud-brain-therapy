@@ -4,8 +4,10 @@ import App from './App.vue'
 import router from './router'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
-import './assets/styles/design-tokens.css'
-import './assets/styles/element-overrides.scss'
+import '@cloud-brain/tokens'
+import '@cloud-brain/tokens/themes/doctor.css'
+import '@cloud-brain/tokens/element-overrides.scss'
+import './assets/styles/layout.css'
 import { consumeLandingSessionHandoff } from './api/sessionHandoff'
 
 // Must run before createRouter's auth guard evaluates the initial URL.
