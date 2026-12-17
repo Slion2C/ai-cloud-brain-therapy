@@ -48,8 +48,11 @@ deploy/
 ## 前置条件
 
 - **Docker** 24.0+（含 Docker Compose v2）
-- **内存**: 至少 8 GB 可用（全部服务约占 4-6 GB）
-- **磁盘**: 至少 10 GB 可用（含 Maven 依赖缓存和容器镜像）
+- **系统**: Ubuntu 22.04/24.04 x86_64（其他 Linux 需自行确认 Docker 与架构兼容）
+- **CPU**: 最低 2 核，推荐 4 核（在 VM 上执行 `deploy/release.sh` 构建镜像时更稳）
+- **内存**: 运行服务至少 8 GB 可用（全部服务约占 4-6 GB）；若同时在该 VM 上构建镜像，建议 12-16 GB 或配置 4 GB swap
+- **磁盘**: 运行至少 20 GB 可用，构建发布建议 40 GB 以上（含 Maven 依赖缓存、镜像与回执）
+- **网络**: 公网部署需固定公网 IP，并放行 TCP 80/443；GPU 推理主机不是必需，CPU 演示模式保持 `DEMO_ONLY`，远程 GPU 主机单独通过 SSH 隧道接入
 
 ## 快速启动
 
@@ -98,6 +101,26 @@ deploy/release.sh
 用 `up -d --no-build --pull never` 启动。需要跳过构建、仅恢复启动时，先确认所有
 目标镜像的 `org.opencontainers.image.revision` 等于 `BUILD_COMMIT`，再执行
 `SKIP_BUILD=1 deploy/release.sh`。
+
+### GitHub Actions 自动部署
+
+仓库提供 `.github/workflows/deploy.yml`，在 GitHub Actions 页面手动触发并输入
+`deploy` 后，会 SSH 到目标 VM 拉取当前提交并执行 `deploy/release.sh`。首次使用前在
+GitHub 仓库 `Settings → Secrets and variables → Actions` 配置：
+
+| Secret | 必填 | 说明 |
+|---|---|---|
+| `DEPLOY_HOST` | 是 | 目标 VM 的 IP 或域名 |
+| `DEPLOY_USER` | 是 | SSH 登录用户（需有 Docker 权限并能写部署目录） |
+| `DEPLOY_SSH_KEY` | 是 | 对应用户的私钥（建议专用部署密钥） |
+| `DEPLOY_PATH` | 是 | VM 上的仓库目录，例如 `/home/azureuser/cloudbrain-app` |
+| `DEPLOY_PORT` | 否 | SSH 端口，默认 `22` |
+| `DEPLOY_KNOWN_HOSTS` | 否 | 固定的 host key；不填时由 workflow 用 `ssh-keyscan` 获取 |
+| `DEPLOY_GIT_URL` | 否 | VM 拉取代码的 Git 地址，默认仓库 GitHub HTTPS 地址 |
+
+部署前 VM 必须已安装 Docker 24+/Compose v2，存在 `DEPLOY_PATH` 对应的 Git 仓库目录，
+并已按上面说明配置好未跟踪的 `deploy/.env`（含模型 Key、内部鉴权密钥和 HTTPS 配置）。
+自动化只构建和发布，不会把任何密钥写入仓库或日志。
 
 ## 启动顺序
 
