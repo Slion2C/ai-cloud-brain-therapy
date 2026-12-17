@@ -312,8 +312,9 @@ class PatientPhoneOnboardingIntegrationTest {
     @Test
     void phoneOnlyAccountsMustCompleteProfileAndCannotUseRandomPasswordHash() {
         var account = service.login(phone(PHONE, true)).patient();
+        // Generic credential error avoids revealing whether an account has a password or exists at all.
         assertThatThrownBy(() -> service.login(new PatientLoginRequest(account.username(), "Password8", "", "", false, null)))
-                .hasMessageContaining("尚未设置登录密码");
+                .hasMessage("账号或密码错误");
         assertThatThrownBy(() -> service.accountSecurity(account.patientId())).hasMessageContaining("先完善患者信息");
         assertThatThrownBy(() -> service.configureAccountCredentials(account.patientId(), credentials("patient_new", "Password8")))
                 .hasMessageContaining("先完善患者信息");

@@ -37,7 +37,8 @@ public class GatewayAuthProperties extends RotatingJwtProperties {
             "/doc.html",
             "/webjars/**",
             "/favicon.ico",
-            "/actuator/**",
+            "/actuator/health",
+            "/actuator/health/**",
             "/ws/**"
     ));
 

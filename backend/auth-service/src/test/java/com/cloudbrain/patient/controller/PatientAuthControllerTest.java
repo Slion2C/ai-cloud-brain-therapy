@@ -25,10 +25,10 @@ class PatientAuthControllerTest {
     void loginWithValidCredentialsReturnsToken() {
         var request = new PatientLoginRequest("patient001", "123456", "123456", "captcha", false, null);
         var profile = new PatientProfile(1L, "patient001", "小明", "138****5678", "PATIENT");
-        when(patientAuthService.login(any())).thenReturn(
+        when(patientAuthService.login(any(), any())).thenReturn(
                 new PatientLoginResponse("jwt-token", "Bearer", 7200L, profile, null));
 
-        var result = controller.login(request);
+        var result = controller.login(request, new org.springframework.mock.web.MockHttpServletRequest());
 
         assertThat(result.code()).isEqualTo(200);
         assertThat(result.data().token()).isEqualTo("jwt-token");
@@ -38,9 +38,9 @@ class PatientAuthControllerTest {
     @Test
     void loginWithWrongPasswordThrowsException() {
         var request = new PatientLoginRequest("patient001", "wrong", "123456", "captcha", false, null);
-        when(patientAuthService.login(any())).thenThrow(new BusinessException(400, "账号或密码错误"));
+        when(patientAuthService.login(any(), any())).thenThrow(new BusinessException(400, "账号或密码错误"));
 
-        assertThatThrownBy(() -> controller.login(request))
+        assertThatThrownBy(() -> controller.login(request, new org.springframework.mock.web.MockHttpServletRequest()))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("账号或密码错误");
     }

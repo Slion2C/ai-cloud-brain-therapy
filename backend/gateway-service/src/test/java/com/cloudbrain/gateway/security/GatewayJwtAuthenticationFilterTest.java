@@ -1469,9 +1469,11 @@ class GatewayJwtAuthenticationFilterTest {
                     "/doc.html",
                     "/webjars/**",
                     "/favicon.ico",
-                    "/actuator/**",
+                    "/actuator/health",
+                    "/actuator/health/**",
                     "/ws/**"
             );
+            assertThat(paths).doesNotContain("/actuator/**");
         }
 
         @Test

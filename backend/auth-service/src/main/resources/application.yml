@@ -28,6 +28,7 @@ cloudbrain:
     jwt-expire-seconds: ${JWT_EXPIRE_SECONDS:7200}
     remember-expire-days: ${REMEMBER_EXPIRE_DAYS:30}
     aes-secret: ${REMEMBER_AES_SECRET:cloudbrain-demo-aes-secret-2026-32bytes}
+    api-encryption-secret: ${API_ENCRYPTION_SECRET:cloudbrain-demo-api-encryption-secret-2026}
     mock-captcha-code: ${MOCK_CAPTCHA_CODE:123456}
     captcha-provider: ${CAPTCHA_PROVIDER:mock}
     aliyun-sms-enabled: ${ALIYUN_SMS_ENABLED:false}

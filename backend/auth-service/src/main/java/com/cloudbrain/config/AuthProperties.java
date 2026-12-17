@@ -9,6 +9,7 @@ public class AuthProperties extends RotatingJwtProperties {
     private long jwtExpireSeconds = 7200;
     private int rememberExpireDays = 30;
     private String aesSecret;
+    private String apiEncryptionSecret;
     private String mockCaptchaCode = "123456";
     /**
      * Captcha provider. Keep the default as mock so local development and the
@@ -47,6 +48,14 @@ public class AuthProperties extends RotatingJwtProperties {
 
     public void setAesSecret(String aesSecret) {
         this.aesSecret = aesSecret;
+    }
+
+    public String getApiEncryptionSecret() {
+        return hasText(apiEncryptionSecret) ? apiEncryptionSecret : aesSecret;
+    }
+
+    public void setApiEncryptionSecret(String apiEncryptionSecret) {
+        this.apiEncryptionSecret = apiEncryptionSecret;
     }
 
     public String getMockCaptchaCode() {

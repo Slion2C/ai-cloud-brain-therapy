@@ -1,5 +1,6 @@
 package com.cloudbrain.patient.controller;
 
+import com.cloudbrain.auth.service.ClientIpResolver;
 import com.cloudbrain.common.Result;
 import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.patient.dto.PatientLoginRequest;
@@ -10,6 +11,7 @@ import com.cloudbrain.patient.dto.PatientInfoUpdateRequest;
 import com.cloudbrain.patient.dto.PatientAccountSecurity;
 import com.cloudbrain.patient.dto.PatientAccountCredentialsRequest;
 import com.cloudbrain.patient.service.PatientAuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,8 +40,9 @@ public class PatientAuthController {
     }
 
     @PostMapping("/login")
-    public Result<PatientLoginResponse> login(@Valid @RequestBody PatientLoginRequest request) {
-        return Result.success(patientAuthService.login(request));
+    public Result<PatientLoginResponse> login(@Valid @RequestBody PatientLoginRequest request,
+                                              HttpServletRequest http) {
+        return Result.success(patientAuthService.login(request, ClientIpResolver.resolve(http)));
     }
 
     @GetMapping("/info")
