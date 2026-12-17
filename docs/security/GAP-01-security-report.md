@@ -135,7 +135,21 @@ X-Api-Encrypted: AES-GCM
 
 ## 6. 已知限制与后续
 
-- 登录锁定为单实例内存实现；若 auth-service 多副本部署，需要迁移到 Redis 等共享存储（当前评估/演示为单实例）。
+- 登录锁定为单实例内存实现；多副本部署时的改造见第 7 节「可行性修改 F-01」。
 - 接口加密为客户端可选协议，尚未默认强制；现行前端未发送 `X-Api-Encrypted`，保持兼容。后续可在网关/前端接入或生产 Nginx 强制 HTTPS。
 - MD5 仅用于完整性演示与校验，不可用于安全认证；正式安全场景应使用 SHA-256/HMAC。
 - 本次未对所有业务 Controller 做穷举式越权测试，重点覆盖登录、挂号、病历模块；其余模块建议在后续安全迭代中按同一用例模板补测。
+
+## 7. 可行性修改（后续可选，当前不实施）
+
+### F-01 多副本部署时将登录限流迁移到 Redis
+
+- **现状**：`deploy/docker-compose.yml` 中 `auth-service` 仅 1 个容器实例，`LoginAttemptService` 使用内存 `ConcurrentHashMap` 记录失败计数和锁定时间；`auth-service/pom.xml` 未引入 Redis 依赖。
+- **为什么需要修改**：多副本部署时网关将请求分发到不同 `auth-service` 实例，各实例内存不共享：同一账号在同一 IP 连续失败 5 次可能被分散到多个实例，导致永远无法触发锁定；锁也只在单个实例生效。
+- **建议方案**：
+  1. `auth-service` 引入 `spring-boot-starter-data-redis`，配置沿用现有 Redis 地址/密码环境变量。
+  2. 保留 `LoginAttemptService` 对外接口，新增 Redis 实现：失败 key `login:fail:{scope}:{username}:{ip}` 使用 `INCR + EXPIRE 600s`；达到 5 次写 `login:lock:{scope}:{username}:{ip}` 设置 600s TTL；`checkAllowed` 先查锁；`recordSuccess` 删除 fail/lock。
+  3. 明确 Redis 故障降级策略（建议记录告警并按风险选择 fail-closed 或限制性放行），补充 Redis 不可用/过期/并发测试。
+- **涉及范围**：`backend/auth-service/pom.xml`、`LoginAttemptService`（接口与 Redis 实现）、`config-repo/auth-service.yml`、`deploy/.env.example`、相关测试；不改变登录接口与客户端。
+- **触发条件**：`auth-service` 实际采用多副本部署或网关多实例负载均衡时。
+- **评估结论**：可行，预估 0.5–1 人日；当前单实例演示/实训部署不实施，作为最后一项后续待办保留。
