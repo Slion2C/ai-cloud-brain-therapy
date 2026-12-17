@@ -7,10 +7,12 @@
 1. 登录 Gitee，进入仓库首页，点击顶部 **流水线**。
 2. 首次使用按提示开通 **Gitee Go**（账号需绑定手机号；个人仓库有免费构建额度）。
 3. 开通后 Gitee Go 会识别 `.workflow/ci.yml` 为流水线 `CloudBrain CI`；无需额外创建环境变量或密钥。
-4. 推送到 `merge-mirror-20260927`、`refactor/*` 分支，或向任意分支提交 PR 时自动触发。
+4. 推送到 `master` 分支，或向任意分支提交 PR 时自动触发。
 
 > PR 触发时 Gitee Go 读取源分支最新 commit 中的 `.workflow/ci.yml`，并自动预合并目标分支代码。
 > 如果仓库中仍保留 Gitee Go 页面生成的旧流水线文件，需要确保 `.workflow/` 下只有当前配置，避免重复触发。
+>
+> 默认分支已统一为 `master`；旧的 `merge-mirror-20260927`、`refactor/*` 分支已清理。
 
 ## 流水线内容
 

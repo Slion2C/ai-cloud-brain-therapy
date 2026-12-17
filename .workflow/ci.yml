@@ -7,8 +7,7 @@ triggers:
   push:
     branches:
       include:
-        - '^merge-mirror-20260927$'
-        - '^refactor/.*$'
+        - '^master$'
   pr:
     branches:
       include:
