@@ -1,8 +1,14 @@
 # AI 智慧云脑诊疗平台 · 迁移进度
 
-**最后更新**: 2026-10-05
+**最后更新**: 2026-12-17
 **当前分支**: `master`
-**活跃功能**: AIC 竞赛版 AI 辅助医疗平台补强 — 证据门控、评测协议和合规材料已落地，临床标注与外部合规待补
+**活跃功能**: 全栈渐进式重构 Wave 1 · P0-A 研究代码隔离已完成，临床标签和外部合规仍待补
+
+## 全栈重构 Wave 1 · P0-A（2026-12-17）
+
+- 将 33 个 JBHI/LUNA25 研究文件从 `services/lesion-imaging` 无损迁出到 `research/jbhi-scale-gate`，实验脚本使用 `jbhi` 与 `experiments` 导入，通过 `PYTHONPATH=research/jbhi-scale-gate:services/lesion-imaging` 单向复用生产影像脚本。
+- 补齐 5 个公开 AIC/P1 聚合回执的跟踪规则，并在 checksum 脚本中规范 `.ps1` 的 LF 哈希，恢复 `artifacts/aic-evaluation/checksums.json` 在干净检出上的 453 文件一致性。
+- 验证：干净克隆下 `pytest services/lesion-imaging/tests -q` 197 项通过（无 scipy），`pytest research/jbhi-scale-gate/tests -q` 4 项通过，`bash scripts/ci/aic-p0.sh` 退出码 0；临床门禁继续按要求保持 `UNSCORABLE`。
 
 ## AIC P0 两周计划首轮落地（2026-10-09）
 
