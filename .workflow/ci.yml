@@ -1,0 +1,87 @@
+version: '1.0'
+name: cloudbrain-ci
+displayName: CloudBrain CI
+
+triggers:
+  trigger: auto
+  push:
+    branches:
+      include:
+        - '^merge-mirror-20260927$'
+        - '^refactor/.*$'
+  pr:
+    branches:
+      include:
+        - '.*'
+
+strategy:
+  blocking: true
+  stepTimeout: 60
+
+stages:
+  - name: validate
+    displayName: 静态门禁与编译测试
+    strategy: naturally
+    trigger: auto
+    executor: []
+    steps:
+      - step: build@nodejs
+        name: static_governance
+        displayName: AIC 静态门禁与 schema 校验
+        nodeVersion: '20.19.0'
+        commands:
+          - |
+            set -e
+            node scripts/verify-aic-p0.mjs
+            node scripts/validate-aic-schemas.mjs
+            node --test scripts/tests/evaluate-aic-platform.test.mjs scripts/tests/aic-clinical-metrics.test.mjs scripts/tests/validate-aic-schemas.test.mjs
+        caches:
+          - ~/.npm
+        notify: []
+        strategy:
+          retry: '0'
+
+      - step: build@nodejs
+        name: frontend_ci
+        displayName: 四个前端应用 type-check / test / build
+        nodeVersion: '20.19.0'
+        commands:
+          - |
+            set -e
+            npm config set registry https://registry.npmmirror.com
+            bash init.sh
+        caches:
+          - ~/.npm
+        notify: []
+        strategy:
+          retry: '0'
+
+      - step: build@maven
+        name: backend_ci
+        displayName: 后端 Maven 单元测试
+        jdkVersion: '17'
+        mavenVersion: 3.6.3
+        commands:
+          - |
+            set -e
+            cd backend
+            mvn -B test
+        caches:
+          - ~/.m2
+        notify: []
+        strategy:
+          retry: '0'
+
+      - step: build@python
+        name: deploy_ci
+        displayName: 部署脚本回归测试
+        pythonVersion: '3.9'
+        commands:
+          - |
+            set -e
+            python3 -m unittest discover -s deploy/tests -v
+        caches:
+          - ~/.cache/pip
+        notify: []
+        strategy:
+          retry: '0'
