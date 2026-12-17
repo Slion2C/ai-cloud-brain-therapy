@@ -76,7 +76,6 @@ ENV CLOUDBRAIN_BUILD_COMMIT="$BUILD_COMMIT" \
     CLOUDBRAIN_INDEX_VERSION="$INDEX_VERSION"
 COPY deploy/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN dos2unix /usr/local/bin/docker-entrypoint.sh && chmod +x /usr/local/bin/docker-entrypoint.sh
-COPY backend/config-repo ./config-repo
 ENTRYPOINT ["tini", "--", "docker-entrypoint.sh"]
 
 # ─── registry-service ────────────────────
@@ -86,6 +85,7 @@ COPY --from=build /build/registry-service/target/registry-service-*.jar ./servic
 # ─── config-service ──────────────────────
 FROM runtime-base AS config-service
 COPY --from=build /build/config-service/target/config-service-*.jar ./services/config-service.jar
+COPY backend/config-repo ./config-repo
 
 # ─── gateway-service ─────────────────────
 FROM runtime-base AS gateway-service

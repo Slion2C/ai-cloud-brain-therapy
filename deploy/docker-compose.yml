@@ -43,6 +43,7 @@ services:
       args:
         <<: *build-metadata
     container_name: cloudbrain-admin-web
+    mem_limit: 64m
     volumes:
       - acme-webroot:/var/www/acme:ro
     ports:
@@ -59,6 +60,7 @@ services:
   mysql:
     image: mysql:8.0
     container_name: cloudbrain-mysql
+    mem_limit: 768m
     ports:
       - "3309:3306"
     environment:
@@ -81,6 +83,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: cloudbrain-redis
+    mem_limit: 128m
     ports:
       - "6379:6379"
     volumes:
@@ -95,8 +98,10 @@ services:
     restart: unless-stopped
 
   chroma:
-    image: chromadb/chroma:latest
+    # Keep the server on the 0.5 line used by the existing persistence config.
+    image: chromadb/chroma:0.5.23
     container_name: cloudbrain-chroma
+    mem_limit: 512m
     ports:
       - "8000:8000"
     environment:
@@ -116,8 +121,9 @@ services:
     restart: unless-stopped
 
   minio:
-    image: minio/minio:latest
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
     container_name: cloudbrain-minio
+    mem_limit: 256m
     ports:
       - "${MINIO_API_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
@@ -150,11 +156,18 @@ services:
         BUILD_MODULE: registry-service
     <<: *common-service
     container_name: cloudbrain-registry
+    mem_limit: 384m
     ports:
       - "${REGISTRY_PORT:-8761}:8761"
     environment:
       SERVICE_NAME: registry-service
       REGISTRY_PORT: 8761
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8761"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
   config-service:
     image: cloudbrain-config:${TAG:-latest}
@@ -167,6 +180,7 @@ services:
         BUILD_MODULE: config-service
     <<: *common-service
     container_name: cloudbrain-config
+    mem_limit: 384m
     ports:
       - "${CONFIG_PORT:-8888}:8888"
     depends_on:
@@ -177,6 +191,12 @@ services:
       CONFIG_PROFILE: ${CONFIG_PROFILE:-native}
       CONFIG_REPO_PATH: ${CONFIG_REPO_PATH:-/app/config-repo}
       EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://registry-service:8761/eureka/}
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8888"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
   gateway-service:
     image: cloudbrain-gateway:${TAG:-latest}
@@ -189,6 +209,7 @@ services:
         BUILD_MODULE: gateway-service
     <<: *common-service
     container_name: cloudbrain-gateway
+    mem_limit: 512m
     ports:
       - "${GATEWAY_PORT:-8080}:8080"
     depends_on:
@@ -234,6 +255,7 @@ services:
         BUILD_MODULE: auth-service
     <<: *common-service
     container_name: cloudbrain-auth
+    mem_limit: 512m
     ports:
       - "${AUTH_SERVICE_PORT:-8082}:8082"
     depends_on:
@@ -251,6 +273,12 @@ services:
       SERVICE_NAME: auth-service
       AUTH_SERVICE_PORT: 8082
       <<: *internal-endpoints
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8082"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
 
   ai-service:
     image: cloudbrain-ai:${TAG:-latest}
@@ -263,6 +291,7 @@ services:
         BUILD_MODULE: ai-service
     <<: *common-service
     container_name: cloudbrain-ai
+    mem_limit: 768m
     ports:
       - "${AI_SERVICE_PORT:-8083}:8083"
     depends_on:
@@ -274,6 +303,8 @@ services:
         condition: service_healthy
       chroma:
         condition: service_healthy
+      admin-service:
+        condition: service_healthy
     environment:
       SERVICE_NAME: ai-service
       AI_SERVICE_PORT: 8083
@@ -283,6 +314,12 @@ services:
       VISION_TIMEOUT_SECONDS: ${VISION_TIMEOUT_SECONDS:-120}
       CHROMA_BASE_URL: ${CHROMA_BASE_URL:-http://chroma:8000}
       <<: *internal-endpoints
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8083"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
 
   notification-service:
     image: cloudbrain-notification:${TAG:-latest}
@@ -295,6 +332,7 @@ services:
         BUILD_MODULE: notification-service
     <<: *common-service
     container_name: cloudbrain-notification
+    mem_limit: 512m
     ports:
       - "${NOTIFICATION_SERVICE_PORT:-8084}:8084"
     depends_on:
@@ -306,10 +344,18 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      admin-service:
+        condition: service_healthy
     environment:
       SERVICE_NAME: notification-service
       NOTIFICATION_SERVICE_PORT: 8084
       <<: *internal-endpoints
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8084"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
 
   registration-service:
     image: cloudbrain-registration:${TAG:-latest}
@@ -322,6 +368,7 @@ services:
         BUILD_MODULE: registration-service
     <<: *common-service
     container_name: cloudbrain-registration
+    mem_limit: 512m
     ports:
       - "${REGISTRATION_SERVICE_PORT:-8085}:8085"
     depends_on:
@@ -363,6 +410,7 @@ services:
         BUILD_MODULE: outpatient-service
     <<: *common-service
     container_name: cloudbrain-outpatient
+    mem_limit: 512m
     ports:
       - "${OUTPATIENT_SERVICE_PORT:-8086}:8086"
     depends_on:
@@ -372,10 +420,18 @@ services:
         condition: service_started
       mysql:
         condition: service_healthy
+      admin-service:
+        condition: service_healthy
     environment:
       SERVICE_NAME: outpatient-service
       OUTPATIENT_SERVICE_PORT: 8086
       <<: *internal-endpoints
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8086"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
 
   prescription-service:
     image: cloudbrain-prescription:${TAG:-latest}
@@ -388,6 +444,7 @@ services:
         BUILD_MODULE: prescription-service
     <<: *common-service
     container_name: cloudbrain-prescription
+    mem_limit: 512m
     ports:
       - "${PRESCRIPTION_SERVICE_PORT:-8087}:8087"
     depends_on:
@@ -405,6 +462,12 @@ services:
       SERVICE_NAME: prescription-service
       PRESCRIPTION_SERVICE_PORT: 8087
       <<: *internal-endpoints
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8087"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
 
   inspection-service:
     image: cloudbrain-inspection:${TAG:-latest}
@@ -417,6 +480,7 @@ services:
         BUILD_MODULE: inspection-service
     <<: *common-service
     container_name: cloudbrain-inspection
+    mem_limit: 768m
     ports:
       - "${INSPECTION_SERVICE_PORT:-8088}:8088"
     depends_on:
@@ -427,6 +491,8 @@ services:
       mysql:
         condition: service_healthy
       minio:
+        condition: service_healthy
+      admin-service:
         condition: service_healthy
     environment:
       SERVICE_NAME: inspection-service
@@ -441,6 +507,12 @@ services:
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       MINIO_EXAM_BUCKET: ${MINIO_EXAM_BUCKET:-exam-attachments}
       <<: *internal-endpoints
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8088"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
 
   admin-service:
     image: cloudbrain-admin:${TAG:-latest}
@@ -453,6 +525,7 @@ services:
         BUILD_MODULE: admin-service
     <<: *common-service
     container_name: cloudbrain-admin
+    mem_limit: 640m
     ports:
       - "${ADMIN_SERVICE_PORT:-8089}:8089"
     depends_on:

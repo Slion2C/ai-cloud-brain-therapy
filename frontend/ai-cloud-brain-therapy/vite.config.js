@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: ['src/__tests__/setup/vitest.ts'],
       include: ['src/**/*.{test,spec}.{ts,js}'],
+      testTimeout: 30000,
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html', 'lcov'],

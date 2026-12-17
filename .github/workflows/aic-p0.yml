@@ -187,3 +187,62 @@ jobs:
           MYSQL_USERNAME: cloudbrain
           MYSQL_PASSWORD: cloudbrain123
         run: mvn -B -pl admin-service flyway:migrate
+
+  deploy-validation:
+    name: Compose and release script validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate Compose configuration
+        env:
+          # env_file defaults to deploy/.env; use the tracked example in CI.
+          CLOUDBRAIN_ENV_FILE: .env.example
+        run: |
+          docker compose --env-file deploy/.env.example \
+            -f deploy/docker-compose.yml \
+            -f deploy/docker-compose.lesion-vm.yml \
+            config --quiet
+      - name: Run deploy release script tests
+        run: |
+          python -m pip install --disable-pip-version-check pytest
+          pytest deploy/tests/test_release.py -q
+
+  research-jbhi:
+    name: JBHI research Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check migrated research package
+        id: check
+        run: |
+          if [ -d research/jbhi-scale-gate ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::research/jbhi-scale-gate not present yet (P0-A pending); skipping."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.present == 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            research/jbhi-scale-gate/requirements-jbhi.txt
+            services/lesion-imaging/requirements.txt
+      - name: Install JBHI test dependencies
+        if: steps.check.outputs.present == 'true'
+        run: |
+          python -m pip install --disable-pip-version-check pytest
+          if [ -f research/jbhi-scale-gate/requirements-jbhi.txt ]; then
+            python -m pip install --disable-pip-version-check -r research/jbhi-scale-gate/requirements-jbhi.txt
+          fi
+          python -m pip install --disable-pip-version-check torch==2.4.0 \
+            --index-url https://download.pytorch.org/whl/cpu
+      - name: Run JBHI research tests
+        if: steps.check.outputs.present == 'true'
+        env:
+          PYTHONPATH: research/jbhi-scale-gate:services/lesion-imaging
+        run: python -m pytest -q research/jbhi-scale-gate/tests

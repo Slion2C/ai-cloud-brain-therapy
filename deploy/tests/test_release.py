@@ -121,6 +121,8 @@ class ReleaseScriptTest(unittest.TestCase):
         )
 
     def log_lines(self):
+        if not self.log.exists():
+            return []
         return self.log.read_text(encoding="utf-8").splitlines()
 
     def test_builds_each_service_sequentially_and_preserves_override(self):

@@ -41,7 +41,7 @@ deploy/
          │         │          │
     ┌────┴──┐ ┌───┴────┐ ┌───┴──────┐
     │ Redis │ │MySQL   │ │ Chroma   │
-    │ :6379 │ │:3306   │ │ :8000    │
+    │ :6379 │ │:3309   │ │ :8000    │
     └───────┘ └────────┘ └──────────┘
 ```
 
@@ -125,7 +125,7 @@ Docker Compose 会自动按依赖顺序启动，但首次启动需等待各服�
 | **API 网关** | http://localhost:8080 |
 | **Eureka 注册中心** | http://localhost:8761 |
 | **Swagger 文档** | http://localhost:8080/doc.html |
-| **MySQL** | localhost:3306 |
+| **MySQL** | localhost:3309 |
 | **Redis** | localhost:6379 |
 | **Chroma** | http://localhost:8000 |
 

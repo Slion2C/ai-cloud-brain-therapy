@@ -1,84 +1,59 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
 echo "=========================================="
 echo "  AI 智慧云脑诊疗平台 — 环境验证"
 echo "=========================================="
 echo ""
 
-# 检查 Node.js
-echo "=== Node.js ==="
+# 检查 Node.js / npm
 node_version=$(node -v 2>/dev/null) || { echo "[FAIL] Node.js 未安装"; exit 1; }
-echo "  Version: $node_version"
+npm_version=$(npm -v 2>/dev/null) || { echo "[FAIL] npm 未安装"; exit 1; }
+echo "=== Node.js ==="
+echo "  Node: $node_version"
+echo "  npm:  $npm_version"
 echo ""
 
-# 验证 doctor-workstation
-check_app() {
-  local app=$1
-  local dir="frontend/$app"
+APPS=(
+  "doctor-workstation"
+  "admin-management"
+  "landing-page"
+  "ai-cloud-brain-therapy"
+)
+
+for app in "${APPS[@]}"; do
+  dir="frontend/$app"
   echo "=== $app ==="
-  if [ -d "$dir" ]; then
-    echo "  [OK] 目录存在"
-    if [ -f "$dir/node_modules/.package-lock.json" ]; then
-      echo "  [OK] 依赖已安装"
-    else
-      echo "  [WARN] 依赖未安装，运行: cd $dir && npm install"
-    fi
-  else
-    echo "  [WARN] 目录不存在"
-  fi
-  echo ""
-}
-
-check_app "doctor-workstation"
-check_app "admin-management"
-check_app "landing-page"
-check_app "ai-cloud-brain-therapy"
-
-# 验证类型检查（如果已安装 TypeScript）
-if command -v npx &>/dev/null; then
-  if [ -f "frontend/doctor-workstation/tsconfig.json" ]; then
-    echo "=== TypeScript 类型检查 (doctor-workstation) ==="
-    (cd frontend/doctor-workstation && npx vue-tsc --noEmit 2>&1) && echo "  [OK] 通过" || echo "  [WARN] 有类型错误"
-    echo ""
+  if [ ! -d "$dir" ] || [ ! -f "$dir/package.json" ]; then
+    echo "  [FAIL] 应用目录或 package.json 不存在: $dir"
+    exit 1
   fi
 
-  if [ -f "frontend/admin-management/tsconfig.json" ]; then
-    echo "=== TypeScript 类型检查 (admin-management) ==="
-    (cd frontend/admin-management && npx vue-tsc --noEmit 2>&1) && echo "  [OK] 通过" || echo "  [WARN] 有类型错误"
-    echo ""
-  fi
-
-  if [ -f "frontend/ai-cloud-brain-therapy/tsconfig.json" ]; then
-    echo "=== TypeScript 类型检查 (ai-cloud-brain-therapy) ==="
-    (cd frontend/ai-cloud-brain-therapy && npx vue-tsc --noEmit 2>&1) && echo "  [OK] 通过" || echo "  [WARN] 有类型错误"
-    echo ""
-  fi
-fi
-
-# 验证构建
-echo "=== 构建验证 ==="
-for app in doctor-workstation admin-management; do
-  if [ -f "frontend/$app/package.json" ]; then
-    echo "  Building $app..."
-    cd "frontend/$app"
-    if npm run build 2>/dev/null; then
-      echo "  [OK] $app 构建成功"
-    else
-      echo "  [FAIL] $app 构建失败"
-      cd - > /dev/null
+  if [ ! -d "$dir/node_modules" ]; then
+    if [ "${SKIP_INSTALL:-0}" = "1" ]; then
+      echo "  [FAIL] 依赖未安装且已设置 SKIP_INSTALL=1，运行: cd $dir && npm ci"
       exit 1
     fi
-    cd - > /dev/null
+    echo "  [INFO] 依赖未安装，执行 npm ci..."
+    (cd "$dir" && npm ci)
   fi
+
+  echo "  [type-check]"
+  (cd "$dir" && npm run type-check)
+  echo "  [test]"
+  (cd "$dir" && npm run test)
+  echo "  [build]"
+  (cd "$dir" && npm run build)
+  echo "  [OK] $app 类型检查、单测与构建通过"
+  echo ""
 done
 
 echo "=========================================="
-echo "  环境验证完成"
+echo "  环境验证完成（4/4 应用全部通过）"
 echo "=========================================="
 echo ""
 echo "下一步 (Next steps):"
 echo "1. 读取 feature_list.json 查看功能状态"
 echo "2. 选择恰好一个未完成的功能开始工作"
-echo "3. 运 npm test / npm run build / vue-tsc 验证后更新 progress.md"
+echo "3. 运行 ./init.sh 验证后更新 progress.md"
 echo "4. 始终保持仓库可恢复 (restartable state)"
