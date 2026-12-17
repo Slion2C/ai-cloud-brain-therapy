@@ -20,19 +20,19 @@ import faiss
 import numpy as np
 from sklearn.metrics import roc_auc_score
 
-from lesion.jbhi.calibrated_gate import (
+from jbhi.calibrated_gate import (
     CalibratedEvidenceGate,
     evaluate_selective_prediction,
     extract_uncertainty_features,
 )
-from lesion.jbhi.geometry import extract_box_geometry, physical_scale_similarity
-from lesion.jbhi.mn_fusion import (
+from jbhi.geometry import extract_box_geometry, physical_scale_similarity
+from jbhi.mn_fusion import (
     FusionConfig,
     masked_channel_zscore,
     predict_mn_fusion,
     train_mn_fusion,
 )
-from lesion.jbhi.scale_encoder import (
+from jbhi.scale_encoder import (
     ScaleEncoderConfig,
     encode_scale_aware,
     train_scale_encoder,

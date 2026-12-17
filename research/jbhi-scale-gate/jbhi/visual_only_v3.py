@@ -11,7 +11,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from lesion.jbhi.scale_encoder import ScaleEncoderConfig, _soft_knn_nca_loss
+from jbhi.scale_encoder import ScaleEncoderConfig, _soft_knn_nca_loss
 
 
 class VisualOnlyProjection(nn.Module):

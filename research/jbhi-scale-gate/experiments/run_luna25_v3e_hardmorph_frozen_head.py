@@ -30,15 +30,15 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from scripts.run_luna25_v3c_protocol import class_summary, holm, paired_boot
-from scripts.run_luna25_v3d_loss_ablation import (
+from experiments.run_luna25_v3c_protocol import class_summary, holm, paired_boot
+from experiments.run_luna25_v3d_loss_ablation import (
     cfg_for,
     embed_all,
     l2_rows,
     rank_from_scores,
     used_mib,
 )
-from scripts.run_luna25_v3e_nca_extensions import (
+from experiments.run_luna25_v3e_nca_extensions import (
     apply_head_to_embeddings,
     train_frozen_head,
     train_variant,

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from scripts.run_jbhi_benchmark import make_patient_folds, patient_paired_bootstrap, ranking_metrics_for_query
+from experiments.run_jbhi_benchmark import make_patient_folds, patient_paired_bootstrap, ranking_metrics_for_query
 
 
 CACHE = Path(

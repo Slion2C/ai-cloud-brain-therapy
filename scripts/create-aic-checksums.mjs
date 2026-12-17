@@ -146,7 +146,7 @@ function filesUnder(relativePath) {
 const TEXT_EXTENSIONS = new Set([
   '.java', '.vue', '.ts', '.js', '.mjs', '.py', '.md', '.json', '.yml', '.yaml',
   '.sh', '.sql', '.txt', '.properties', '.xml', '.toml', '.cfg', '.ini', '.csv',
-  '.example',
+  '.example', '.ps1',
 ])
 
 function isTextFile(path) {

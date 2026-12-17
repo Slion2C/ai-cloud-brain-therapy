@@ -1,0 +1,3049 @@
+{
+  "bindingSha256": "c638a4a2e9a9185fc64837a023c3254730a4295a7df4d65e3401d7e7741719fe",
+  "clinicalMetrics": null,
+  "clinicalStatus": "UNSCORABLE",
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "containsVectors": false,
+  "counts": {
+    "holdoutCases": 332,
+    "quarantinedCases": 15,
+    "quarantinedPatients": 1,
+    "queryCases": 100,
+    "trainingCases": 1417,
+    "trainingPairs": 3349,
+    "trainingPatients": 481
+  },
+  "evaluation": {
+    "bindingSha256": "c638a4a2e9a9185fc64837a023c3254730a4295a7df4d65e3401d7e7741719fe",
+    "candidateStatus": "TECHNICAL_ONLY_CONTRACTION_WARNING",
+    "clinicalMetrics": null,
+    "clinicalStatus": "UNSCORABLE",
+    "comparisons": {
+      "crossfov_candidate_vs_initialization": {
+        "center_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.13617623761003014,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.12305928267335486,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "center_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.1504099029697005,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.12503916695737705,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "center_stability": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.3226873672297823,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.04385379125652422,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.695036623648413,
+              -0.5813119214503298
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "EXPLORATORY_TECHNICAL_DIFFERENCE",
+            "top1Difference": -0.6385542168674698
+          }
+        },
+        "center_to_full": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.46484616166451975,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.10192756631033806,
+            "partialContractionWarning": true
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.005510022373407607,
+              0.018633540372670808
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.006024096385542169
+          }
+        },
+        "cross_fov": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.21685524850100651,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.22372884508799012,
+            "partialContractionWarning": true
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.0033568460941423546,
+              0.035835754321096314
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.015060240963855422
+          }
+        },
+        "cross_slice": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.16123163956278821,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.12189505280270296,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "AVAILABLE_PAIRS_ONLY",
+          "top1Comparison": null
+        },
+        "offset_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.16918622575921524,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.13428446256874627,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "offset_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.1811305784803935,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.13162508313261057,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "offset_stability": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.3910595318611511,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.04205384072719043,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.7419378214118747,
+              -0.6488660984775857
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "EXPLORATORY_TECHNICAL_DIFFERENCE",
+            "top1Difference": -0.6957831325301205
+          }
+        },
+        "offset_to_full": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.35316524462193233,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.031347779115827645,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.00949367088607595,
+              0.01597572089784549
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0030120481927710845
+          }
+        },
+        "same_image": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.1374596583133038,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.05047727200907304,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.3753663588468099,
+              0.4821443018955155
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "EXPLORATORY_TECHNICAL_DIFFERENCE",
+            "top1Difference": 0.4307228915662651
+          }
+        },
+        "self_center_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.17429121232892336,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.12407403072955148,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "self_center_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.17429121232892336,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.12407403072955148,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "self_offset_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.17429121232892336,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.12407403072955148,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "self_offset_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.17429121232892336,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.12407403072955148,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        }
+      },
+      "crossfov_candidate_vs_v1": {
+        "center_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.25408845333610297,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.13901982354492126,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "center_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.27163497483561505,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.13194189119106903,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "center_stability": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5389098790140863,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.020206880573460095,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.4950190461761555,
+              -0.375
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "EXPLORATORY_TECHNICAL_DIFFERENCE",
+            "top1Difference": -0.43373493975903615
+          }
+        },
+        "center_to_full": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.6395643853377069,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.08972804380002664,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.010170356278104462,
+              0.01613011912007651
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0030120481927710845
+          }
+        },
+        "cross_fov": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5011266337532065,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.3698452725604021,
+            "partialContractionWarning": true
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.021507865392273996,
+              0.01566600096581189
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": -0.0030120481927710845
+          }
+        },
+        "cross_slice": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.3216557024957545,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.13182263994777121,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "AVAILABLE_PAIRS_ONLY",
+          "top1Comparison": null
+        },
+        "offset_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.2836608343645447,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.14125977018103775,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "offset_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.32549992563672087,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.14581573320221597,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "offset_stability": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5061050435911572,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.005925284234721495,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.7189702570217276,
+              -0.6153846153846154
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "EXPLORATORY_TECHNICAL_DIFFERENCE",
+            "top1Difference": -0.6686746987951807
+          }
+        },
+        "offset_to_full": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5239328646353748,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.008856007097770124,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.02027027027027027
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.009036144578313253
+          }
+        },
+        "same_image": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.29853122295439627,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.141715986881093,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.08934464275623794,
+              -0.02162064942640483
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "EXPLORATORY_TECHNICAL_DIFFERENCE",
+            "top1Difference": -0.05421686746987952
+          }
+        },
+        "self_center_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.32873094574729816,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.1387478278363714,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "self_center_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.32873094574729816,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.1387478278363714,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "self_offset_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.32873094574729816,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.1387478278363714,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "self_offset_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.32873094574729816,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.1387478278363714,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        }
+      },
+      "v1_vs_initialization": {
+        "center_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5359402830867683,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.015960540871566398,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "center_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.553720679970331,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.006902724233691981,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "center_stability": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.598777977164059,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.023646910683064126,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.26950838168923275,
+              -0.1415929203539823
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "EXPLORATORY_TECHNICAL_DIFFERENCE",
+            "top1Difference": -0.20481927710843373
+          }
+        },
+        "center_to_full": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.7268168339596783,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.012199522510311422,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.006154320987654321,
+              0.01444043321299639
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0030120481927710845
+          }
+        },
+        "cross_fov": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.43273542832250017,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": -0.146116427472412,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.002966921386868342,
+              0.034485741558286584
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "EXPLORATORY_TECHNICAL_DIFFERENCE",
+            "top1Difference": 0.018072289156626505
+          }
+        },
+        "cross_slice": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5012553432498723,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.00992758714506825,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "AVAILABLE_PAIRS_ONLY",
+          "top1Comparison": null
+        },
+        "offset_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5964384407816652,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.0069753076122914814,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "offset_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5564688782219478,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.014190650069605404,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "offset_stability": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.772684518388356,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.03612855649246893,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.059033520919990215,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": -0.02710843373493976
+          }
+        },
+        "offset_to_full": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.6740658364077117,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.02249177201805752,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              -0.015064832500734645,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": -0.006024096385542169
+          }
+        },
+        "same_image": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.460453204703155,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.09123871487201995,
+            "partialContractionWarning": true
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.4289751552795031,
+              0.5437514161631419
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "EXPLORATORY_TECHNICAL_DIFFERENCE",
+            "top1Difference": 0.48493975903614456
+          }
+        },
+        "self_center_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5301941134039276,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.01467379710681993,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "self_center_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5301941134039276,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.01467379710681993,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "self_offset_feather": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5301941134039276,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.01467379710681993,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        },
+        "self_offset_hard": {
+          "contraction": {
+            "collapsed": false,
+            "effectiveRankRatio": 0.5301941134039276,
+            "interpretation": "EXPLORATORY_SCREENING_RULE_NOT_A_CLINICAL_THRESHOLD",
+            "negativeCosineIncrease": 0.01467379710681993,
+            "partialContractionWarning": false
+          },
+          "qualityScope": "FULL_DENOMINATOR",
+          "top1Comparison": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "iterations": 2000,
+            "multiplicityAdjusted": false,
+            "samplingUnit": "PATIENT",
+            "status": "IMPROVEMENT_NOT_PROVEN",
+            "top1Difference": 0.0
+          }
+        }
+      }
+    },
+    "cumulativeGpuSeconds": 3924.38,
+    "device": "cuda",
+    "executionMode": "REAL_GPU_INFERENCE",
+    "gpuWallSeconds": 195.96,
+    "modelForwardBatches": 1008,
+    "newModelImages": 15810,
+    "priorGpuSeconds": 2931.37,
+    "results": {
+      "crossfov_candidate": {
+        "caseCount": 332,
+        "neighborAvailable": 290,
+        "patientCount": 120,
+        "tasks": {
+          "center_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.7771084337349398,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.01757746779318915,
+              "top1": 0.0,
+              "top10": 0.03614457831325301,
+              "top5": 0.009036144578313253
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 3.828393954923904,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.003793765193743067,
+              "meanDimensionVariance": 0.00048321467941382797,
+              "meanNegativeCosine": 0.6284068174576325,
+              "meanPositiveCosine": 0.6366667006317431,
+              "meanVectorNorm": 18.488121519470944,
+              "minDimensionVariance": 3.258543668252961e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.1943384256056879,
+                "p50": 0.6660615580724543,
+                "p95": 0.9854061354972043
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.20904484921859037,
+                "p50": 0.7087035639087237,
+                "p95": 0.9839026516511485
+              },
+              "stdVectorNorm": 1.9143745272075812
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "center_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.786144578313253,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.017487074457175806,
+              "top1": 0.0,
+              "top10": 0.03614457831325301,
+              "top5": 0.018072289156626505
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 4.014140846169508,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0037435758915349954,
+              "meanDimensionVariance": 0.0004802250434764942,
+              "meanNegativeCosine": 0.6292603927095565,
+              "meanPositiveCosine": 0.6393422628424025,
+              "meanVectorNorm": 18.450177517227733,
+              "minDimensionVariance": 3.273844194632537e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.19529643424206242,
+                "p50": 0.671290223445647,
+                "p95": 0.9804062637353969
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.20506041427727265,
+                "p50": 0.7137212181419479,
+                "p95": 0.9807588168582874
+              },
+              "stdVectorNorm": 1.9137296967309343
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "center_stability": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.1858530899665881,
+              "top1": 0.1355421686746988,
+              "top10": 0.2680722891566265,
+              "top5": 0.21987951807228914
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 3.8213600982910814,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0009843270769253497,
+              "meanDimensionVariance": 0.00011903699024784801,
+              "meanNegativeCosine": 0.8948293697788404,
+              "meanPositiveCosine": 0.9623076146238032,
+              "meanVectorNorm": 18.131887091032006,
+              "minDimensionVariance": 1.3526035318674852e-07,
+              "negativeCosineQuantiles": {
+                "p05": 0.7463782066784159,
+                "p50": 0.9178952426268386,
+                "p95": 0.9752102757069657
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9254598075161393,
+                "p50": 0.9639044254943298,
+                "p95": 0.9936619252888571
+              },
+              "stdVectorNorm": 0.4049174918601292
+            },
+            "status": "COMPLETE"
+          },
+          "center_to_full": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.023163136533737257,
+              "top1": 0.009036144578313253,
+              "top10": 0.024096385542168676,
+              "top5": 0.018072289156626505
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 5.678923344627899,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.003047810183961598,
+              "meanDimensionVariance": 0.0003685698018721008,
+              "meanNegativeCosine": 0.6659335617754156,
+              "meanPositiveCosine": 0.6523479115356012,
+              "meanVectorNorm": 18.180143040989105,
+              "minDimensionVariance": 1.7068807802211875e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.3958684840712562,
+                "p50": 0.6649777020058094,
+                "p95": 0.8481432586688191
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.37216630391524236,
+                "p50": 0.6548925217871325,
+                "p95": 0.850731813114544
+              },
+              "stdVectorNorm": 1.3945171316580462
+            },
+            "status": "COMPLETE"
+          },
+          "cross_fov": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.05627249222656621,
+              "top1": 0.030120481927710843,
+              "top10": 0.09337349397590361,
+              "top5": 0.06325301204819277
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 5.379338026530161,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.002444451911340449,
+              "meanDimensionVariance": 0.00034828065190465235,
+              "meanNegativeCosine": 0.6950028914141969,
+              "meanPositiveCosine": 0.7544575028169612,
+              "meanVectorNorm": 18.80262939092765,
+              "minDimensionVariance": 2.005517248791671e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.24742876167104835,
+                "p50": 0.8169038170589025,
+                "p95": 0.9503583090286375
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.31783328745206424,
+                "p50": 0.8702811883874431,
+                "p95": 0.9603603910466131
+              },
+              "stdVectorNorm": 1.4996934334909555
+            },
+            "status": "COMPLETE"
+          },
+          "cross_slice": {
+            "availablePairInterpretation": "DESCRIPTIVE_SUBSET_NOT_FULL_DENOMINATOR",
+            "availablePairMetrics": {
+              "mrr": 0.751156677547348,
+              "top1": 0.6482758620689655,
+              "top10": 0.9241379310344827,
+              "top5": 0.8724137931034482
+            },
+            "availablePairs": 290,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": null,
+            "missingPairs": 42,
+            "qualityPairCount": 290,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 3.9497347384210446,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 580,
+              "maxDimensionVariance": 0.003729657022600294,
+              "meanDimensionVariance": 0.0004796108400456596,
+              "meanNegativeCosine": 0.6303512902197365,
+              "meanPositiveCosine": 0.9920509774413023,
+              "meanVectorNorm": 18.49614999467411,
+              "minDimensionVariance": 3.160356010454413e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.1950034729630301,
+                "p50": 0.6667176085372666,
+                "p95": 0.9855662017569353
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9755603483884056,
+                "p50": 0.9947541914465943,
+                "p95": 0.998834840674733
+              },
+              "stdVectorNorm": 1.8793509782483804
+            },
+            "status": "INCOMPLETE_PAIRS"
+          },
+          "offset_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.5843373493975904,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.018308326273316272,
+              "top1": 0.0,
+              "top10": 0.03313253012048193,
+              "top5": 0.009036144578313253
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 4.384797547107094,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.004046545536869989,
+              "meanDimensionVariance": 0.00047771146120060854,
+              "meanNegativeCosine": 0.6310213925688836,
+              "meanPositiveCosine": 0.6717174909145248,
+              "meanVectorNorm": 18.304481116789056,
+              "minDimensionVariance": 2.99534992563336e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.20481669386514528,
+                "p50": 0.6755328992335907,
+                "p95": 0.981340613377842
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.23822597031535758,
+                "p50": 0.7316444508594218,
+                "p95": 0.9849367927232541
+              },
+              "stdVectorNorm": 1.8087793326261346
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "offset_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.5933734939759037,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.020966783718954694,
+              "top1": 0.0,
+              "top10": 0.045180722891566265,
+              "top5": 0.02108433734939759
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 4.638446244959802,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0035973770995485783,
+              "meanDimensionVariance": 0.0004679525839107778,
+              "meanNegativeCosine": 0.633738477354076,
+              "meanPositiveCosine": 0.6796942224393314,
+              "meanVectorNorm": 18.209562779714737,
+              "minDimensionVariance": 3.273337776686038e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.21017833236904537,
+                "p50": 0.6803439953686886,
+                "p95": 0.9721646561771051
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.2348104944170233,
+                "p50": 0.7457303653684171,
+                "p95": 0.9786330995269213
+              },
+              "stdVectorNorm": 1.8926991566280627
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "offset_stability": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.37923244936380185,
+              "top1": 0.26506024096385544,
+              "top10": 0.6445783132530121,
+              "top5": 0.49698795180722893
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 6.539800216138924,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0008470794686659585,
+              "meanDimensionVariance": 0.00012897286171931007,
+              "meanNegativeCosine": 0.8947727451528644,
+              "meanPositiveCosine": 0.981610997819955,
+              "meanVectorNorm": 17.835589240473098,
+              "minDimensionVariance": 4.122519539830279e-07,
+              "negativeCosineQuantiles": {
+                "p05": 0.7252937845246634,
+                "p50": 0.9171276542266453,
+                "p95": 0.9783331097517772
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9636253740633233,
+                "p50": 0.9826191782375657,
+                "p95": 0.9924813196850069
+              },
+              "stdVectorNorm": 0.6647441581590662
+            },
+            "status": "COMPLETE"
+          },
+          "offset_to_full": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.03466286061599767,
+              "top1": 0.009036144578313253,
+              "top10": 0.07228915662650602,
+              "top5": 0.0391566265060241
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 6.225030993876843,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.002287499641023264,
+              "meanDimensionVariance": 0.0003658416055195341,
+              "meanNegativeCosine": 0.672998421290175,
+              "meanPositiveCosine": 0.7425372007646452,
+              "meanVectorNorm": 18.008754326721643,
+              "minDimensionVariance": 1.9225250353111043e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.3528535973156026,
+                "p50": 0.7121097487926602,
+                "p95": 0.86877332461163
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.46821647476238776,
+                "p50": 0.7859908956019561,
+                "p95": 0.8689081824249629
+              },
+              "stdVectorNorm": 1.4809598323788244
+            },
+            "status": "COMPLETE"
+          },
+          "same_image": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.9472007075922738,
+              "top1": 0.9216867469879518,
+              "top10": 1.0,
+              "top5": 0.9819277108433735
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 3.9678475812616685,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.003795586403883839,
+              "meanDimensionVariance": 0.00048415672453610176,
+              "meanNegativeCosine": 0.6267217562996716,
+              "meanPositiveCosine": 0.995825520619704,
+              "meanVectorNorm": 18.386640996160008,
+              "minDimensionVariance": 3.383127326792551e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.1933858720587548,
+                "p50": 0.6659385234363318,
+                "p95": 0.9836433691023412
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9888414250373928,
+                "p50": 0.9970275841731299,
+                "p95": 0.9990939283229986
+              },
+              "stdVectorNorm": 1.916643759244657
+            },
+            "status": "COMPLETE"
+          },
+          "self_center_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 3.8794250137439983,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0037634526979560936,
+              "meanDimensionVariance": 0.0004782998922043722,
+              "meanNegativeCosine": 0.6315559114359457,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 18.4731379235453,
+              "minDimensionVariance": 3.235705668047962e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.1958964609244162,
+                "p50": 0.6703053740968353,
+                "p95": 0.9857855391259183
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999996,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 1.8922156507131698
+            },
+            "status": "COMPLETE"
+          },
+          "self_center_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 3.8794250137439983,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0037634526979560936,
+              "meanDimensionVariance": 0.0004782998922043722,
+              "meanNegativeCosine": 0.6315559114359457,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 18.4731379235453,
+              "minDimensionVariance": 3.235705668047962e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.1958964609244162,
+                "p50": 0.6703053740968353,
+                "p95": 0.9857855391259183
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999996,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 1.8922156507131698
+            },
+            "status": "COMPLETE"
+          },
+          "self_offset_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 3.8794250137439983,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0037634526979560936,
+              "meanDimensionVariance": 0.0004782998922043722,
+              "meanNegativeCosine": 0.6315559114359457,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 18.4731379235453,
+              "minDimensionVariance": 3.235705668047962e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.1958964609244162,
+                "p50": 0.6703053740968353,
+                "p95": 0.9857855391259183
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999996,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 1.8922156507131698
+            },
+            "status": "COMPLETE"
+          },
+          "self_offset_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 3.8794250137439983,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0037634526979560936,
+              "meanDimensionVariance": 0.0004782998922043722,
+              "meanNegativeCosine": 0.6315559114359457,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 18.4731379235453,
+              "minDimensionVariance": 3.235705668047962e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.1958964609244162,
+                "p50": 0.6703053740968353,
+                "p95": 0.9857855391259183
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999996,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 1.8922156507131698
+            },
+            "status": "COMPLETE"
+          }
+        }
+      },
+      "initialization": {
+        "caseCount": 332,
+        "neighborAvailable": 290,
+        "patientCount": 120,
+        "tasks": {
+          "center_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.5813253012048193,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.023387624281351774,
+              "top1": 0.0,
+              "top10": 0.045180722891566265,
+              "top5": 0.02108433734939759
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 28.113524225036464,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0014617083475807157,
+              "meanDimensionVariance": 0.0003192154419694077,
+              "meanNegativeCosine": 0.7514661001309874,
+              "meanPositiveCosine": 0.7715839856804485,
+              "meanVectorNorm": 15.581369307571412,
+              "minDimensionVariance": 1.4537772689905115e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.45717450918616315,
+                "p50": 0.7863117833016949,
+                "p95": 0.9226456430072163
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.48743449386275434,
+                "p50": 0.8081794746442859,
+                "p95": 0.9313037001353032
+              },
+              "stdVectorNorm": 0.9898073653878195
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "center_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.5933734939759037,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.021385509881356853,
+              "top1": 0.0,
+              "top10": 0.045180722891566265,
+              "top5": 0.015060240963855422
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 26.688009013463304,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0013479506744796129,
+              "meanDimensionVariance": 0.0003040728089121749,
+              "meanNegativeCosine": 0.7542995596669335,
+              "meanPositiveCosine": 0.7731254318883799,
+              "meanVectorNorm": 15.684098982613426,
+              "minDimensionVariance": 1.294873537554846e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.480879754863697,
+                "p50": 0.7885643829604809,
+                "p95": 0.9170957408170668
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.5153228374917557,
+                "p50": 0.8023744732833511,
+                "p95": 0.923800754354254
+              },
+              "stdVectorNorm": 0.9340648585573499
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "center_stability": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.8108397677158962,
+              "top1": 0.7740963855421686,
+              "top10": 0.8734939759036144,
+              "top5": 0.8373493975903614
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 11.842298417495627,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0011197534805916095,
+              "meanDimensionVariance": 0.00019269669368482392,
+              "meanNegativeCosine": 0.8509755785223162,
+              "meanPositiveCosine": 0.987970190303975,
+              "meanVectorNorm": 15.848772125345137,
+              "minDimensionVariance": 9.053803014610923e-07,
+              "negativeCosineQuantiles": {
+                "p05": 0.6293460259175142,
+                "p50": 0.8873838152221583,
+                "p95": 0.9809357055087684
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9670423598609429,
+                "p50": 0.991842011969493,
+                "p95": 0.9990825301036849
+              },
+              "stdVectorNorm": 0.8354222078430996
+            },
+            "status": "COMPLETE"
+          },
+          "center_to_full": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.021738094152613244,
+              "top1": 0.0030120481927710845,
+              "top10": 0.03313253012048193,
+              "top5": 0.024096385542168676
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 12.216780115582383,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0028590263204983416,
+              "meanDimensionVariance": 0.0004093099018855533,
+              "meanNegativeCosine": 0.5640059954650776,
+              "meanPositiveCosine": 0.5891860414148362,
+              "meanVectorNorm": 15.807305633032854,
+              "minDimensionVariance": 1.1385371038742729e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.3540037668159863,
+                "p50": 0.5583394146670062,
+                "p95": 0.7900980952949488
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.4008811871348603,
+                "p50": 0.588018423023906,
+                "p95": 0.812782926314489
+              },
+              "stdVectorNorm": 0.9078960430607519
+            },
+            "status": "COMPLETE"
+          },
+          "cross_fov": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.03654325560921565,
+              "top1": 0.015060240963855422,
+              "top10": 0.05421686746987952,
+              "top5": 0.0391566265060241
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 24.806123272156785,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0032054940543083063,
+              "meanDimensionVariance": 0.0005356569657908525,
+              "meanNegativeCosine": 0.4712740463262068,
+              "meanPositiveCosine": 0.4774014976221881,
+              "meanVectorNorm": 15.35385918477577,
+              "minDimensionVariance": 2.808545008128611e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.2666683430650072,
+                "p50": 0.46602257027315663,
+                "p95": 0.6906162744470012
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.3189166132149876,
+                "p50": 0.4711956295339985,
+                "p95": 0.6609429904084941
+              },
+              "stdVectorNorm": 1.2863060250252254
+            },
+            "status": "COMPLETE"
+          },
+          "cross_slice": {
+            "availablePairInterpretation": "DESCRIPTIVE_SUBSET_NOT_FULL_DENOMINATOR",
+            "availablePairMetrics": {
+              "mrr": 0.5816319125908485,
+              "top1": 0.46551724137931033,
+              "top10": 0.7965517241379311,
+              "top5": 0.7103448275862069
+            },
+            "availablePairs": 290,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": null,
+            "missingPairs": 42,
+            "qualityPairCount": 290,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 24.49726833474831,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 580,
+              "maxDimensionVariance": 0.0015722622947819606,
+              "meanDimensionVariance": 0.0003212629227441238,
+              "meanNegativeCosine": 0.7522463430224394,
+              "meanPositiveCosine": 0.9351451280935368,
+              "meanVectorNorm": 15.668459779827272,
+              "minDimensionVariance": 1.3495648615748106e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.43109218866791293,
+                "p50": 0.7922891639761278,
+                "p95": 0.9374084902161722
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.8020761568695317,
+                "p50": 0.9578384942876143,
+                "p95": 0.9897384814094234
+              },
+              "stdVectorNorm": 0.9643188546311473
+            },
+            "status": "INCOMPLETE_PAIRS"
+          },
+          "offset_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.8042168674698795,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.014748408775835864,
+              "top1": 0.0,
+              "top10": 0.02710843373493976,
+              "top5": 0.006024096385542169
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 25.91698897135698,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0015012670057953498,
+              "meanDimensionVariance": 0.0003037174457350488,
+              "meanNegativeCosine": 0.7653058551376298,
+              "meanPositiveCosine": 0.7756304108923767,
+              "meanVectorNorm": 15.547918155819948,
+              "minDimensionVariance": 1.3698682105153123e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4562236455650298,
+                "p50": 0.8044112964640731,
+                "p95": 0.9353414141876689
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.4613860874422331,
+                "p50": 0.8119004022732688,
+                "p95": 0.9421845366817776
+              },
+              "stdVectorNorm": 0.9543470694723611
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "offset_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.8614457831325302,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.01625067588667552,
+              "top1": 0.0,
+              "top10": 0.02710843373493976,
+              "top5": 0.012048192771084338
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 25.608300287418842,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0014494542541538162,
+              "meanDimensionVariance": 0.000300555850201206,
+              "meanNegativeCosine": 0.7653635604866865,
+              "meanPositiveCosine": 0.7764988987872541,
+              "meanVectorNorm": 15.543474560760382,
+              "minDimensionVariance": 1.3240487229457323e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.46482721237985597,
+                "p50": 0.8035952710373919,
+                "p95": 0.9339289217505392
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.473781591981199,
+                "p50": 0.8082330981623983,
+                "p95": 0.9371839259116994
+              },
+              "stdVectorNorm": 0.9345852374360754
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "offset_stability": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.9729250334672022,
+              "top1": 0.9608433734939759,
+              "top10": 0.9939759036144579,
+              "top5": 0.9909638554216867
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 16.72328554431179,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.001261392072090836,
+              "meanDimensionVariance": 0.00019042567919394895,
+              "meanNegativeCosine": 0.852718904425674,
+              "meanPositiveCosine": 0.9905153968820735,
+              "meanVectorNorm": 14.787597980961108,
+              "minDimensionVariance": 1.3918009821668523e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.7184398402051644,
+                "p50": 0.8626769235653167,
+                "p95": 0.9558422002166252
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.967860557538229,
+                "p50": 0.9945099941027007,
+                "p95": 0.998777418422646
+              },
+              "stdVectorNorm": 0.9216509396002188
+            },
+            "status": "COMPLETE"
+          },
+          "offset_to_full": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.022390115561242496,
+              "top1": 0.006024096385542169,
+              "top10": 0.03614457831325301,
+              "top5": 0.015060240963855422
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 17.626397525443974,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0023512897566153584,
+              "meanDimensionVariance": 0.0003576583417719392,
+              "meanNegativeCosine": 0.6416506421743473,
+              "meanPositiveCosine": 0.661321261438532,
+              "meanVectorNorm": 15.245489225639554,
+              "minDimensionVariance": 1.5549121108707264e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.445832339315686,
+                "p50": 0.6560194649723925,
+                "p95": 0.797249557149922
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.4949731564220697,
+                "p50": 0.6644438931508285,
+                "p95": 0.8076115523913558
+              },
+              "stdVectorNorm": 1.008205188890125
+            },
+            "status": "COMPLETE"
+          },
+          "same_image": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.591548919482176,
+              "top1": 0.49096385542168675,
+              "top10": 0.7921686746987951,
+              "top5": 0.7108433734939759
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 28.865542297638946,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0017867050635699956,
+              "meanDimensionVariance": 0.0003863825284053307,
+              "meanNegativeCosine": 0.6771990283087447,
+              "meanPositiveCosine": 0.8757300333707005,
+              "meanVectorNorm": 15.20933166790766,
+              "minDimensionVariance": 2.0662283762480534e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.39746146779132996,
+                "p50": 0.7066013295711645,
+                "p95": 0.8603087897014848
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.7472104826511855,
+                "p50": 0.8896051619283891,
+                "p95": 0.971120136976549
+              },
+              "stdVectorNorm": 1.1183237834926762
+            },
+            "status": "COMPLETE"
+          },
+          "self_center_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 22.25829381703264,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.001600540253803624,
+              "meanDimensionVariance": 0.00031723177531697296,
+              "meanNegativeCosine": 0.7556299421654972,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 15.660734363846045,
+              "minDimensionVariance": 1.3674344837113722e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4345390288626302,
+                "p50": 0.7947667907325275,
+                "p95": 0.94053301539155
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999993,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 0.9655203696160338
+            },
+            "status": "COMPLETE"
+          },
+          "self_center_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 22.25829381703264,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.001600540253803624,
+              "meanDimensionVariance": 0.00031723177531697296,
+              "meanNegativeCosine": 0.7556299421654972,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 15.660734363846045,
+              "minDimensionVariance": 1.3674344837113722e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4345390288626302,
+                "p50": 0.7947667907325275,
+                "p95": 0.94053301539155
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999993,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 0.9655203696160338
+            },
+            "status": "COMPLETE"
+          },
+          "self_offset_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 22.25829381703264,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.001600540253803624,
+              "meanDimensionVariance": 0.00031723177531697296,
+              "meanNegativeCosine": 0.7556299421654972,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 15.660734363846045,
+              "minDimensionVariance": 1.3674344837113722e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4345390288626302,
+                "p50": 0.7947667907325275,
+                "p95": 0.94053301539155
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999993,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 0.9655203696160338
+            },
+            "status": "COMPLETE"
+          },
+          "self_offset_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 22.25829381703264,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.001600540253803624,
+              "meanDimensionVariance": 0.00031723177531697296,
+              "meanNegativeCosine": 0.7556299421654972,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 15.660734363846045,
+              "minDimensionVariance": 1.3674344837113722e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4345390288626302,
+                "p50": 0.7947667907325275,
+                "p95": 0.94053301539155
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999993,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 0.9655203696160338
+            },
+            "status": "COMPLETE"
+          }
+        }
+      },
+      "v1": {
+        "caseCount": 332,
+        "neighborAvailable": 290,
+        "patientCount": 120,
+        "tasks": {
+          "center_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.5783132530120482,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.02075511157781913,
+              "top1": 0.0,
+              "top10": 0.04819277108433735,
+              "top5": 0.015060240963855422
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 15.06717013173276,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0022713873343195613,
+              "meanDimensionVariance": 0.00029575713138851916,
+              "meanNegativeCosine": 0.7674266410025538,
+              "meanPositiveCosine": 0.7868600348322038,
+              "meanVectorNorm": 12.916925029900852,
+              "minDimensionVariance": 1.6024424607080382e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4814091497275078,
+                "p50": 0.7994336130854763,
+                "p95": 0.9364080249788699
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.5052729525870692,
+                "p50": 0.8145516239181402,
+                "p95": 0.9505843813542538
+              },
+              "stdVectorNorm": 0.7547857701172251
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "center_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.5783132530120482,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.022230596075985987,
+              "top1": 0.0,
+              "top10": 0.04819277108433735,
+              "top5": 0.015060240963855422
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 14.777702497989223,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0021642493256975354,
+              "meanDimensionVariance": 0.0002904547720646634,
+              "meanNegativeCosine": 0.7612022839006255,
+              "meanPositiveCosine": 0.7824204386670146,
+              "meanVectorNorm": 13.072603681267337,
+              "minDimensionVariance": 1.4459667610994408e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.479647477567857,
+                "p50": 0.7944560852388649,
+                "p95": 0.9199810946503089
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.5016069035607805,
+                "p50": 0.8268363141823573,
+                "p95": 0.9314163184733154
+              },
+              "stdVectorNorm": 0.7250516545789976
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "center_stability": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.641182333123374,
+              "top1": 0.5692771084337349,
+              "top10": 0.7740963855421686,
+              "top5": 0.7198795180722891
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 7.090907491401168,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0014070158136129205,
+              "meanDimensionVariance": 0.0001609398208148518,
+              "meanNegativeCosine": 0.8746224892053803,
+              "meanPositiveCosine": 0.9927757809883524,
+              "meanVectorNorm": 14.367829972382529,
+              "minDimensionVariance": 7.173158355312588e-07,
+              "negativeCosineQuantiles": {
+                "p05": 0.6916575138142589,
+                "p50": 0.9025846221451271,
+                "p95": 0.9894313372198776
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9801336026351202,
+                "p50": 0.993900446710579,
+                "p95": 0.9987697447365577
+              },
+              "stdVectorNorm": 0.6612975315281693
+            },
+            "status": "COMPLETE"
+          },
+          "center_to_full": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.025051031944016255,
+              "top1": 0.006024096385542169,
+              "top10": 0.0391566265060241,
+              "top5": 0.024096385542168676
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 8.87936144478914,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0027584610505687734,
+              "meanDimensionVariance": 0.0003922940787162369,
+              "meanNegativeCosine": 0.576205517975389,
+              "meanPositiveCosine": 0.6035935940243288,
+              "meanVectorNorm": 13.652959548047354,
+              "minDimensionVariance": 2.3575106308772535e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4243492849746626,
+                "p50": 0.5762166358544173,
+                "p95": 0.730758672299298
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.4756315857702799,
+                "p50": 0.6058678449035306,
+                "p95": 0.7457375669694499
+              },
+              "stdVectorNorm": 1.0183645773176242
+            },
+            "status": "COMPLETE"
+          },
+          "cross_fov": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.05010122686417662,
+              "top1": 0.03313253012048193,
+              "top10": 0.060240963855421686,
+              "top5": 0.04216867469879518
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 10.734488379197506,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.005306042565949788,
+              "meanDimensionVariance": 0.000607375850742004,
+              "meanNegativeCosine": 0.3251576188537948,
+              "meanPositiveCosine": 0.34263335006738893,
+              "meanVectorNorm": 13.569546616881528,
+              "minDimensionVariance": 2.925594658539244e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.10431145878113472,
+                "p50": 0.29364111946613736,
+                "p95": 0.6236920486128006
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.09774859237186381,
+                "p50": 0.30178834803700805,
+                "p95": 0.6765368154931136
+              },
+              "stdVectorNorm": 1.1546803005187245
+            },
+            "status": "COMPLETE"
+          },
+          "cross_slice": {
+            "availablePairInterpretation": "DESCRIPTIVE_SUBSET_NOT_FULL_DENOMINATOR",
+            "availablePairMetrics": {
+              "mrr": 0.7912610229971864,
+              "top1": 0.7103448275862069,
+              "top10": 0.9413793103448276,
+              "top5": 0.8724137931034482
+            },
+            "availablePairs": 290,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": null,
+            "missingPairs": 42,
+            "qualityPairCount": 290,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 12.279386647818491,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 580,
+              "maxDimensionVariance": 0.0025716476910237073,
+              "meanDimensionVariance": 0.00030835669006249654,
+              "meanNegativeCosine": 0.7621739301675077,
+              "meanPositiveCosine": 0.9709461739985484,
+              "meanVectorNorm": 12.956460092955359,
+              "minDimensionVariance": 1.3336835360803564e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4086575500093189,
+                "p50": 0.8097298482877594,
+                "p95": 0.9531413385487006
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9025507740555103,
+                "p50": 0.9804385181857898,
+                "p95": 0.9958586369041511
+              },
+              "stdVectorNorm": 0.6964527508428752
+            },
+            "status": "INCOMPLETE_PAIRS"
+          },
+          "offset_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.5873493975903614,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.019283235336221824,
+              "top1": 0.0,
+              "top10": 0.04819277108433735,
+              "top5": 0.009036144578313253
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 15.45788849183177,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.002074585729554607,
+              "meanDimensionVariance": 0.0002880344410910083,
+              "meanNegativeCosine": 0.7722811627499213,
+              "meanPositiveCosine": 0.7924787711321408,
+              "meanVectorNorm": 12.883205130470666,
+              "minDimensionVariance": 1.5043835659402563e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4886019458261917,
+                "p50": 0.8073733355943056,
+                "p95": 0.9348156252633877
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.49534714691496334,
+                "p50": 0.8230518003643306,
+                "p95": 0.9483547392533561
+              },
+              "stdVectorNorm": 0.7314323521017752
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "offset_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "differentPatientDonorTop1": 0.7379518072289156,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.019312065221642406,
+              "top1": 0.0,
+              "top10": 0.04819277108433735,
+              "top5": 0.012048192771084338
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 14.250222134110746,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0020555163938227195,
+              "meanDimensionVariance": 0.00027846991154933227,
+              "meanNegativeCosine": 0.7795542105562919,
+              "meanPositiveCosine": 0.8021244679978103,
+              "meanVectorNorm": 12.876490972872084,
+              "minDimensionVariance": 1.3590219608934674e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4828669738230779,
+                "p50": 0.8182227271223423,
+                "p95": 0.9394188858745265
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.5165126689111108,
+                "p50": 0.8479408875741372,
+                "p95": 0.9469831528971221
+              },
+              "stdVectorNorm": 0.6946548477071987
+            },
+            "sourceSquareTop1": 0.0,
+            "status": "COMPLETE"
+          },
+          "offset_stability": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.9563647446930579,
+              "top1": 0.9337349397590361,
+              "top10": 0.9969879518072289,
+              "top5": 0.9879518072289156
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 12.92182383667751,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.0009794070520646795,
+              "meanDimensionVariance": 0.00014317528881990774,
+              "meanNegativeCosine": 0.8888474609181429,
+              "meanPositiveCosine": 0.9942878929660443,
+              "meanVectorNorm": 13.76880077935985,
+              "minDimensionVariance": 7.944876306598715e-07,
+              "negativeCosineQuantiles": {
+                "p05": 0.7799447271552686,
+                "p50": 0.8974384865539975,
+                "p95": 0.9700151351279
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9804759676659385,
+                "p50": 0.9962820320271026,
+                "p95": 0.999095886707539
+              },
+              "stdVectorNorm": 0.6108903369283442
+            },
+            "status": "COMPLETE"
+          },
+          "offset_to_full": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.02477457086016977,
+              "top1": 0.0,
+              "top10": 0.05421686746987952,
+              "top5": 0.02710843373493976
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 11.881352390843212,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.002020204567579628,
+              "meanDimensionVariance": 0.0003300986265911829,
+              "meanNegativeCosine": 0.6641424141924048,
+              "meanPositiveCosine": 0.700330224754032,
+              "meanVectorNorm": 13.341899694132316,
+              "minDimensionVariance": 1.6015532686170865e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.4977236788389388,
+                "p50": 0.6754704216277713,
+                "p95": 0.7896423265386747
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.5942082840980365,
+                "p50": 0.7052861996134643,
+                "p95": 0.7957202541444335
+              },
+              "stdVectorNorm": 0.7972943431638435
+            },
+            "status": "COMPLETE"
+          },
+          "same_image": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 0.9859939759036145,
+              "top1": 0.9759036144578314,
+              "top10": 1.0,
+              "top5": 0.9969879518072289
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 13.291231456442324,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.002212213000525,
+              "meanDimensionVariance": 0.00029914957062888997,
+              "meanNegativeCosine": 0.7684377431807646,
+              "meanPositiveCosine": 0.987761584928584,
+              "meanVectorNorm": 12.794627925065935,
+              "minDimensionVariance": 1.6855593333230545e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.44705403018684015,
+                "p50": 0.8119047726800538,
+                "p95": 0.9456698195101576
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9686752667213772,
+                "p50": 0.9903879520824831,
+                "p95": 0.9958127838825757
+              },
+              "stdVectorNorm": 0.7655497206969099
+            },
+            "status": "COMPLETE"
+          },
+          "self_center_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 11.801216356205744,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.002442341220798131,
+              "meanDimensionVariance": 0.00029818281838629127,
+              "meanNegativeCosine": 0.7703037392723171,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 12.903936749295376,
+              "minDimensionVariance": 1.4136263186002085e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.432108129279404,
+                "p50": 0.8160309147857144,
+                "p95": 0.9552430180059499
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999993,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 0.7101624218057886
+            },
+            "status": "COMPLETE"
+          },
+          "self_center_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 11.801216356205744,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.002442341220798131,
+              "meanDimensionVariance": 0.00029818281838629127,
+              "meanNegativeCosine": 0.7703037392723171,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 12.903936749295376,
+              "minDimensionVariance": 1.4136263186002085e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.432108129279404,
+                "p50": 0.8160309147857144,
+                "p95": 0.9552430180059499
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999993,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 0.7101624218057886
+            },
+            "status": "COMPLETE"
+          },
+          "self_offset_feather": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 11.801216356205744,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.002442341220798131,
+              "meanDimensionVariance": 0.00029818281838629127,
+              "meanNegativeCosine": 0.7703037392723171,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 12.903936749295376,
+              "minDimensionVariance": 1.4136263186002085e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.432108129279404,
+                "p50": 0.8160309147857144,
+                "p95": 0.9552430180059499
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999993,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 0.7101624218057886
+            },
+            "status": "COMPLETE"
+          },
+          "self_offset_hard": {
+            "availablePairInterpretation": null,
+            "availablePairMetrics": null,
+            "availablePairs": 332,
+            "denominator": 332,
+            "direction": "QUERY_TO_GALLERY_ONLY",
+            "galleryCount": 332,
+            "metrics": {
+              "mrr": 1.0,
+              "top1": 1.0,
+              "top10": 1.0,
+              "top5": 1.0
+            },
+            "missingPairs": 0,
+            "qualityPairCount": 332,
+            "representationQuality": {
+              "collapsed": false,
+              "effectiveRank": 11.801216356205744,
+              "embeddingDimension": 768,
+              "finiteEmbeddingRows": 664,
+              "maxDimensionVariance": 0.002442341220798131,
+              "meanDimensionVariance": 0.00029818281838629127,
+              "meanNegativeCosine": 0.7703037392723171,
+              "meanPositiveCosine": 1.0,
+              "meanVectorNorm": 12.903936749295376,
+              "minDimensionVariance": 1.4136263186002085e-06,
+              "negativeCosineQuantiles": {
+                "p05": 0.432108129279404,
+                "p50": 0.8160309147857144,
+                "p95": 0.9552430180059499
+              },
+              "positiveCosineQuantiles": {
+                "p05": 0.9999999999999993,
+                "p50": 1.0,
+                "p95": 1.0000000000000007
+              },
+              "stdVectorNorm": 0.7101624218057886
+            },
+            "status": "COMPLETE"
+          }
+        }
+      }
+    },
+    "sourceUnchanged": true,
+    "status": "COMPLETE_WITH_COVERAGE_LIMITATIONS",
+    "technicalOnly": true,
+    "trainingGpuSeconds": 797.05,
+    "weightsSha256": {
+      "crossfov_candidate": "8925a961c977c1dd61fbc4b55ccceb13250da8f4cffa1ccb64c0705095b45200",
+      "initialization": "dbfb9f54459c38773505de64a6ab7807bdcb392610fe1e697166342e43fb91ae",
+      "v1": "cadf7a2b76b8f6bb87c087161c5eb9bc1ac4fd00cf677ac3050460e3f043bc65"
+    }
+  },
+  "evaluationProtocol": {
+    "batchSize": 16,
+    "bootstrapIterations": 2000,
+    "bootstrapSeed": 42,
+    "centerCrop": 224,
+    "clinicalStatus": "UNSCORABLE",
+    "embeddingDimension": 768,
+    "galleryCount": 332,
+    "independentValidation": false,
+    "invalidVectors": "FAIL_KEEP_FULL_DENOMINATOR",
+    "mask": "EQUAL_64_SQUARE_CENTER_80_80_OFFSET_8_8_FILL_135",
+    "maxWallSeconds": 900,
+    "mild": "EXISTING_ORIGINAL_MILD_FLIP_BRIGHTNESS_1.08_CONTRAST_0.94_BEFORE_RESIZE",
+    "missingNeighbor": "FULL_METRICS_NULL_DESCRIPTIVE_AVAILABLE_SUBSET_WITH_FULL_GALLERY",
+    "models": [
+      "initialization",
+      "v1",
+      "crossfov_candidate"
+    ],
+    "multiplicityAdjusted": false,
+    "normalizationMean": 0.5307,
+    "normalizationStd": 0.2583,
+    "primaryDirection": "QUERY_TO_GALLERY_ONLY",
+    "quality": "PAIRED_VIEWS_NORMALIZED_VECTOR_STATISTICS",
+    "regionMild": "MASK_FIRST_THEN_BRIGHTNESS_1.08_CONTRAST_0.94_NO_FLIP",
+    "resizeShortEdge": 256,
+    "schema": "aic-p1-crossfov-evaluator-v1",
+    "selectionAllowed": false,
+    "selfSwap": "PIXEL_EXACT_SOURCE_AS_OWN_DONOR_ALL_FOUR_CONDITIONS",
+    "swaps": "SOURCE_SQUARE_ON_FROZEN_DIFFERENT_PATIENT_DONOR_HARD_OR_GAUSSIAN_8",
+    "tasks": {
+      "center_feather": [
+        "reference",
+        "center_feather"
+      ],
+      "center_hard": [
+        "reference",
+        "center_hard"
+      ],
+      "center_stability": [
+        "center",
+        "center_mild"
+      ],
+      "center_to_full": [
+        "reference",
+        "center"
+      ],
+      "cross_fov": [
+        "reference",
+        "context"
+      ],
+      "cross_slice": [
+        "reference",
+        "neighbor"
+      ],
+      "offset_feather": [
+        "reference",
+        "offset_feather"
+      ],
+      "offset_hard": [
+        "reference",
+        "offset_hard"
+      ],
+      "offset_stability": [
+        "offset",
+        "offset_mild"
+      ],
+      "offset_to_full": [
+        "reference",
+        "offset"
+      ],
+      "same_image": [
+        "reference",
+        "mild"
+      ],
+      "self_center_feather": [
+        "reference",
+        "self_center_feather"
+      ],
+      "self_center_hard": [
+        "reference",
+        "self_center_hard"
+      ],
+      "self_offset_feather": [
+        "reference",
+        "self_offset_feather"
+      ],
+      "self_offset_hard": [
+        "reference",
+        "self_offset_hard"
+      ]
+    },
+    "technicalOnly": true,
+    "views": [
+      "reference",
+      "mild",
+      "context",
+      "neighbor",
+      "center",
+      "center_mild",
+      "offset",
+      "offset_mild",
+      "center_hard",
+      "center_feather",
+      "offset_hard",
+      "offset_feather",
+      "self_center_hard",
+      "self_center_feather",
+      "self_offset_hard",
+      "self_offset_feather"
+    ]
+  },
+  "failure": null,
+  "independentValidation": false,
+  "limitations": [
+    "EXPOSED_HOLDOUT_EXPLORATORY_ONLY",
+    "UNRESOLVED_NEAR_PAIR_TRAIN_PATIENT_QUARANTINED_NEW_CANDIDATE_ONLY",
+    "DATA_OBJECTIVE_AND_AUGMENTATION_CHANGED_NO_SINGLE_FACTOR_CAUSAL_CLAIM",
+    "PRETRAINING_MEMBERSHIP_UNKNOWN",
+    "42_MISSING_CROSS_SLICE_INPUTS_FULL_METRICS_NULL",
+    "REGION_SQUARES_NOT_LESION_ANNOTATIONS",
+    "ARTIFICIAL_SWAPS_MAY_INTRODUCE_DISTRIBUTION_SHIFT",
+    "NO_MULTIPLICITY_CORRECTION",
+    "NO_HUMAN_CLINICAL_RELEVANCE_REFERENCE"
+  ],
+  "modelSelectionAllowed": false,
+  "preparationBindingSha256": "3cec53ebb550b8c3af576649bd5e7b957232180d87c18393510e93623c453470",
+  "priorGpuSeconds": 2931.37,
+  "protocol": {
+    "amp": "bf16",
+    "batchSize": 4,
+    "blurProbability": 0.5,
+    "blurRadiusRange": [
+      0.1,
+      1.2
+    ],
+    "brightnessRange": [
+      0.82,
+      1.18
+    ],
+    "centerMomentum": 0.9,
+    "checkpointEverySteps": 500,
+    "clinicalStatus": "UNSCORABLE",
+    "contrastRange": [
+      0.82,
+      1.18
+    ],
+    "dispatchHardLimitSeconds": 1800,
+    "evaluation": {
+      "bootstrapIterations": 2000,
+      "bootstrapSeed": 42,
+      "centerSquareOrigin": [
+        80,
+        80
+      ],
+      "contractionNegativeCosineIncreaseWarning": 0.05,
+      "contractionRankRatioWarning": 0.6,
+      "gallery": "UNCHANGED_CONTROLS_HOLDOUT",
+      "holdoutCases": 332,
+      "missingSlices": "FULL_DENOMINATOR_METRICS_NULL",
+      "models": [
+        "initialization",
+        "v1",
+        "crossfov_candidate"
+      ],
+      "offsetSquareOrigin": [
+        8,
+        8
+      ],
+      "regionSquareSize": 64,
+      "swapFeatherPixels": 8,
+      "tasks": [
+        "same_image",
+        "cross_fov",
+        "cross_slice",
+        "matched_area_regions",
+        "swap_seam_controls"
+      ]
+    },
+    "evaluationReserveSeconds": 900,
+    "globalSize": 224,
+    "gradientClip": 3.0,
+    "headBottleneckDimension": 256,
+    "headHiddenDimension": 2048,
+    "headOutputDimension": 8192,
+    "independentValidation": false,
+    "initialization": "PINNED_RAD_DINO_NOT_V1_WEIGHTS",
+    "learningRate": 1e-05,
+    "localPolicy": "FULL_TIGHT_AND_CONTEXT_FRAMES_RESIZED_WITHOUT_CROP",
+    "localSize": 98,
+    "localViews": 2,
+    "optimizerSteps": 5061,
+    "pairUnit": "SOURCE_SLICE",
+    "pairing": "SAME_CASE_SAME_SOURCE_SLICE_TIGHT_CONTEXT",
+    "priorBudgetPolicy": "CUMULATIVE_ORIGINAL_FOUR_HOURS_NO_RESET",
+    "quarantine": "ALL_CASES_OF_FLAGGED_TRAIN_PATIENTS",
+    "seed": 42,
+    "selection": "FIXED_FINAL_STEP_NO_HOLDOUT_SELECTION",
+    "spatialAugmentation": "FULL_FRAME_RESIZE_SHARED_HORIZONTAL_FLIP_NO_SPATIAL_CROP",
+    "studentTemperature": 0.1,
+    "teacherMomentumStart": 0.996,
+    "teacherTemperature": 0.04,
+    "technicalOnly": true,
+    "trainingLoopLimitSeconds": 1740,
+    "trainingWallLimitSeconds": 1800,
+    "weightDecay": 0.0001,
+    "workers": 0
+  },
+  "resumption": {
+    "addedSteps": 1489,
+    "budgetPolicy": "CUMULATIVE_ORIGINAL_FOUR_HOURS_NO_RESET",
+    "cumulativeGpuSecondsBeforeResume": 2931.37,
+    "dataOrderContinuity": "NOT_BITWISE_IDENTICAL_DATALOADER_GENERATOR_NOT_SAVED",
+    "evaluationReserveSeconds": 900,
+    "maxTrainingSeconds": 1740,
+    "remainingGpuSecondsBeforeResume": 11468.63,
+    "sourceBindingSha256": "522106d7cbe357af4d065ddb1cb1c2aec94abbb0dccfa7d6e39f79c94d341925",
+    "sourceCheckpointSha256": "a0ae10575e1a3a83ebe3b3081d52447d42fb99bb4b51cf3c6fad78bfae24c99a",
+    "sourceExecutionSha256": "56dcef31a606c19d37e6af00808c0b2fea0bea45b42eeb25a2959eef7afbc6ac",
+    "sourceRunId": "aic-p1-selfsup-20261018-crossfov-execution-v1",
+    "sourceStep": 3572,
+    "sourceTrainingReportSha256": "c6e76cad6ed6079f03bd264cdb779910c4856001502074beb107188d31a1bb89",
+    "targetStep": 5061,
+    "trainingStateContinuity": "MODEL_EMA_OPTIMIZER_CENTER_GLOBAL_RNG_RESTORED"
+  },
+  "runId": "aic-p1-selfsup-20261018-crossfov-resume-v1",
+  "schema": "aic-p1-crossfov-execution-public-v1",
+  "sourceBindingSha256": "512321119504e4b7f8060821eb20efa8f1ce7ed08161d1377cbabc2acff74a13",
+  "technicalOnly": true,
+  "training": {
+    "checkpointSha256": "13be1fa743491ff81d74fa1ee4781a540ef910dbbbdd6dd12f097762f2b7a577",
+    "gpuWallSeconds": 797.05,
+    "modelCallUnit": "TRAINING_FORWARD_BATCH",
+    "newModelCalls": 8934,
+    "resumeStepStart": 3572,
+    "resumedFromRunId": "aic-p1-selfsup-20261018-crossfov-execution-v1",
+    "status": "TRAINED_PENDING_EVALUATION",
+    "steps": 5061,
+    "trainingStatus": "COMPLETE"
+  }
+}

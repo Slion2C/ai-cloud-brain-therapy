@@ -21,9 +21,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from lesion.jbhi.scale_encoder import ScaleEncoderConfig, encode_scale_aware, train_scale_encoder
-from lesion.jbhi.visual_only_v3 import encode_visual_only, train_visual_only
-from scripts.run_jbhi_benchmark import make_patient_folds, patient_paired_bootstrap, ranking_metrics_for_query
+from jbhi.scale_encoder import ScaleEncoderConfig, encode_scale_aware, train_scale_encoder
+from jbhi.visual_only_v3 import encode_visual_only, train_visual_only
+from experiments.run_jbhi_benchmark import make_patient_folds, patient_paired_bootstrap, ranking_metrics_for_query
 
 CACHE = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/jbhi-external-luna25/cache")
 OUT = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/jbhi-luna25-v3a-geom-ablation")

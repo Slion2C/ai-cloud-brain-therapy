@@ -1,0 +1,248 @@
+{
+  "bindingSha256": "522106d7cbe357af4d065ddb1cb1c2aec94abbb0dccfa7d6e39f79c94d341925",
+  "clinicalMetrics": null,
+  "clinicalStatus": "UNSCORABLE",
+  "containsRawMedia": false,
+  "containsRawPatientData": false,
+  "containsVectors": false,
+  "counts": {
+    "holdoutCases": 332,
+    "quarantinedCases": 15,
+    "quarantinedPatients": 1,
+    "queryCases": 100,
+    "trainingCases": 1417,
+    "trainingPairs": 3349,
+    "trainingPatients": 481
+  },
+  "evaluation": null,
+  "evaluationProtocol": {
+    "batchSize": 16,
+    "bootstrapIterations": 2000,
+    "bootstrapSeed": 42,
+    "centerCrop": 224,
+    "clinicalStatus": "UNSCORABLE",
+    "embeddingDimension": 768,
+    "galleryCount": 332,
+    "independentValidation": false,
+    "invalidVectors": "FAIL_KEEP_FULL_DENOMINATOR",
+    "mask": "EQUAL_64_SQUARE_CENTER_80_80_OFFSET_8_8_FILL_135",
+    "maxWallSeconds": 900,
+    "mild": "EXISTING_ORIGINAL_MILD_FLIP_BRIGHTNESS_1.08_CONTRAST_0.94_BEFORE_RESIZE",
+    "missingNeighbor": "FULL_METRICS_NULL_DESCRIPTIVE_AVAILABLE_SUBSET_WITH_FULL_GALLERY",
+    "models": [
+      "initialization",
+      "v1",
+      "crossfov_candidate"
+    ],
+    "multiplicityAdjusted": false,
+    "normalizationMean": 0.5307,
+    "normalizationStd": 0.2583,
+    "primaryDirection": "QUERY_TO_GALLERY_ONLY",
+    "quality": "PAIRED_VIEWS_NORMALIZED_VECTOR_STATISTICS",
+    "regionMild": "MASK_FIRST_THEN_BRIGHTNESS_1.08_CONTRAST_0.94_NO_FLIP",
+    "resizeShortEdge": 256,
+    "schema": "aic-p1-crossfov-evaluator-v1",
+    "selectionAllowed": false,
+    "selfSwap": "PIXEL_EXACT_SOURCE_AS_OWN_DONOR_ALL_FOUR_CONDITIONS",
+    "swaps": "SOURCE_SQUARE_ON_FROZEN_DIFFERENT_PATIENT_DONOR_HARD_OR_GAUSSIAN_8",
+    "tasks": {
+      "center_feather": [
+        "reference",
+        "center_feather"
+      ],
+      "center_hard": [
+        "reference",
+        "center_hard"
+      ],
+      "center_stability": [
+        "center",
+        "center_mild"
+      ],
+      "center_to_full": [
+        "reference",
+        "center"
+      ],
+      "cross_fov": [
+        "reference",
+        "context"
+      ],
+      "cross_slice": [
+        "reference",
+        "neighbor"
+      ],
+      "offset_feather": [
+        "reference",
+        "offset_feather"
+      ],
+      "offset_hard": [
+        "reference",
+        "offset_hard"
+      ],
+      "offset_stability": [
+        "offset",
+        "offset_mild"
+      ],
+      "offset_to_full": [
+        "reference",
+        "offset"
+      ],
+      "same_image": [
+        "reference",
+        "mild"
+      ],
+      "self_center_feather": [
+        "reference",
+        "self_center_feather"
+      ],
+      "self_center_hard": [
+        "reference",
+        "self_center_hard"
+      ],
+      "self_offset_feather": [
+        "reference",
+        "self_offset_feather"
+      ],
+      "self_offset_hard": [
+        "reference",
+        "self_offset_hard"
+      ]
+    },
+    "technicalOnly": true,
+    "views": [
+      "reference",
+      "mild",
+      "context",
+      "neighbor",
+      "center",
+      "center_mild",
+      "offset",
+      "offset_mild",
+      "center_hard",
+      "center_feather",
+      "offset_hard",
+      "offset_feather",
+      "self_center_hard",
+      "self_center_feather",
+      "self_offset_hard",
+      "self_offset_feather"
+    ]
+  },
+  "failure": {
+    "clinicalStatus": "UNSCORABLE",
+    "denominator": 332,
+    "errorClass": "COMPLETE_BOUND_CANDIDATE_REQUIRED",
+    "evaluationDispatched": false,
+    "gpuWallSeconds": 0,
+    "metrics": null,
+    "newModelImages": 0,
+    "status": "BLOCKED_TRAINING_INCOMPLETE"
+  },
+  "independentValidation": false,
+  "limitations": [
+    "EXPOSED_HOLDOUT_EXPLORATORY_ONLY",
+    "UNRESOLVED_NEAR_PAIR_TRAIN_PATIENT_QUARANTINED_NEW_CANDIDATE_ONLY",
+    "DATA_OBJECTIVE_AND_AUGMENTATION_CHANGED_NO_SINGLE_FACTOR_CAUSAL_CLAIM",
+    "PRETRAINING_MEMBERSHIP_UNKNOWN",
+    "42_MISSING_CROSS_SLICE_INPUTS_FULL_METRICS_NULL",
+    "REGION_SQUARES_NOT_LESION_ANNOTATIONS",
+    "ARTIFICIAL_SWAPS_MAY_INTRODUCE_DISTRIBUTION_SHIFT",
+    "NO_MULTIPLICITY_CORRECTION",
+    "NO_HUMAN_CLINICAL_RELEVANCE_REFERENCE"
+  ],
+  "modelSelectionAllowed": false,
+  "preparationBindingSha256": "3cec53ebb550b8c3af576649bd5e7b957232180d87c18393510e93623c453470",
+  "priorGpuSeconds": 1188.03,
+  "protocol": {
+    "amp": "bf16",
+    "batchSize": 4,
+    "blurProbability": 0.5,
+    "blurRadiusRange": [
+      0.1,
+      1.2
+    ],
+    "brightnessRange": [
+      0.82,
+      1.18
+    ],
+    "centerMomentum": 0.9,
+    "checkpointEverySteps": 500,
+    "clinicalStatus": "UNSCORABLE",
+    "contrastRange": [
+      0.82,
+      1.18
+    ],
+    "dispatchHardLimitSeconds": 1800,
+    "evaluation": {
+      "bootstrapIterations": 2000,
+      "bootstrapSeed": 42,
+      "centerSquareOrigin": [
+        80,
+        80
+      ],
+      "contractionNegativeCosineIncreaseWarning": 0.05,
+      "contractionRankRatioWarning": 0.6,
+      "gallery": "UNCHANGED_CONTROLS_HOLDOUT",
+      "holdoutCases": 332,
+      "missingSlices": "FULL_DENOMINATOR_METRICS_NULL",
+      "models": [
+        "initialization",
+        "v1",
+        "crossfov_candidate"
+      ],
+      "offsetSquareOrigin": [
+        8,
+        8
+      ],
+      "regionSquareSize": 64,
+      "swapFeatherPixels": 8,
+      "tasks": [
+        "same_image",
+        "cross_fov",
+        "cross_slice",
+        "matched_area_regions",
+        "swap_seam_controls"
+      ]
+    },
+    "evaluationReserveSeconds": 900,
+    "globalSize": 224,
+    "gradientClip": 3.0,
+    "headBottleneckDimension": 256,
+    "headHiddenDimension": 2048,
+    "headOutputDimension": 8192,
+    "independentValidation": false,
+    "initialization": "PINNED_RAD_DINO_NOT_V1_WEIGHTS",
+    "learningRate": 1e-05,
+    "localPolicy": "FULL_TIGHT_AND_CONTEXT_FRAMES_RESIZED_WITHOUT_CROP",
+    "localSize": 98,
+    "localViews": 2,
+    "optimizerSteps": 5061,
+    "pairUnit": "SOURCE_SLICE",
+    "pairing": "SAME_CASE_SAME_SOURCE_SLICE_TIGHT_CONTEXT",
+    "priorBudgetPolicy": "CUMULATIVE_ORIGINAL_FOUR_HOURS_NO_RESET",
+    "quarantine": "ALL_CASES_OF_FLAGGED_TRAIN_PATIENTS",
+    "seed": 42,
+    "selection": "FIXED_FINAL_STEP_NO_HOLDOUT_SELECTION",
+    "spatialAugmentation": "FULL_FRAME_RESIZE_SHARED_HORIZONTAL_FLIP_NO_SPATIAL_CROP",
+    "studentTemperature": 0.1,
+    "teacherMomentumStart": 0.996,
+    "teacherTemperature": 0.04,
+    "technicalOnly": true,
+    "trainingLoopLimitSeconds": 1740,
+    "trainingWallLimitSeconds": 1800,
+    "weightDecay": 0.0001,
+    "workers": 0
+  },
+  "runId": "aic-p1-selfsup-20261018-crossfov-execution-v1",
+  "schema": "aic-p1-crossfov-execution-public-v1",
+  "sourceBindingSha256": "512321119504e4b7f8060821eb20efa8f1ce7ed08161d1377cbabc2acff74a13",
+  "technicalOnly": true,
+  "training": {
+    "checkpointSha256": "a0ae10575e1a3a83ebe3b3081d52447d42fb99bb4b51cf3c6fad78bfae24c99a",
+    "gpuWallSeconds": 1743.34,
+    "modelCallUnit": "TRAINING_FORWARD_BATCH",
+    "newModelCalls": 21432,
+    "status": "INCOMPLETE",
+    "steps": 3572,
+    "trainingStatus": "BUDGET_EXHAUSTED"
+  }
+}
