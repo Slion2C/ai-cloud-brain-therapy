@@ -192,6 +192,7 @@ jobs:
           MYSQL_PASSWORD: cloudbrain123
         run: |
           # install:install skips the verify-phase jacoco check configured without rules
+          mvn -B -N install:install
           mvn -B -pl common-service-lib package install:install -DskipTests -Djacoco.skip=true
           mvn -B -pl admin-service flyway:migrate
 
