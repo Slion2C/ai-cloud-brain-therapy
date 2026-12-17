@@ -1,6 +1,6 @@
 {
   "schema": "aic-checksums-v1",
-  "generatedAt": "2026-10-19T14:34:09.846Z",
+  "generatedAt": "2026-12-17T05:34:37.094Z",
   "textLineEndings": "LF",
   "files": {
     ".github/workflows/aic-p0.yml": "914ea61ba0aa21b975e1ac71b2c44bc2bf2a5fb2c908154fbd0a1fa763849855",
@@ -58,8 +58,8 @@
     "artifacts/aic-evaluation/training-overlap-report.json": "5aa3fe2ee752f8f7cbf872e27890593594dca29785981abcf66826cf8d564821",
     "backend/admin-service/src/main/resources/db/migration/V73__training_capture_worker_lease.sql": "54471abee9caf78f6c0ee88887c28e667d698f14dc6c9a64c3d0ab86b89902af",
     "backend/ai-service/pom.xml": "e2441b0be0f3aead245ca3fe3fc2c248e605fa0bf6bfd5dfb8b7433947ce7bef",
-    "backend/ai-service/src/main/java/com/cloudbrain/ai/consult/service/AiConsultChatService.java": "1e89f344b4c086be05e218b9965daae7ccacb369feb58afed5a505c83dd79742",
-    "backend/ai-service/src/main/java/com/cloudbrain/ai/consult/service/ConversationalTriagePromptBuilder.java": "7850d0af86e1a844daa1523a93684f1440403b74828d6cb2814b8a1c2aa61fab",
+    "backend/ai-service/src/main/java/com/cloudbrain/ai/consult/service/AiConsultChatService.java": "6b3b49b2b285befa44a24b89c508c06f911a2c728ad9e3a070ca44e50c44684e",
+    "backend/ai-service/src/main/java/com/cloudbrain/ai/consult/service/ConversationalTriagePromptBuilder.java": "384b48e0417667972bb1daf5806d6b5c6ae0bb87376044c71665ab90cf9d06e9",
     "backend/ai-service/src/main/java/com/cloudbrain/ai/consult/service/ConversationalTriageResponseParser.java": "ab2fd3c56afa2ca9582a5f9d9e0f13434e17cb8636e13e4049adc43683ef2016",
     "backend/ai-service/src/main/java/com/cloudbrain/ai/consult/service/TriageDraftResultService.java": "5c9c3d03aee2e7312340b1780822882f3af32a5b65316a4196ae6f8b7fc37fae",
     "backend/ai-service/src/main/java/com/cloudbrain/ai/consult/service/TriageEvidencePolicy.java": "e86da96fdb5d1c76c099a53f8a0815dc3e4440b589b0fc6b004088b5ff689e1a",
@@ -85,7 +85,7 @@
     "backend/ai-service/src/main/java/com/cloudbrain/clinicalai/service/ClinicalResultContext.java": "ced93931c8c44a8111a342fb3a70c336d3115ecc0e67e53d9acfd4e7c4f969ba",
     "backend/ai-service/src/main/java/com/cloudbrain/clinicalai/service/ClinicalResultPromptBuilder.java": "be55235e81c89fcac5ceaf901c0f6f3dd96b3af56ac9c56a4a575c64d925da02",
     "backend/ai-service/src/main/java/com/cloudbrain/clinicalai/service/MockClinicalResultInterpretationService.java": "51b65de5551dd942997d1e80c25d82843f0451abf517c2251dcd9edee5f10a97",
-    "backend/ai-service/src/main/java/com/cloudbrain/evaluation/AicCandidateRunner.java": "a7b2d33af6a63341f3e6e85bfa60c68322c898f191197afdd9222b72a454ac13",
+    "backend/ai-service/src/main/java/com/cloudbrain/evaluation/AicCandidateRunner.java": "2f8bdf9877e4d8aa27f23e90727b4e5686d6fb199d6795f9ed5f840130692ac0",
     "backend/ai-service/src/main/java/com/cloudbrain/evaluation/EvaluationGateReplay.java": "65aab45b009906363640010e8115b0077188e268ea6ec766a96a3109e7654499",
     "backend/ai-service/src/main/java/com/cloudbrain/evaluation/GateReplayRunner.java": "88a5f8e6ed74eae14995db30e6b9cdd1d0001991ec7a71fcfa40589844cb3fee",
     "backend/ai-service/src/main/java/com/cloudbrain/evaluation/P2SafetyRunner.java": "9948fc376d4cf9b8c2cd2c80b59e98782e77aebe03185aa9aba6ba0ebc3aef08",

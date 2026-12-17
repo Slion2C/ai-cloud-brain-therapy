@@ -19,18 +19,18 @@ from sklearn.metrics import roc_auc_score
 
 from lesion.algorithms import crops, fov_crops
 from lesion.dicom import build_volume, read_series
-from lesion.jbhi.calibrated_gate import (
+from jbhi.calibrated_gate import (
     CalibratedEvidenceGate,
     extract_uncertainty_features,
 )
-from lesion.jbhi.geometry import extract_box_geometry, extract_volume_physics
-from lesion.jbhi.mn_fusion import (
+from jbhi.geometry import extract_box_geometry, extract_volume_physics
+from jbhi.mn_fusion import (
     FusionConfig,
     masked_channel_zscore,
     predict_mn_fusion,
     train_mn_fusion,
 )
-from lesion.jbhi.scale_encoder import (
+from jbhi.scale_encoder import (
     ScaleEncoderConfig,
     encode_scale_aware,
     train_scale_encoder,
