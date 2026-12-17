@@ -63,19 +63,19 @@ flowchart TB
 
 | Key | Wave | 串/并行 | 前置依赖 (`Depends On`) | 同波次并行 (`Parallel With`) | 阻塞下游 (`Blocks`) | Labels | Gitee Issue |
 |---|---|---|---|---|---|---|---|
-| `EPIC` | 全部 | 总控看板 | 无 | — | — | `epic`, `refactor` | 待同步 |
-| `P0-A` | Wave 1 | 并行 | 无 | `P0-B` | `P1-A`, `P2-A` | `refactor`, `phase-0`, `wave-1`, `research`, `aic-gate` | 待同步 |
-| `P0-B` | Wave 1 | 并行 | 无 | `P0-A` | `P1-A`, `P2-A`, `P4-A` | `refactor`, `phase-0`, `wave-1`, `infra` | 待同步 |
-| `P1-A` | Wave 2 | 三线并行 | `P0-A`, `P0-B` | `P2-A`, `P4-A` | `P1-B` | `refactor`, `phase-1`, `wave-2`, `backend` | 待同步 |
-| `P2-A` | Wave 2 | 三线并行 | `P0-A`, `P0-B` | `P1-A`, `P4-A` | `P2-B` | `refactor`, `phase-2`, `wave-2`, `python-agent`, `memory` | 待同步 |
-| `P4-A` | Wave 2 | 三线并行 | `P0-B` | `P1-A`, `P2-A` | `P4-B` | `refactor`, `phase-4`, `wave-2`, `frontend` | 待同步 |
-| `P1-B` | Wave 3 | 双线并行 | `P1-A` | `P2-B` | `P3-A` | `refactor`, `phase-1`, `wave-3`, `backend`, `infra` | 待同步 |
-| `P2-B` | Wave 3 | 双线并行 | `P2-A` | `P1-B` | `P3-A` | `refactor`, `phase-2`, `wave-3`, `python-agent`, `tools` | 待同步 |
-| `P3-A` | Wave 4 | **串行汇聚** | `P1-B`, `P2-B` | 无 | `P3-B`, `P4-B` | `refactor`, `phase-3`, `wave-4`, `backend`, `python-agent` | 待同步 |
-| `P3-B` | Wave 5 | 双线并行 | `P3-A` | `P4-B` | `P5-A` | `refactor`, `phase-3`, `wave-5`, `backend` | 待同步 |
-| `P4-B` | Wave 5 | 双线并行 | `P4-A`, `P3-A` | `P3-B` | `P5-B` | `refactor`, `phase-4`, `wave-5`, `frontend`, `ai-ui` | 待同步 |
-| `P5-A` | Wave 6a | **串行收敛** | `P3-B` | 无 | `P5-B` | `refactor`, `phase-5`, `wave-6`, `backend`, `infra` | 待同步 |
-| `P5-B` | Wave 6b | **串行收官** | `P5-A`, `P4-B` | 无 | 无 | `refactor`, `phase-5`, `wave-6`, `backend`, `aic-gate` | 待同步 |
+| `EPIC` | 全部 | 总控看板 | 无 | — | — | `epic`, `refactor` | [#IL3KR5](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KR5) |
+| `P0-A` | Wave 1 | 并行 | 无 | `P0-B` | `P1-A`, `P2-A` | `refactor`, `phase-0`, `wave-1`, `research`, `aic-gate` | [#IL3KQT](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KQT) |
+| `P0-B` | Wave 1 | 并行 | 无 | `P0-A` | `P1-A`, `P2-A`, `P4-A` | `refactor`, `phase-0`, `wave-1`, `infra` | [#IL3KQU](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KQU) |
+| `P1-A` | Wave 2 | 三线并行 | `P0-A`, `P0-B` | `P2-A`, `P4-A` | `P1-B` | `refactor`, `phase-1`, `wave-2`, `backend` | [#IL3KQV](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KQV) |
+| `P2-A` | Wave 2 | 三线并行 | `P0-A`, `P0-B` | `P1-A`, `P4-A` | `P2-B` | `refactor`, `phase-2`, `wave-2`, `python-agent`, `memory` | [#IL3KQW](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KQW) |
+| `P4-A` | Wave 2 | 三线并行 | `P0-B` | `P1-A`, `P2-A` | `P4-B` | `refactor`, `phase-4`, `wave-2`, `frontend` | [#IL3KQX](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KQX) |
+| `P1-B` | Wave 3 | 双线并行 | `P1-A` | `P2-B` | `P3-A` | `refactor`, `phase-1`, `wave-3`, `backend`, `infra` | [#IL3KQY](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KQY) |
+| `P2-B` | Wave 3 | 双线并行 | `P2-A` | `P1-B` | `P3-A` | `refactor`, `phase-2`, `wave-3`, `python-agent`, `tools` | [#IL3KQZ](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KQZ) |
+| `P3-A` | Wave 4 | **串行汇聚** | `P1-B`, `P2-B` | 无 | `P3-B`, `P4-B` | `refactor`, `phase-3`, `wave-4`, `backend`, `python-agent` | [#IL3KR0](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KR0) |
+| `P3-B` | Wave 5 | 双线并行 | `P3-A` | `P4-B` | `P5-A` | `refactor`, `phase-3`, `wave-5`, `backend` | [#IL3KR1](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KR1) |
+| `P4-B` | Wave 5 | 双线并行 | `P4-A`, `P3-A` | `P3-B` | `P5-B` | `refactor`, `phase-4`, `wave-5`, `frontend`, `ai-ui` | [#IL3KR2](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KR2) |
+| `P5-A` | Wave 6a | **串行收敛** | `P3-B` | 无 | `P5-B` | `refactor`, `phase-5`, `wave-6`, `backend`, `infra` | [#IL3KR3](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KR3) |
+| `P5-B` | Wave 6b | **串行收官** | `P5-A`, `P4-B` | 无 | 无 | `refactor`, `phase-5`, `wave-6`, `backend`, `aic-gate` | [#IL3KR4](https://gitee.com/shen-liangcheng/ai-cloud-brain-therapy/issues/IL3KR4) |
 
 ---
 
