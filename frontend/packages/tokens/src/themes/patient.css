@@ -1,7 +1,4 @@
-/* ═══════════════════════════════════════════════════════════════
-   design-tokens.css — 智慧云脑诊疗设计令牌
-   创意北极星：清澈诊室
-   ═══════════════════════════════════════════════════════════════ */
+/* Patient portal theme override and layout tokens */
 :root {
   /* ═══ 中性色 (h160 向智慧青微染，避免纯白/纯黑/暖黄) ═══ */
   --bg:      oklch(97.5% 0.006 160);
@@ -66,8 +63,6 @@
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-out-quart: cubic-bezier(0.25, 0.75, 0.5, 1);
 }
-
-/* ═══ 窄屏：缩减 gutter，释放横向空间 ═══ */
 @media (max-width: 640px) {
   :root {
     --gutter: 16px;
@@ -77,10 +72,11 @@
     --radius-lg: 12px;
   }
 }
-
 :root {
   /* ═══ 分诊对话色 ═══ */
   --chat-ai-bg:   oklch(95% 0.008 160);
   --chat-user-bg: var(--accent-soft);
   --chat-user-fg: var(--accent);
 }
+:root { --warning-soft: color-mix(in oklch, var(--warn) 12%, transparent); }
+

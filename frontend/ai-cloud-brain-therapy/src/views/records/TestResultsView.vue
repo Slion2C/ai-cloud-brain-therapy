@@ -3,7 +3,7 @@
     <div class="container">
       <div class="page-head" v-animate>
         <nav class="breadcrumb" aria-label="breadcrumb">
-          <a href="/">首页</a>
+          <router-link to="/">首页</router-link>
           <span class="sep">/</span>
           <span class="current">检查 / 检验结果</span>
         </nav>
@@ -23,7 +23,7 @@
           <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
         </svg>
         <p>加载检查 / 检验结果失败</p>
-        <button type="primary" size="small" @click="retryLoad">重新加载</button>
+        <button type="button" size="small" @click="retryLoad">重新加载</button>
       </div>
 
       <div v-else-if="reports.length === 0" class="state-empty" v-animate>
@@ -95,7 +95,6 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
 import { ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount } from 'vue'
 import { useRecords } from '@/composables/useRecords'
 import type { LesionVisualization } from '@/types'
@@ -107,11 +106,11 @@ const { getExamResultList, getLabResultList, getLabResultDetail, getExamResultDe
 
 const loading = ref(true)
 const error = ref(false)
-const selectedReport = ref(null)
+const selectedReport = ref<Record<string, any> | null>(null)
 const lesionView = ref<LesionVisualization | null>(null)
 const lesionLoading = ref(false)
 const lesionError = ref(false)
-const reports = ref([])
+const reports = ref<Array<Record<string, any>>>([])
 const detailOpen = ref(false)
 const detailTitle = computed(() => selectedReport.value
   ? `${selectedReport.value.resultTypeLabel}详情`
@@ -128,7 +127,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.removeEventListener('resize', updateDialogWidth))
 
-function formatDate(iso) {
+function formatDate(iso?: string | null) {
   if (!iso) return '-'
   const value = iso.slice(0, 10)
   const [y, m, d] = value.split('-')
@@ -219,7 +218,7 @@ async function loadReports() {
     .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
 }
 
-async function openReport(report: any) {
+async function openReport(report: Record<string, any>) {
   if (!report.id) return
   lesionView.value = null
   lesionError.value = false
@@ -270,7 +269,7 @@ async function openReport(report: any) {
         metrics: [],
         isChestCt: isChestCt(detail),
       }
-      if (selectedReport.value.isChestCt) {
+      if (selectedReport.value?.isChestCt) {
         lesionLoading.value = true
         try {
           lesionView.value = await getExamLesionView(report.id)

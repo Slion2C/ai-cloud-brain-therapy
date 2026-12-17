@@ -1,4 +1,5 @@
 import { config } from '@/config'
+import { createApiClient } from '@cloud-brain/http-core'
 import { getMockHandler } from './mockHandlers'
 import type {
   DoctorLoginRequest, DoctorLoginResponse,
@@ -61,37 +62,15 @@ function redirectToLogin(): void {
 
 const API_BASE_URL = config.apiBaseUrl
 const CURRENT_PATIENT_KEY = 'doctorCurrentPatient'
-
 // The gateway can briefly return an upstream error while the service registry
 // and registration-service are coming back after a VM/container restart. GET
-// requests are safe to retry; mutating requests must surface the error once so
-// a transient network issue cannot duplicate a write.
-const GET_RETRY_DELAYS_MS = [200, 400, 800] as const
-const RETRYABLE_GET_STATUSES = new Set([502, 503, 504])
-
-function waitForRetry(delayMs: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, delayMs))
-}
-
-async function fetchWithGetRetry(url: string, options: RequestInit): Promise<Response> {
-  const method = (options.method || 'GET').toUpperCase()
-  if (method !== 'GET') return fetch(url, options)
-
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      const response = await fetch(url, options)
-      const canRetry = RETRYABLE_GET_STATUSES.has(response.status)
-      if (!canRetry || attempt >= GET_RETRY_DELAYS_MS.length) return response
-      await waitForRetry(GET_RETRY_DELAYS_MS[attempt])
-    } catch (error) {
-      // A refused connection during startup is reported as TypeError by the
-      // browser. Abort requests are deliberate and must not be retried.
-      if (error instanceof DOMException && error.name === 'AbortError') throw error
-      if (!(error instanceof TypeError) || attempt >= GET_RETRY_DELAYS_MS.length) throw error
-      await waitForRetry(GET_RETRY_DELAYS_MS[attempt])
-    }
-  }
-}
+// requests are safe to retry; mutating requests surface the error once.
+const doctorApiClient = createApiClient({
+  baseUrl: API_BASE_URL,
+  getToken: getDoctorToken,
+  retryDelaysMs: [200, 400, 800],
+  retryableStatuses: [502, 503, 504],
+})
 
 export async function labRequest<T>(route:string,body?:unknown,method?:string):Promise<T>{
   if(config.useMock)throw new Error('检验工作区需要真实后端，不提供模拟检验或AI结果')
@@ -225,14 +204,13 @@ async function apiRequest<T = any>(path: string, options: RequestInit = {}): Pro
     ...(options.body instanceof FormData?{}:{'Content-Type': 'application/json'}),
     ...(options.headers as Record<string, string> || {}),
   }
-  const token = getDoctorToken()
-  if (token) {
-    headers.Authorization = `Bearer ${token}`
-  }
-
-  const response = await fetchWithGetRetry(`${API_BASE_URL}${path}`, {
-    ...options,
+  const method = (options.method || 'GET').toUpperCase()
+  const response = await doctorApiClient.request(path, {
+    method,
     headers,
+    body: options.body as BodyInit | null | undefined,
+    signal: options.signal ?? undefined,
+    skipRetry: method !== 'GET',
   })
 
   const body = await response.json().catch(() => null)

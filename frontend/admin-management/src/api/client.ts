@@ -36,7 +36,16 @@ export function getAdminInfo(): Record<string, any> {
 // ================================================================
 
 import { useMock, apiBaseUrl, requestTimeout } from '@/config'
+import { createApiClient } from '@cloud-brain/http-core'
 import { getMockHandler } from './mockHandlers'
+
+const apiClient = createApiClient({
+  baseUrl: apiBaseUrl,
+  getToken: getAdminToken,
+  timeoutMs: requestTimeout,
+  retryDelaysMs: [200, 400, 800],
+  retryableStatuses: [502, 503, 504],
+})
 
 // 应用部署在子路径下（如 /doctor/），跳转登录页需带上 base
 const LOGIN_PATH = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/login`
@@ -119,16 +128,12 @@ export async function apiRequest<T = any>(
     const headers: Record<string, string> = body instanceof FormData ? {} : { 'Content-Type': 'application/json' }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), timeoutMs)
-
-    const res = await fetch(`${apiBaseUrl}${path}`, {
+    const res = await apiClient.request(path, {
       method,
       headers,
       body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timeout))
-    clearTimeout(timeout)
+      timeoutMs,
+    })
 
     // 401 → 登录过期跳转
     if (res.status === 401) {

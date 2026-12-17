@@ -4,7 +4,7 @@
 
       <div class="page-head" v-animate>
         <nav class="breadcrumb" aria-label="breadcrumb">
-          <a href="/">首页</a>
+          <router-link to="/">首页</router-link>
           <span class="sep">/</span>
           <span class="current">挂号记录</span>
         </nav>
@@ -77,7 +77,6 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useRegistration } from '@/composables/useRegistration'
@@ -97,18 +96,22 @@ const tabs = [
   { key: 'cancelled', label: '已取消' },
 ]
 
-const records = ref([])
+interface RegistrationRow {
+  id: number; dept: string; doctor: string; day: string; month: string; time: string
+  status: string; statusLabel: string
+}
+const records = ref<RegistrationRow[]>([])
 
 const filteredRecords = computed(() => {
   if (activeTab.value === 'all') return records.value
   return records.value.filter(r => r.status === activeTab.value)
 })
 
-function goDetail(rec) {
+function goDetail(rec: RegistrationRow) {
   router.push(`/registration/detail?registrationId=${rec.id}`)
 }
 
-function mapStatus(status) {
+function mapStatus(status: string) {
   if (status === 'PENDING') return 'pending'
   if (status === 'CHECKED_IN') return 'active'
   if (status === 'IN_PROGRESS') return 'active'
@@ -138,12 +141,12 @@ async function loadRecords() {
   records.value = list.map(mapRecord)
 }
 
-async function handleCancel(rec) {
+async function handleCancel(rec: RegistrationRow) {
   try {
     await cancelReg(rec.id)
     await loadRecords()
   } catch (err) {
-    alert(err.message || '取消挂号失败')
+    alert(err instanceof Error ? err.message : '取消挂号失败')
   }
 }
 

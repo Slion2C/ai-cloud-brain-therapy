@@ -1,168 +1,32 @@
-const HEARTBEAT_INTERVAL_MS = 25000
-const RECONNECT_DELAY_MS = 3000
+import {
+  createNotificationSocket as createSharedNotificationSocket,
+  type NotificationEvent,
+  type NotificationSocket,
+  type NotificationSocketOptions as SharedNotificationSocketOptions,
+} from '@cloud-brain/http-core'
 
-function apiBaseToWsUrl(): string {
-  const apiBase = (import.meta as any).env?.VITE_API_BASE_URL
-  if (apiBase) return apiBase.replace(/^http/, 'ws') + '/ws/notifications'
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-  return `${protocol}//${window.location.host}/ws/notifications`
-}
+export type { NotificationSocket }
 
-export interface NotificationSocketOptions {
+export type NotificationPayload = NotificationEvent
+
+export interface NotificationSocketOptions extends SharedNotificationSocketOptions<NotificationPayload> {
   getToken: () => string | null
   onEvent: (event: any) => void
   onError?: (error: any) => void
 }
 
-export interface NotificationSocket {
-  connect: () => void
-  disconnect: () => void
-  markRead: (id: string | number) => void
-  ack: (id: string | number) => void
-  ping: () => void
+function apiBaseToWsUrl(): string {
+  const apiBase = import.meta.env.VITE_API_BASE_URL
+  if (apiBase) return apiBase.replace(/^http/, 'ws') + '/ws/notifications'
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${window.location.host}/ws/notifications`
 }
 
 export function createNotificationSocket({ getToken, onEvent, onError }: NotificationSocketOptions): NotificationSocket {
-  let socket: WebSocket | null = null
-  let connected = false
-  let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-  let heartbeatTimer: ReturnType<typeof setInterval> | null = null
-  let subscriptionId = 1
-  let shouldReconnect = true
-  let pausedForCache = false
-
-  function connect() {
-    const token = getToken?.()
-    if (!token || socket || pausedForCache) return
-    shouldReconnect = true
-    socket = new WebSocket(apiBaseToWsUrl())
-    socket.onopen = () => {
-      sendFrame('CONNECT', {
-        Authorization: `Bearer ${token}`,
-        'accept-version': '1.2',
-        'heart-beat': '10000,10000',
-      })
-    }
-    socket.onmessage = (event: MessageEvent) => handleData(event.data)
-    socket.onerror = () => onError?.(new Error('WebSocket error'))
-    socket.onclose = () => {
-      socket = null
-      connected = false
-      stopHeartbeat()
-      if (shouldReconnect) scheduleReconnect()
-    }
-  }
-
-  function disconnect() {
-    shouldReconnect = false
-    pausedForCache = false
-    clearTimeout(reconnectTimer!)
-    stopHeartbeat()
-    window.removeEventListener('pagehide', handlePageHide)
-    window.removeEventListener('pageshow', handlePageShow)
-    if (socket && connected) sendFrame('DISCONNECT')
-    socket?.close()
-    socket = null
-    connected = false
-  }
-
-  function scheduleReconnect() {
-    clearTimeout(reconnectTimer!)
-    reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS)
-  }
-
-  function sendFrame(command: string, headers: Record<string, string> = {}, body = '') {
-    if (!socket || socket.readyState !== WebSocket.OPEN) return
-    const headerLines = Object.entries(headers).map(([key, value]) => `${key}:${value}`)
-    socket.send(`${command}\n${headerLines.join('\n')}\n\n${body}\u0000`)
-  }
-
-  function send(destination: string, payload: Record<string, any> = {}) {
-    sendFrame('SEND', {
-      destination,
-      'content-type': 'application/json',
-    }, JSON.stringify(payload))
-  }
-
-  function markRead(notificationId: string | number) {
-    send('/app/notifications/read', { notificationId })
-  }
-
-  function ack(notificationId: string | number) {
-    send('/app/notifications/ack', { notificationId })
-  }
-
-  function ping() {
-    send('/app/notifications/ping', {})
-  }
-
-  function startHeartbeat() {
-    stopHeartbeat()
-    heartbeatTimer = setInterval(ping, HEARTBEAT_INTERVAL_MS)
-  }
-
-  function stopHeartbeat() {
-    clearInterval(heartbeatTimer!)
-    heartbeatTimer = null
-  }
-
-  function handleData(data: string) {
-    String(data).split('\u0000').filter(Boolean).forEach(handleFrame)
-  }
-
-  function handleFrame(rawFrame: string) {
-    const [headerPart, body = ''] = rawFrame.split('\n\n')
-    const lines = headerPart.split('\n')
-    const command = lines.shift()
-    if (command === 'CONNECTED') {
-      connected = true
-      sendFrame('SUBSCRIBE', {
-        id: `notifications-${subscriptionId++}`,
-        destination: '/user/queue/notifications',
-        ack: 'auto',
-      })
-      startHeartbeat()
-      onEvent?.({ type: 'CONNECTED' })
-      return
-    }
-    if (command === 'MESSAGE') {
-      try {
-        const event = JSON.parse(body)
-        onEvent?.(event)
-        if (event?.id && event.type === 'NOTIFICATION') ack(event.id)
-      } catch (error) {
-        onError?.(error)
-      }
-      return
-    }
-    if (command === 'ERROR') {
-      onError?.(new Error(body || 'WebSocket 通知连接错误'))
-    }
-  }
-
-  function handlePageHide(event: PageTransitionEvent) {
-    if (!event.persisted) return
-    pausedForCache = true
-    clearTimeout(reconnectTimer!)
-    reconnectTimer = null
-    stopHeartbeat()
-    if (socket) {
-      socket.onclose = null
-      socket.onerror = null
-      socket.close(1000)
-    }
-    socket = null
-    connected = false
-  }
-
-  function handlePageShow(event: PageTransitionEvent) {
-    if (!event.persisted) return
-    pausedForCache = false
-    if (shouldReconnect) connect()
-  }
-
-  window.addEventListener('pagehide', handlePageHide)
-  window.addEventListener('pageshow', handlePageShow)
-
-  return { connect, disconnect, markRead, ack, ping }
+  return createSharedNotificationSocket({
+    getToken,
+    onEvent,
+    onError,
+    getUrl: apiBaseToWsUrl,
+  })
 }

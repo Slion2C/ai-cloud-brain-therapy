@@ -3,7 +3,7 @@
     <div class="container">
       <div class="page-head" v-animate>
         <nav class="breadcrumb" aria-label="breadcrumb">
-          <a href="/">首页</a>
+          <router-link to="/">首页</router-link>
           <span class="sep">/</span>
           <span class="current">智能分诊</span>
         </nav>
