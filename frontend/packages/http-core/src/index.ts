@@ -1,4 +1,5 @@
 export * from './types'
+export * from './redaction'
 export * from './client'
 export * from './mock'
 export * from './sse'

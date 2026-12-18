@@ -39,6 +39,7 @@ import type {
   TrainingConsentSummary,
 } from '@/types'
 
+import { redactSensitiveText } from '@cloud-brain/http-core'
 import { mockDoctors } from '@/mock/triage'
 
 type MockHandler = (params?: any) => any
@@ -820,10 +821,10 @@ export function getMockHandler(method: string, path: string): any {
   return async (params?: any) => {
     try {
       const result = await handler!(params)
-      if (!cleanPath.startsWith('/api/patient/account-')) console.log(`[Mock] ${method} ${cleanPath}`, result?.data ?? result)
+      if (!cleanPath.startsWith('/api/patient/account-')) console.debug(`[Mock] ${method} ${cleanPath.split('?')[0]}`)
       return result
     } catch (err) {
-      console.error(`[Mock] ❌ ${method} ${cleanPath}`, err)
+      console.error(`[Mock] ❌ ${method} ${cleanPath.split('?')[0]}`, redactSensitiveText(err instanceof Error ? err.message : 'Mock error'))
       throw err
     }
   }

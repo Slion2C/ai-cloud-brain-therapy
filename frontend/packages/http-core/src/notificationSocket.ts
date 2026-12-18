@@ -1,4 +1,5 @@
 import type { NotificationEvent } from './types'
+import { redactSensitiveText } from './redaction'
 
 const HEARTBEAT_INTERVAL_MS = 25000
 const RECONNECT_DELAY_MS = 3000
@@ -148,7 +149,7 @@ export function createNotificationSocket<TEvent extends NotificationEvent = Noti
       return
     }
     if (command === 'ERROR') {
-      options.onError?.(new Error(body || 'WebSocket 通知连接错误'))
+      options.onError?.(new Error(redactSensitiveText(body || 'WebSocket 通知连接错误')))
     }
   }
 

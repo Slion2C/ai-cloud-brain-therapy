@@ -35,10 +35,12 @@ public class NotificationRedisPublisher {
             stringRedisTemplate.convertAndSend(notificationProperties.getCluster().getTopic(), payload);
             return true;
         } catch (JsonProcessingException exception) {
-            log.warn("Notification broadcast payload serialization failed: {}", exception.getMessage());
+            log.warn("Notification broadcast payload serialization failed: type={}",
+                    exception.getClass().getName());
             return false;
         } catch (RuntimeException exception) {
-            log.warn("Notification Redis publish failed: {}", exception.getMessage());
+            log.warn("Notification Redis publish failed: {}",
+                    com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()));
             return false;
         }
     }

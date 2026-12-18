@@ -44,7 +44,7 @@ public class TriageDepartmentDoctorResolver {
                     .filter(d -> d.name() != null && !d.name().isBlank())
                     .toList();
         } catch (Exception exception) {
-            log.warn("[TriageResolver] 获取科室列表失败：{}", exception.getMessage());
+            log.warn("[TriageResolver] 获取科室列表失败：{}", com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()));
             return List.of();
         }
     }
@@ -111,7 +111,7 @@ public class TriageDepartmentDoctorResolver {
         try {
             candidates = registrationInternalClient.doctorsByDepartment(departmentId);
         } catch (Exception exception) {
-            log.warn("[TriageResolver] 获取医生列表失败 deptId={}: {}", departmentId, exception.getMessage());
+            log.warn("[TriageResolver] 获取医生列表失败 deptId={}: {}", departmentId, com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()));
             return null;
         }
         if (candidates == null || candidates.isEmpty()) {
@@ -142,7 +142,7 @@ public class TriageDepartmentDoctorResolver {
             }
             return new DoctorPick(doctor, queue.activeCount(), queue.estimatedWaitMinutes());
         } catch (Exception exception) {
-            log.debug("[TriageResolver] queueEstimate 失败 doctorId={}: {}", doctor.doctorId(), exception.getMessage());
+            log.debug("[TriageResolver] queueEstimate 失败 doctorId={}: {}", doctor.doctorId(), com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()));
             return new DoctorPick(doctor, Long.MAX_VALUE, Long.MAX_VALUE);
         }
     }

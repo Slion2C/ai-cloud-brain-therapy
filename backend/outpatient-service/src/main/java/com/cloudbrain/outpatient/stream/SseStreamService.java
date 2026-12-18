@@ -1,5 +1,7 @@
 package com.cloudbrain.outpatient.stream;
 
+
+import com.cloudbrain.common.security.SensitiveDataRedactor;
 import com.cloudbrain.common.Result;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
@@ -37,7 +39,7 @@ public class SseStreamService {
                 writeSafely(outputStream, "error", new StreamEvent("流式生成被中断"));
                 writeSafely(outputStream, "done", new StreamEvent("生成结束"));
             } catch (Exception exception) {
-                String message = exception.getMessage() == null ? "流式生成失败" : exception.getMessage();
+                String message = exception.getMessage() == null ? "流式生成失败" : SensitiveDataRedactor.redact(exception.getMessage());
                 writeSafely(outputStream, "error", new StreamEvent(message));
                 writeSafely(outputStream, "done", new StreamEvent("生成结束"));
             }

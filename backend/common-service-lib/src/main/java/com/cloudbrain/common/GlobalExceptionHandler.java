@@ -9,27 +9,29 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import com.cloudbrain.common.security.SensitiveDataRedactor;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleBusiness(BusinessException exception) {
-        return Result.fail(exception.getCode(), exception.getMessage());
+        return Result.fail(exception.getCode(), SensitiveDataRedactor.redact(exception.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleValidation(MethodArgumentNotValidException exception) {
         FieldError fieldError = exception.getBindingResult().getFieldError();
-        String message = fieldError == null ? "请求参数错误" : fieldError.getDefaultMessage();
+        String message = fieldError == null ? "请求参数错误" : SensitiveDataRedactor.redact(fieldError.getDefaultMessage());
         return Result.fail(400, message);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException exception) {
-        return Result.fail(400, "请求参数格式错误：" + exception.getName());
+        return Result.fail(400, "请求参数格式错误：" + SensitiveDataRedactor.redact(exception.getName()));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

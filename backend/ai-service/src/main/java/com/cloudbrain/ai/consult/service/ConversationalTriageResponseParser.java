@@ -62,7 +62,8 @@ public class ConversationalTriageResponseParser {
             );
         } catch (Exception exception) {
             return ConversationalTriageResult.failure(
-                    "LLM 响应解析失败：" + exception.getMessage(), modelUsed, model, rawContent);
+                    "LLM 响应解析失败：" + com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()),
+                    modelUsed, model, rawContent);
         }
     }
 

@@ -1,6 +1,7 @@
 package com.cloudbrain.prescription.controller;
 
 import com.cloudbrain.common.Result;
+import com.cloudbrain.common.security.SensitiveDataRedactor;
 import com.cloudbrain.doctor.domain.DoctorAccount;
 import com.cloudbrain.doctor.service.CurrentDoctorService;
 import com.cloudbrain.patient.domain.Patient;
@@ -82,10 +83,11 @@ public class PrescriptionController {
                 writeEvent(outputStream, "final", objectMapper.writeValueAsString(Result.success(result)));
                 writeEvent(outputStream, "done", objectMapper.writeValueAsString(new StreamMessage("done")));
             } catch (Exception exception) {
-                log.warn("Prescription stream check failed", exception);
+                log.warn("Prescription stream check failed: type={}, message={}",
+                        exception.getClass().getName(), SensitiveDataRedactor.redact(exception.getMessage()));
                 String message = exception.getMessage() == null || exception.getMessage().isBlank()
                         ? "处方审核失败"
-                        : exception.getMessage();
+                        : SensitiveDataRedactor.redact(exception.getMessage());
                 writeEvent(outputStream, "error", objectMapper.writeValueAsString(new StreamErrorMessage(message)));
                 writeEvent(outputStream, "done", objectMapper.writeValueAsString(new StreamMessage("done")));
             }

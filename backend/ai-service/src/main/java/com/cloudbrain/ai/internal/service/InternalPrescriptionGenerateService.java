@@ -95,10 +95,10 @@ public class InternalPrescriptionGenerateService {
                     System.currentTimeMillis() - startedAt);
             return new InternalAiPrescriptionGenerateResponse(filtered, reasoning, true, false);
         } catch (Exception ex) {
-            log.warn("[PrescriptionGenerate] parse failed: {}", ex.getMessage());
+            log.warn("[PrescriptionGenerate] parse failed: type={}", ex.getClass().getSimpleName());
             aiCallLogService.log("PRESCRIPTION_GENERATE", callResult.model(), true, true, false,
                     summaryReq(request, inventory), null,
-                    "解析失败：" + ex.getMessage(),
+                    "解析失败",
                     System.currentTimeMillis() - startedAt);
             return new InternalAiPrescriptionGenerateResponse(
                     List.of(),

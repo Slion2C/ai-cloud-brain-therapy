@@ -69,7 +69,8 @@ public class RagDocumentVectorSyncService {
             }
             document.markVectorSynced();
         } catch (Exception exception) {
-            return markFailed(document, chunks, exception.getMessage());
+            return markFailed(document, chunks,
+                    com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()));
         }
         chunkRepository.saveAll(chunks);
         return documentRepository.save(document);

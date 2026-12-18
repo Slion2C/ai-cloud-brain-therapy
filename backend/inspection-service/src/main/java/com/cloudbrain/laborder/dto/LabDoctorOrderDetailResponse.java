@@ -40,7 +40,7 @@ public record LabDoctorOrderDetailResponse(
                 order.getPatient().getName(),
                 order.getPatient().getAge(),
                 order.getPatient().getGender(),
-                order.getPatient().getPhone(),
+                com.cloudbrain.common.security.SensitiveDataRedactor.maskPhone(order.getPatient().getPhone()),
                 registration == null ? null : registration.getId(),
                 registration == null ? "" : registration.getRegistrationNo(),
                 order.getLabItem().getId(),

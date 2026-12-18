@@ -1,5 +1,7 @@
 package com.cloudbrain.ai.functioncall.service;
 
+
+import com.cloudbrain.common.security.SensitiveDataRedactor;
 import com.cloudbrain.ai.functioncall.dto.FunctionToolDefinition;
 import com.cloudbrain.ai.functioncall.dto.RealToolCallResult;
 import com.cloudbrain.ai.llm.service.PromptRedactor;
@@ -70,7 +72,7 @@ public class OpenAiCompatibleToolCallingClient {
             String content = stringValue(finalMessage.get("content"));
             return RealToolCallResult.success(llm.getModel(), true, content, modelToolCalls);
         } catch (Exception exception) {
-            return RealToolCallResult.failure(llm.getModel(), "真实模型 Function Calling 调用失败：" + exception.getMessage());
+            return RealToolCallResult.failure(llm.getModel(), "真实模型 Function Calling 调用失败：" + SensitiveDataRedactor.redact(exception.getMessage()));
         }
     }
 

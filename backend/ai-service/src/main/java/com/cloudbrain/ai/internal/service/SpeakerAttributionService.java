@@ -135,7 +135,7 @@ public class SpeakerAttributionService {
             }
             return result;
         } catch (Exception ex) {
-            log.warn("[SpeakerAttribution] JSON 解析失败: {}", ex.getMessage());
+            log.warn("[SpeakerAttribution] JSON 解析失败: type={}", ex.getClass().getSimpleName());
             return List.of();
         }
     }

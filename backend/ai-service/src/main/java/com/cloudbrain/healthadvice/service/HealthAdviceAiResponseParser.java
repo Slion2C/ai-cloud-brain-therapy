@@ -37,10 +37,10 @@ public class HealthAdviceAiResponseParser {
                     || lifestyleAdvice.isEmpty()
                     || exerciseAdvice.isEmpty()
                     || followUpReminder.isBlank()) {
-                log.warn("[HealthAdvice.parse] JSON 字段缺失: diet={} lifestyle={} exercise={} med={} follow={} raw={}",
+                log.warn("[HealthAdvice.parse] JSON 字段缺失: diet={} lifestyle={} exercise={} med={} follow={} rawLength={}",
                         dietAdvice.size(), lifestyleAdvice.size(), exerciseAdvice.size(),
                         medicationNotes.size(), followUpReminder.isBlank() ? "blank" : "ok",
-                        truncate(rawContent, 400));
+                        rawContent == null ? 0 : rawContent.length());
                 return null;
             }
             return new HealthAdviceResponse(
@@ -55,15 +55,11 @@ public class HealthAdviceAiResponseParser {
                     LocalDateTime.now()
             );
         } catch (Exception exception) {
-            log.warn("[HealthAdvice.parse] JSON 解析异常: {} raw={}", exception.getMessage(), truncate(rawContent, 400));
+            log.warn("[HealthAdvice.parse] JSON 解析异常: type={}, rawLength={}", exception.getClass().getSimpleName(), rawContent == null ? 0 : rawContent.length());
             return null;
         }
     }
 
-    private String truncate(String value, int max) {
-        if (value == null) return "null";
-        return value.length() <= max ? value : value.substring(0, max) + "...";
-    }
 
     private String extractJson(String rawContent) {
         if (rawContent == null) {

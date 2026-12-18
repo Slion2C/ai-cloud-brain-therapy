@@ -1,5 +1,6 @@
 package com.cloudbrain.ai.springai;
 
+import com.cloudbrain.common.security.SensitiveDataRedactor;
 import com.cloudbrain.config.AiRagProperties;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -338,7 +339,7 @@ public class OpenAiCompatibleChatModel implements ChatModel {
         if (message == null || message.isBlank()) {
             return null;
         }
-        return sanitize(message, apiKey);
+        return SensitiveDataRedactor.redact(sanitize(message, apiKey));
     }
 
     private String textValue(JsonNode node) {

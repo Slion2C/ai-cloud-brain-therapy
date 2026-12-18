@@ -1,5 +1,7 @@
 package com.cloudbrain.healthadvice.service;
 
+
+import com.cloudbrain.common.security.SensitiveDataRedactor;
 import com.cloudbrain.ai.llm.dto.LlmCallResult;
 import com.cloudbrain.ai.llm.service.LlmClientService;
 import com.cloudbrain.ai.llm.service.PromptRedactor;
@@ -74,7 +76,7 @@ public class HealthAdviceService {
             log.warn("[HealthAdvice] LLM 返回但解析失败，rawLength={}",
                     modelResult.content() == null ? 0 : modelResult.content().length());
         } else {
-            log.warn("[HealthAdvice] LLM 调用失败：{}", modelResult.errorMessage());
+            log.warn("[HealthAdvice] LLM 调用失败：{}", SensitiveDataRedactor.redact(modelResult.errorMessage()));
         }
         HealthAdviceResponse fallback = mockHealthAdviceService.generate(context);
         aiCallLogService.log(

@@ -53,6 +53,15 @@ class PromptPrivacyTest {
     }
 
     @Test
+    void redactorMasksAddressCredentialsAndTokens() {
+        String out = PromptRedactor.redact("住址：辽宁省沈阳市浑南区某路1号；Access-Token=abc12345678；Bearer zyxwvuts987654321；"
+                + "诊断：社区获得性肺炎，体温 38.5℃");
+        assertThat(out).doesNotContain("浑南区某路1号", "abc12345678", "zyxwvuts987654321")
+                .contains("[地址已隐去]", "[已隐去]", "[令牌已隐去]")
+                .contains("诊断：社区获得性肺炎", "体温 38.5℃");
+    }
+
+    @Test
     void medicalRecordPromptLeavesOutTheName() {
         String p = new MedicalRecordPromptBuilder(templates).build(new InternalAiMedicalRecordRequest(1L, 2L, 3L, "张三丰", 46, "男",
                 "咳嗽两周", "受凉后咳嗽", "高血压", "右下肺湿啰音", "肺炎？", null, null, null, null, null));

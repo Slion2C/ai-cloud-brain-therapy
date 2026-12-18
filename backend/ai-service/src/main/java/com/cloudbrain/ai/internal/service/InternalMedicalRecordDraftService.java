@@ -1,5 +1,7 @@
 package com.cloudbrain.ai.internal.service;
 
+
+import com.cloudbrain.common.security.SensitiveDataRedactor;
 import com.cloudbrain.ai.internal.dto.InternalAiMedicalRecordRequest;
 import com.cloudbrain.ai.internal.dto.InternalAiMedicalRecordResponse;
 import com.cloudbrain.ai.llm.dto.LlmCallResult;
@@ -72,7 +74,7 @@ public class InternalMedicalRecordDraftService {
             return response;
         }
 
-        log.warn("[MedicalRecordDraft] LLM unavailable, fall back to local template: {}", parsed.errorMessage());
+        log.warn("[MedicalRecordDraft] LLM unavailable, fall back to local template: {}", SensitiveDataRedactor.redact(parsed.errorMessage()));
         InternalAiMedicalRecordResponse fallback = mockDraft(request);
         aiCallLogService.log(
                 "MEDICAL_RECORD",

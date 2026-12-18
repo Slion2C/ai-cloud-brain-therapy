@@ -69,7 +69,7 @@ public class AdminIntelligenceController {
         if (answer == null || answer.errorMessage() == null || answer.errorMessage().isBlank()) {
             return "模型未能生成解读";
         }
-        return answer.errorMessage();
+        return com.cloudbrain.common.security.SensitiveDataRedactor.redact(answer.errorMessage());
     }
 
     private String unavailableMessage(com.cloudbrain.ai.llm.dto.LlmCallResult answer) {

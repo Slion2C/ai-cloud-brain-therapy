@@ -82,8 +82,11 @@ public final class AicCandidateRunner {
     }
 
     private static void error(Path path, Exception exception) {
-        try (var log = new java.io.PrintWriter(path.toFile(), java.nio.charset.StandardCharsets.UTF_8)) {
-            exception.printStackTrace(log);
+        try {
+            var writer = new java.io.StringWriter();
+            exception.printStackTrace(new java.io.PrintWriter(writer));
+            java.nio.file.Files.writeString(path, com.cloudbrain.common.security.SensitiveDataRedactor.redact(writer.toString()),
+                    java.nio.charset.StandardCharsets.UTF_8);
         } catch (Exception ignored) { }
     }
 

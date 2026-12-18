@@ -38,7 +38,7 @@ public class ExamArchiveService {
         if(q.length()>100)throw new BusinessException("搜索内容过长");
         Long id=null;try{id=Long.valueOf(q);}catch(NumberFormatException ignored){}
         var found=patients.search(q,id,PageRequest.of(page,size));
-        return new Page<>(found.getContent().stream().map(p->new PatientRow(p.getId(),p.getName(),p.getAge(),p.getGender(),p.getPhone(),
+        return new Page<>(found.getContent().stream().map(p->new PatientRow(p.getId(),p.getName(),p.getAge(),p.getGender(),com.cloudbrain.common.security.SensitiveDataRedactor.maskPhone(p.getPhone()),
                 orders.countByPatientIdAndStatus(p.getId(),"COMPLETED"),orders.findFirstByPatientIdAndStatusOrderByCompletedAtDesc(p.getId(),"COMPLETED").map(ExamOrder::getCompletedAt).orElse(null))).toList(),found.getTotalElements(),page,size);
     }
     public Page<ExamRow> timeline(DoctorAccount doctor,Long patientId,String profile,int days,int page,int size,boolean relatedOnly){

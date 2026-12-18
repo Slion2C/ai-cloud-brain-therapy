@@ -36,7 +36,9 @@ public class MedicalRecordResponseParser {
             }
             return ParseResult.success(draft, callResult.model());
         } catch (Exception ex) {
-            return ParseResult.failure("LLM 响应解析失败：" + ex.getMessage(), callResult.model());
+            return ParseResult.failure(
+                    "LLM 响应解析失败：" + com.cloudbrain.common.security.SensitiveDataRedactor.redact(ex.getMessage()),
+                    callResult.model());
         }
     }
 

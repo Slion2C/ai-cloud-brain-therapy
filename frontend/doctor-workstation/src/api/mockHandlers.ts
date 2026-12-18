@@ -3,6 +3,7 @@
  * 已覆盖 doctor-api.md 全部 30+ 端点
  */
 import { config } from '@/config'
+import { redactSensitiveText } from '@cloud-brain/http-core'
 import { DIAGNOSIS_CODE_SYSTEM, diagnosisCodeStarter } from './diagnosisCodeStarter'
 import { trainingMockHandlers } from './trainingMock'
 
@@ -889,7 +890,7 @@ export function getMockHandler(method: string, path: string): MockHandler | unde
     }
   }
 
-  console.warn(`[Mock] 未注册处理器: ${method} ${cleanPath}`)
+  console.warn(`[Mock] 未注册处理器: ${method} ${cleanPath.split('?')[0]}`)
   return undefined
 }
 
@@ -898,10 +899,10 @@ function wrap(method: string, path: string, handler: MockHandler, query: URLSear
   return async (params?: any) => {
     try {
       const result = await handler(params, path, query)
-      console.log(`[Mock] ${method} ${path}`, result?.data ?? result)
+      console.debug(`[Mock] ${method} ${path.split('?')[0]}`)
       return result
     } catch (err) {
-      console.error(`[Mock] ❌ ${method} ${path}`, err)
+      console.error(`[Mock] ❌ ${method} ${path.split('?')[0]}`, redactSensitiveText(err instanceof Error ? err.message : 'Mock error'))
       throw err
     }
   }

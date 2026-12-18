@@ -1,5 +1,7 @@
 package com.cloudbrain.ai.llm.service;
 
+import com.cloudbrain.common.security.SensitiveDataRedactor;
+
 import java.text.Normalizer;
 import java.util.Collection;
 import java.util.Locale;
@@ -14,26 +16,10 @@ import java.util.regex.Pattern;
 public final class PromptRedactor {
     private PromptRedactor() {}
 
-    // Mainland ID cards (18 digits, last may be X; old 15-digit form), mobile numbers, landlines with area code, e-mail.
-    private static final Pattern ID_CARD = Pattern.compile("(?<![0-9A-Za-z])(\\d{17}[0-9Xx]|\\d{15})(?![0-9A-Za-z])");
-    private static final Pattern MOBILE = Pattern.compile("(?<!\\d)(\\+?86[- ]?)?1[3-9]\\d[- ]?\\d{4}[- ]?\\d{4}(?!\\d)");
-    private static final Pattern LANDLINE = Pattern.compile("(?<!\\d)0\\d{2,3}-\\d{7,8}(?!\\d)");
-    private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
-    private static final Pattern LABELLED_NAME = Pattern.compile(
-            "(?:患者(?:姓名)?|病人(?:姓名)?|就诊人|姓名)\\s*[：:]\\s*(?=[\\p{L}])[^\\s，,；;。\\n]{1,64}");
-    private static final Pattern LABELLED_IDENTIFIER = Pattern.compile(
-            "(?:患者编号|病历号|住院号|门诊号|就诊号|挂号号|检查号)\\s*[：:]\\s*[A-Za-z0-9][A-Za-z0-9_\\-/]{0,63}",
-            Pattern.CASE_INSENSITIVE);
-    private static final String MASK = "[患者信息已隐去]";
+    private static final String MASK = SensitiveDataRedactor.MASK_PATIENT;
 
     public static String redact(String text) {
-        if (text == null || text.isEmpty()) return text;
-        String out = ID_CARD.matcher(text).replaceAll("[身份证号已隐去]");
-        out = MOBILE.matcher(out).replaceAll("[电话已隐去]");
-        out = LANDLINE.matcher(out).replaceAll("[电话已隐去]");
-        out = EMAIL.matcher(out).replaceAll("[邮箱已隐去]");
-        out = LABELLED_NAME.matcher(out).replaceAll(MASK);
-        return LABELLED_IDENTIFIER.matcher(out).replaceAll(MASK);
+        return SensitiveDataRedactor.redact(text);
     }
 
     /**

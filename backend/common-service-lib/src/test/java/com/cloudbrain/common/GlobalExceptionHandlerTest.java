@@ -58,6 +58,16 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("handleBusiness redacts sensitive identifiers from error responses")
+    void handleBusiness_redactsSensitiveMessage() {
+        BusinessException exception = new BusinessException("患者手机号 13800138000 身份证 11010119900307123X 校验失败");
+        Result<Void> result = handler.handleBusiness(exception);
+        assertThat(result.code()).isEqualTo(400);
+        assertThat(result.message()).doesNotContain("13800138000", "11010119900307123X")
+                .contains("[电话已隐去]", "[身份证号已隐去]");
+    }
+
+    @Test
     @DisplayName("handleValidation returns fail with field error message")
     void handleValidation() {
         FieldError fieldError = new FieldError("obj", "name", "name must not be empty");

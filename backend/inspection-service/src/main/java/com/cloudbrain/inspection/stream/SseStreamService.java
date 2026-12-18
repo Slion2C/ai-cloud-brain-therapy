@@ -1,5 +1,7 @@
 package com.cloudbrain.inspection.stream;
 
+
+import com.cloudbrain.common.security.SensitiveDataRedactor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
@@ -31,7 +33,7 @@ public class SseStreamService {
                 write(outputStream, "final", objectMapper.writeValueAsString(result));
                 write(outputStream, "done", "done");
             } catch (Exception ex) {
-                write(outputStream, "error", ex.getMessage() == null ? "AI 解读生成失败" : ex.getMessage());
+                write(outputStream, "error", ex.getMessage() == null ? "AI 解读生成失败" : SensitiveDataRedactor.redact(ex.getMessage()));
                 write(outputStream, "done", "done");
             }
         };

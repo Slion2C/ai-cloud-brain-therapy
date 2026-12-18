@@ -32,9 +32,10 @@ public class ExamAiInternalController {
             try {
                 last = Map.of("type", "result", "data", service.analyze(request, tokens -> write(out, Map.of("type", "progress", "receivedTokens", tokens))));
             } catch (BusinessException e) {
-                last = Map.of("type", "error", "code", e.getCode(), "message", e.getMessage());
+                last = Map.of("type", "error", "code", e.getCode(), "message", com.cloudbrain.common.security.SensitiveDataRedactor.redact(e.getMessage()));
             } catch (RuntimeException e) {
-                log.error("Exam analysis stream failed", e);
+                log.error("Exam analysis stream failed: type={}, message={}",
+                        e.getClass().getName(), com.cloudbrain.common.security.SensitiveDataRedactor.redact(e.getMessage()));
                 last = Map.of("type", "error", "code", 500, "message", "资料识别失败，请稍后重试；可继续手工填写");
             }
             write(out, last);

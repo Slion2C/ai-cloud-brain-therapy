@@ -100,7 +100,9 @@ public class NotificationDeliveryService {
             }
             message.recordDeliveryAttempt(notificationProperties.getRetry().getMaxAttempts());
         } catch (RuntimeException exception) {
-            message.recordDeliveryFailure(exception.getMessage(), notificationProperties.getRetry().getMaxAttempts());
+            message.recordDeliveryFailure(
+                    com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()),
+                    notificationProperties.getRetry().getMaxAttempts());
         }
         notificationMessageRepository.save(message);
     }
