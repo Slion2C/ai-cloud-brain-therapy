@@ -32,8 +32,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from scripts.run_luna25_v3c_protocol import class_summary, holm, paired_boot
-from scripts.run_luna25_v3d_loss_ablation import (
+from experiments.run_luna25_v3c_protocol import class_summary, holm, paired_boot
+from experiments.run_luna25_v3d_loss_ablation import (
     cfg_for,
     embed_all,
     l2_rows,
@@ -43,7 +43,7 @@ from scripts.run_luna25_v3d_loss_ablation import (
     train_custom,
     used_mib,
 )
-from scripts.run_luna25_v3e_nca_extensions import train_variant
+from experiments.run_luna25_v3e_nca_extensions import train_variant
 
 CACHE = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/jbhi-external-luna25/cache")
 V3C = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/v3c-protocol-evaluation/oof_scores.npz")

@@ -44,10 +44,10 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from lesion.jbhi.scale_encoder import _soft_knn_nca_loss
-from lesion.jbhi.visual_only_v3 import VisualOnlyProjection
-from scripts.run_luna25_v3c_protocol import class_summary, holm, paired_boot, rank_from_scores
-from scripts.run_luna25_v3d_loss_ablation import (
+from jbhi.scale_encoder import _soft_knn_nca_loss
+from jbhi.visual_only_v3 import VisualOnlyProjection
+from experiments.run_luna25_v3c_protocol import class_summary, holm, paired_boot, rank_from_scores
+from experiments.run_luna25_v3d_loss_ablation import (
     cfg_for,
     embed_all,
     l2_rows,

@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install AIC test dependencies
+        run: python -m pip install --disable-pip-version-check Pillow==11.2.1
       - name: Run AIC static gate
         run: node scripts/verify-aic-p0.mjs
       - name: Validate AIC schema contracts
@@ -149,6 +151,8 @@ jobs:
           # not need CUDA or model weights. Use the small CPU wheel in CI.
           python -m pip install --disable-pip-version-check torch==2.4.0 \
             --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check torchvision==0.19.0 \
+            --index-url https://download.pytorch.org/whl/cpu
       - name: Run imaging tests
         working-directory: services/lesion-imaging
         env:
@@ -186,7 +190,11 @@ jobs:
           MYSQL_URL: jdbc:mysql://127.0.0.1:3306/cloudbrain?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
           MYSQL_USERNAME: cloudbrain
           MYSQL_PASSWORD: cloudbrain123
-        run: mvn -B -pl admin-service flyway:migrate
+        run: |
+          # install:install skips the verify-phase jacoco check configured without rules
+          mvn -B -N install:install
+          mvn -B -pl common-service-lib package install:install -DskipTests -Djacoco.skip=true
+          mvn -B -pl admin-service flyway:migrate
 
   deploy-validation:
     name: Compose and release script validation

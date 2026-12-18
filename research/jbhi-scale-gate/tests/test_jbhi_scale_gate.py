@@ -2,10 +2,10 @@
 import numpy as np
 import torch
 
-from lesion.jbhi.geometry import extract_box_geometry, extract_volume_physics
-from lesion.jbhi.scale_encoder import ScaleEncoderConfig, encode_scale_aware, train_scale_encoder
-from lesion.jbhi.mn_fusion import FusionConfig, MissingNeutralGatedFusion
-from lesion.jbhi.calibrated_gate import (
+from jbhi.geometry import extract_box_geometry, extract_volume_physics
+from jbhi.scale_encoder import ScaleEncoderConfig, encode_scale_aware, train_scale_encoder
+from jbhi.mn_fusion import FusionConfig, MissingNeutralGatedFusion
+from jbhi.calibrated_gate import (
     CalibratedEvidenceGate,
     evaluate_selective_prediction,
     rank_biased_overlap,

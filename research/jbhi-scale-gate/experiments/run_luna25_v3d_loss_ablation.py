@@ -35,15 +35,15 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from lesion.jbhi.scale_encoder import (
+from jbhi.scale_encoder import (
     ScaleEncoderConfig,
     _soft_knn_nca_loss,
     _supcon_loss,
     encode_scale_aware,
     train_scale_encoder,
 )
-from lesion.jbhi.visual_only_v3 import VisualOnlyProjection, train_visual_only
-from scripts.run_luna25_v3c_protocol import class_summary, holm, paired_boot, rank_from_scores
+from jbhi.visual_only_v3 import VisualOnlyProjection, train_visual_only
+from experiments.run_luna25_v3c_protocol import class_summary, holm, paired_boot, rank_from_scores
 
 CACHE = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/jbhi-external-luna25/cache")
 V3C = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/v3c-protocol-evaluation/oof_scores.npz")

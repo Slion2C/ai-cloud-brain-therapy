@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
 import time
 from pathlib import Path
@@ -23,8 +24,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from scripts.run_luna25_v3c_protocol import N_BOOT, _reduce, class_summary, holm
-from scripts.run_luna25_v3d_loss_ablation import (
+from experiments.run_luna25_v3c_protocol import N_BOOT, _reduce, class_summary, holm
+from experiments.run_luna25_v3d_loss_ablation import (
     cfg_for,
     embed_all,
     l2_rows,
@@ -33,14 +34,14 @@ from scripts.run_luna25_v3d_loss_ablation import (
     rank_from_scores,
     used_mib,
 )
-from scripts.run_luna25_v3e_nca_extensions import morph_bias, nca_with_bias
+from experiments.run_luna25_v3e_nca_extensions import morph_bias, nca_with_bias
 
 CACHE = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/jbhi-external-luna25/cache")
 V3C = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/v3c-protocol-evaluation/oof_scores.npz")
 V3E = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/v3e-nca-extensions")
 INDEP = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/v3e-independent-heads/oof_scores.npz")
 OUT = Path("/labdata/homes/shenliangcheng/project-data/cloudbrain-lesion/artifacts/v3e-benign-neighborhood-mass")
-CODE = Path("/labdata/homes/shenliangcheng/workspace/lesion-imaging")
+JBHI_CODE = Path(os.environ.get("JBHI_CODE_DIR", Path(__file__).resolve().parents[1]))
 LOCKED_HARD_CANCER = 0.42990990990990996
 LOCKED_HARD_PR = 0.4107393061500253
 LAMBDA_ON = 1.0
@@ -781,9 +782,9 @@ def main() -> None:
         "pValueRule": "tail count 0 is reported as p < 2/nEffective, not as p=0",
         "rdTargetsAreNotThresholds": True,
         "codeSha256": {
-            "thisScript": file_sha256(CODE / "scripts/run_luna25_v3e_benign_mass.py"),
-            "v3e": file_sha256(CODE / "scripts/run_luna25_v3e_nca_extensions.py"),
-            "visualOnly": file_sha256(CODE / "lesion/jbhi/visual_only_v3.py"),
+            "thisScript": file_sha256(Path(__file__).resolve()),
+            "v3e": file_sha256(JBHI_CODE / "experiments/run_luna25_v3e_nca_extensions.py"),
+            "visualOnly": file_sha256(JBHI_CODE / "jbhi/visual_only_v3.py"),
         },
         "reproductionPassed": True,
         "reproduction": reproduction,

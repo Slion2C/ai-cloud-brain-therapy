@@ -27,13 +27,13 @@ from transformers import AutoImageProcessor, AutoModel
 
 from lesion.algorithms import crops, fov_crops
 from lesion.dicom import build_volume, read_series
-from lesion.jbhi.mn_fusion import (
+from jbhi.mn_fusion import (
     FusionConfig,
     masked_channel_zscore,
     predict_mn_fusion,
     train_mn_fusion,
 )
-from lesion.jbhi.scale_encoder import (
+from jbhi.scale_encoder import (
     ScaleEncoderConfig,
     encode_scale_aware,
     train_scale_encoder,
@@ -41,7 +41,7 @@ from lesion.jbhi.scale_encoder import (
 from lesion.models import spacing_from_affine
 from scripts.compare_crop_pipelines import diameter
 from scripts.evaluate_sr_proxy_ranking import group, rating
-from scripts.run_jbhi_benchmark import (
+from experiments.run_jbhi_benchmark import (
     ATTR_FIELDS,
     attr_similarity,
     make_patient_folds,
