@@ -20,24 +20,36 @@ import com.cloudbrain.registration.dto.RegistrationRescheduleRequest;
 import com.cloudbrain.registration.repository.DoctorScheduleRepository;
 import com.cloudbrain.registration.repository.DoctorScheduleSlotRepository;
 import com.cloudbrain.registration.repository.RegistrationRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
 public class RegistrationService {
 
+    private static final Logger log = LoggerFactory.getLogger(RegistrationService.class);
     private static final int DEFAULT_INTERVAL_MINUTES = 8;
+    private static final int SLOT_QUERY_BATCH = 500;
+    /** Dates further out are still read from MySQL, but they are not stored in Redis. */
+    static final int CACHE_WINDOW_DAYS = 31;
     private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Shanghai");
     private static final Set<String> ACTIVE_STATUSES = Set.of("PENDING", "CHECKED_IN", "IN_PROGRESS");
 
@@ -47,6 +59,8 @@ public class RegistrationService {
     private final DepartmentRepository departmentRepository;
     private final DoctorRepository doctorRepository;
     private final AiInternalClient aiInternalClient;
+    private final ScheduleAvailabilityCache scheduleCache;
+    private final Clock clinicClock;
 
     @Autowired
     public RegistrationService(RegistrationRepository registrationRepository,
@@ -54,13 +68,17 @@ public class RegistrationService {
                                DoctorScheduleSlotRepository doctorScheduleSlotRepository,
                                DepartmentRepository departmentRepository,
                                DoctorRepository doctorRepository,
-                               AiInternalClient aiInternalClient) {
+                               AiInternalClient aiInternalClient,
+                               ScheduleAvailabilityCache scheduleCache,
+                               Clock clinicClock) {
         this.registrationRepository = registrationRepository;
         this.doctorScheduleRepository = doctorScheduleRepository;
         this.doctorScheduleSlotRepository = doctorScheduleSlotRepository;
         this.departmentRepository = departmentRepository;
         this.doctorRepository = doctorRepository;
         this.aiInternalClient = aiInternalClient;
+        this.scheduleCache = scheduleCache;
+        this.clinicClock = clinicClock == null ? Clock.system(CLINIC_ZONE) : clinicClock;
     }
 
     /** Without triage handoff (tests). */
@@ -69,7 +87,8 @@ public class RegistrationService {
                                DoctorScheduleSlotRepository doctorScheduleSlotRepository,
                                DepartmentRepository departmentRepository,
                                DoctorRepository doctorRepository) {
-        this(registrationRepository, doctorScheduleRepository, doctorScheduleSlotRepository, departmentRepository, doctorRepository, null);
+        this(registrationRepository, doctorScheduleRepository, doctorScheduleSlotRepository,
+                departmentRepository, doctorRepository, null, null, Clock.system(CLINIC_ZONE));
     }
 
     /**
@@ -113,23 +132,22 @@ public class RegistrationService {
         Department department = departmentRepository.findById(departmentId)
                 .orElseThrow(() -> new BusinessException(404, "科室不存在"));
         LocalDate date = parseDate(visitDate);
-        if (date.isBefore(LocalDate.now(CLINIC_ZONE)) || !Boolean.TRUE.equals(department.getEnabled())) return List.of();
-        return doctorScheduleRepository.findByScheduleDateBetweenOrderByScheduleDateAscTimeSlotAsc(date, date).stream()
-                .filter(schedule -> schedule.getDoctor() != null)
-                .filter(schedule -> schedule.getDoctor().getDepartment() != null)
-                .filter(schedule -> department.getId().equals(schedule.getDoctor().getDepartment().getId()))
-                .filter(schedule -> Boolean.TRUE.equals(schedule.getEnabled()))
-                .filter(schedule -> Boolean.TRUE.equals(schedule.getDoctor().getEnabled()))
-                .filter(schedule -> schedule.getLeftVisitCount() != null && schedule.getLeftVisitCount() > 0)
-                .map(schedule -> AvailableScheduleResponse.from(
-                        schedule,
-                        doctorScheduleSlotRepository.findByScheduleIdOrderBySlotStartTimeAsc(schedule.getId()).stream()
-                                .filter(slot -> Boolean.TRUE.equals(slot.getEnabled()))
-                                .filter(slot -> slot.getLeftVisitCount() != null && slot.getLeftVisitCount() > 0)
-                                .filter(slot -> LocalDateTime.of(date, slot.getSlotEndTime()).isAfter(LocalDateTime.now(CLINIC_ZONE)))
-                                .toList()
-                ))
-                .toList();
+        LocalDate today = LocalDate.now(clinicClock);
+        if (date.isBefore(today) || !Boolean.TRUE.equals(department.getEnabled())) {
+            return List.of();
+        }
+        boolean cacheable = !date.isAfter(today.plusDays(CACHE_WINDOW_DAYS));
+        if (cacheable) {
+            Optional<List<AvailableScheduleResponse>> cached = readScheduleCache(departmentId, date);
+            if (cached.isPresent()) {
+                return applyCurrentTimeFilter(cached.get(), date);
+            }
+        }
+        List<AvailableScheduleResponse> loaded = loadAvailableSchedules(departmentId, date);
+        if (cacheable) {
+            writeScheduleCache(departmentId, date, loaded);
+        }
+        return applyCurrentTimeFilter(loaded, date);
     }
 
     @Transactional(readOnly = true)
@@ -160,7 +178,7 @@ public class RegistrationService {
         }
 
         LocalDate date = parseDate(request.visitDate());
-        if (date.isBefore(LocalDate.now(CLINIC_ZONE))) throw new BusinessException(400, "不能预约过去的日期");
+        if (date.isBefore(LocalDate.now(clinicClock))) throw new BusinessException(400, "不能预约过去的日期");
         if (!Boolean.TRUE.equals(department.getEnabled()) || !Boolean.TRUE.equals(doctor.getEnabled())) {
             throw new BusinessException(400, "所选科室或医生当前不可预约");
         }
@@ -175,7 +193,7 @@ public class RegistrationService {
         if (!date.equals(schedule.getScheduleDate())) {
             throw new BusinessException(400, "所选时间段不属于当前就诊日期");
         }
-        if (!LocalDateTime.of(date, slot.getSlotEndTime()).isAfter(LocalDateTime.now(CLINIC_ZONE))) {
+        if (!LocalDateTime.of(date, slot.getSlotEndTime()).isAfter(LocalDateTime.now(clinicClock))) {
             throw new BusinessException(400, "所选时间段已结束，请重新选择");
         }
 
@@ -209,7 +227,9 @@ public class RegistrationService {
         if (triage != null) registration.linkTriage(triage.triageId());
         doctorScheduleRepository.save(schedule);
         doctorScheduleSlotRepository.save(slot);
-        return RegistrationResponse.of(registrationRepository.save(registration));
+        RegistrationResponse response = RegistrationResponse.of(registrationRepository.save(registration));
+        evictScheduleCache(department.getId(), date);
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -229,7 +249,7 @@ public class RegistrationService {
                 .count();
         int wait = ahead * averageCallIntervalMinutes(registration.getDoctor().getId());
         LocalDateTime base = baseDateTime(registration.getVisitDate(), registration.getTimeSlot());
-        LocalDateTime now = LocalDateTime.now(CLINIC_ZONE);
+        LocalDateTime now = LocalDateTime.now(clinicClock);
         return RegistrationResponse.of(registration, ahead, wait, (base.isAfter(now) ? base : now).plusMinutes(wait));
     }
 
@@ -239,7 +259,7 @@ public class RegistrationService {
         if (!"PENDING".equals(registration.getStatus())) {
             throw new BusinessException(409, "当前预约状态不能签到");
         }
-        if (registration.getVisitDate().isBefore(LocalDate.now(CLINIC_ZONE))) {
+        if (registration.getVisitDate().isBefore(LocalDate.now(clinicClock))) {
             throw new BusinessException(409, "预约日期已过，不能签到");
         }
         registration.checkIn();
@@ -252,7 +272,7 @@ public class RegistrationService {
         Registration registration = requireOwnedRegistration(patient, registrationId);
         if (request == null) throw new BusinessException(400, "改期信息不能为空");
         LocalDate date = parseDate(request.visitDate());
-        if (date.isBefore(LocalDate.now(CLINIC_ZONE))) throw new BusinessException(400, "不能改期到过去的日期");
+        if (date.isBefore(LocalDate.now(clinicClock))) throw new BusinessException(400, "不能改期到过去的日期");
         DoctorScheduleSlot next = resolveSlot(registration.getDoctor().getId(), date,
                 new RegistrationCreateRequest(registration.getDepartment().getId(), registration.getDoctor().getId(),
                         request.scheduleId(), request.slotId(), request.visitDate(), request.timeSlot(),
@@ -266,6 +286,8 @@ public class RegistrationService {
         if (!Boolean.TRUE.equals(next.getEnabled()) || next.getLeftVisitCount() == null || next.getLeftVisitCount() <= 0) {
             throw new BusinessException(409, "所选时段已无号源");
         }
+        LocalDate previousDate = registration.getVisitDate();
+        Long departmentId = registration.getDepartment() == null ? null : registration.getDepartment().getId();
         int interval = averageCallIntervalMinutes(registration.getDoctor().getId());
         int ahead = (int) registrationRepository.countByDoctorIdAndVisitDateAndTimeSlotAndStatusIn(
                 registration.getDoctor().getId(), date, request.timeSlot(), ACTIVE_STATUSES);
@@ -276,8 +298,10 @@ public class RegistrationService {
         registration.reschedule(nextSchedule, next, date, request.timeSlot(), ahead, ahead * interval,
                 baseDateTime(date, request.timeSlot()).plusMinutes(ahead * interval),
                 floorFor(registration.getDepartment().getName()), roomFor(registration.getDepartment().getName(), registration.getDoctor().getId()));
-        return RegistrationResponse.of(registrationRepository.save(registration), ahead, ahead * interval,
+        RegistrationResponse response = RegistrationResponse.of(registrationRepository.save(registration), ahead, ahead * interval,
                 baseDateTime(date, request.timeSlot()).plusMinutes(ahead * interval));
+        evictScheduleCache(departmentId, previousDate, date);
+        return response;
     }
 
     private void ensureProfileComplete(Patient patient) {
@@ -316,7 +340,144 @@ public class RegistrationService {
             registration.getSlot().releaseQuota();
             doctorScheduleSlotRepository.save(registration.getSlot());
         }
+        Long departmentId = registration.getDepartment() == null ? null : registration.getDepartment().getId();
+        evictScheduleCache(departmentId, registration.getVisitDate());
         return RegistrationResponse.of(registration);
+    }
+
+    private Optional<List<AvailableScheduleResponse>> readScheduleCache(Long departmentId, LocalDate date) {
+        if (scheduleCache == null) {
+            return Optional.empty();
+        }
+        try {
+            return scheduleCache.get(departmentId, date);
+        } catch (RuntimeException ex) {
+            log.warn("schedule cache read failed departmentId={} date={} cause={}",
+                    departmentId, date, ex.getClass().getSimpleName());
+            return Optional.empty();
+        }
+    }
+
+    private void writeScheduleCache(Long departmentId, LocalDate date, List<AvailableScheduleResponse> schedules) {
+        if (scheduleCache == null) {
+            return;
+        }
+        try {
+            scheduleCache.put(departmentId, date, schedules);
+        } catch (RuntimeException ex) {
+            log.warn("schedule cache write failed departmentId={} date={} cause={}",
+                    departmentId, date, ex.getClass().getSimpleName());
+        }
+    }
+
+    private void evictScheduleCache(Long departmentId, LocalDate... dates) {
+        if (scheduleCache == null || departmentId == null || dates == null) {
+            return;
+        }
+        Set<LocalDate> unique = new LinkedHashSet<>();
+        for (LocalDate date : dates) {
+            if (date != null && unique.add(date)) {
+                try {
+                    scheduleCache.evictAfterCommit(departmentId, date);
+                } catch (RuntimeException ex) {
+                    log.warn("schedule cache evict failed departmentId={} date={} cause={}",
+                            departmentId, date, ex.getClass().getSimpleName());
+                }
+            }
+        }
+    }
+
+    private List<AvailableScheduleResponse> loadAvailableSchedules(Long departmentId, LocalDate date) {
+        List<DoctorSchedule> schedules = doctorScheduleRepository.findAvailableByDepartmentAndDate(departmentId, date)
+                .stream()
+                .filter(schedule -> schedule.getDoctor() != null)
+                .filter(schedule -> schedule.getDoctor().getDepartment() != null)
+                .filter(schedule -> departmentId.equals(schedule.getDoctor().getDepartment().getId()))
+                .filter(schedule -> Boolean.TRUE.equals(schedule.getEnabled()))
+                .filter(schedule -> Boolean.TRUE.equals(schedule.getDoctor().getEnabled()))
+                .filter(schedule -> schedule.getLeftVisitCount() != null && schedule.getLeftVisitCount() > 0)
+                .toList();
+        if (schedules.isEmpty()) {
+            return List.of();
+        }
+        List<Long> scheduleIds = schedules.stream().map(DoctorSchedule::getId).filter(id -> id != null).toList();
+        Map<Long, List<DoctorScheduleSlot>> slotsBySchedule = new LinkedHashMap<>();
+        for (DoctorScheduleSlot slot : loadBookableSlots(scheduleIds)) {
+            if (slot.getSchedule() == null || slot.getSchedule().getId() == null) {
+                continue;
+            }
+            if (!Boolean.TRUE.equals(slot.getEnabled())
+                    || slot.getLeftVisitCount() == null
+                    || slot.getLeftVisitCount() <= 0) {
+                continue;
+            }
+            slotsBySchedule.computeIfAbsent(slot.getSchedule().getId(), ignored -> new ArrayList<>()).add(slot);
+        }
+        return schedules.stream()
+                .map(schedule -> {
+                    List<DoctorScheduleSlot> slots = new ArrayList<>(
+                            slotsBySchedule.getOrDefault(schedule.getId(), List.of()));
+                    slots.sort(Comparator.comparing(DoctorScheduleSlot::getSlotStartTime,
+                            Comparator.nullsLast(Comparator.naturalOrder())));
+                    return AvailableScheduleResponse.from(schedule, slots);
+                })
+                .toList();
+    }
+
+    private List<DoctorScheduleSlot> loadBookableSlots(List<Long> scheduleIds) {
+        if (scheduleIds.isEmpty()) {
+            return List.of();
+        }
+        List<DoctorScheduleSlot> slots = new ArrayList<>();
+        for (int offset = 0; offset < scheduleIds.size(); offset += SLOT_QUERY_BATCH) {
+            List<Long> batch = scheduleIds.subList(offset, Math.min(offset + SLOT_QUERY_BATCH, scheduleIds.size()));
+            slots.addAll(doctorScheduleSlotRepository.findBookableByScheduleIdIn(batch));
+        }
+        return slots;
+    }
+
+    private List<AvailableScheduleResponse> applyCurrentTimeFilter(List<AvailableScheduleResponse> schedules,
+                                                                   LocalDate date) {
+        LocalDateTime now = LocalDateTime.now(clinicClock);
+        List<AvailableScheduleResponse> visible = new ArrayList<>(schedules.size());
+        for (AvailableScheduleResponse schedule : schedules) {
+            List<AvailableScheduleResponse.ScheduleSlotResponse> slots = schedule.slots() == null
+                    ? List.of()
+                    : schedule.slots().stream()
+                    .filter(slot -> slot.slotEndTime() != null
+                            && LocalDateTime.of(date, slot.slotEndTime()).isAfter(now))
+                    .toList();
+            if (schedule.slots() != null && slots.size() == schedule.slots().size()) {
+                visible.add(schedule);
+            } else {
+                visible.add(copyWithSlots(schedule, slots));
+            }
+        }
+        return List.copyOf(visible);
+    }
+
+    private static AvailableScheduleResponse copyWithSlots(AvailableScheduleResponse schedule,
+                                                           List<AvailableScheduleResponse.ScheduleSlotResponse> slots) {
+        return new AvailableScheduleResponse(
+                schedule.scheduleId(),
+                schedule.doctorId(),
+                schedule.doctorName(),
+                schedule.departmentId(),
+                schedule.departmentName(),
+                schedule.title(),
+                schedule.specialty(),
+                schedule.scheduleDate(),
+                schedule.timeSlot(),
+                schedule.shiftType(),
+                schedule.startTime(),
+                schedule.endTime(),
+                schedule.totalQuota(),
+                schedule.leftQuota(),
+                schedule.maxVisitCount(),
+                schedule.leftVisitCount(),
+                schedule.status(),
+                slots
+        );
     }
 
     private DoctorScheduleSlot resolveSlot(Long doctorId, LocalDate date, RegistrationCreateRequest request) {

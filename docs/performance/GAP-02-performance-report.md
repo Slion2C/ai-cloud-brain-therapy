@@ -1,0 +1,167 @@
+# GAP-02 排班查询性能报告
+
+目标接口：`GET /api/registration/schedules?departmentId={id}&visitDate={yyyy-MM-DD}`。
+
+本轮有真实 HTTP 前后数据。它们来自本机直连 registration-service，不是网关，也不是页面。SQL 计时单独列出，不代替 HTTP 指标。数字都来自本目录的原始文件，没有估算补数。
+
+## 环境
+
+| 项 | 值 |
+| --- | --- |
+| 日期 | 2026-12-18 |
+| 优化前代码 | `0708bc7`，临时工作副本，端口 8086 |
+| 优化后代码 | 分支 `perf/gap-02-performance`，端口 8085 |
+| Docker | Desktop 4.100.1，Engine 29.9.3，context `desktop-linux` |
+| MySQL | 容器 `cloudbrain-mysql`，镜像 `mysql:8.0`，宿主机端口 3309 |
+| Redis | 容器 `cloudbrain-redis`，镜像 `redis:7-alpine`，宿主机端口 6379 |
+| 迁移 | 索引决策在 `V83__schedule_availability_indexes.sql`。`V82` 预留给 Track B #19 的 `V82__agent_memory_and_sessions.sql`，本变更不占用 V82 |
+| 压测工具 | Node.js v26.13.1 跑 `scripts/performance/schedule-availability.mjs`。本机没有 k6，k6 脚本未执行 |
+| 鉴权 | 患者 JWT，只从环境变量传入。仓库和原始 JSON 里没有令牌 |
+
+`deploy/.env` 不在仓库里。两个进程用临时环境变量连接已启动的 MySQL 和 Redis，并关闭 Eureka、配置中心、RAG、LLM 和通知集群。业务口令不写入本报告。
+
+## 数据与口径
+
+`scripts/performance/seed-schedule-availability.sql` 只写演练科室和演练医生，没有患者：
+
+- 8 个科室（9101–9108），每科 30 名医生
+- 从测量日的明天起 14 天，每天上午、下午各一班
+- 上午 8 个 30 分钟号段，下午 6 个
+- 测量日当天全库 480 条排班。科室 9101、就诊日 2026-12-19 有 60 条可预约排班，号段 `left_visit_count` 合计 420
+
+HTTP 两侧使用同一库、同一脚本、同一阶梯：`DEPARTMENT_ID=9101`，`VISIT_DATE=2026-12-19`，`STAGES=10,30,50`，`DURATION=8s`，`WARMUP=20`。脚本读完响应体，要求 HTTP 200、`Result.code` 200，且 `data` 非空。预热失败不计入样本。测量窗口约 8 秒，在途请求会让 `elapsedMs` 略长于 8000。优化前先单独探活：HTTP 200、`code` 200、60 条、响应体 84205 字节。
+
+优化后的测量窗口是预热之后的缓存命中。每次命中仍执行 1 次科室查询。优化前没有这层缓存，每次请求都走原来的 N+1。这是稳态对比，不是冷启动分位。单独一次冷未命中用 PowerShell `Invoke-WebRequest` 测得 174.49 ms（删掉 Redis 键之后，HTTP 200，60 条）。该值包含 PowerShell 客户端开销，不进入 JSON 分位。
+
+## 瓶颈
+
+优化前 `RegistrationService.availableSchedules`：
+
+1. 按就诊日取出当天全部排班，SQL 不带科室条件
+2. 在 Java 里按科室、启用状态和剩余号源过滤
+3. 对留下的每条排班再查一次号段
+
+加上读科室，应用侧大约 62 次 SQL（1 次当天排班 + 60 次号段 + 1 次科室）。号段次数随命中排班数增加。
+
+## 改动
+
+- 排班按科室、日期、启用状态和剩余号源一次查出，并抓取医生和科室
+- 号段按排班 ID 绑定 IN 列表批量查询，每批 500。空 ID 列表不发 `IN ()`。不用子查询套 IN
+- 服务层仍过滤启用、剩余号源，并在每次读取时按诊室时钟去掉已结束号段。缓存里可以含已结束号段，过滤发生在读出之后
+- 诊室时钟是可注入的 `Clock`，默认 `Asia/Shanghai`。测试用固定时钟
+- Redis 键 `cloudbrain:registration:available-schedules:v1:{departmentId}:{visitDate}`，TTL 正好 3 分钟。超过今天 31 天的日期不写入缓存
+- 命令超时和连接超时都是 500 ms。Redis 失败只记异常类名，请求继续走 MySQL
+- 排班保存（含改科室、改日期时的旧键）、启停、删除、批量生成，以及挂号创建、取消、改期，在事务提交后删键。回滚不删。管理端失效入口自己接住运行时异常，不让业务响应失败
+- 过去日期和已停用科室直接返回空列表，不读缓存。科室启用状态每次现查，所以停用立即生效。科室改名、医生停用最多陈旧 3 分钟
+- `V83` 不新建索引。草案 `idx_doctor_schedule_date_enabled_doctor` 和 `idx_doctor_schedule_slot_bookable` 没有出现在捕获到的计划里，迁移只在它们已存在时删除。保留 `idx_doctor_schedule_date`、`uk_doctor_schedule_slot`、`uk_doctor_schedule_slot_time`
+
+## 捕获到的 Hibernate SQL
+
+2026-12-18 20:05，优化后进程冷未命中，`org.hibernate.SQL` DEBUG。三次语句：
+
+1. `select ... from department d1_0 where d1_0.id=?`
+2. `doctor_schedule ds1_0 join doctor d1_0 on d1_0.id=ds1_0.doctor_id left join department d2_0 on d2_0.id=d1_0.department_id`，条件是 `ds1_0.schedule_date=? and d1_0.department_id=? and ds1_0.enabled=1 and d1_0.enabled=1 and ds1_0.left_visit_count>0`，排序 `schedule_date, time_slot`
+3. `doctor_schedule_slot dss1_0 join doctor_schedule s1_0 on s1_0.id=dss1_0.schedule_id`，`schedule_id in` 60 个绑定参数，`enabled=1 and left_visit_count>0`，排序 `schedule_id, slot_start_time`
+
+同一日志里，后续命中只再出现科室 `select`，没有排班和号段语句。
+
+MySQL 8.0 上对这两条语句的 `EXPLAIN`（完整表在 `docs/performance/GAP-02-sql-comparison.txt` 开头）：
+
+| 语句 | 驱动 | 键 | 行数估计 | Extra |
+| --- | --- | --- | --- | --- |
+| 排班 | `doctor d1_0` | `idx_doctor_department` | 30，filtered 10% | Using where; Using temporary; Using filesort |
+| 排班 | `doctor_schedule ds1_0` | `uk_doctor_schedule_slot` | 2，filtered 3.33% | Using where |
+| 排班 | `department d2_0` | PRIMARY | 1 | 无 |
+| 号段 | `doctor_schedule s1_0` | PRIMARY range | 60 | Using where; Using temporary; Using filesort |
+| 号段 | `doctor_schedule_slot dss1_0` | `uk_doctor_schedule_slot_time` | 6，filtered 3.33% | Using where |
+
+两条计划都有 filesort。草案索引没有被选中，所以没有留下。
+
+`scripts/performance/explain-schedule-availability.sql` 和 `bench-schedule-availability.sql` 是实体列近似：按 `department.id` 内连接，并用派生表包一层给存储过程计时。它们不是上面的 Hibernate 语句，也不是 HTTP。文件头已标明。其库内计时（热缓冲池，不含 JDBC）为：
+
+| 模式 | 次数 | 平均 |
+| --- | --- | --- |
+| 当天全部排班 `schedule_all_departments_entity` | 30 | 3.19 ms，480 行 |
+| 单科室排班 `schedule_one_department_entity` | 30 | 0.57 ms，60 行 |
+| 绑定 IN 号段 `slots_in_list_entity` | 20 | 1.59 ms，420 行 |
+| 每班一条号段 `slots_per_schedule_entity` | 20 轮、每轮 60 次 | 3.80 ms / 轮 |
+
+只加排班和号段、不含科室主键和 JDBC：优化前约 6.99 ms、61 次；优化后未命中约 2.16 ms、2 次。加上科室查询，应用往返是优化前约 62 次、未命中 3 次、命中 1 次。超过 500 条排班时号段会再分批。
+
+## HTTP 对比
+
+原始结果：
+
+- 优化前：`docs/performance/GAP-02-http-before.json`
+- 优化后：`docs/performance/GAP-02-http-after.json`
+
+下表分位取两位小数，完整值在 JSON 里。错误率两侧都是 0。
+
+| 并发 | 版本 | 完成数 | QPS | 平均 ms | P50 | P95 | P99 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10 | 优化前 8086 | 265 | 32.18 | 307.44 | 291.66 | 461.88 | 519.76 |
+| 10 | 优化后 8085，热缓存 | 1737 | 216.57 | 46.10 | 39.81 | 91.87 | 124.39 |
+| 30 | 优化前 | 278 | 31.34 | 916.48 | 907.84 | 1292.71 | 1423.80 |
+| 30 | 优化后，热缓存 | 2085 | 259.57 | 115.28 | 114.08 | 181.00 | 206.91 |
+| 50 | 优化前 | 289 | 30.62 | 1493.79 | 1480.64 | 2163.20 | 3084.08 |
+| 50 | 优化后，热缓存 | 2100 | 260.82 | 191.22 | 192.24 | 301.09 | 338.77 |
+
+10 并发时，P50 从 291.66 ms 到 39.81 ms，P95 从 461.88 ms 到 91.87 ms，QPS 从 32.18 到 216.57。优化前在 30 和 50 并发下 QPS 停在 30 左右，延迟随并发上升。优化后 50 并发的 P99 是 338.77 ms，错误率 0。该窗口只有 8 秒，机器是开发机，不能当成生产容量。
+
+复现：
+
+```powershell
+cd D:\project\ai-cloud-brain-therapy
+$env:BASE_URL = "http://127.0.0.1:8085"
+$env:DEPARTMENT_ID = "9101"
+$env:VISIT_DATE = "2026-12-19"
+$env:STAGES = "10,30,50"
+$env:DURATION = "8s"
+$env:WARMUP = "20"
+$env:AUTH_TOKEN = "<patient-access-token>"
+$env:OUT_FILE = "docs/performance/GAP-02-http-after.json"
+node scripts/performance/schedule-availability.mjs
+```
+
+优化前把 `BASE_URL` 指到按 `0708bc7` 启动的进程。`node scripts/performance/schedule-availability.mjs --self-test` 已通过（P50=50.5，P95=95.05，P99=99.01）。默认就诊日是 Asia/Shanghai 的明天。
+
+## 测试
+
+在 `backend` 目录、JDK 25 上执行，JaCoCo 跳过。本地 JDK 25 需要 Byte Buddy 实验开关；本次跳过 JaCoCo 后 argLine 为空，测试仍然通过：
+
+```text
+cd backend
+mvn -pl registration-service -am -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false ^
+  -Dtest=AvailableSchedulePerformanceTest,ScheduleAvailabilityCacheTest,ScheduleAvailabilityCacheSpringTest,InternalAdminScheduleCacheTest,RegistrationServiceTest,PatientPortalRegistrationTest test
+```
+
+2026-12-18T20:15:51+08:00：Tests run: 33, Failures: 0, Errors: 0。覆盖 Spring 对 `ScheduleAvailabilityCache` 的构造注入、固定时钟、缓存命中仍调用 `departmentRepository.findById` 且不再查排班和号段、500 与 1 的分批、31 天外不缓存、Redis 往返与损坏 JSON、回滚不失效、改期新旧日期失效、保存旧科室和旧日期失效。
+
+## Issue #3 验收映射
+
+| 清单项 | 状态 |
+| --- | --- |
+| 选定接口、并发、数据和口径 | 完成。本文件环境、数据与口径两节 |
+| 基线的均值、P95、P99、QPS、错误率 | 完成。`GAP-02-http-before.json` |
+| 用 EXPLAIN 定位问题 | 完成。N+1，以及捕获 SQL 的 filesort |
+| SQL、缓存和失效 | 完成。见改动一节 |
+| 优化后复测和原始结果 | 完成。`GAP-02-http-after.json`。热缓存稳态，不是冷未命中分位 |
+| AI 长任务单独记录 | 未做。本接口不是 AI 长任务，数字里没有混入 AI 等待。该项保持未勾选 |
+| 脚本进仓库且无患者数据和密钥 | 完成。`scripts/performance/` |
+| 前后对比且指标改善 | 完成。10 并发 P95 和 QPS 见上表 |
+| 环境、数据、脚本、原始结果可复现 | 完成，限制见下节 |
+| 普通接口达到目标且页面无卡死 | 未完全验收。直连端口在本次 8 秒窗口内 50 并发 P99 为 338.77 ms、错误率 0。患者页面没有打开 |
+
+Issue 在真实页面路径和 AI 长任务还没测之前保持打开。
+
+## 限制
+
+- HTTP 数字是开发机直连 registration-service。没有经过网关，没有 k6，阶梯只有 8 秒
+- 优化后分位是预热后的缓存命中。冷未命中只有一次 PowerShell 采样，不能和表中的分位并列
+- 缓存旁路在两次失效之间最多陈旧 3 分钟。没有单飞，也没有 TTL 抖动。挂号写入仍在数据库里检查号源
+- 管理端直接取消挂号的既有实现不归还号源，因此不删排班缓存
+- 医生启停不在 registration-service 内，启用状态最多陈旧 3 分钟。科室改名同样。科室停用是立即的，因为启用状态在缓存外检查
+- `business-service` 里仍有一份旧查询。当前 Compose 把该接口路由到 registration-service，这次没有改那份旧代码
+- 实体近似 SQL 计时不含 JDBC，也不能代替上表
+- 捕获到的计划仍有 filesort。V83 不声称去掉了 filesort
+- 本接口不是 AI 长任务，没有 120 秒异步阶段数据

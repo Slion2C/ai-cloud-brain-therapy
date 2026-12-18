@@ -20,6 +20,9 @@ import com.cloudbrain.registration.domain.Registration;
 import com.cloudbrain.registration.repository.DoctorScheduleRepository;
 import com.cloudbrain.registration.repository.DoctorScheduleSlotRepository;
 import com.cloudbrain.registration.repository.RegistrationRepository;
+import com.cloudbrain.registration.service.ScheduleAvailabilityCache;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +44,7 @@ import java.util.List;
 @RequestMapping("/internal/admin")
 public class InternalAdminRegistrationController {
 
+    private static final Logger log = LoggerFactory.getLogger(InternalAdminRegistrationController.class);
     private static final int SLOT_MINUTES = 30;
 
     private final DepartmentRepository departmentRepository;
@@ -48,17 +52,20 @@ public class InternalAdminRegistrationController {
     private final DoctorScheduleRepository doctorScheduleRepository;
     private final DoctorScheduleSlotRepository doctorScheduleSlotRepository;
     private final RegistrationRepository registrationRepository;
+    private final ScheduleAvailabilityCache scheduleCache;
 
     public InternalAdminRegistrationController(DepartmentRepository departmentRepository,
                                                DoctorRepository doctorRepository,
                                                DoctorScheduleRepository doctorScheduleRepository,
                                                DoctorScheduleSlotRepository doctorScheduleSlotRepository,
-                                               RegistrationRepository registrationRepository) {
+                                               RegistrationRepository registrationRepository,
+                                               ScheduleAvailabilityCache scheduleCache) {
         this.departmentRepository = departmentRepository;
         this.doctorRepository = doctorRepository;
         this.doctorScheduleRepository = doctorScheduleRepository;
         this.doctorScheduleSlotRepository = doctorScheduleSlotRepository;
         this.registrationRepository = registrationRepository;
+        this.scheduleCache = scheduleCache;
     }
 
     @GetMapping("/departments")
@@ -141,6 +148,8 @@ public class InternalAdminRegistrationController {
         int leftQuota = boundedQuota(firstNonNull(request.leftVisitCount(), request.leftQuota()), totalQuota);
 
         DoctorSchedule schedule;
+        Long previousDepartmentId = null;
+        LocalDate previousDate = null;
         if (request.scheduleId() == null) {
             doctorScheduleRepository.findByDoctorIdAndScheduleDateAndShiftType(doctor.getId(), scheduleDate, shiftType)
                     .ifPresent(existing -> {
@@ -150,6 +159,8 @@ public class InternalAdminRegistrationController {
         } else {
             schedule = doctorScheduleRepository.findById(request.scheduleId())
                     .orElseThrow(() -> new BusinessException(404, "schedule not found"));
+            previousDepartmentId = departmentId(schedule.getDoctor());
+            previousDate = schedule.getScheduleDate();
             doctorScheduleRepository.findByDoctorIdAndScheduleDateAndShiftType(doctor.getId(), scheduleDate, shiftType)
                     .filter(existing -> !existing.getId().equals(request.scheduleId()))
                     .ifPresent(existing -> {
@@ -168,6 +179,8 @@ public class InternalAdminRegistrationController {
             throw duplicateScheduleException(doctor, scheduleDate, shiftType);
         }
         regenerateSlots(saved, request.slots());
+        evictSchedule(previousDepartmentId, previousDate);
+        evictSchedule(departmentId(doctor), saved.getScheduleDate());
         return Result.success(toScheduleSummary(doctorScheduleRepository.findById(saved.getId()).orElse(saved)));
     }
 
@@ -189,6 +202,7 @@ public class InternalAdminRegistrationController {
                     slot.setEnabled(request.enabled());
                     doctorScheduleSlotRepository.save(slot);
                 });
+        evictSchedule(departmentId(schedule.getDoctor()), schedule.getScheduleDate());
         return Result.success(toScheduleSummary(doctorScheduleRepository.findById(schedule.getId()).orElse(schedule)));
     }
 
@@ -200,8 +214,11 @@ public class InternalAdminRegistrationController {
         }
         DoctorSchedule schedule = doctorScheduleRepository.findById(request.scheduleId())
                 .orElseThrow(() -> new BusinessException(404, "schedule not found"));
+        Long departmentId = departmentId(schedule.getDoctor());
+        LocalDate scheduleDate = schedule.getScheduleDate();
         doctorScheduleSlotRepository.deleteByScheduleId(schedule.getId());
         doctorScheduleRepository.delete(schedule);
+        evictSchedule(departmentId, scheduleDate);
         return Result.success(null);
     }
 
@@ -236,6 +253,10 @@ public class InternalAdminRegistrationController {
                     regenerateSlots(schedule, null);
                 }
             }
+        }
+        Long departmentId = departmentId(doctor);
+        for (int day = 0; day < days; day++) {
+            evictSchedule(departmentId, startDate.plusDays(day));
         }
         return Result.success(doctorScheduleRepository.findByDoctorIdOrderByScheduleDateAscTimeSlotAsc(doctor.getId()).stream()
                 .filter(schedule -> !schedule.getScheduleDate().isBefore(startDate))
@@ -289,6 +310,25 @@ public class InternalAdminRegistrationController {
     }
 
     public record RegistrationAction(String action, String reason) {}
+
+    private void evictSchedule(Long departmentId, LocalDate scheduleDate) {
+        if (scheduleCache == null || departmentId == null || scheduleDate == null) {
+            return;
+        }
+        try {
+            scheduleCache.evictAfterCommit(departmentId, scheduleDate);
+        } catch (RuntimeException ex) {
+            log.warn("schedule cache evict failed departmentId={} date={} cause={}",
+                    departmentId, scheduleDate, ex.getClass().getSimpleName());
+        }
+    }
+
+    private static Long departmentId(Doctor doctor) {
+        if (doctor == null || doctor.getDepartment() == null) {
+            return null;
+        }
+        return doctor.getDepartment().getId();
+    }
 
     private static boolean contains(String value, String query) {
         return value != null && value.toLowerCase().contains(query);

@@ -1,8 +1,16 @@
 # AI 智慧云脑诊疗平台 · 迁移进度
 
-**最后更新**: 2026-12-17
-**当前分支**: `master`
-**活跃功能**: 全栈渐进式重构 Wave 1 · P0-A 研究代码隔离已完成，临床标签和外部合规仍待补
+**最后更新**: 2026-12-18
+**当前分支**: `perf/gap-02-performance`
+**活跃功能**: GAP-02 排班查询。本机 HTTP 前后对比已采集（直连 registration-service，不是网关）
+
+## GAP-02 排班查询（2026-12-18）
+
+- `GET /api/registration/schedules` 按科室一次查排班，并按排班 ID 批量查号段。Redis 读模型 TTL 正好 3 分钟；31 天以后的日期不进缓存。写路径在提交后失效，Redis 失败时继续查库。
+- 索引迁移是 `V83__schedule_availability_indexes.sql`，只删除未被执行计划选中的草案索引。`V82` 预留给 Track B #19。捕获到的 Hibernate 计划仍有 filesort。
+- 应用侧 SQL 次数：优化前约 62 次；缓存未命中 3 次（科室 + 排班 + 号段）；缓存命中仍查 1 次科室。库内实体近似计时不是 HTTP。
+- 同一 MySQL 数据、同一 Node 脚本。优化前 `0708bc7` 在 8086，优化后在 8085。10 并发时 P50 从 291.66 ms 到 39.81 ms，QPS 从 32.18 到 216.57，错误率都是 0。优化后窗口是预热后的缓存命中。原始 JSON 在 `docs/performance/GAP-02-http-before.json` 与 `GAP-02-http-after.json`。
+- 验证：registration-service 指定测试 33 项通过。报告见 `docs/performance/GAP-02-performance-report.md`。本接口不是 AI 长任务。患者页面未测。Issue #3 保持打开。
 
 ## 全栈重构 Wave 1 · P0-A（2026-12-17）
 
