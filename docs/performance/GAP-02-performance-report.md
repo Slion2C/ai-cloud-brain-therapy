@@ -2,7 +2,7 @@
 
 目标接口：`GET /api/registration/schedules?departmentId={id}&visitDate={yyyy-MM-DD}`。
 
-本轮有真实 HTTP 前后数据。它们来自本机直连 registration-service，不是网关，也不是页面。SQL 计时单独列出，不代替 HTTP 指标。数字都来自本目录的原始文件，没有估算补数。
+本轮的阶梯数据来自本机直连 registration-service，不是页面操作。文末另有一次经网关的单请求，不并入分位。SQL 计时单独列出，不代替 HTTP 指标。数字都来自实测，没有估算补数。
 
 ## 环境
 
@@ -15,10 +15,12 @@
 | MySQL | 容器 `cloudbrain-mysql`，镜像 `mysql:8.0`，宿主机端口 3309 |
 | Redis | 容器 `cloudbrain-redis`，镜像 `redis:7-alpine`，宿主机端口 6379 |
 | 迁移 | 索引决策在 `V83__schedule_availability_indexes.sql`。`V82` 预留给 Track B #19 的 `V82__agent_memory_and_sessions.sql`，本变更不占用 V82 |
-| 压测工具 | Node.js v26.13.1 跑 `scripts/performance/schedule-availability.mjs`。本机没有 k6，k6 脚本未执行 |
+| 压测工具 | Node.js v26.13.1 跑了 `scripts/performance/schedule-availability.mjs`。本机没有 k6，`schedule-availability.k6.js` 未实跑。该脚本不用 `Intl`，按固定 UTC+8 计算明天，也可用 `VISIT_DATE` 覆盖。业务失败计入 `business_error_rate`，不只看 `http_req_failed` |
 | 鉴权 | 患者 JWT，只从环境变量传入。仓库和原始 JSON 里没有令牌 |
 
 `deploy/.env` 不在仓库里。两个进程用临时环境变量连接已启动的 MySQL 和 Redis，并关闭 Eureka、配置中心、RAG、LLM 和通知集群。业务口令不写入本报告。
+
+2026-12-18 查询本机 `cloudbrain` 库时，没有 `flyway_schema_history` 表。演练数据是直接执行 SQL。如果别的库曾经执行过未提交的草案 `V82__schedule_availability_indexes.sql`，历史表会留下 version 82、script 为该文件名的记录。Track B #19 放入 `V82__agent_memory_and_sessions.sql` 之前，要删掉那条记录或对该库做 Flyway repair。当前仓库的 V83 不会自动改掉这条旧记录。
 
 ## 数据与口径
 
@@ -123,7 +125,7 @@ $env:OUT_FILE = "docs/performance/GAP-02-http-after.json"
 node scripts/performance/schedule-availability.mjs
 ```
 
-优化前把 `BASE_URL` 指到按 `0708bc7` 启动的进程。`node scripts/performance/schedule-availability.mjs --self-test` 已通过（P50=50.5，P95=95.05，P99=99.01）。默认就诊日是 Asia/Shanghai 的明天。
+优化前把 `BASE_URL` 指到按 `0708bc7` 启动的进程。`node scripts/performance/schedule-availability.mjs --self-test` 于本轮再次通过（P50=50.5，P95=95.05，P99=99.01）。默认就诊日是 Asia/Shanghai 的明天。k6 脚本的默认日期是同一天的固定 UTC+8 计算，不调用 `Intl.DateTimeFormat`。一次迭代里，HTTP 状态、`Result.code` 或非空 `data` 任一失败都会给 `business_error_rate` 加 1，阈值是 `rate==0`。`errorRate` 取的是这个比率。`httpReqFailedRate` 仍只表示传输失败。本机没有 k6，这段没有实跑。
 
 ## 测试
 
@@ -146,17 +148,30 @@ mvn -pl registration-service -am -Djacoco.skip=true -Dsurefire.failIfNoSpecified
 | 用 EXPLAIN 定位问题 | 完成。N+1，以及捕获 SQL 的 filesort |
 | SQL、缓存和失效 | 完成。见改动一节 |
 | 优化后复测和原始结果 | 完成。`GAP-02-http-after.json`。热缓存稳态，不是冷未命中分位 |
-| AI 长任务单独记录 | 未做。本接口不是 AI 长任务，数字里没有混入 AI 等待。该项保持未勾选 |
+| AI 长任务单独记录 | 对本 Issue 为 N/A，不阻塞关闭。目标接口是普通排班查询，上表没有混入 AI 等待。清单保持未勾选，避免把未测量记成已测量。异步阶段、等待时间和 120 秒上限应另建或归入 AI 性能任务 |
 | 脚本进仓库且无患者数据和密钥 | 完成。`scripts/performance/` |
 | 前后对比且指标改善 | 完成。10 并发 P95 和 QPS 见上表 |
 | 环境、数据、脚本、原始结果可复现 | 完成，限制见下节 |
-| 普通接口达到目标且页面无卡死 | 未完全验收。直连端口在本次 8 秒窗口内 50 并发 P99 为 338.77 ms、错误率 0。患者页面没有打开 |
+| 普通接口达到目标且页面无卡死 | 未勾选。直连 50 并发、8 秒窗口的 P99 是 338.77 ms、错误率 0。2026-12-18 另有一次经网关的单请求，见下节。患者页面没有打开 |
 
-Issue 在真实页面路径和 AI 长任务还没测之前保持打开。
+Issue 保持打开，状态 In review。AI 长任务不是关闭条件。还差患者页面在网关上的一次真实操作，确认查询完成且页面不卡死。
+
+## 网关单请求与页面条件
+
+2026-12-18 20:24，本机同时启动 gateway-service（8080，`REGISTRATION_SERVICE_URI` 默认 `http://localhost:8085`）和 registration-service（8085）。Eureka 和配置中心关闭。同一患者令牌各发一次 PowerShell 请求，科室 9101，就诊日 2026-12-19：
+
+| 路径 | HTTP | `Result.code` | 条数 | 字节 | 耗时 |
+| --- | --- | --- | --- | --- | --- |
+| 直连 `127.0.0.1:8085` | 200 | 200 | 60 | 84205 | 3194.21 ms |
+| 经网关 `127.0.0.1:8080` | 200 | 200 | 60 | 84205 | 1006.52 ms |
+
+这是各一条请求，含 PowerShell 开销。直连那条还碰上进程刚启动后的第一次查询。它们不是阶梯分位，不能和前面的 P50/P95/P99 并列。
+
+`git diff --name-only 0708bc7 HEAD` 没有 `frontend/` 文件。患者端 `useRegistration.ts` 仍请求 `/api/registration/schedules`。要勾选“页面无卡死”，需要：患者端把 API 指到已启动的网关；用患者账号打开排班页，选科室 9101 和有号源的就诊日，确认列表出现且页面可继续操作。本轮没有启动前端，所以该项仍未勾选。
 
 ## 限制
 
-- HTTP 数字是开发机直连 registration-service。没有经过网关，没有 k6，阶梯只有 8 秒
+- 阶梯压测是开发机直连 registration-service，只有 8 秒。网关只补了上面那一条请求，没有阶梯，也没有 k6 实跑
 - 优化后分位是预热后的缓存命中。冷未命中只有一次 PowerShell 采样，不能和表中的分位并列
 - 缓存旁路在两次失效之间最多陈旧 3 分钟。没有单飞，也没有 TTL 抖动。挂号写入仍在数据库里检查号源
 - 管理端直接取消挂号的既有实现不归还号源，因此不删排班缓存
@@ -164,4 +179,5 @@ Issue 在真实页面路径和 AI 长任务还没测之前保持打开。
 - `business-service` 里仍有一份旧查询。当前 Compose 把该接口路由到 registration-service，这次没有改那份旧代码
 - 实体近似 SQL 计时不含 JDBC，也不能代替上表
 - 捕获到的计划仍有 filesort。V83 不声称去掉了 filesort
-- 本接口不是 AI 长任务，没有 120 秒异步阶段数据
+- AI 长任务对本 Issue 为 N/A。没有 120 秒异步阶段数据，该项不作为关闭条件
+- 曾套用草案 `V82__schedule_availability_indexes.sql` 的库，要在 Track B 的 V82 合并前清理 `flyway_schema_history`。本机这次查询的库没有该表

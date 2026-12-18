@@ -1,26 +1,34 @@
 import http from 'k6/http';
 import { check } from 'k6';
+import { Rate } from 'k6/metrics';
+
+// Asia/Shanghai is UTC+8 and does not observe DST. k6's Goja runtime may not
+// implement Intl.DateTimeFormat time zones, so this file does not use Intl.
+// Set VISIT_DATE (YYYY-MM-DD) to pin the day. The default is tomorrow in UTC+8.
+function pad2(value) {
+  return value < 10 ? '0' + value : String(value);
+}
+
+function tomorrowShanghai(now) {
+  const shifted = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  const next = new Date(Date.UTC(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth(),
+    shifted.getUTCDate() + 1,
+  ));
+  return next.getUTCFullYear() + '-' + pad2(next.getUTCMonth() + 1) + '-' + pad2(next.getUTCDate());
+}
 
 const baseUrl = __ENV.BASE_URL || 'http://localhost:8080';
 const departmentId = __ENV.DEPARTMENT_ID || '9101';
-function tomorrowShanghai() {
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-  const [year, month, day] = today.split('-').map(Number);
-  const next = new Date(Date.UTC(year, month - 1, day + 1));
-  const nextMonth = String(next.getUTCMonth() + 1).padStart(2, '0');
-  const nextDay = String(next.getUTCDate()).padStart(2, '0');
-  return `${next.getUTCFullYear()}-${nextMonth}-${nextDay}`;
-}
-
-const visitDate = __ENV.VISIT_DATE || tomorrowShanghai();
+const visitDate = __ENV.VISIT_DATE || tomorrowShanghai(new Date());
 const allowEmpty = __ENV.ALLOW_EMPTY === '1';
 const vus = Number(__ENV.VUS || 10);
 const duration = __ENV.DURATION || '30s';
+
+// Fraction of iterations whose HTTP status, Result.code, or data check failed.
+// http_req_failed stays a transport metric and is not this rate.
+const businessErrorRate = new Rate('business_error_rate');
 
 export const options = {
   scenarios: {
@@ -30,17 +38,14 @@ export const options = {
       duration,
     },
   },
+  thresholds: {
+    business_error_rate: ['rate==0'],
+  },
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(50)', 'p(90)', 'p(95)', 'p(99)'],
 };
 
-export default function () {
-  const headers = {};
-  if (__ENV.AUTH_TOKEN) headers.Authorization = `Bearer ${__ENV.AUTH_TOKEN}`;
-  const response = http.get(
-    `${baseUrl}/api/registration/schedules?departmentId=${departmentId}&visitDate=${visitDate}`,
-    { headers, tags: { name: 'availableSchedules' } },
-  );
-  check(response, {
+function businessOk(response) {
+  return check(response, {
     'status is 200': (item) => item.status === 200,
     'business code is 200': (item) => {
       try {
@@ -61,18 +66,38 @@ export default function () {
   });
 }
 
+export default function () {
+  const headers = {};
+  if (__ENV.AUTH_TOKEN) headers.Authorization = `Bearer ${__ENV.AUTH_TOKEN}`;
+  const response = http.get(
+    `${baseUrl}/api/registration/schedules?departmentId=${departmentId}&visitDate=${visitDate}`,
+    { headers, tags: { name: 'availableSchedules' } },
+  );
+  businessErrorRate.add(!businessOk(response));
+}
+
 export function handleSummary(data) {
-  const durationStats = data.metrics.http_req_duration.values;
+  const durationStats = data.metrics.http_req_duration
+    ? data.metrics.http_req_duration.values
+    : {};
+  const business = data.metrics.business_error_rate
+    ? data.metrics.business_error_rate.values
+    : {};
+  const httpFailed = data.metrics.http_req_failed
+    ? data.metrics.http_req_failed.values
+    : {};
   const summary = {
     url: `${baseUrl}/api/registration/schedules`,
     vus,
     duration,
+    visitDate,
     avgMs: durationStats.avg,
     p50Ms: durationStats.med,
     p95Ms: durationStats['p(95)'],
     p99Ms: durationStats['p(99)'],
-    count: data.metrics.http_reqs.values.count,
-    errorRate: data.metrics.http_req_failed.values.rate,
+    count: data.metrics.http_reqs ? data.metrics.http_reqs.values.count : null,
+    errorRate: business.rate,
+    httpReqFailedRate: httpFailed.rate,
   };
   return { stdout: JSON.stringify(summary, null, 2) + '\n' };
 }
