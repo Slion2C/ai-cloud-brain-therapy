@@ -2,6 +2,7 @@ package com.cloudbrain.patient.service;
 
 import com.cloudbrain.auth.service.CaptchaService;
 import com.cloudbrain.auth.service.JwtTokenService;
+import com.cloudbrain.auth.service.LoginAttemptService;
 import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.patient.domain.Patient;
 import com.cloudbrain.patient.domain.PatientPhoneBinding;
@@ -15,6 +16,7 @@ import com.cloudbrain.patient.dto.PatientAccountCredentialsRequest;
 import com.cloudbrain.patient.repository.PatientRepository;
 import com.cloudbrain.patient.repository.PatientPhoneBindingRepository;
 import com.cloudbrain.rbac.service.RbacService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -36,19 +38,34 @@ public class PatientAuthService {
     private final CaptchaService captchaService;
     private final JwtTokenService jwtTokenService;
     private final RbacService rbacService;
+    private final LoginAttemptService loginAttemptService;
 
+    @Autowired
     public PatientAuthService(PatientRepository patientRepository,
                               PatientPhoneBindingRepository phoneBindings,
                               PasswordEncoder passwordEncoder,
                               CaptchaService captchaService,
                               JwtTokenService jwtTokenService,
-                              RbacService rbacService) {
+                              RbacService rbacService,
+                              LoginAttemptService loginAttemptService) {
         this.patientRepository = patientRepository;
         this.phoneBindings = phoneBindings;
         this.passwordEncoder = passwordEncoder;
         this.captchaService = captchaService;
         this.jwtTokenService = jwtTokenService;
         this.rbacService = rbacService;
+        this.loginAttemptService = loginAttemptService;
+    }
+
+    /** Convenience constructor for unit tests that do not exercise login throttling. */
+    public PatientAuthService(PatientRepository patientRepository,
+                              PatientPhoneBindingRepository phoneBindings,
+                              PasswordEncoder passwordEncoder,
+                              CaptchaService captchaService,
+                              JwtTokenService jwtTokenService,
+                              RbacService rbacService) {
+        this(patientRepository, phoneBindings, passwordEncoder, captchaService, jwtTokenService, rbacService,
+                new LoginAttemptService());
     }
 
     @Transactional
@@ -97,6 +114,24 @@ public class PatientAuthService {
 
     @Transactional
     public PatientLoginResponse login(PatientLoginRequest request) {
+        return login(request, null);
+    }
+
+    @Transactional
+    public PatientLoginResponse login(PatientLoginRequest request, String clientIp) {
+        String identifier = normalize(request.username());
+        loginAttemptService.checkAllowed("patient", identifier, clientIp);
+        try {
+            PatientLoginResponse response = doLogin(request);
+            loginAttemptService.recordSuccess("patient", identifier, clientIp);
+            return response;
+        } catch (BusinessException exception) {
+            loginAttemptService.recordFailure("patient", identifier, clientIp);
+            throw exception;
+        }
+    }
+
+    private PatientLoginResponse doLogin(PatientLoginRequest request) {
         // Older published clients submit a phone and captcha without a mode.
         // They must still prove ownership of that phone through the SMS provider.
         String identifier = normalize(request.username());
@@ -120,11 +155,12 @@ public class PatientAuthService {
         } else if ("PASSWORD".equals(mode)) {
             if (!hasText(request.password())) throw new BusinessException("密码不能为空");
             patient = patientRepository.findByUsername(normalize(request.username()))
-                    .orElseThrow(() -> new BusinessException("账号不存在"));
-            if (!patient.isPasswordLoginEnabled()) {
-                throw new BusinessException("该账号尚未设置登录密码，请先使用手机号验证码登录，再到账号安全设置密码");
-            }
-            if (!passwordEncoder.matches(request.password(), patient.getPasswordHash())) {
+                    .orElseThrow(() -> new BusinessException("账号或密码错误"));
+            if (!patient.isPasswordLoginEnabled()
+                    || !passwordEncoder.matches(request.password(), patient.getPasswordHash())
+                    || !Boolean.TRUE.equals(patient.getEnabled())) {
+                // Do not reveal whether the account exists, has no password, is
+                // disabled, or the password is wrong.
                 throw new BusinessException("账号或密码错误");
             }
             // Preserve legacy requests that provide both a password and a code.
@@ -134,7 +170,7 @@ public class PatientAuthService {
         } else {
             throw new BusinessException("不支持的登录方式");
         }
-        if (!Boolean.TRUE.equals(patient.getEnabled())) {
+        if (!"PASSWORD".equals(mode) && !Boolean.TRUE.equals(patient.getEnabled())) {
             throw new BusinessException("账号不可用");
         }
         return loginResponse(patient, newlyRegistered);

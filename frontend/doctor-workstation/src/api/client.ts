@@ -1,5 +1,5 @@
 import { config } from '@/config'
-import { createApiClient } from '@cloud-brain/http-core'
+import { createApiClient, redactSensitiveText } from '@cloud-brain/http-core'
 import { getMockHandler } from './mockHandlers'
 import type {
   DoctorLoginRequest, DoctorLoginResponse,
@@ -219,11 +219,11 @@ async function apiRequest<T = any>(path: string, options: RequestInit = {}): Pro
   if (response.status === 401 || body?.code === 401) {
     clearDoctorSession()
     redirectToLogin()
-    throw new Error(body?.message || '登录已过期，请重新登录')
+    throw new Error(redactSensitiveText(body?.message || '登录已过期，请重新登录'))
   }
 
   if (!response.ok || (body && body.code && body.code !== 200)) {
-    const message = body?.message || `请求失败: ${response.status}`
+    const message = redactSensitiveText(body?.message || `请求失败: ${response.status}`)
     throw new Error(message)
   }
   return body?.data as T

@@ -29,7 +29,8 @@ cloudbrain:
       - /doc.html
       - /webjars/**
       - /favicon.ico
-      - /actuator/**
+      - /actuator/health
+      - /actuator/health/**
       - /ws/**
 
 spring:

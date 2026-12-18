@@ -6,6 +6,8 @@ import {
   createMockRegistry,
   createNotificationSocket,
   parseSseStream,
+  redactSensitiveText,
+  sanitizeErrorMessage,
 } from '../index'
 
 function response(status: number, body: unknown = { ok: true }): Response {
@@ -43,6 +45,25 @@ describe('@cloud-brain/http-core', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
+  })
+
+  it('redacts identifiers and credentials from text, errors and sanitized messages', () => {
+    const raw = '姓名：张三 手机号 13800138000 身份证 11010119900307123X 邮箱 a@b.com token=abc123456 Authorization: Bearer abcdefgh1234 地址：沈阳市和平区某路1号 password=p@ss'
+    const redacted = redactSensitiveText(raw)
+    expect(redacted).not.toContain('张三')
+    expect(redacted).not.toContain('13800138000')
+    expect(redacted).not.toContain('11010119900307123X')
+    expect(redacted).not.toContain('a@b.com')
+    expect(redacted).not.toContain('abc123456')
+    expect(redacted).not.toContain('abcdefgh1234')
+    expect(redacted).not.toContain('某路1号')
+    expect(redacted).not.toContain('p@ss')
+    expect(redacted).toContain('[电话已隐去]')
+    expect(redacted).toContain('[患者信息已隐去]')
+    expect(redacted).toContain('[令牌已隐去]')
+    expect(redacted).toContain('[地址已隐去]')
+    expect(sanitizeErrorMessage(new Error('手机号 13900139000 不存在'))).toBe('手机号 [电话已隐去] 不存在')
+    expect(sanitizeErrorMessage(undefined, '默认')).toBe('默认')
   })
 
   it('retries idempotent GET requests after retryable gateway statuses', async () => {

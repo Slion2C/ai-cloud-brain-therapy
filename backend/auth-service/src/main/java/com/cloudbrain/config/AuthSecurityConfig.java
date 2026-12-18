@@ -57,7 +57,8 @@ public class AuthSecurityConfig {
                                 "/doc.html",
                                 "/webjars/**",
                                 "/favicon.ico",
-                                "/actuator/**"
+                                "/actuator/health",
+                                "/actuator/health/**"
                         ).permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

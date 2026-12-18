@@ -51,7 +51,8 @@ public class PrescriptionReviewResponseParser {
                     allowSubmit
             ), callResult.model());
         } catch (Exception ex) {
-            return ParseResult.failure("LLM 响应解析失败：" + ex.getMessage(),
+            return ParseResult.failure(
+                    "LLM 响应解析失败：" + com.cloudbrain.common.security.SensitiveDataRedactor.redact(ex.getMessage()),
                     callResult.modelUsed(), callResult.model());
         }
     }

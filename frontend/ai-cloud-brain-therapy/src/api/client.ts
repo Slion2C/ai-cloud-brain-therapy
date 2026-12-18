@@ -4,6 +4,7 @@ import {
   consumeLandingSessionHandoff as consumeSharedLandingHandoff,
   createApiClient,
   parseSseStream,
+  redactSensitiveText,
   StreamRequestError,
   type StreamErrorKind,
 } from '@cloud-brain/http-core'
@@ -88,7 +89,7 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
       return mockResult.data
     }
     // 无匹配 handler 时返回空数据，避免连接不上后端导致页面崩溃
-    console.warn(`[Mock] 未注册处理器: ${method} ${path}，返回空数据`)
+    console.warn(`[Mock] 未注册处理器: ${method} ${path.split('?')[0]}，返回空数据`)
     return null
   }
 
@@ -123,11 +124,11 @@ export async function apiRequest(path: string, options: Record<string, any> = {}
   if (payload.code === 401) {
     clearPatientSession()
     if (window.location.pathname !== patientLoginPath()) window.location.href = patientLoginPath()
-    throw new Error(payload.message || '请先登录')
+    throw new Error(redactSensitiveText(payload.message || '请先登录'))
   }
 
   if (!response.ok || payload.code !== 200) {
-    throw Object.assign(new Error(payload.message || '请求失败'), { status: response.status, code: payload.code })
+    throw Object.assign(new Error(redactSensitiveText(payload.message || '请求失败')), { status: response.status, code: payload.code })
   }
 
   return payload.data
@@ -161,7 +162,7 @@ export async function streamJson(
         await handler(body, onEvent)
         return
       }
-      console.warn(`[Mock] 未注册流式处理器: POST ${path}，退化为同步调用`)
+      console.warn(`[Mock] 未注册流式处理器: POST ${path.split('?')[0]}，退化为同步调用`)
       const data = await apiRequest(path, { method: 'POST', body: JSON.stringify(body) })
       onEvent({ event: 'final', data: JSON.stringify({ code: 200, data }) })
     } catch (error) {
@@ -200,7 +201,7 @@ export async function streamJson(
           if (text) {
             try {
               const payload = JSON.parse(text)
-              if (payload?.message) message = payload.message
+              if (payload?.message) message = redactSensitiveText(payload.message)
             } catch {
               // 非 JSON 错误体保留 HTTP 状态信息，避免把 HTML 当成业务消息。
             }
@@ -228,7 +229,7 @@ function toStreamError(error: unknown, fallbackKind: StreamErrorKind, fallbackMe
   const causeMessage = error instanceof Error ? error.message : String(error || '')
   return new StreamRequestError(
     fallbackKind,
-    causeMessage ? `${fallbackMessage}: ${causeMessage}` : fallbackMessage,
+    causeMessage ? `${fallbackMessage}: ${redactSensitiveText(causeMessage)}` : fallbackMessage,
     undefined,
     error,
   )

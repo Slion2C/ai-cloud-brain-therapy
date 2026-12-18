@@ -1,5 +1,7 @@
 package com.cloudbrain.common;
 
+
+import com.cloudbrain.common.security.SensitiveDataRedactor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -24,21 +26,21 @@ public class GlobalExceptionHandler {
             case 503 -> HttpStatus.SERVICE_UNAVAILABLE;
             default -> HttpStatus.BAD_REQUEST;
         };
-        return ResponseEntity.status(status).body(Result.fail(exception.getCode(), exception.getMessage()));
+        return ResponseEntity.status(status).body(Result.fail(exception.getCode(), SensitiveDataRedactor.redact(exception.getMessage())));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleValidation(MethodArgumentNotValidException exception) {
         FieldError fieldError = exception.getBindingResult().getFieldError();
-        String message = fieldError == null ? "请求参数错误" : fieldError.getDefaultMessage();
+        String message = fieldError == null ? "请求参数错误" : SensitiveDataRedactor.redact(fieldError.getDefaultMessage());
         return Result.fail(400, message);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException exception) {
-        return Result.fail(400, "请求参数格式错误：" + exception.getName());
+        return Result.fail(400, "请求参数格式错误：" + SensitiveDataRedactor.redact(exception.getName()));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

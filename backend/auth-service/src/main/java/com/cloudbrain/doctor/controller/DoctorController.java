@@ -1,5 +1,6 @@
 package com.cloudbrain.doctor.controller;
 
+import com.cloudbrain.auth.service.ClientIpResolver;
 import com.cloudbrain.common.BusinessException;
 import com.cloudbrain.common.Result;
 import com.cloudbrain.doctor.dto.DoctorLoginRequest;
@@ -34,8 +35,9 @@ public class DoctorController {
     }
 
     @PostMapping("/login")
-    public Result<DoctorLoginResponse> login(@Valid @RequestBody DoctorLoginRequest request) {
-        return Result.success(doctorAuthService.login(request));
+    public Result<DoctorLoginResponse> login(@Valid @RequestBody DoctorLoginRequest request,
+                                             HttpServletRequest http) {
+        return Result.success(doctorAuthService.login(request, ClientIpResolver.resolve(http)));
     }
 
     /** Public. Creates a student account only; the caller logs in afterwards through /login. */
@@ -53,11 +55,6 @@ public class DoctorController {
      * earlier hops come from the client and could be forged to dodge the limit.
      */
     static String clientIp(HttpServletRequest http) {
-        String forwarded = http.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            String[] hops = forwarded.split(",");
-            return hops[hops.length - 1].strip();
-        }
-        return http.getRemoteAddr();
+        return ClientIpResolver.resolve(http);
     }
 }

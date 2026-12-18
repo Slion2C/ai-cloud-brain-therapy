@@ -1,5 +1,7 @@
 package com.cloudbrain.prescription.service;
 
+
+import com.cloudbrain.common.security.SensitiveDataRedactor;
 import com.cloudbrain.common.internal.client.AiInternalClient;
 import com.cloudbrain.common.internal.client.AiInternalClient.PrescriptionCheck;
 import com.cloudbrain.common.ai.AiEvidenceSummary;
@@ -55,7 +57,7 @@ public class PrescriptionReviewService {
             }
             log.warn("[PrescriptionReview] ai-service returned null, falling back to local rules");
         } catch (RuntimeException ex) {
-            log.warn("[PrescriptionReview] ai-service call failed: {}, falling back to local rules", ex.getMessage());
+            log.warn("[PrescriptionReview] ai-service call failed: {}, falling back to local rules", SensitiveDataRedactor.redact(ex.getMessage()));
         }
         return localRuleReview(allergyHistory, request);
     }

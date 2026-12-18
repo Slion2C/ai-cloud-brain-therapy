@@ -45,6 +45,6 @@ public class DoctorAsrConfigController {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Result<Void>> business(BusinessException exception) {
         return ResponseEntity.status(exception.getCode())
-                .body(Result.fail(exception.getCode(), exception.getMessage()));
+                .body(Result.fail(exception.getCode(), com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage())));
     }
 }

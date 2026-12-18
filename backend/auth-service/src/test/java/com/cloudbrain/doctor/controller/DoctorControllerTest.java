@@ -5,6 +5,7 @@ import com.cloudbrain.doctor.dto.DoctorLoginRequest;
 import com.cloudbrain.doctor.dto.DoctorLoginResponse;
 import com.cloudbrain.doctor.service.DoctorAuthService;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,36 +22,30 @@ class DoctorControllerTest {
 
     @Test
     void loginWithValidCredentialsReturnsToken() {
-        when(doctorAuthService.login(any())).thenReturn(
+        when(doctorAuthService.login(any(), any())).thenReturn(
                 new DoctorLoginResponse("jwt-token", "Bearer", 7200L, null, null));
 
-        var result = controller.login(new DoctorLoginRequest("doctor001", "123456"));
+        var result = controller.login(new DoctorLoginRequest("doctor001", "123456"), new MockHttpServletRequest());
 
         assertThat(result.code()).isEqualTo(200);
         assertThat(result.data().token()).isEqualTo("jwt-token");
     }
 
     @Test
-    void loginWithNonExistentAccountThrowsException() {
-        when(doctorAuthService.login(any())).thenThrow(new BusinessException(404, "医生账号不存在"));
+    void loginFailureIsGenericForUnknownOrDisabledAccount() {
+        when(doctorAuthService.login(any(), any())).thenThrow(new BusinessException(400, "账号或密码错误"));
 
-        assertThatThrownBy(() -> controller.login(new DoctorLoginRequest("nonexistent", "123456")))
+        assertThatThrownBy(() -> controller.login(new DoctorLoginRequest("nonexistent", "123456"), new MockHttpServletRequest()))
                 .isInstanceOf(BusinessException.class)
-                .hasMessage("医生账号不存在");
-    }
-
-    @Test
-    void loginWithDisabledAccountThrowsException() {
-        when(doctorAuthService.login(any())).thenThrow(new BusinessException(403, "医生账号不可用"));
-
-        assertThatThrownBy(() -> controller.login(new DoctorLoginRequest("disabled", "123456")))
+                .hasMessage("账号或密码错误");
+        assertThatThrownBy(() -> controller.login(new DoctorLoginRequest("disabled", "123456"), new MockHttpServletRequest()))
                 .isInstanceOf(BusinessException.class)
-                .hasMessage("医生账号不可用");
+                .hasMessage("账号或密码错误");
     }
 
     @Test
     void clientIpUsesLastForwardedHop() {
-        org.springframework.mock.web.MockHttpServletRequest http = new org.springframework.mock.web.MockHttpServletRequest();
+        MockHttpServletRequest http = new MockHttpServletRequest();
         http.setRemoteAddr("10.0.0.9");
         assertThat(DoctorController.clientIp(http)).isEqualTo("10.0.0.9");
         http.addHeader("X-Forwarded-For", "6.6.6.6, 203.0.113.7");

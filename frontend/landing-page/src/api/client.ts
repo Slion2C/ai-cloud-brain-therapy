@@ -3,6 +3,7 @@ import {
   addLocalSessionHandoff as addSharedLocalSessionHandoff,
   createApiClient,
   createMockRegistry,
+  redactSensitiveText,
   type DoctorRoleId,
   type LandingRole,
 } from '@cloud-brain/http-core'
@@ -82,8 +83,8 @@ export class LandingRequestError extends Error {
 function errorMessage(payload: unknown, fallback: string): string {
   if (payload && typeof payload === 'object') {
     const value = payload as Record<string, unknown>
-    if (typeof value.message === 'string' && value.message.trim()) return value.message
-    if (typeof value.error === 'string' && value.error.trim()) return value.error
+    if (typeof value.message === 'string' && value.message.trim()) return redactSensitiveText(value.message)
+    if (typeof value.error === 'string' && value.error.trim()) return redactSensitiveText(value.error)
   }
   return fallback
 }
@@ -116,7 +117,7 @@ export async function requestJson<T>(path: string, body?: unknown, init: Request
     })
   } catch (cause) {
     const detail = cause instanceof Error ? `：${cause.message}` : ''
-    throw new LandingRequestError(`网络连接失败${detail}`, 'network')
+    throw new LandingRequestError(redactSensitiveText(`网络连接失败${detail}`), 'network')
   }
 
   let payload: unknown = null

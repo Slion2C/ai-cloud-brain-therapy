@@ -39,7 +39,7 @@ public record ExamDoctorOrderDetailResponse(
                 order.getPatient().getName(),
                 order.getPatient().getAge(),
                 order.getPatient().getGender(),
-                order.getPatient().getPhone(),
+                com.cloudbrain.common.security.SensitiveDataRedactor.maskPhone(order.getPatient().getPhone()),
                 order.getRegistration().getId(),
                 order.getRegistration().getRegistrationNo(),
                 order.getExamItem().getId(),

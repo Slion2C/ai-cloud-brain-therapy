@@ -36,7 +36,7 @@ export function getAdminInfo(): Record<string, any> {
 // ================================================================
 
 import { useMock, apiBaseUrl, requestTimeout } from '@/config'
-import { createApiClient } from '@cloud-brain/http-core'
+import { createApiClient, redactSensitiveText } from '@cloud-brain/http-core'
 import { getMockHandler } from './mockHandlers'
 
 const apiClient = createApiClient({
@@ -95,15 +95,15 @@ export async function apiRequest<T = any>(
     const handler = getMockHandler(method, path)
 
     if (!handler) {
-      console.warn(`[Mock] ⚠️ ${method} ${path} — no handler`)
-      return { code: 404, message: `Mock handler not found: ${method} ${path}` }
+      console.warn(`[Mock] ⚠️ ${method} ${path.split('?')[0]} — no handler`)
+      return { code: 404, message: redactSensitiveText(`Mock handler not found: ${method} ${path.split('?')[0]}`) }
     }
 
     await new Promise(r => setTimeout(r, 100 + Math.random() * 200))
 
     try {
       const result = handler(body || {})
-      console.log(`[Mock] ${method} ${path}`, result)
+      console.debug(`[Mock] ${method} ${path.split('?')[0]}`)
       const merged = { code: 200, message: 'ok', ...result }
       if (merged.code === 401) {
         clearAdminSession()
@@ -112,13 +112,13 @@ export async function apiRequest<T = any>(
       }
       // Mock 模拟业务错误
       if (merged.code !== 200) {
-        throw new ApiError(merged.message || 'Request failed', merged.code)
+        throw new ApiError(redactSensitiveText(merged.message || 'Request failed'), merged.code)
       }
       return merged
     } catch (err) {
       if (err instanceof ApiError) throw err
-      console.error(`[Mock] ❌ ${method} ${path}`, err)
-      return { code: 500, message: String(err) }
+      console.error(`[Mock] ❌ ${method} ${path.split('?')[0]}`, redactSensitiveText(err instanceof Error ? err.message : String(err)))
+      return { code: 500, message: redactSensitiveText(String(err)) }
     }
   }
 
@@ -147,7 +147,7 @@ export async function apiRequest<T = any>(
       try {
         const errBody = await res.json()
         if (errBody && errBody.message) {
-          throw new ApiError(errBody.message, errBody.code ?? res.status)
+          throw new ApiError(redactSensitiveText(errBody.message), errBody.code ?? res.status)
         }
       } catch (e) { if (e instanceof ApiError) throw e }
       throw new ApiError(`HTTP ${res.status}: ${res.statusText}`, res.status)
@@ -159,12 +159,12 @@ export async function apiRequest<T = any>(
     if (json.code === 401) {
       clearAdminSession()
       redirectToLogin()
-      return { code: 401, message: json.message || '登录已过期，请重新登录' }
+      return { code: 401, message: redactSensitiveText(json.message || '登录已过期，请重新登录') }
     }
 
     // 业务错误 (code !== 200) → reject，携带后端真实消息
     if (json.code !== undefined && json.code !== 200) {
-      throw new ApiError(json.message || 'Request failed', json.code)
+      throw new ApiError(redactSensitiveText(json.message || 'Request failed'), json.code)
     }
 
     // 成功
@@ -180,7 +180,7 @@ export async function apiRequest<T = any>(
     // ApiError（后端业务错误）继续保持 reject
     if (err instanceof ApiError) throw err
     // 网络/意外错误 → 作为 resolved 返回，向后兼容
-    return { code: 0, message: err.message || 'Network error' }
+    return { code: 0, message: redactSensitiveText(err.message || 'Network error') }
   }
 }
 

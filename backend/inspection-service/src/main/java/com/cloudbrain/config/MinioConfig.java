@@ -57,7 +57,8 @@ public class MinioConfig {
                 }
             }
         } catch (Exception e) {
-            log.warn("MinIO bucket ensure failed at startup: {}", e.getMessage());
+            log.warn("MinIO bucket ensure failed at startup: {}",
+                    com.cloudbrain.common.security.SensitiveDataRedactor.redact(e.getMessage()));
         }
     }
 

@@ -269,9 +269,11 @@ public class AiFunctionCallingService {
                 default -> AiToolResult.failure(toolName, argumentsJson, "未知工具：" + toolName);
             };
         } catch (BusinessException exception) {
-            return AiToolResult.failure(toolName, argumentsJson, exception.getMessage());
+            return AiToolResult.failure(toolName, argumentsJson,
+                    com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()));
         } catch (RuntimeException exception) {
-            return AiToolResult.failure(toolName, argumentsJson, "工具执行失败：" + exception.getMessage());
+            return AiToolResult.failure(toolName, argumentsJson,
+                    "工具执行失败：" + com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()));
         }
     }
 

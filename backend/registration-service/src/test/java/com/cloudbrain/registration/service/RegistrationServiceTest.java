@@ -87,4 +87,36 @@ class RegistrationServiceTest {
         when(registrationRepository.findByPatientIdOrderByCreatedAtDesc(null)).thenReturn(List.of());
         assertThat(service.list(patient)).isEmpty();
     }
+
+    @Test
+    void detailRejectsAnotherPatientsRegistrationWith403() {
+        var patient = mock(com.cloudbrain.patient.domain.Patient.class);
+        when(patient.getId()).thenReturn(1L);
+        var otherPatient = mock(com.cloudbrain.patient.domain.Patient.class);
+        when(otherPatient.getId()).thenReturn(2L);
+        Registration registration = mock(Registration.class);
+        when(registration.getPatient()).thenReturn(otherPatient);
+        when(registrationRepository.findById(10L)).thenReturn(Optional.of(registration));
+
+        assertThatThrownBy(() -> service.detail(patient, 10L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("无权访问该挂号记录")
+                .satisfies(ex -> assertThat(((BusinessException) ex).getCode()).isEqualTo(403));
+    }
+
+    @Test
+    void checkInRejectsAnotherPatientsRegistrationWith403() {
+        var patient = mock(com.cloudbrain.patient.domain.Patient.class);
+        when(patient.getId()).thenReturn(1L);
+        var otherPatient = mock(com.cloudbrain.patient.domain.Patient.class);
+        when(otherPatient.getId()).thenReturn(2L);
+        Registration registration = mock(Registration.class);
+        when(registration.getPatient()).thenReturn(otherPatient);
+        when(registrationRepository.findById(11L)).thenReturn(Optional.of(registration));
+
+        assertThatThrownBy(() -> service.checkIn(patient, 11L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("无权访问该挂号记录")
+                .satisfies(ex -> assertThat(((BusinessException) ex).getCode()).isEqualTo(403));
+    }
 }

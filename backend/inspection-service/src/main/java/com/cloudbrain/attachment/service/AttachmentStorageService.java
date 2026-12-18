@@ -115,7 +115,8 @@ public class AttachmentStorageService {
                     RemoveObjectArgs.builder().bucket(bucket).object(objectKey).build()
             );
         } catch (Exception e) {
-            log.warn("MinIO 删除对象失败: bucket={}, key={}, err={}", bucket, objectKey, e.getMessage());
+            log.warn("MinIO 删除对象失败: bucket={}, key={}, err={}", bucket, objectKey,
+                    com.cloudbrain.common.security.SensitiveDataRedactor.redact(e.getMessage()));
         }
     }
 

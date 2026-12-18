@@ -96,7 +96,8 @@ public class NotificationRedisSubscriber implements SmartLifecycle {
                 connection.subscribe(listener, topic);
             } catch (RuntimeException exception) {
                 if (running) {
-                    log.warn("Notification Redis subscribe failed, retrying later: {}", exception.getMessage());
+                    log.warn("Notification Redis subscribe failed, retrying later: {}",
+                            com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()));
                     sleepQuietly();
                 }
             } finally {
@@ -111,7 +112,8 @@ public class NotificationRedisSubscriber implements SmartLifecycle {
             NotificationBroadcastEvent event = objectMapper.readValue(payload, NotificationBroadcastEvent.class);
             notificationDeliveryService.deliverBroadcast(event);
         } catch (Exception exception) {
-            log.warn("Notification Redis message handling failed: {}", exception.getMessage());
+            log.warn("Notification Redis message handling failed: {}",
+                    com.cloudbrain.common.security.SensitiveDataRedactor.redact(exception.getMessage()));
         }
     }
 
