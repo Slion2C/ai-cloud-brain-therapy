@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpServletResponseWrapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -57,6 +58,12 @@ public class EncryptedApiFilter extends OncePerRequestFilter {
 
     private final ApiCryptoService cryptoService;
 
+    /**
+     * Spring 6 uses this constructor. The package-private {@link ApiCryptoService}
+     * constructor is for tests; without {@code @Autowired} startup looks for a missing
+     * default constructor.
+     */
+    @Autowired
     public EncryptedApiFilter(AuthProperties properties) {
         String secret = properties.getApiEncryptionSecret();
         this.cryptoService = secret == null || secret.isBlank() ? null : new ApiCryptoService(secret);

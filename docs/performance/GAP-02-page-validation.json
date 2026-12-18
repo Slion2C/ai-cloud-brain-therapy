@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "afterLogin": "/",
+  "departmentChoices": 1,
+  "scheduleLoadedMs": 1367,
+  "slotClickMs": 13,
+  "scheduleCount": 60,
+  "counts": {
+    "doctors": 30,
+    "slots": 420,
+    "date": true,
+    "empty": false,
+    "error": false
+  },
+  "confirmShowsDepartmentAndDate": true,
+  "backToScheduleInteractive": true,
+  "submittedRegistration": false
+}

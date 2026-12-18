@@ -2,7 +2,7 @@
 
 **最后更新**: 2026-12-18
 **当前分支**: `perf/gap-02-performance`
-**活跃功能**: GAP-02 排班查询。本机 HTTP 前后对比已采集（直连 registration-service，不是网关）
+**活跃功能**: GAP-02 排班查询。患者页面路径已在本机 headless Chrome 验收；Issue #3 仍打开、状态 In review
 
 ## GAP-02 排班查询（2026-12-18）
 
@@ -12,6 +12,7 @@
 - 同一 MySQL 数据、同一 Node 脚本。优化前 `0708bc7` 在 8086，优化后在 8085。10 并发时 P50 从 291.66 ms 到 39.81 ms，QPS 从 32.18 到 216.57，错误率都是 0。优化后窗口是预热后的缓存命中。原始 JSON 在 `docs/performance/GAP-02-http-before.json` 与 `GAP-02-http-after.json`。
 - 验证：registration-service 指定测试 33 项通过。报告见 `docs/performance/GAP-02-performance-report.md`。AI 长任务对本 Issue 为 N/A，不阻塞关闭。患者页面未打开，该项仍未勾选。Issue #3 保持打开。
 - 收尾：k6 脚本改为固定 UTC+8 日期，业务失败计入 `business_error_rate`。本机没有 k6，未实跑；Node `--self-test` 再次通过。本机库没有 `flyway_schema_history`。若别处留有草案 V82 记录，Track B 合并前需要清理。2026-12-18 经网关 8080 单请求返回 200、60 条，不是阶梯分位。
+- 页面验收：headless Chrome 登录本地合成账号 `patient001`（显示名「性能演练患者」，只补了登录行），经 Vite 5173 代理到网关 8080。选择科室 9101、就诊日 2026-12-19 后，DOM 为 30 名医生、420 个号段；排班响应 `data.length` 为 60。点选 `08:00-08:30`，进入确认页后再返回，页面仍可操作。未提交预约。证据在 `docs/performance/GAP-02-page-validation.json` 与两张 PNG。1367 ms、13 ms 是脚本墙钟，不是新的阶梯分位。auth-service 需给 `EncryptedApiFilter(AuthProperties)` 加 `@Autowired` 才能启动，过滤行为未改。Issue #3 仍打开。
 
 ## 全栈重构 Wave 1 · P0-A（2026-12-17）
 
